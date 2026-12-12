@@ -66,4 +66,14 @@ Runeglass recipes are tested through Minecraft's recipe manager, including recol
 
 ## Validation records
 
-See the linked pull request's Build and Real Minecraft visual QA runs for exact commit-level results. Automated server behavior, actual client interactions, static artwork checks and design/balance review are distinct evidence. GameTest mock players hard-code spectator status; that guard is verified with the real client rather than weakening production behavior for the mock.
+Implementation commit `2c2f3e8` passed [all 48 required Minecraft GameTests, build, client-render checks and asset guardrails](https://github.com/Stonewizzard/mod/actions/runs/49042013500). The [native Minecraft window run](https://github.com/Stonewizzard/mod/actions/runs/49042013548) also passed, including standing Extraction, spectator exclusion, the complete Runeglass lens and its colored pulse. Automated server behavior, actual client interactions, static artwork checks and design/balance review are distinct evidence. GameTest mock players hard-code spectator status; that guard is verified with the real client rather than weakening production behavior for the mock.
+
+## Native Minecraft captures
+
+These are actual Minecraft window captures, with the new Runestone of the Sky and all Runeglass variants. The disposable pulse fixture holds the effect briefly for software capture; production pulse timing is unchanged.
+
+![Runeglass variants with the Sky, Storage and blank Runestone blocks](images/runeglass-sky-gallery.png)
+
+![The twenty-five-block Runeglass lens and matching Sky runes](images/runeglass-lens.png)
+
+![The blue forging pulse through the Runeglass lens](images/runeglass-pulse.png)

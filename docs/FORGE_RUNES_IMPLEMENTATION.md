@@ -32,7 +32,7 @@ Grand Pattern moves actual required blocks, their block entities, stored XP, wor
 
 ## Provisional progression content
 
-Invocation unlocks a starter Forgemaster Seal recipe: Blaze Powder center; Iron Blocks north/south inner, Ancient Ingots east/west inner, Tier 4, 24 hits at 30 XP. Use the seal on an active Invocation anvil with clear space seven blocks in front. The initial Forgemaster is an iron-golem-bodied fireproof boss with 350 health, armor, melee and a flame-telegraphed ground slam. It drops four cores to unlock all sixteen Runestone of the Skys from one victory. The encounter, art and loot count are provisional; four cores was not an earlier approved loot quantity.
+Invocation unlocks a starter Forgemaster Seal recipe: Blaze Powder center; Iron Blocks north/south inner, Ancient Ingots east/west inner, Tier 4, 24 hits at 30 XP. Use the seal on an active Invocation anvil with clear space seven blocks in front. The initial Forgemaster is an iron-golem-bodied fireproof boss with 350 health, armor, melee and a flame-telegraphed ground slam. It drops four cores to unlock all sixteen Runestones of the Sky from one victory. The encounter, art and loot count are provisional; four cores was not an earlier approved loot quantity.
 
 Starter transmutations (Tier 3, eight hits, eight XP/hit) demonstrate the three domains: Netherrack → Cobblestone; Cobblestone → Netherrack; Cobblestone → End Stone. Their Mutation replacements are Amethyst Shard, Quartz and Chorus Fruit. These example conversions/outcomes are new provisional choices, not previously reviewed recipes. Ancient and Energized Crystal survival acquisition remains creative-only as previously requested; the rune implementation does not silently invent that progression.
 

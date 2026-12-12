@@ -787,7 +787,7 @@ Replace any full Runestone position in the completed structure. This rune needs 
 
 ## Rune of Invocation
 
-Enables crafting Forgemaster Seals. Use a seal on the anvil with clear space seven blocks in front to summon the Forgemaster. Its cores craft the Runestone of the Skys needed for Tier 5.
+Enables crafting Forgemaster Seals. Use a seal on the anvil with clear space seven blocks in front to summon the Forgemaster. Its cores craft the Runestones of the Sky needed for Tier 5.
 
 Four blank Runestone corners; nether star at center. Inner ring: four ancient ingot. Outer ring: four blaze rod.
 

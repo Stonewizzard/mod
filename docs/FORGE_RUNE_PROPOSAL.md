@@ -23,7 +23,7 @@ The following concepts are selected for continued design. The user accepted the 
 | 3 | Rune of Nether Transmutation | Authored item-to-item conversions into Nether materials, using XP. |
 | 3 | Rune of End Transmutation | Authored item-to-item conversions into End materials, using XP. |
 | 4 | Rune of Batching | User-selected redesign: configure with Shift-right-click using an item on any face; other faces accept recipe inputs; pulls matching ingredients from the chest above. Multiple runes need coordinated scheduling. |
-| 4 | Rune of Invocation | Selected in principle: forge ritual seals for the Forgemaster encounter. A Forgemaster drop becomes an ingredient for the Runestone of the Skys needed to reach Tier 5. |
+| 4 | Rune of Invocation | Selected in principle: forge ritual seals for the Forgemaster encounter. A Forgemaster drop becomes an ingredient for the Runestones of the Sky needed to reach Tier 5. |
 | 4 | Rune of Collection | Selected: route completed forge results into a chest above the rune or connected item pipes, clearing the working center. |
 | 4 | Rune of Deliberation | Selected: add required hammer swings in exchange for a reduction in the craft's total XP cost. |
 | 5 | Rune of Specialization | Selected: reduce XP cost for a chosen recipe category while increasing XP costs outside that category. |
@@ -56,10 +56,10 @@ These are the current geometry's budget, not a new cap or a promise that the lay
 
 - Functional runes replace eligible Runestone in the validated structure. Count each coordinate once for one core; overlapping builds must not multiply the same installed rune. Decorative off-structure copies have no forge effect.
 - Current Tier 1/2 validators reject all block entities in Runestone positions. When runes are implemented, explicitly permit the mod's valid rune block entities there while continuing to reject arbitrary inventories/containers; adding a tag alone will not make buffered Batching runes work.
-- Actual validated tier gates rune effects. A higher-tier rune may still satisfy a Runestone position at lower tiers, but its functional effect is inactive. Mandatory Runestone of the Skys, lens glass, energized caps, fluids and other special structural materials retain their roles.
+- Actual validated tier gates rune effects. A higher-tier rune may still satisfy a Runestone position at lower tiers, but its functional effect is inactive. Mandatory Runestones of the Sky, lens glass, energized caps, fluids and other special structural materials retain their roles.
 - Existing structure size is the build budget. No arbitrary first-N limits on Storage, Conduit, Efficiency, Tempering, Swift or Master Craftsmanship. Utility blocks gain usefulness through their individual position, ports, templates or buffers rather than inventing percentage bonuses for every block.
 - Swift retains the user's natural one-swing floor. Every installed Swift rune continues to add its XP surcharge, including surplus runes after that floor. A layout optimized for a long recipe can therefore cost more than necessary on short recipes. Do not silently clamp the price calculation to the number of useful swing reductions.
-- Crafting a rune one tier before it activates remains a proposal, not an approved requirement. It lets players prepare the next upgrade. Ordinary stat/utility runes need not all become mandatory to advance tiers. Invocation is now an explicit progression exception selected by the user: it enables the Forgemaster encounter whose material is needed to craft the structural Runestone of the Skys for Tier 5.
+- Crafting a rune one tier before it activates remains a proposal, not an approved requirement. It lets players prepare the next upgrade. Ordinary stat/utility runes need not all become mandatory to advance tiers. Invocation is now an explicit progression exception selected by the user: it enables the Forgemaster encounter whose material is needed to craft the structural Runestones of the Sky for Tier 5.
 - Keep each recipe's base swings and XP/hit independent. Show effective swings, XP/hit and total batch XP in the manual/recipe inspection. Freeze a job's rune-derived pricing/work parameters so moving runes cannot combine cheap early hits with a fast final hit.
 - No passive XP creation. Transfer blocks move conserved points; efficiency reduces expenditure. Recipe-specific output bonuses must account for recycling and reversible conversions.
 
@@ -574,13 +574,13 @@ Each dimensional variant enables authored recipes converting **item inputs into 
 
 ## Invocation and the Tier 5 progression link — selected direction
 
-The user selected Invocation for Tier 4 in principle and explicitly proposed using **a Forgemaster drop to craft the Runestone of the Skys needed for Tier 5**. The progression is now:
+The user selected Invocation for Tier 4 in principle and explicitly proposed using **a Forgemaster drop to craft the Runestones of the Sky needed for Tier 5**. The progression is now:
 
 **Validated Tier 4 forge → Invocation ritual/seal → Forgemaster encounter → boss material → Runestone of the Sky crafting → Tier 5 canopy.**
 
 The Runestone of the Sky recipe is now agreed in additional review A: Forgemaster Core at center, four Glowstone Dust on the outer ring, four Ancient Ingots on the inner ring and four corner Runestone produce four keystones at Tier 4. Boss drop quantity and XP/work costs remain open. 'Forgemaster Core' is the selected working name; the item/boss are still to be implemented. Invocation's rune and the first seal must be obtainable before this boss material exists, avoiding a circular unlock.
 
-Recommended balance target, not yet approved: one normal victory should provide enough material for the required sixteen Runestone of the Skys; repeat encounters can supply other future forge recipes. This respects the user's earlier concern about substantial effort having a worthwhile payoff. Boss difficulty, repeat summoning costs and loot still need separate design.
+Recommended balance target, not yet approved: one normal victory should provide enough material for the required sixteen Runestones of the Sky; repeat encounters can supply other future forge recipes. This respects the user's earlier concern about substantial effort having a worthwhile payoff. Boss difficulty, repeat summoning costs and loot still need separate design.
 
 The other preceding Tier 4 candidates (Conjuration, Refinement, Adaptation, Liquefaction and Solidification) remain unselected. The user did not like most of that group; do not carry them into this new shortlist as approved features.
 
