@@ -413,11 +413,11 @@ Hold Shift + right-click to place matching blocks from your inventory one at a t
 
 Fill the fluid pools manually. Automatic construction never uses filled buckets or fluid containers. Tier 2 must have valid fluids before Tier 3 can begin. When Tier 5 is complete, the guide has no further positions.
 
-Complete the Tier 4 ground workshop, then build the floating canopy above the anvil. Its 25-block-wide octagonal rim surrounds an open inner diamond, with four diagonal spokes and inset amber Canopy Keystones.
+Complete the Tier 4 ground workshop, then build the floating canopy above the anvil. Its 25-block-wide octagonal rim surrounds an open inner diamond, with four diagonal spokes and inset amber Runestones of the Sky.
 
-The whole canopy is one flat layer 16 blocks above the anvil placement block, with one-block-wide paths and keystones set into the frame. The aerial structure requires 156 Runestone and 16 Canopy Keystones. The guide and hold-to-build include every elevated position. See Grand Runic Canopy for the keystone recipe.
+The whole canopy is one flat layer 16 blocks above the anvil placement block, with one-block-wide paths and keystones set into the frame. The aerial structure requires 156 Runestone and 16 Runestones of the Sky. The guide and hold-to-build include every elevated position. See Grand Runic Canopy for the keystone recipe.
 
-Upgrade the sixteen corner-tower caps to Energized Ancient Crystal Blocks. Replace the four outer pillar caps with obsidian, then place a normal End Crystal on each. Fill the central canopy diamond with twenty-five full glass blocks of one color. The Ancient Convergence article explains the guide, beam network and colored forging pulse.
+Upgrade the sixteen corner-tower caps to Energized Ancient Crystal Blocks. Replace the four outer pillar caps with obsidian, then place a normal End Crystal on each. Fill the central canopy diamond with twenty-five full Runeglass blocks of one color. The Ancient Convergence article explains the guide, beam network and colored forging pulse.
 
 Craft ancient anvil: grid rows BBB / .I. / III. A dot means an empty cell. B = ancient metal block; I = ancient ingot.
 
@@ -575,17 +575,17 @@ Plan your restoration, revelation, influence and lock before corrupting. The pro
 
 ## Grand Runic Canopy
 
-The Grand Runic Canopy is Tier 5 of the Ancient Anvil. It is a floating 25-block-wide octagonal frame, with an inner diamond and four diagonal spokes. The center remains open above the anvil at Tier 5; Tier 6 fills it with matching glass. The whole ground workshop through Tier 4 must remain complete.
+The Grand Runic Canopy is Tier 5 of the Ancient Anvil. It is a floating 25-block-wide octagonal frame, with an inner diamond and four diagonal spokes. The center remains open above the anvil at Tier 5; Tier 6 fills it with matching Runeglass. The whole ground workshop through Tier 4 must remain complete.
 
-Place one Runestone in each of the four corner positions, one ancient ingot in each of the four inner cardinal positions, and glowstone dust in the center. Leave the four outer positions empty. Strike eight times with an Iron Forge Hammer or better. Collect four Canopy Keystones from the center.
+Place one Runestone in each of the four corner positions, one ancient ingot in each of the four inner cardinal positions, and glowstone dust in the center. Leave the four outer positions empty. Strike eight times with an Iron Forge Hammer or better. Collect four Runestones of the Sky from the center.
 
-The canopy uses 156 Runestone and 16 Canopy Keystones. Every frame block and keystone sits in the same flat layer 16 blocks above the anvil placement block. Narrow paths replace the old wide beams and node pads; the center stays open for a future tier. Eight nodes mark the outer rim, four the inner diamond, and four the diagonal spokes.
+The canopy uses 156 Runestone and 16 Runestones of the Sky. Every frame block and keystone sits in the same flat layer 16 blocks above the anvil placement block. Narrow paths replace the old wide beams and node pads; the center stays open for a future tier. Eight nodes mark the outer rim, four the inner diamond, and four the diagonal spokes.
 
 Shift + right-click toggles the synced blueprint. Hold to place matching inventory blocks one at a time while aiming at the anvil. Raised keystone positions are amber. Solid obstructions and containers are preserved, and fluids remain manual.
 
 Breaking the canopy lowers the anvil to Tier 4 while the ground workshop remains intact. The guide highlights the missing repair. Removing the anvil leaves the canopy blocks in the world.
 
-Canopy Keystones emit light, but do not grant additional rune effects yet. Tier 6 upgrades the corner tower caps to energized crystal, adds outer End Crystals, and fills the central opening with a single-color glass lens.
+Runestones of the Sky emit light, but do not grant additional rune effects yet. Tier 6 upgrades the corner tower caps to energized crystal, adds outer End Crystals, and fills the central opening with a single-color Runeglass lens.
 
 <a id="ancient-crystal"></a>
 
@@ -611,13 +611,13 @@ Energized Ancient Crystal is a separate ingredient item, alongside the lighter E
 
 Keep the whole Tier 5 workshop. Replace the sixteen metal blocks capping the four 2 by 2 towers with Energized Ancient Crystal Blocks. Replace the four outer single pillar caps with obsidian and place one normal End Crystal on each.
 
-Fill the open central diamond in the canopy with twenty-five full glass blocks. Clear, tinted, and all sixteen stained-glass colors work, but the whole lens must be the same color. Panes do not work.
+Fill the open central diamond in the canopy with twenty-five full Runeglass blocks. Clear, tinted, and all sixteen dyed Runeglass colors work, but the whole lens must be the same color. Ordinary glass and panes do not work. Craft eight Runeglass using eight glass blocks around one blank Runestone. Dye eight Runeglass around one dye; combine four amethyst shards around Runeglass for two Tinted Runeglass.
 
 Build the four stepped collars around the outer crystal pillars. Each collar needs eight Runestone blocks, four interchangeable metal blocks at its corners, and four polished deepslate bottom slabs around the obsidian cap. Iron, gold, diamond and the other existing cap materials work; the central cap beneath the End Crystal stays obsidian.
 
 Shift + right-click toggles the next-tier guide; hold to place inventory blocks one at a time. Remove old caps and wrong-color glass yourself first. Solid blocks and containers are preserved, and End Crystals must be placed manually.
 
-Place one sample glass block to choose the lens color, or hold the desired glass when building an empty lens. The remaining auto-placed glass follows the existing color.
+Place one sample Runeglass block to choose the lens color, or hold the desired Runeglass when building an empty lens. The remaining auto-placed glass follows the existing color.
 
 Each of the sixteen energized cap blocks connects to one of the sixteen canopy keystones, with no reused targets. The four End Crystals each connect to their two neighboring energized towers, forming four V shapes.
 

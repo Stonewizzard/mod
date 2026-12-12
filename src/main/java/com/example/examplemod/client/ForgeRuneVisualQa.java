@@ -8,7 +8,8 @@ import net.minecraft.world.level.block.Blocks;
 
 /** Disposable real-world fixtures; screenshots and interaction still use the native game window. */
 public final class ForgeRuneVisualQa {
-  private static BlockPos core, gallery;
+  public static BlockPos core;
+  private static BlockPos gallery;
   public static BlockPos batchPos, patternCore;
   public static net.minecraft.world.phys.Vec3 patternStart;
 
@@ -17,7 +18,50 @@ public final class ForgeRuneVisualQa {
     player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
     player.getAbilities().flying = true;
     player.onUpdateAbilities();
-    if (action.equals("pattern_fixture") || action.equals("pattern_lava_fixture")) {
+    if (action.equals("runeglass_gallery")) {
+      command(player, "rune_gallery");
+      for (int x = -6; x <= 6; x++)
+        for (int y = -1; y <= 6; y++)
+          level.setBlock(gallery.offset(x, y, 0), Blocks.AIR.defaultBlockState(), 3);
+      var base = gallery;
+      level.setBlock(base.west(2), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
+      level.setBlock(base, ForgeRunes.BLOCKS.get(ForgeRune.STORAGE).get().defaultBlockState(), 3);
+      level.setBlock(
+          base.east(2), AncientAnvilContent.CANOPY_KEYSTONE.get().defaultBlockState(), 3);
+      int n = 0;
+      for (var block : RuneglassContent.BLOCKS.values()) {
+        level.setBlock(
+            base.offset(n % 9 - 4, 2 + n / 9 * 2, 0), block.get().defaultBlockState(), 3);
+        n++;
+      }
+      player.connection.teleport(
+          gallery.getX() + .5, gallery.getY() + 1.8, gallery.getZ() - 11, 0, 0);
+    } else if (action.equals("runeglass_lens")) {
+      player.connection.teleport(core.getX() - 4, core.getY() + 14, core.getZ() - 5, -40, -15);
+    } else if (action.equals("runeglass_pulse")) {
+      var be = (AncientAnvilBlockEntity) level.getBlockEntity(core);
+      AnvilTierSixTests.recipe(be);
+      player.setItemInHand(
+          net.minecraft.world.InteractionHand.MAIN_HAND,
+          new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get()));
+      AnvilWork.strike(be, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+      player.connection.teleport(core.getX() - 15, core.getY() + 7, core.getZ() - 16, -42, 0);
+    } else if (action.equals("rune_xp_fixture")) {
+      batchPos = core.north(5).below();
+      level.setBlock(
+          batchPos, ForgeRunes.BLOCKS.get(ForgeRune.EXTRACTION).get().defaultBlockState(), 3);
+      var be = (AncientAnvilBlockEntity) level.getBlockEntity(core);
+      ForgeRunes.members(be);
+      be.extractExperience(Integer.MAX_VALUE, false);
+      player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+      player.giveExperiencePoints(-AnvilExperience.available(player));
+      player.giveExperiencePoints(200);
+      player.getAbilities().mayfly = true;
+      player.getAbilities().flying = true;
+      player.onUpdateAbilities();
+      player.connection.teleport(
+          batchPos.getX() + .5, batchPos.getY() + 1.01, batchPos.getZ() + .5, 0, 80);
+    } else if (action.equals("pattern_fixture") || action.equals("pattern_lava_fixture")) {
       command(player, "rune_gallery");
       patternCore = core;
       for (var side : AnvilBasins.Side.values())
@@ -125,6 +169,10 @@ public final class ForgeRuneVisualQa {
           gallery.getX() + .5, gallery.getY() + .1, gallery.getZ() - 5, 0, 0);
     } else if (action.equals("rune_overview")) {
       player.connection.teleport(core.getX() - 22, core.getY() + 12, core.getZ() - 24, -42, 15);
+    }
+    if (player.getAbilities().instabuild) {
+      player.getAbilities().flying = true;
+      player.onUpdateAbilities();
     }
   }
 }

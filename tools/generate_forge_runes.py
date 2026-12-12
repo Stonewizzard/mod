@@ -56,7 +56,18 @@ for path in [D/'tags/block/ancient_anvil_foundation.json',D/'tags/block/ancient_
 p=R/'data/minecraft/tags/block/mineable/pickaxe.json';v=json.loads(p.read_text());v['values']=list(dict.fromkeys(v['values']+ids));write(p,v)
 write(D/'tags/fluid/experience.json',{'values':['examplemod:experience']});write(R/'data/c/tags/fluid/experience.json',{'values':['examplemod:experience']})
 # Keep saved canopy_keystone ID while replacing display name and acquisition.
-lang['block.examplemod.canopy_keystone']='Keystone Rune of the Sky'
+lang['block.examplemod.canopy_keystone']='Runestone of the Sky'
+# Sky keeps its saved ID, with the same stone and recessed amber treatment as functional runes.
+image=Image.open(ROOT/'tools/asset_sources/runestone/sootstone_16.png').convert('RGBA');draw=ImageDraw.Draw(image)
+glyph=['...#...','...#...','.#.#.#.','..###..','#######','..###..','.#...#.']
+for y,row in enumerate(glyph):
+ for x,v in enumerate(row):
+  if v=='#':draw.rectangle((4+x,4+y,5+x,5+y),fill=(24,20,18,255))
+for y,row in enumerate(glyph):
+ for x,v in enumerate(row):
+  if v=='#':draw.point((4+x,4+y),fill=(255,207,99,255) if (x+y)%3==0 else (222,139,39,255))
+image.save(A/'textures/block/canopy_keystone.png')
+
 ing={slot:{'item':'examplemod:runestone'} for slot in ['north_west','north_east','south_west','south_east']};ing['center']={'item':'examplemod:forgemaster_core'}
 for slot in ['north_inner','east_inner','south_inner','west_inner']:ing[slot]={'item':'examplemod:ancient_ingot'}
 for slot in ['north_outer','east_outer','south_outer','west_outer']:ing[slot]={'item':'minecraft:glowstone_dust'}

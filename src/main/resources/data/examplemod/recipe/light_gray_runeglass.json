@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "GDG",
+    "GGG"
+  ],
+  "key": {
+    "G": "#examplemod:runeglass",
+    "D": "minecraft:light_gray_dye"
+  },
+  "result": {
+    "id": "examplemod:light_gray_runeglass",
+    "count": 8
+  }
+}
