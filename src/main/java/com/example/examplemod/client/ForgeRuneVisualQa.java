@@ -37,7 +37,7 @@ public final class ForgeRuneVisualQa {
       player.connection.teleport(
           gallery.getX() + .5, gallery.getY() + 1.8, gallery.getZ() - 11, 0, 0);
     } else if (action.equals("runeglass_lens")) {
-      player.connection.teleport(core.getX() - 4, core.getY() + 14, core.getZ() - 5, -40, -15);
+      player.connection.teleport(core.getX() - 4, core.getY() + 18, core.getZ() - 5, -40, 35);
     } else if (action.equals("runeglass_pulse")) {
       var be = (AncientAnvilBlockEntity) level.getBlockEntity(core);
       AnvilTierSixTests.recipe(be);
@@ -45,6 +45,9 @@ public final class ForgeRuneVisualQa {
           net.minecraft.world.InteractionHand.MAIN_HAND,
           new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get()));
       AnvilWork.strike(be, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+      // Hold only this QA fixture pulse for a slow software-rendered screenshot.
+      be.energyUntil = level.getGameTime() + 100;
+      be.sync();
       player.connection.teleport(core.getX() - 15, core.getY() + 7, core.getZ() - 16, -42, 0);
     } else if (action.equals("rune_xp_fixture")) {
       batchPos = core.north(5).below();

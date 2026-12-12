@@ -144,7 +144,7 @@ def run():
         process('xdotool','key','F1');capture('runeglass-and-sky-gallery');process('xdotool','key','F1')
         command('runeglass_lens');time.sleep(3);process('xdotool','key','F1');capture('runeglass-lens-detail');process('xdotool','key','F1')
         command('rune_overview');time.sleep(3);process('xdotool','key','F1');capture('runeglass-complete-workshop');process('xdotool','key','F1')
-        command('runeglass_pulse');time.sleep(.3);process('xdotool','key','F1');capture('runeglass-colored-pulse');process('xdotool','key','F1')
+        command('runeglass_pulse');expect(runePulseActive=True,runePulseColor=0x3ab3da);time.sleep(.3);process('xdotool','key','F1');capture('runeglass-colored-pulse');process('xdotool','key','F1')
         command('rune_xp_fixture');wait_for(lambda s:s.get('runeBank',0)>0 and s.get('runePlayerXp',200)<200,'standing rune transfers XP');capture('rune-standing-xp-transfer')
         native_chat_command('gamemode spectator');time.sleep(1);before=observe()['runeBank'];time.sleep(1);assert observe()['runeBank']==before,'Spectators must not transfer XP'
         print('RUNE_AUDIT_GLASS_NATIVE_PASS: Tier 6 Runeglass lens/colors, Sky texture, actual standing extraction and spectator exclusion',flush=True)

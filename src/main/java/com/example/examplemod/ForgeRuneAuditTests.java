@@ -342,12 +342,33 @@ public final class ForgeRuneAuditTests {
     source.setItem(0, new ItemStack(Items.DEEPSLATE, 4));
     source.setItem(1, new ItemStack(Items.GOLD_INGOT));
     source.setItem(2, new ItemStack(Items.DIRT, 64));
-    var collection = put(be, be.getBlockPos().south(5).below(), ForgeRune.COLLECTION);
+    var collectionPos =
+        AnvilBasins.frame(be.getBlockPos(), Direction.NORTH).stream()
+            .filter(p -> p.getX() > be.getBlockPos().getX() + 4)
+            .findFirst()
+            .orElseThrow();
+    var collection = put(be, collectionPos, ForgeRune.COLLECTION);
+    AncientAnvilBlockEntity.refresh(l, be.getBlockPos(), be.getBlockState());
+    check(
+        h,
+        be.getBlockState().getValue(AncientAnvilBlock.TIER) == 6
+            && batch.core() == be
+            && collection.core() == be,
+        "Chest audit runes occupy real non-fluid structural slots");
     l.setBlock(collection.getBlockPos().above(), Blocks.CHEST.defaultBlockState(), 3);
     var dest = (ChestBlockEntity) l.getBlockEntity(collection.getBlockPos().above());
     be.queueOutput(new ItemStack(Items.DIAMOND, 3));
+    // Real ticking requires an entity-ticking chunk, not merely a chunk loaded by setBlock.
+    var forced = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+    var chunk = new net.minecraft.world.level.ChunkPos(be.getBlockPos());
+    for (int x = chunk.x - 1; x <= chunk.x + 1; x++)
+      for (int z = chunk.z - 1; z <= chunk.z + 1; z++)
+        if (!l.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(x, z))) {
+          l.setChunkForced(x, z, true);
+          forced.add(new net.minecraft.world.level.ChunkPos(x, z));
+        }
     h.runAfterDelay(
-        65,
+        100,
         () -> {
           check(
               h,
@@ -443,7 +464,32 @@ public final class ForgeRuneAuditTests {
             .filter(e -> e.getItem().is(ForgeRunes.CORE.get()))
             .mapToInt(e -> e.getItem().getCount())
             .sum();
-    check(h, cores == 4, "Forgemaster death actually drops the four cores used by Sky recipes");
+    for (var method : boss.getClass().getMethods())
+      if (method.getName().toLowerCase(java.util.Locale.ROOT).contains("loottable")
+          && method.getParameterCount() == 0)
+        try {
+          System.out.println("RUNE_AUDIT_BOSS_LOOT: " + method + " = " + method.invoke(boss));
+        } catch (Exception ignored) {
+        }
+    for (var method : boss.getType().getClass().getMethods())
+      if (method.getName().toLowerCase(java.util.Locale.ROOT).contains("loottable")
+          && method.getParameterCount() == 0)
+        try {
+          System.out.println(
+              "RUNE_AUDIT_BOSS_TYPE_LOOT: " + method + " = " + method.invoke(boss.getType()));
+        } catch (Exception ignored) {
+        }
+    check(
+        h,
+        cores == 4,
+        "Forgemaster death actually drops the four cores used by Sky recipes; actual="
+            + l
+                .getEntitiesOfClass(
+                    net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(core).inflate(64))
+                .stream()
+                .map(e -> e.getItem().toString())
+                .toList());
     boss.discard();
     clear(be, slots);
     // Exercise normal server interaction routing, with a non-empty offhand while crouching.
