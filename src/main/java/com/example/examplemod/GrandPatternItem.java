@@ -210,7 +210,9 @@ public final class GrandPatternItem extends Item {
     }
     if (movePlayer) {
       // Protection callbacks may have changed the destination. Recheck before moving anyone.
-      if (!safety.safeLanding(player, landing)) landing = safety.landing(player);
+      var committedSafety =
+          new GrandPatternSafety(level, Map.of(), origin, root.getListOrEmpty("Crystals"));
+      if (!committedSafety.safeLanding(player, landing)) landing = committedSafety.landing(player);
       if (landing == null) {
         for (var snapshot : snapshots) snapshot.restore(2);
         AnvilWork.message(player, "Safe footing became obstructed. The workshop is still packed.");
