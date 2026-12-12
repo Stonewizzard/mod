@@ -41,7 +41,7 @@ public final class ClientVisualQa {
                 if(id!=commandId){
                     commandId=id;
                     switch(command.get("action").getAsString()){
-                        case "pattern_fixture","pattern_overview","rune_gallery","rune_detail","rune_workshop","rune_overview","rune_batch_fixture"->{var action=command.get("action").getAsString();var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->ForgeRuneVisualQa.command(server.getPlayerList().getPlayer(uuid),action));}
+                        case "pattern_fixture","pattern_lava_fixture","pattern_overview","rune_gallery","rune_detail","rune_workshop","rune_overview","rune_batch_fixture"->{var action=command.get("action").getAsString();var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->ForgeRuneVisualQa.command(server.getPlayerList().getPlayer(uuid),action));}
                         case "open_book"->{navigation=new FieldGuideNavigation();minecraft.gui.setScreen(new FieldGuideScreen(navigation,command.has("design")?GuideDesign.valueOf(command.get("design").getAsString()):GuideDesign.MANUAL));}
                         case "seed_books"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();
@@ -389,6 +389,10 @@ public final class ClientVisualQa {
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);
+                state.addProperty("patternPlayerClear",minecraft.level.noCollision(minecraft.player,minecraft.player.getBoundingBox()));
+                state.addProperty("patternPlayerDry",minecraft.level.getFluidState(minecraft.player.blockPosition()).isEmpty()&&minecraft.level.getFluidState(minecraft.player.blockPosition().below()).isEmpty());
+                state.addProperty("patternHealth",minecraft.player.getHealth());
+                state.addProperty("patternMoved",ForgeRuneVisualQa.patternStart!=null&&minecraft.player.position().distanceToSqr(ForgeRuneVisualQa.patternStart)>.1);
                 state.addProperty("patternPacked",minecraft.player.getMainHandItem().is(com.example.examplemod.ForgeRunes.PATTERN.get()));
                 state.addProperty("patternRestored",restored instanceof com.example.examplemod.AncientAnvilBlockEntity be&&be.getBlockState().getValue(com.example.examplemod.AncientAnvilBlock.TIER)==6);
                 if(restored instanceof com.example.examplemod.AncientAnvilBlockEntity be){state.addProperty("patternXp",be.storedExperience());state.addProperty("patternDiamond",be.input(com.example.examplemod.AnvilSlot.CENTER).is(net.minecraft.world.item.Items.DIAMOND));}
