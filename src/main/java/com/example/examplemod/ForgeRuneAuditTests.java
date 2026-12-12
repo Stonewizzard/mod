@@ -359,14 +359,13 @@ public final class ForgeRuneAuditTests {
     var dest = (ChestBlockEntity) l.getBlockEntity(collection.getBlockPos().above());
     be.queueOutput(new ItemStack(Items.DIAMOND, 3));
     // Real ticking requires an entity-ticking chunk, not merely a chunk loaded by setBlock.
-    var forced = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
-    var chunk = new net.minecraft.world.level.ChunkPos(be.getBlockPos());
-    for (int x = chunk.x - 1; x <= chunk.x + 1; x++)
-      for (int z = chunk.z - 1; z <= chunk.z + 1; z++)
-        if (!l.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(x, z))) {
-          l.setChunkForced(x, z, true);
-          forced.add(new net.minecraft.world.level.ChunkPos(x, z));
-        }
+    var forced = new ArrayList<int[]>();
+    int chunkX = be.getBlockPos().getX() >> 4, chunkZ = be.getBlockPos().getZ() >> 4;
+    for (int x = chunkX - 1; x <= chunkX + 1; x++)
+      for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
+        l.setChunkForced(x, z, true);
+        forced.add(new int[] {x, z});
+      }
     h.runAfterDelay(
         100,
         () -> {
@@ -398,6 +397,7 @@ public final class ForgeRuneAuditTests {
                 System.out.println(
                     "RUNE_AUDIT_CHECK: PASS: actual chest ticks, filtering, conservation, no"
                         + " auto-hammer and invalid-template pause");
+                for (var c : forced) l.setChunkForced(c[0], c[1], false);
                 h.succeed();
               });
         });
