@@ -221,6 +221,7 @@ public class ExampleMod {
             modEventBus.addListener(AnvilSidePlacementTests::register);
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
+            modEventBus.addListener(ForgeRuneAuditTests::register);
             modEventBus.addListener(GrandPatternSafetyTests::register);
             modEventBus.addListener(ForgeRuneIntegrationTests::register);
             modEventBus.addListener(LargeAnvilTests::register);

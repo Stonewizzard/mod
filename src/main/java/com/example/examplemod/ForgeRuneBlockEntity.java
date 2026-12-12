@@ -244,15 +244,25 @@ public final class ForgeRuneBlockEntity extends BlockEntity implements Container
           server.getEntitiesOfClass(
               Player.class, new net.minecraft.world.phys.AABB(p.above()).inflate(0, .15, 0))) {
         if (player.isSpectator() || player.getAbilities().instabuild) continue;
-        int speed = 10 * (1 + ForgeRunes.counts(be).getOrDefault(ForgeRune.CONDUIT, 0));
-        int rate = player.isShiftKeyDown() ? speed * 4 : speed;
-        if (rune.kind() == ForgeRune.EXTRACTION)
-          be.depositExperience(player, be.transferBudget(true, rate, false));
-        else {
-          int n = be.extractExperience(be.transferBudget(false, rate, false), false);
-          player.giveExperiencePoints(n);
-        }
+        transferPlayer(be, player, rune.kind());
       }
+  }
+
+  /** Share capacity with pipes, charging only XP which actually moved. */
+  static int transferPlayer(AncientAnvilBlockEntity be, Player player, ForgeRune kind) {
+    if (player.isSpectator() || player.getAbilities().instabuild) return 0;
+    int speed = 10 * (1 + ForgeRunes.counts(be).getOrDefault(ForgeRune.CONDUIT, 0));
+    int rate = player.isShiftKeyDown() ? speed * 4 : speed;
+    boolean incoming = kind == ForgeRune.EXTRACTION;
+    int available = be.transferBudget(incoming, rate, true);
+    int moved;
+    if (incoming) moved = be.depositExperience(player, available);
+    else {
+      moved = be.extractExperience(available, false);
+      player.giveExperiencePoints(moved);
+    }
+    be.transferBudget(incoming, moved, false);
+    return moved;
   }
 
   private void pullChest() {
