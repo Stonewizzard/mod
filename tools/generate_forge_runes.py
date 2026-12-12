@@ -79,7 +79,7 @@ seal={'anvil_tier':4,'requires_rune':'invocation','work':24,'xp_per_hit':30,'cat
 write(D/'anvil_recipes/forgemaster_seal.json',seal)
 for name,source,result,mutant,rune in [('overworld','netherrack','cobblestone','amethyst_shard','transmutation'),('nether','cobblestone','netherrack','quartz','nether_transmutation'),('end','cobblestone','end_stone','chorus_fruit','end_transmutation')]:
  write(D/f'anvil_recipes/transmute_{name}.json',{'anvil_tier':3,'requires_rune':rune,'category':'transmutation','work':8,'xp_per_hit':8,'ingredients':{'center':{'item':'minecraft:'+source}},'result':{'id':'minecraft:'+result,'count':1},'mutation_result':{'id':'minecraft:'+mutant,'count':1}})
-write(D/'loot_table/entities/forgemaster.json',{'type':'minecraft:entity','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':'examplemod:forgemaster_core','functions':[{'function':'minecraft:set_count','count':4}]}]}]})
+write(D/'loot_table/entities/forgemaster.json',{'type':'minecraft:entity','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':'examplemod:forgemaster_core','modifier':{'type':'minecraft:set_count','count':4}}]}]})
 # Core and seal use new native pixel glyph icons; preserve all existing material artwork.
 for id,color in [('forgemaster_core',(255,180,45,255)),('forgemaster_seal',(230,140,40,255)),('packed_grand_pattern',(110,215,240,255))]:
  im=Image.new('RGBA',(16,16));d=ImageDraw.Draw(im);d.polygon([(7,1),(13,5),(13,10),(7,14),(2,10),(2,5)],fill=(46,38,32,255));d.line([(7,2),(12,5),(12,10),(7,13),(3,10),(3,5),(7,2)],fill=color,width=1);d.line([(7,5),(7,10)],fill=color);d.line([(5,7),(9,7)],fill=color)

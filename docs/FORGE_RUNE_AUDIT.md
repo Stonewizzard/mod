@@ -12,10 +12,12 @@ This audits the 22 implemented functional forge runes plus the structural Runest
 
 ## Defects corrected
 
+- The Forgemaster dropped only one core: its loot used the legacy `functions` / `function` count format. Minecraft 26.3 expects an entry `modifier` with `type`. The table and its generator now use that format; the real death/drop regression requires four cores. This restores the intended one-victory supply for all sixteen Sky nodes.
+
 - XP transactions through multiple ports kept separate rollback snapshots for the same bank. Aborting a transaction which both extracted and inserted could restore the snapshots in an order that retained speculative changes. All ports now use one bank-owned journal; the multi-port abort regression verifies XP and both directional budgets together.
 
 - Standing transfers reserved their whole requested throughput before checking the player's XP or the bank. A player with three XP could consume ten points of the shared budget. An empty player could repeatedly reserve capacity without depositing anything. Transfers now reserve only the amount actually moved; regression checks cover partial, empty and full-bank conditions.
-- Recounting an established 552-rune build reconstructed its entire socket set once per already-owned rune. Counting now validates same-owner members from the current survey and reuses other-owner socket sets within that survey. Ownership and tier checks remain intact; counts are never capped.
+- Recounting an established 552-rune build reconstructed its entire socket set once per already-owned rune. Counting now validates same-owner members from the current survey and reuses other-owner socket sets within that survey. Ownership and tier checks remain intact; counts are never capped. Passive runes also skip unneeded ownership/socket reconstruction in their per-block ticker.
 - Vanilla crouch routing could skip Grand Pattern interaction when the main hand was empty but the offhand held an item. Empty-main-hand packing now explicitly permits block interaction. A normal server interaction regression exercises a torch in the offhand.
 
 ## Per-rune coverage

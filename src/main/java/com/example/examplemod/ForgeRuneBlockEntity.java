@@ -230,11 +230,11 @@ public final class ForgeRuneBlockEntity extends BlockEntity implements Container
 
   public static void tick(Level l, BlockPos p, BlockState s, ForgeRuneBlockEntity rune) {
     if (!(l instanceof ServerLevel server) || l.getGameTime() % 10 != 0) return;
-    var be = rune.core();
-    if (be == null) return;
     if (rune.kind() != ForgeRune.EXTRACTION
         && rune.kind() != ForgeRune.INPUT
         && rune.kind() != ForgeRune.BATCHING) return;
+    var be = rune.core();
+    if (be == null) return;
     if (rune.kind() == ForgeRune.BATCHING) {
       rune.pullChest();
       return;

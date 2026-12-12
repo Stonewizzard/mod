@@ -464,21 +464,6 @@ public final class ForgeRuneAuditTests {
             .filter(e -> e.getItem().is(ForgeRunes.CORE.get()))
             .mapToInt(e -> e.getItem().getCount())
             .sum();
-    for (var method : boss.getClass().getMethods())
-      if (method.getName().toLowerCase(java.util.Locale.ROOT).contains("loottable")
-          && method.getParameterCount() == 0)
-        try {
-          System.out.println("RUNE_AUDIT_BOSS_LOOT: " + method + " = " + method.invoke(boss));
-        } catch (Exception ignored) {
-        }
-    for (var method : boss.getType().getClass().getMethods())
-      if (method.getName().toLowerCase(java.util.Locale.ROOT).contains("loottable")
-          && method.getParameterCount() == 0)
-        try {
-          System.out.println(
-              "RUNE_AUDIT_BOSS_TYPE_LOOT: " + method + " = " + method.invoke(boss.getType()));
-        } catch (Exception ignored) {
-        }
     check(
         h,
         cores == 4,
