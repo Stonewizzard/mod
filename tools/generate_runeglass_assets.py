@@ -1,9 +1,16 @@
 """Native 16px clear/dyed lens material with restrained recessed gold corner runes."""
 from pathlib import Path
 from PIL import Image, ImageDraw
-import json
+import json,sys,io
 ROOT=Path(__file__).resolve().parents[1];R=ROOT/'src/main/resources';A=R/'assets/examplemod';D=R/'data/examplemod'
-def write(path,value):path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value,indent=2)+'\n')
+CHECK='--check' in sys.argv
+def emit(path,data):
+ if CHECK:
+  assert path.exists() and path.read_bytes()==data,f'Regenerate Runeglass: {path.relative_to(ROOT)}'
+ else:path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
+def write(path,value):emit(path,(json.dumps(value,indent=2)+'\n').encode())
+def save(path,image):
+ data=io.BytesIO();image.save(data,format='PNG');emit(path,data.getvalue())
 colors={'clear':(163,204,211),'tinted':(89,73,108),'white':(249,255,254),'orange':(249,128,29),'magenta':(199,78,189),'light_blue':(58,179,218),'yellow':(254,216,61),'lime':(128,199,31),'pink':(243,139,170),'gray':(71,79,82),'light_gray':(157,157,151),'cyan':(22,156,156),'purple':(137,50,184),'blue':(60,68,170),'brown':(131,84,50),'green':(94,124,22),'red':(176,46,38),'black':(29,29,33)}
 ids=[];lang=json.loads((A/'lang/en_us.json').read_text())
 for key,color in colors.items():
@@ -18,8 +25,8 @@ for key,color in colors.items():
  # Tinted glass deliberately blocks light, like its vanilla counterpart.
  if key=='tinted':
   base=Image.new('RGBA',(16,16),color+(220,));base.alpha_composite(im);im=base
- source=ROOT/f'tools/asset_sources/runeglass/{id}_16.png';source.parent.mkdir(parents=True,exist_ok=True);im.save(source)
- target=A/f'textures/block/{id}.png';im.save(target)
+ source=ROOT/f'tools/asset_sources/runeglass/{id}_16.png';source.parent.mkdir(parents=True,exist_ok=True);save(source,im)
+ target=A/f'textures/block/{id}.png';save(target,im)
  write(A/f'models/block/{id}.json',{'parent':'minecraft:block/cube_all','render_type':'minecraft:translucent','textures':{'all':'examplemod:block/'+id}})
  write(A/f'blockstates/{id}.json',{'variants':{'':{'model':'examplemod:block/'+id}}})
  write(A/f'models/item/{id}.json',{'parent':'examplemod:block/'+id});write(A/f'items/{id}.json',{'model':{'type':'minecraft:model','model':'examplemod:item/'+id}})

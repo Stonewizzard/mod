@@ -150,6 +150,8 @@ jobs:
         with:
           name: anvil-design-previews
           path: |
+            build/client-qa/captures/runeglass-*.png
+            build/client-qa/captures/rune-standing-*.png
             build/client-qa/captures/anvil-smithing-*.png
             build/client-qa/captures/anvil-sample-*.png
             build/client-qa/captures/ancient-anvil-*.png

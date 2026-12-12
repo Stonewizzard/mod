@@ -18,7 +18,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Adversarial rune audits complement the paid end-to-end recipe suite. */
 public final class ForgeRuneAuditTests {
   public static void register(net.neoforged.neoforge.event.RegisterGameTestsEvent e) {
-    for (String group : List.of("transfers", "buffers", "scale", "rituals")) {
+    for (String group : List.of("transfers", "buffers", "scale", "rituals", "chest")) {
       var env =
           e.registerEnvironment(
               Identifier.parse("examplemod:rune_audit_" + group + "_environment"));
@@ -64,6 +64,10 @@ public final class ForgeRuneAuditTests {
       AnvilTierSixTests.prepare(l, pos, Direction.NORTH, AnvilTierSix.stainedGlass("blue"), true);
       var be = (AncientAnvilBlockEntity) l.getBlockEntity(pos);
       var slots = ForgeRunes.sockets(pos, Direction.NORTH, 6).stream().toList();
+      if (group.equals("chest")) {
+        chest(h, be);
+        return;
+      }
       switch (group) {
         case "transfers" -> transfers(h, be, slots);
         case "buffers" -> buffers(h, be, slots);
@@ -189,7 +193,8 @@ public final class ForgeRuneAuditTests {
         be.storedExperience() == 100
             && be.transferBudget(false, 1000, true) == 80
             && be.transferBudget(true, 1000, true) == 80,
-        "Multi-port rollback restores bank and both budgets");
+        "Multi-port rollback restores bank and both budgets: "
+            + Arrays.toString(be.transferSnapshot()));
     be.restoreTransfer(new int[] {be.experienceCapacity(), 0, 0});
     try (var tx = Transaction.openRoot()) {
       check(h, importPort.insert(0, xp, 20, tx) == 0, "Full bank rejects pipe deposit");
@@ -289,6 +294,17 @@ public final class ForgeRuneAuditTests {
     var expansion = put(be, slots.get(1), ForgeRune.EXPANSION);
     var damaged = new ItemStack(Items.ELYTRA);
     damaged.setDamageValue(2);
+    damaged.enchant(
+        h.getLevel()
+            .registryAccess()
+            .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+            .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING),
+        3);
+    damaged.set(
+        net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+        Component.literal("Restore all components"));
+    var repaired = damaged.copy();
+    repaired.setDamageValue(0);
     be.placeInput(AnvilSlot.CENTER, damaged);
     be.extractExperience(Integer.MAX_VALUE, false);
     ForgeRuneCrafting.tick(be);
@@ -306,6 +322,64 @@ public final class ForgeRuneAuditTests {
         h,
         be.input(AnvilSlot.CENTER).getDamageValue() == 0 && be.storedExperience() == 1,
         "Restoration stops at full repair without overspending");
+    check(
+        h,
+        ItemStack.isSameItemSameComponents(repaired, be.input(AnvilSlot.CENTER)),
+        "Restoration preserves every non-damage component including enchantments");
+  }
+
+  static void chest(GameTestHelper h, AncientAnvilBlockEntity be) {
+    var l = h.getLevel();
+    var batch = put(be, be.getBlockPos().north(5).below(), ForgeRune.BATCHING);
+    var recipe =
+        AnvilRecipes.all().stream()
+            .filter(r -> r.resultItem() == AncientAnvilContent.RUNESTONE_ITEM.get())
+            .findFirst()
+            .orElseThrow();
+    batch.recipeId = recipe.id().toString();
+    l.setBlock(batch.getBlockPos().above(), Blocks.CHEST.defaultBlockState(), 3);
+    var source = (ChestBlockEntity) l.getBlockEntity(batch.getBlockPos().above());
+    source.setItem(0, new ItemStack(Items.DEEPSLATE, 4));
+    source.setItem(1, new ItemStack(Items.GOLD_INGOT));
+    source.setItem(2, new ItemStack(Items.DIRT, 64));
+    var collection = put(be, be.getBlockPos().south(5).below(), ForgeRune.COLLECTION);
+    l.setBlock(collection.getBlockPos().above(), Blocks.CHEST.defaultBlockState(), 3);
+    var dest = (ChestBlockEntity) l.getBlockEntity(collection.getBlockPos().above());
+    be.queueOutput(new ItemStack(Items.DIAMOND, 3));
+    h.runAfterDelay(
+        65,
+        () -> {
+          check(
+              h,
+              be.inputCount() == 5
+                  && be.work() == 0
+                  && batch.isEmpty()
+                  && source.getItem(0).isEmpty()
+                  && source.getItem(1).isEmpty()
+                  && source.getItem(2).getCount() == 64,
+              "Actual ticking Batching pulls only template ingredients and stages one unhammered"
+                  + " craft");
+          check(
+              h,
+              dest.getItem(0).is(Items.DIAMOND)
+                  && dest.getItem(0).getCount() == 3
+                  && be.output().isEmpty(),
+              "Actual ticking Collection delivers exact output to chest above");
+          batch.recipeId = "examplemod:missing_recipe";
+          source.setItem(0, new ItemStack(Items.DEEPSLATE, 4));
+          h.runAfterDelay(
+              25,
+              () -> {
+                check(
+                    h,
+                    batch.isEmpty() && source.getItem(0).getCount() == 4,
+                    "Missing/reloaded-away templates pause safely");
+                System.out.println(
+                    "RUNE_AUDIT_CHECK: PASS: actual chest ticks, filtering, conservation, no"
+                        + " auto-hammer and invalid-template pause");
+                h.succeed();
+              });
+        });
   }
 
   static void rituals(GameTestHelper h, AncientAnvilBlockEntity be, List<BlockPos> slots) {
@@ -350,8 +424,16 @@ public final class ForgeRuneAuditTests {
         bosses.size() == 1 && player.getMainHandItem().getCount() == 1,
         "Unblocked Invocation summons one guardian");
     var boss = bosses.getFirst();
-    boss.setHealth(0);
-    boss.die(l.damageSources().generic());
+    boolean drops = l.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_DROPS);
+    try {
+      l.getGameRules()
+          .set(net.minecraft.world.level.gamerules.GameRules.MOB_DROPS, true, l.getServer());
+      boss.setHealth(0);
+      boss.die(l.damageSources().generic());
+    } finally {
+      l.getGameRules()
+          .set(net.minecraft.world.level.gamerules.GameRules.MOB_DROPS, drops, l.getServer());
+    }
     int cores =
         l
             .getEntitiesOfClass(

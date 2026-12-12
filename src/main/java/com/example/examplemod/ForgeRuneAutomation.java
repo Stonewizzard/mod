@@ -69,26 +69,6 @@ public final class ForgeRuneAutomation {
       this.rune = rune;
     }
 
-    private final SnapshotJournal<int[]> journal =
-        new SnapshotJournal<>() {
-          @Override
-          protected int[] createSnapshot() {
-            return rune.core().transferSnapshot();
-          }
-
-          @Override
-          protected void revertToSnapshot(int[] s) {
-            var be = rune.core();
-            if (be != null) be.restoreTransfer(s);
-          }
-
-          @Override
-          protected void onRootCommit(int[] s) {
-            var be = rune.core();
-            if (be != null) be.sync();
-          }
-        };
-
     public int size() {
       return 1;
     }
@@ -120,7 +100,7 @@ public final class ForgeRuneAutomation {
         return 0;
       int amount = be.insertExperience(be.transferBudget(true, n, true), true);
       if (amount == 0) return 0;
-      journal.updateSnapshots(tx);
+      be.experienceJournal.updateSnapshots(tx);
       be.transferBudget(true, amount, false);
       var state = be.transferSnapshot();
       state[0] += amount;
@@ -137,7 +117,7 @@ public final class ForgeRuneAutomation {
           || !r.equals(FluidResource.of(XP.get()))) return 0;
       int amount = be.extractExperience(be.transferBudget(false, n, true), true);
       if (amount == 0) return 0;
-      journal.updateSnapshots(tx);
+      be.experienceJournal.updateSnapshots(tx);
       be.transferBudget(false, amount, false);
       var state = be.transferSnapshot();
       state[0] -= amount;

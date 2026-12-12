@@ -28,6 +28,14 @@ public final class AncientAnvilBlockEntity extends BlockEntity {
         int n=Math.min(Math.max(0,requested),Math.max(0,cap-(incoming?imported:exported)));
         if(!simulate){if(incoming)imported+=n;else exported+=n;}return n;
     }
+    // Every port must journal the same bank together. Per-port snapshots can restore in a different
+    // order and leave another port's speculative mutation behind after a multi-port abort.
+    final net.neoforged.neoforge.transfer.transaction.SnapshotJournal<int[]> experienceJournal =
+        new net.neoforged.neoforge.transfer.transaction.SnapshotJournal<>() {
+            @Override protected int[] createSnapshot(){return transferSnapshot();}
+            @Override protected void revertToSnapshot(int[] snapshot){restoreTransfer(snapshot);}
+            @Override protected void onRootCommit(int[] snapshot){sync();}
+        };
     int[] transferSnapshot(){return new int[]{storedExperience,imported,exported};}
     void restoreTransfer(int[] s){storedExperience=s[0];imported=s[1];exported=s[2];}
     public void takeOutputAmount(int amount){var stack=output();stack.shrink(Math.min(stack.getCount(),amount));if(stack.isEmpty()&&!overflow.isEmpty())items.set(AnvilSlot.values().length,overflow.removeFirst());sync();}
