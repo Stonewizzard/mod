@@ -121,6 +121,10 @@ public final class ForgeRunes {
         || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
     var state = event.getLevel().getBlockState(event.getPos());
     if (!(state.getBlock() instanceof ForgeRuneBlock block)) return;
+    if (block.kind == ForgeRune.GRAND_PATTERN) {
+      if (event.getItemStack().isEmpty()) event.setUseBlock(net.minecraft.util.TriState.TRUE);
+      return;
+    }
     if (block.kind != ForgeRune.BATCHING && block.kind != ForgeRune.SPECIALIZATION) return;
     var held = event.getItemStack();
     // Vanilla skips block interaction when sneaking with a held item. Templates must still reach

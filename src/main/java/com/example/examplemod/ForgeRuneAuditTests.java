@@ -18,7 +18,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 /** Adversarial rune audits complement the paid end-to-end recipe suite. */
 public final class ForgeRuneAuditTests {
   public static void register(net.neoforged.neoforge.event.RegisterGameTestsEvent e) {
-    for (String group : List.of("transfers", "buffers", "scale")) {
+    for (String group : List.of("transfers", "buffers", "scale", "rituals")) {
       var env =
           e.registerEnvironment(
               Identifier.parse("examplemod:rune_audit_" + group + "_environment"));
@@ -67,6 +67,7 @@ public final class ForgeRuneAuditTests {
       switch (group) {
         case "transfers" -> transfers(h, be, slots);
         case "buffers" -> buffers(h, be, slots);
+        case "rituals" -> rituals(h, be, slots);
         default -> scale(h, be, slots);
       }
       System.out.println("RUNE_AUDIT_CHECK: PASS: " + group);
@@ -305,6 +306,82 @@ public final class ForgeRuneAuditTests {
         h,
         be.input(AnvilSlot.CENTER).getDamageValue() == 0 && be.storedExperience() == 1,
         "Restoration stops at full repair without overspending");
+  }
+
+  static void rituals(GameTestHelper h, AncientAnvilBlockEntity be, List<BlockPos> slots) {
+    var l = h.getLevel();
+    var core = be.getBlockPos();
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(core.getX() + 7, core.getY() + 2, core.getZ() + 7);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ForgeRunes.SEAL.get(), 2));
+    var hit =
+        new net.minecraft.world.phys.BlockHitResult(
+            net.minecraft.world.phys.Vec3.atCenterOf(core), Direction.UP, core, false);
+    var context =
+        new net.minecraft.world.item.context.UseOnContext(
+            l, player, InteractionHand.MAIN_HAND, player.getMainHandItem(), hit);
+    player.getMainHandItem().useOn(context);
+    check(
+        h,
+        player.getMainHandItem().getCount() == 2
+            && l.getEntitiesOfClass(
+                    Forgemaster.class, new net.minecraft.world.phys.AABB(core).inflate(64))
+                .isEmpty(),
+        "No Invocation rune means no boss or seal charge");
+    put(be, slots.get(0), ForgeRune.INVOCATION);
+    var obstacle = core.north(7).above();
+    l.setBlock(obstacle, Blocks.STONE.defaultBlockState(), 3);
+    player.getMainHandItem().useOn(context);
+    check(
+        h,
+        player.getMainHandItem().getCount() == 2
+            && l.getEntitiesOfClass(
+                    Forgemaster.class, new net.minecraft.world.phys.AABB(core).inflate(64))
+                .isEmpty(),
+        "Blocked encounter space preserves the seal");
+    l.setBlock(obstacle, Blocks.AIR.defaultBlockState(), 3);
+    player.getMainHandItem().useOn(context);
+    var bosses =
+        l.getEntitiesOfClass(
+            Forgemaster.class, new net.minecraft.world.phys.AABB(core).inflate(64));
+    check(
+        h,
+        bosses.size() == 1 && player.getMainHandItem().getCount() == 1,
+        "Unblocked Invocation summons one guardian");
+    var boss = bosses.getFirst();
+    boss.setHealth(0);
+    boss.die(l.damageSources().generic());
+    int cores =
+        l
+            .getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(core).inflate(64))
+            .stream()
+            .filter(e -> e.getItem().is(ForgeRunes.CORE.get()))
+            .mapToInt(e -> e.getItem().getCount())
+            .sum();
+    check(h, cores == 4, "Forgemaster death actually drops the four cores used by Sky recipes");
+    boss.discard();
+    clear(be, slots);
+    // Exercise normal server interaction routing, with a non-empty offhand while crouching.
+    var grand = put(be, core.below(), ForgeRune.GRAND_PATTERN);
+    ForgeRunes.members(be);
+    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+    player.setShiftKeyDown(true);
+    var runeHit =
+        new net.minecraft.world.phys.BlockHitResult(
+            net.minecraft.world.phys.Vec3.atCenterOf(core.below()),
+            Direction.DOWN,
+            core.below(),
+            false);
+    player.gameMode.useItemOn(
+        player, l, player.getMainHandItem(), InteractionHand.MAIN_HAND, runeHit);
+    check(
+        h,
+        player.getMainHandItem().is(ForgeRunes.PATTERN.get()) && l.getBlockState(core).isAir(),
+        "Grand Pattern can be packed with empty main hand and occupied offhand");
   }
 
   static void scale(GameTestHelper h, AncientAnvilBlockEntity be, List<BlockPos> slots) {

@@ -108,7 +108,10 @@ public final class RuneglassTests {
       check(
           h,
           AnvilTierSix.glassKey(Blocks.GLASS) == null
-              && AnvilTierSix.glassKey(Blocks.BLUE_STAINED_GLASS) == null,
+              && AnvilTierSix.glassKey(
+                      net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+                          Identifier.withDefaultNamespace("blue_stained_glass")))
+                  == null,
           "Vanilla glass cannot satisfy the new dedicated lens");
       check(
           h,
