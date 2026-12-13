@@ -122,6 +122,8 @@
   "container.examplemod.ascender": "Ascender",
   "block.examplemod.unveiler": "Unveiler",
   "block.examplemod.anuller": "Anuller",
+  "block.examplemod.sculk_collar": "Sculk Collection Collar",
+  "item.examplemod.sculk_collar": "Sculk Collection Collar",
   "block.examplemod.corruptor": "Corruptor",
   "block.examplemod.modifier_locker": "Locker",
   "block.examplemod.scaling_randomizer": "Scaling Randomizer",

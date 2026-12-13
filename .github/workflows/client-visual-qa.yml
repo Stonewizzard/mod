@@ -69,6 +69,9 @@ on:
       - 'tools/generate_vault_sounds.py'
       - 'src/main/resources/assets/examplemod/sounds/**'
       - 'src/main/resources/assets/examplemod/textures/block/forge_*'
+      - 'src/main/java/com/example/examplemod/**/SculkCollar*.java'
+      - 'src/main/java/com/example/examplemod/client/CollarVisualQa.java'
+      - 'src/main/resources/assets/examplemod/**/sculk_collar*'
       - 'src/main/resources/assets/examplemod/textures/block/anvil_*'
       - 'tools/item-asset-manifest.json'
       - 'src/main/resources/assets/examplemod/textures/item/**'
@@ -159,7 +162,7 @@ jobs:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=pickaxe-fitting\n')
               raise SystemExit(0)
           allowed=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/generate_anvil_smithing.py','tools/generate_smithing_assets.py','tools/client_qa/drive.py','tools/field-guide.json','src/main/resources/assets/examplemod/','docs/','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/AncientAnvilContent.java','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','.github/workflows/client-visual-qa.yml')
-          scope=runic_route(paths)
+          scope='collar' if 'tools/client_qa/collar.py' in paths else runic_route(paths)
           if scope:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={scope}\n')
               raise SystemExit(0)

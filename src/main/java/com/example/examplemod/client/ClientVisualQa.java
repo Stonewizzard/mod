@@ -265,6 +265,12 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "collar_fixture","collar_chest","collar_rune","collar_face","collar_near","collar_wide","collar_queue","collar_fund","collar_audit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->CollarVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "anvil_auto_fixture","anvil_manual_fluids","anvil_auto_overview","anvil_auto_close","anvil_lowered_height_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();var front=net.minecraft.core.Direction.NORTH;
@@ -511,6 +517,7 @@ public final class ClientVisualQa {
                 }
                 state.add("controls",controls);state.addProperty("searchX",book.searchX());state.addProperty("searchY",book.searchY());
             }
+            CollarVisualQa.observe(minecraft,state);
             if(forgePosition!=null&&minecraft.level!=null){
                 state.addProperty("forgeY",forgePosition.getY());
                 state.addProperty("forgeDisplayOutput",minecraft.level.getBlockEntity(forgePosition) instanceof com.example.examplemod.ReconstructionTableBlockEntity forge&&!forge.getItem(5).isEmpty());

@@ -178,6 +178,7 @@ public class ExampleMod {
                 output.accept(RootsnoutContent.FOSSIL.get());
                 output.accept(RootsnoutContent.EGG.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
+                output.accept(SculkCollarContent.ITEM.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
                 output.accept(VaultContent.SEAL.get());
                 output.accept(ANCIENT_GEODE_ITEM.get());
@@ -249,6 +250,7 @@ public class ExampleMod {
         ENTITIES.register(modEventBus);
         VaultContent.register();
         SOUNDS.register(modEventBus);
+        SculkCollarContent.register(modEventBus);
         SkulkStatus.register(modEventBus);
         PickaxeEvents.register();
         NeoForge.EVENT_BUS.addListener(ForgeRunes::interact);
@@ -286,6 +288,7 @@ public class ExampleMod {
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
             modEventBus.addListener(AnvilFoundationTests::register);
+            modEventBus.addListener(SculkCollarTests::register);
             modEventBus.addListener(AnvilBasinTests::register);
             modEventBus.addListener(AnvilStageTests::register);
             modEventBus.addListener(WindwellTests::register);

@@ -37,6 +37,10 @@ public final class GrandPatternItem extends Item {
       AnvilWork.message(p, "Grand Pattern must be directly under the center of a Tier 6 anvil");
       return;
     }
+    if (be.collarInstalled()) {
+      AnvilWork.message(p, "Remove the sculk collar before packing the workshop");
+      return;
+    }
     if (!p.getItemInHand(hand).isEmpty()) {
       AnvilWork.message(p, "Crouch with an empty hand to pack the workshop");
       return;
