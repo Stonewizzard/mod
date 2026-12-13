@@ -162,18 +162,8 @@ public class ExampleMod {
                 output.accept(SurveyContent.CHART.get());
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
-                output.accept(SpecimenBlockEntity.badlandsSample());
                 for (var deposit : SpecimenVolume.Deposit.values())
-                    if (deposit != SpecimenVolume.Deposit.PLAIN
-                            && (deposit != SpecimenVolume.Deposit.WOODED
-                            || net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(
-                                    net.minecraft.resources.Identifier.parse("examplemod:rootsnout"))))
-                        output.accept(RegionalStudies.sample(0x7ea4L, deposit));
-                for (var pose : SpecimenVolume.Pose.values()) {
-                    if (pose == SpecimenVolume.Pose.CORE) continue;
-                    for (var crust : SpecimenVolume.Crust.values())
-                        output.accept(SpecimenTip.sample(0x51deL, 2, crust, pose));
-                }
+                    output.accept(GeodeShell.unopened(deposit));
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(RootsnoutContent.FOSSIL.get());
                 output.accept(RootsnoutContent.EGG.get());

@@ -1,6 +1,6 @@
 # Survey Stand playtest
 
-Search Creative for **Survey Stand** and **Badlands Artifact (Excavation Prototype)**. Place the stand, then use its top plate to place the specimen. Leave space to walk around it. In Survival, craft the stand with a row of three planks, copper ingot / iron ingot / copper ingot in the middle and three stone bricks along the bottom. The test specimens still require Creative access.
+Search Creative for **Survey Stand** and **Banded Ancient Geode**. Place the stand, then use its top plate to place the specimen. Leave space to walk around it. In Survival, craft the stand with a row of three planks, copper ingot / iron ingot / copper ingot in the middle and three stone bricks along the bottom. You can also find Banded Ancient Geodes in desert pyramids and at Badlands stations.
 
 1. With both hands empty, right-click a side. The copper paddle pivots and the brass pins lift across the face.
 2. Read the horizontal row just above the specimen's midpoint. Each pin lines up with the column directly above it. Taller pins mean more consecutive layers of exposed dense clay. The tallest means three or more layers. The probe stops at gaps and the center of the specimen. A low turquoise tip means there is no exposed dense clay on that half of the specimen. Dark copper tips mean the probe is resting.

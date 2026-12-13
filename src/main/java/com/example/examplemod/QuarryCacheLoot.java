@@ -6,10 +6,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -72,9 +70,7 @@ public final class QuarryCacheLoot extends LootModifier {
       case 1 -> SpecimenVolume.Pose.UPRIGHT;
       default -> SpecimenVolume.Pose.DIAGONAL;
     };
-    var study = SpecimenTip.sample(random.nextLong(), rarity, SpecimenVolume.Crust.BADLANDS, pose);
-    study.set(DataComponents.ITEM_NAME, Component.translatable("item.examplemod.sealed_field_study"));
-    return study;
+    return SpecimenTip.sample(random.nextLong(), rarity, SpecimenVolume.Crust.BADLANDS, pose);
   }
 
   // A separate position roll cannot change the old pyramid roll, sample seed or loot shuffle RNG.

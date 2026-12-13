@@ -67,8 +67,25 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     expect(fieldLock=True, fieldReady=True, fieldCondition=100, fieldCuts=counts['wooded'])
     command('regional_gallery')
     clean('worked')
+    command('regional_place')
+    # Allow the new iron ingot's recipe and advancement toasts to clear first.
+    time.sleep(7)
+    process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    shells = ['excavation_specimen', 'hardened_geode', 'banded_geode',
+              'spired_geode', 'rippled_geode', 'mossy_geode']
+    names = []
+    for number, model in enumerate(shells, 1):
+        key(number)
+        held = expect(fieldHeld='find', fieldModel='examplemod:' + model)
+        names.append(held['fieldName'])
+        capture('geode-' + model, .5)
+    assert len(set(names)) == 6 and all(name.endswith('Ancient Geode') for name in names), names
+    key('f')
+    key(8)
+    expect(fieldModel='minecraft:iron_ingot')
+    capture('geode-iron', .6)
     (qa / 'result.json').write_text(json.dumps({
-        'scope': 'regional', 'pass': True, 'previewEqualsRemoval': counts,
+        'scope': 'regional', 'pass': True, 'shells': names, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
