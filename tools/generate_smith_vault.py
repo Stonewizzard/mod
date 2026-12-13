@@ -149,7 +149,7 @@ def part(start, end, material):
 def parts(name, on):
     if name == 'pedestal':
         yield part([0, 0, 0], [16, 15, 16], 'bronze')
-        yield part([1, 15, 1], [15, 16, 15], 'iron')
+        yield part([1, 15, 1], [15, 15.8, 15], 'iron')
         yield part([2, 15, 4], [14, 16, 7], 'light')
         yield part([7, 15, 7], [9, 16, 13], 'light')
         return
