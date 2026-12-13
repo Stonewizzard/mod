@@ -21,6 +21,14 @@ public final class WorkshopPattern {
       return origin.relative(front.getCounterClockWise(), x).relative(front, -z).above(y);
     }
 
+    BlockPos origin(BlockPos pos, Direction front) {
+      return pos.relative(front.getClockWise(), x).relative(front, z).below(y);
+    }
+
+    boolean frame() {
+      return "#grbvtas".indexOf(symbol) >= 0;
+    }
+
     WorkshopPort port() {
       return switch (symbol) {
         case '@' -> TARGET;
@@ -141,6 +149,24 @@ public final class WorkshopPattern {
     throw new IllegalArgumentException("Invalid layout for " + kind);
   }
 
+  private final java.util.Map<Cell, Integer> parts = new java.util.HashMap<>();
+
+  int frameIndex(Cell cell) {
+    return parts.computeIfAbsent(cell, c -> WorkshopFrameBlock.index(this, c));
+  }
+
+  void assemble(ServerLevel level, BlockPos origin, Direction front, boolean assemble) {
+    for (var cell : cells) {
+      if (!cell.frame()) continue;
+      var pos = cell.at(origin, front);
+      if (!level.hasChunkAt(pos)) continue;
+      var raw = cell.state(kind, front);
+      var framed = WorkshopFrameBlock.formed(this, cell, front);
+      if (level.getBlockState(pos) == (assemble ? raw : framed))
+        level.setBlock(pos, assemble ? framed : raw, Block.UPDATE_CLIENTS);
+    }
+  }
+
   /** Return the first discrepancy for a build hint or null for a complete and operable layout. */
   Cell missing(ServerLevel level, BlockPos origin, Direction front, ServerPlayer player) {
     for (var cell : cells) {
@@ -152,6 +178,8 @@ public final class WorkshopPattern {
       if (cell.symbol == '@') {
         if (!actual.is(WorkshopContent.RUNES.get(kind).get())
             || actual.getValue(WorkshopBlock.FACING) != front) return cell;
+      } else if (cell.frame() && actual == WorkshopFrameBlock.formed(this, cell, front)) {
+        continue;
       } else if (cell.symbol == '_' ? !actual.isAir() : actual != cell.state(kind, front)) return cell;
     }
     return null;
@@ -167,7 +195,7 @@ public final class WorkshopPattern {
       for (var cell : pattern.cells) {
         if (cell.port() == FRAME || cell.port() == TARGET || cell.state(pattern.kind, front) != fitting)
           continue;
-        var origin = pos.relative(front.getClockWise(), cell.x).relative(front, cell.z).below(cell.y);
+        var origin = cell.origin(pos, front);
         if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
             || be.kind() != pattern.kind || be.front() != front
             || pattern.missing(level, origin, front, null) != null) continue;

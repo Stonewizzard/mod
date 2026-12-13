@@ -60,7 +60,7 @@ public final class WorkshopRenderer
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
-    private ItemStackRenderState target, donor, hot, cold;
+    private ItemStackRenderState target, donor;
   }
 
   // Fill the gap between server updates, without predicting a phase change or recipe result.
@@ -126,8 +126,6 @@ public final class WorkshopRenderer
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.target = item(be, p.target, 0);
     s.donor = item(be, p.donor, 1);
-    s.hot = item(be, p.hot, 2);
-    s.cold = item(be, p.cold, 3);
   }
 
   private ItemStackRenderState item(WorkshopBlockEntity be, ItemStack stack, int slot) {
@@ -151,8 +149,6 @@ public final class WorkshopRenderer
       float size = (x == 0 ? 10 : 6) * remaining;
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
       display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
-      display(poses, collector, s.hot, f.light, -80, 33, 9);
-      display(poses, collector, s.cold, f.light, 80, 33, 9);
     } else {
       display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light, 0, 17, 10);
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
@@ -160,6 +156,14 @@ public final class WorkshopRenderer
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
           29 + 3 * mass, 9 * mass);
     }
+    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p, v) -> {
+      var mesh = new WorkshopMesh(p, v, f.light);
+      switch (f.kind) {
+        case STILL, FOUNDRY -> WorkshopHeavy.build(mesh, f.kind, f.hot, f.cold, f.time);
+        case ARRAY -> WorkshopCircuit.build(mesh, f.layout == 0, f.time, f.phase > 0);
+        default -> WorkshopSpecialty.build(mesh, f.kind, f.time, f.phase > 0);
+      }
+    });
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       var effects = new Effects(p, v, f);
       effects.selection();
@@ -208,8 +212,6 @@ public final class WorkshopRenderer
       float t = f.progress;
       boolean melting = f.phase == WorkshopProcess.MELT;
       boolean quenching = f.phase == WorkshopProcess.QUENCH;
-      plinth(-80);
-      plinth(80);
       valve(-32, f.leftPull, f.heat, MAGMA);
       valve(32, f.rightPull, f.chill, WATER);
       if (f.hot) pool(-80, 27, 2.5F, MAGMA);
@@ -240,7 +242,6 @@ public final class WorkshopRenderer
 
     void still() {
       float t = f.progress;
-      tower();
       valve(16, f.rightPull, -1, DEW);
       // The column has one physical tick per stored measure and a brass pressure nozzle.
       float top = 33 + f.level * 42;
@@ -384,69 +385,9 @@ public final class WorkshopRenderer
       }
     }
 
-    // Thin surface fittings follow the assembled Runestone. The two long foundry beams
-    // are strapped at both ends, while the other machines have a single cap over the pull.
-    private static final int BRASS = 0xc38b4c, EDGE = 0xf0c678, PATINA = 0x396f65, IRON = 0x443935;
-
-    private void pulley(float x, float pull, int rate) {
-      strap(x, -19);
-      if (f.kind == WorkshopKind.FOUNDRY) strap(x, 18);
-      // The saddle wraps under the beam to meet the chain bracket.
-      box(f.light, x - 3, 32, -24.16F, x + 3, 37, -24, PATINA);
-      box(f.light, x - 3, 31.86F, -24.16F, x + 3, 32, -20, PATINA);
-      box(f.light, x - 7, 39, -24.12F, x + 7, 41, -24, BRASS);
-      for (int side = -1; side <= 1; side += 2) {
-        float pin = x + side * 6;
-        box(f.light, pin - .5F, 39.5F, -24.22F, pin + .5F, 40.5F, -24.12F, EDGE);
-      }
-      // Two stepped octagons make a recessed bearing with a broad brass rim.
-      box(f.light, x - 5, 37, -24.3F, x + 5, 43, -24.16F, BRASS);
-      box(f.light, x - 3, 35, -24.28F, x + 3, 45, -24.16F, BRASS);
-      box(f.light, x - 3, 44, -24.36F, x + 3, 45, -24.28F, EDGE);
-      box(f.light, x - 4, 38, -24.4F, x + 4, 42, -24.3F, IRON);
-      box(f.light, x - 2, 36, -24.42F, x + 2, 44, -24.3F, IRON);
-      box(f.light, x - 1.5F, 38.5F, -24.62F, x + 1.5F, 41.5F, -24.42F, BRASS);
-      box(f.light, x - .5F, 39.5F, -24.74F, x + .5F, 40.5F, -24.62F, EDGE);
-      // One enamel pin turns with the selected valve stop and kicks as the chain is pulled.
-      float angle = Math.max(0, rate) * 1.5707963F + pull * .9F;
-      float px = x + 3 * sin(angle), py = 40 + 3 * cos(angle);
-      box(f.light, px - .56F, py - .56F, -24.53F, px + .56F, py + .56F, -24.42F, 0x6dd4aa);
-    }
-
-    private void strap(float x, float z) {
-      box(f.light, x - 8.1F, 31.9F, z - 1.5F, x + 8.1F, 48.1F, z + 1.5F, PATINA);
-      box(f.light, x - 8.2F, 31.8F, z - .5F, x + 8.2F, 48.2F, z + .5F, BRASS);
-    }
-
-    private void plinth(float x) {
-      box(f.light, x - 24, 2, -24.12F, x + 24, 3, -24, BRASS);
-      box(f.light, x - 24, 12, -24.12F, x + 24, 14, -24, PATINA);
-      for (int side = -1; side <= 1; side += 2) {
-        float edge = x + side * 21;
-        box(f.light, edge - 1, 1, -24.23F, edge + 1, 16, -24, BRASS);
-        box(f.light, edge - 1, 16, -24.23F, edge + 1, 16.14F, -18, BRASS);
-        box(f.light, edge - .6F, 12.4F, -24.36F, edge + .6F, 13.6F, -24.23F, EDGE);
-      }
-    }
-
-    private void tower() {
-      box(f.light, -24, 82, -8.14F, 24, 84, -8, PATINA);
-      box(f.light, -24, 84, -8.14F, 24, 85, -8, BRASS);
-      for (int side = -1; side <= 1; side += 2) {
-        float rail = side * 10;
-        // The upper right side is an open inlet for the distiller's horizontal channel.
-        box(f.light, rail - 1, 32, -8.12F, rail + 1, side < 0 ? 82 : 64, -8, PATINA);
-        for (int y = 33; y <= 81; y += 16) {
-          box(f.light, rail - 2, y, -8.21F, rail + 2, y + 2, -8, BRASS);
-          box(f.light, rail - .5F, y + .5F, -8.31F, rail + .5F, y + 1.5F, -8.21F, EDGE);
-        }
-      }
-    }
-
     // A sleeve slides down the chain. Three lamps on the fixing show the flow setting even
     // when the process is paused or waiting for the opposite valve.
     private void valve(float x, float pull, int rate, Dye dye) {
-      pulley(x, pull, rate);
       float y = 27 - 4 * pull;
       box(f.light, x - 2.5F, y - 1, -17.5F, x + 2.5F, y + 1, -14.5F, 0xad713c);
       glow(x - 1.5F, y - .5F, -17.6F, x + 1.5F, y + .5F, -17.5F,

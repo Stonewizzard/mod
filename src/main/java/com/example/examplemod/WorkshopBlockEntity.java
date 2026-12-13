@@ -64,7 +64,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
     ambiguous = first && second;
     boolean valid = first != second;
     boolean changed = valid && layout != (second ? 1 : 0);
+    if (formed() && (!valid || changed))
+      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
     if (valid) layout = second ? 1 : 0;
+    if (valid && (!formed() || changed))
+      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
     if (formed() != valid) {
       server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid), Block.UPDATE_ALL);
       if (valid) {
@@ -173,6 +177,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   public void preRemoveSideEffects(BlockPos pos, BlockState state) {
     if (level instanceof ServerLevel server) {
+      if (formed()) WorkshopPattern.of(kind, layout).assemble(server, pos, front(), false);
       var p = process;
       var inventory = List.of(p.target, p.donor, p.hot, p.cold);
       p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;

@@ -395,7 +395,34 @@ def states(name):
     return {"variants": variants}
 
 
+def hammered_plate():
+    # Small facets, drawn grain and scuffs. Vertex tint selects each alloy.
+    import random
+    rng = random.Random(1731)
+    surface = Image.new("RGB", (64, 64))
+    for y in range(64):
+        x = 0
+        while x < 64:
+            width = rng.choice((1, 1, 2, 2, 3, 4))
+            shade = rng.choice((191, 212, 218, 221, 227, 234, 238, 246, 254))
+            for j in range(x, min(x + width, 64)):
+                surface.putpixel((j, y), (shade, shade, shade))
+            x += width
+    for _ in range(55):
+        x, y = rng.randrange(64), rng.randrange(63)
+        surface.putpixel((x, y), (168, 167, 161))
+        surface.putpixel((x, y+1), (255, 252, 244))
+    out = io.BytesIO()
+    surface.save(out, format="PNG")
+    return out.getvalue()
+
+
 def exports():
+    yield ASSET / "textures/effect/hammered_metal.png", hammered_plate()
+    yield ASSET / "blockstates/formed_workshop_frame.json", {
+        "variants": {"": {"model": "examplemod:block/formed_workshop_frame"}}}
+    yield ASSET / "models/block/formed_workshop_frame.json", {
+        "textures": {"particle": "examplemod:block/runestone"}}
     for name, material in materials():
         path = ASSET / "textures/block" / (name+".png")
         out = io.BytesIO()
