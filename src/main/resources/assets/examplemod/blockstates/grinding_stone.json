@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:block/grinding_stone",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:block/grinding_stone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:block/grinding_stone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:block/grinding_stone",
+      "y": 270
+    }
+  }
+}
