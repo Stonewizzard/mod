@@ -8,6 +8,8 @@ top placements face the player in 16 steps of 22.5 degrees, including diagonals.
 Sniffers drop one Sniffer Head on death when mob loot is enabled. It has no
 random drop chance or Looting bonus, and does not require a player kill.
 
+For ongoing development, read the [project handoff](HANDOFF.md) for the current playtest, design direction and open decisions.
+
 Start with [the beginner guide](START_HERE.md) for setup, run commands, and an
 explanation of the Java and JSON files. Open this repository folder directly
 in IntelliJ as a Gradle project; the original template ZIP is kept for reference.
