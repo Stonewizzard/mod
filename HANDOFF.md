@@ -8,6 +8,10 @@
 
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
+### Sun Kiln and Casting Bridge · visual review
+
+The player chose the rotating Sun Kiln and travelling Casting Bridge from #111 to combine. Pour into a suspended crucible, move the crucible along the beam and tip into a separate cooling station. Keep the still's high glass tower, upper channel, coiled tube and offset firebox. The player wants both machines to look simpler and more like Minecraft. [#112 compares four finishes in game](docs/workflows/kiln-bridge.md). No finish has been approved. This is a visual study. Keep #108 and #110 playable until a replacement is selected and tested, including front reach, collision, broken frames and saved batches.
+
 ### Runic workshops · player mockups, 13 December
 
 [Draft #108](https://github.com/Stonewizzard/mod/pull/108) starts from the [#105](https://github.com/Stonewizzard/mod/pull/105) baseline. [Layer plans](docs/workflows/workshop-plans.md) · [Controls and prices](docs/workflows/workshop-controls.md) · [Array diagrams](docs/workflows/workshop-arrays.md). Keep the existing Ancient Anvil, Ruined Ancient Forge, Casting Bench, Strength Vise and seven component stations playable during comparison.
