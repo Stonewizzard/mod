@@ -87,7 +87,7 @@ public final class StrengthViseRenderer
     if (state.target != null)
       display(poses, collector, state.target, pouring && age >= 15 ? HOT : light, 13, 12.8F, 6, 12);
     if (state.donor != null)
-      display(poses, collector, state.donor, light, 3, 13.46F, 4.5F, 40);
+      display(poses, collector, state.donor, light, 3, 14.08F, 4.5F, 40);
 
     boolean clamped = state.target != null;
     int selection = state.selection;

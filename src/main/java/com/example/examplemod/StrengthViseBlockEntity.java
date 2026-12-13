@@ -6,7 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,6 +33,7 @@ public final class StrengthViseBlockEntity extends BlockEntity {
   private ItemStack target = ItemStack.EMPTY;
   private ItemStack donor = ItemStack.EMPTY;
   private Preview preview;
+  private boolean hammerHint;
   private int selection = -1;
   private long pourStart = -1;
 
@@ -56,6 +59,7 @@ public final class StrengthViseBlockEntity extends BlockEntity {
       message = "Set the vise on Ruined Forge Bricks";
     } else if (held.isEmpty() && player.getOffhandItem().isEmpty()) {
       message = turn(server, player);
+      if (message == null) return;
     } else if (held.getItem() instanceof ForgeHammerItem) {
       message = strike(server, player, held);
     } else if (ArchaeologyContent.role(held) == 3) {
@@ -90,7 +94,7 @@ public final class StrengthViseBlockEntity extends BlockEntity {
       if (ArtifactQuality.score(held) <= 0) return "Restore this target's quality first";
       String locked = ComponentWork.locked(held);
       if (ArtifactModifiers.read(held).stream().noneMatch(roll ->
-          roll.tierRank() > 1 && !roll.id().equals(locked) && PickaxeTrait.byId(roll.id()) != null))
+          roll.tierRank() > 1 && !roll.id().equals(locked) && numeric(roll)))
         return "Need an unlocked, revealed tier below T1";
       target = held.copy();
     } else {
@@ -131,9 +135,15 @@ public final class StrengthViseBlockEntity extends BlockEntity {
     return Math.min(trait.cap, contribution.base());
   }
 
+  private static boolean numeric(ArtifactModifiers.Roll roll) {
+    var trait = PickaxeTrait.byId(roll.id());
+    return trait != null && trait.growth == PickaxeTrait.Growth.NUMERIC;
+  }
+
   private List<TierTransfer> offers(ItemStack candidate) {
     var choices = new ArrayList<TierTransfer>();
     for (var roll : ArtifactModifiers.read(target)) {
+      if (!numeric(roll)) continue;
       TierTransfer.preview(target, candidate, roll.id())
           .filter(plan -> effective(plan.after()) > effective(plan.before()))
           .ifPresent(choices::add);
@@ -156,10 +166,37 @@ public final class StrengthViseBlockEntity extends BlockEntity {
     server.playSound(null, worldPosition, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, .55F,
         1F + selection * .1F);
     var trait = PickaxeTrait.byId(plan.before().id());
-    return PickaxeTooltips.label(trait) + " " + plan.before().scaling().name()
-        + " • T" + plan.before().tierRank() + " " + PickaxeTooltips.value(trait, effective(plan.before()))
-        + " → T" + plan.after().tierRank() + " " + PickaxeTooltips.value(trait, effective(plan.after()))
-        + " • Sneak + hammer destroys donor";
+    // Fit the decision on a narrow HUD. Show the destructive cost here and again on tool change.
+    var label = PickaxeTooltips.label(trait) + " " + plan.before().scaling().name();
+    var tiers = "T" + plan.before().tierRank() + "→T" + plan.after().tierRank();
+    var values = comparison(trait, effective(plan.before()), effective(plan.after()));
+    var text = Component.literal(label + "  " + tiers)
+        .append(Component.literal("  Donor lost  ").withColor(0xff9972))
+        .append(Component.literal(values).withColor(0x8de9cd));
+    player.connection.send(new ClientboundSetActionBarTextPacket(text));
+    hammerHint = true;
+    return null;
+  }
+
+  /** Keep the unit on the final value. A small real improvement must not read as equality. */
+  static String comparison(PickaxeTrait trait, double before, double after) {
+    String unit = switch (trait.unit) {
+      case PERCENT -> "%";
+      case LEVEL -> " lv";
+      case BLOCKS -> " m";
+      default -> "";
+    };
+    double scale = trait.unit == PickaxeTrait.Unit.PERCENT ? 100 : 1;
+    var a = java.math.BigDecimal.valueOf(before * scale);
+    var b = java.math.BigDecimal.valueOf(after * scale);
+    for (int precision = 2; precision <= 4; precision++) {
+      var left = a.setScale(precision, java.math.RoundingMode.HALF_UP).stripTrailingZeros();
+      var right = b.setScale(precision, java.math.RoundingMode.HALF_UP).stripTrailingZeros();
+      if (left.compareTo(right) < 0)
+        return left.toPlainString() + "→" + right.toPlainString() + unit;
+    }
+    return a.setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+        + unit + " +<0.0001" + unit;
   }
 
   private String strike(ServerLevel server, ServerPlayer player, ItemStack hammer) {
@@ -187,6 +224,13 @@ public final class StrengthViseBlockEntity extends BlockEntity {
     long now = world.getGameTime();
     if (vise.preview != null && (now >= vise.preview.expires() || !vise.supported(world)))
       vise.cancelPreview();
+    if (vise.preview != null && vise.hammerHint
+        && server.getEntity(vise.preview.viewer()) instanceof ServerPlayer viewer
+        && viewer.getMainHandItem().getItem() instanceof ForgeHammerItem
+        && viewer.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) < 25) {
+      vise.hammerHint = false;
+      AnvilWork.message(viewer, "Sneak + use destroys donor • Empty offhand");
+    }
     if (vise.pourStart < 0) return;
     long age = now - vise.pourStart;
     if (age >= 0 && age < DURATION) return;

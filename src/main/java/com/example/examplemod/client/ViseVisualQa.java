@@ -61,7 +61,7 @@ final class ViseVisualQa {
       case "vise_cup" -> view(p, .5, 1.65, -1.25, .21, .76, .48);
       // Feet on the floor to crouch without flying down. Both eye heights aim inside the frame.
       case "vise_collar" -> view(p, .5, p.getEyeHeight() - 1, -1.5, .5, .49, 0);
-      case "vise_near" -> view(p, 1.16, 1.55, -1.05, .5, .72, .5);
+      case "vise_near" -> view(p, 1.16, 1.8, -.82, .5, .72, .5);
       case "vise_far" -> view(p, -1.4, 2.25, -3, .5, .65, .5);
     }
   }

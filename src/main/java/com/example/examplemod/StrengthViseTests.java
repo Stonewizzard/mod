@@ -80,6 +80,9 @@ public final class StrengthViseTests {
 
     @Override
     public void run(GameTestHelper h) {
+      check(h, StrengthViseBlockEntity.comparison(SPEED, .256, 1.6).equals("25.6→160%")
+          && StrengthViseBlockEntity.comparison(FORTUNE, .5, .5001).equals("0.5→0.5001 lv"),
+          "The preview distinguishes small improvements and applies each unit once");
       var world = h.getLevel();
       var pos = h.absolutePos(new BlockPos(3, 2, 3));
       world.setBlockAndUpdate(pos.north(2).below(), Blocks.STONE.defaultBlockState());

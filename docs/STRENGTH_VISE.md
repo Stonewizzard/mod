@@ -17,7 +17,7 @@ Use an Iron Forge Hammer for the final strike. Have both hands empty to turn the
 ## Preview and strike
 
 1. Use the part to keep on the vise first. It seats in the jaws. Use the donor next. It sits in the cup. Only detached, recovered pieces can be loaded.
-2. Right-click with empty hands. The collar advances to a valid modifier. Compare its **effective value on this component** before and after. Turn again to cycle choices. To back out, sneak and right-click with empty hands. The donor comes back first, then the target.
+2. Right-click with empty hands. The collar advances to a valid modifier. Compare its **effective value on this component** before and after. The numbers after T are strength tiers. The letter is the retained growth grade. Turn again to cycle choices. To back out, sneak and right-click with empty hands. The donor comes back first, then the target.
 3. With your other hand empty, **sneak and right-click with the forge hammer** within 15 seconds of your own preview. A standing click leaves both parts untouched. Changing the parts, another player turning the collar, or reloading the world requires a fresh preview.
 4. At impact the donor is spent, the chosen roll changes and the hammer takes one wear in Survival. No XP is charged. Watch the molten thread reach the jaws. After the hiss, sneak and use with empty hands to retrieve the upgraded target. Breaking the vise before a strike returns both pieces. After a strike, only the improved piece remains.
 

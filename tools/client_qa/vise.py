@@ -49,6 +49,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     def pour(view, result, wear):
         hold(4, 'hammer')
         if wear == 1:
+            capture('vise-cost', delay=.45)
             use()
             capture('vise-no-confirmation', delay=.5)
             expect(viseWear=0, viseTarget='target', viseDonor='donor', viseSelection=0, viseTick=-1)
