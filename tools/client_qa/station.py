@@ -49,6 +49,18 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     view('vista')
     time.sleep(3)
     clean('vista')
+    view('side')
+    clean('side')
+    view('foot')
+    wait_for(lambda q: q.get('stationWalking') and q.get('stationX', 0) > 11 and q['stationY'] <= 1.1,
+             'standing on the lowest side stair')
+    process('xdotool', 'keydown', 'w')
+    try:
+        wait_for(lambda q: q.get('stationX', 15) < 7.85, 'walk uphill to the hammer stamp', timeout=4)
+    finally:
+        process('xdotool', 'keyup', 'w')
+    wait_for(lambda q: q.get('stationWalking') and 4.1 < q['stationX'] < 8 and abs(q['stationY']-4) < .01,
+             'reach the landing without flight')
     for action in ('approach', 'stairs'):
         view(action)
         expect(stationChart=True, stationReady=True, stationFix=fix)
@@ -84,6 +96,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     clean('study')
     assert s['stationClear'] == 30 and s['stationSupported'] > 0, s
     result = {k: v for k, v in s.items() if k.startswith('station') or k.startswith('field')}
-    result.update(scope='station', passed=True, rareStudy=True, reopenedWithoutRefill=True)
+    result.update(scope='station', walkedSideStairs=True, passed=True, rareStudy=True, reopenedWithoutRefill=True)
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('STATION_NATIVE_PASS', result, flush=True)

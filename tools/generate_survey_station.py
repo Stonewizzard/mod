@@ -130,12 +130,29 @@ def station():
     slab(9, 6, 4, "deepslate_brick")
     for x in range(8, 11):
         put(x, 4, 3, "stripped_dark_oak_log", axis="x")
-    for x, z in ((4, 1), (8, 1), (4, 3), (8, 3)):
+    for x, z in ((4, 1), (8, 2), (4, 3), (8, 3)):
         slab(x, 4, z, "waxed_oxidized_cut_copper")
     for x, z in ((2, 3), (3, 2), (2, 8), (9, 8), (6, 10), (8, 9)):
         slab(x, 4 if z < 8 or x < 3 else 5, z, "red_sandstone")
     put(8, 4, 5, "cracked_deepslate_bricks")
     slab(8, 5, 5, "cobbled_deepslate")
+
+    # The teal head can sit three blocks above the hillside. Give it a worn
+    # side flight so the path stays usable without digging through the stamp.
+    for x in range(8, 12):
+        y = 11 - x
+        for z in (0, 1):
+            for b in range(y):
+                put(x, b, z, layers[b])
+            stair(x, y, z, "smooth_red_sandstone" if (x + z) % 3 else "red_sandstone", "west")
+            for b in range(y + 1, 9):
+                put(x, b, z, "air")
+    for x in (9, 10, 11):
+        top = 11 - x
+        for y in range(top + 1):
+            put(x, y, 2, layers[y])
+        if x != 10:
+            slab(x, top + 1, 2, "red_sandstone")
 
 
 def validate():
@@ -156,6 +173,11 @@ def validate():
         x, y, z = p
         if blocks[p][0].endswith("_slab"):
             assert (x, y-1, z) in solid, p
+    for x in range(8, 12):
+        for z in (0, 1):
+            y = 11-x
+            assert dict(blocks[x, y, z][1]).get("facing") == "west"
+            assert all(blocks[x, y+dy, z][0] == "minecraft:air" for dy in (1, 2, 3))
     for z in range(10):
         y = min(3, max(0, 6-z))
         for x in (5, 6, 7):

@@ -68,6 +68,19 @@ public final class SurveyStationTests extends GameTestInstance {
     check(h, band.is(BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper"))),
         "Missing teal survey band, found " + band);
     check(h, beam.is(Blocks.STRIPPED_DARK_OAK_LOG), "Missing overhanging arm, found " + beam);
+    for (int x = 8; x <= 11; x++) {
+      for (int z = 0; z < 2; z++) {
+        var stair = h.absolutePos(new BlockPos(x, 11 - x, z));
+        var state = level.getBlockState(stair);
+        check(h, state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                && stair.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING))
+                    .equals(h.absolutePos(new BlockPos(x - 1, 11 - x, z)))
+                && level.getBlockState(stair.above(1)).isAir()
+                && level.getBlockState(stair.above(2)).isAir()
+                && level.getBlockState(stair.above(3)).isAir(),
+            "The side stairs must climb to the hammer stamp with full clearance");
+      }
+    }
     for (int z = 0; z <= 9; z++) {
       int floor = Math.clamp(6 - z, 0, 3);
       for (int x = 5; x <= 7; x++) {

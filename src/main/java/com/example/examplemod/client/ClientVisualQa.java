@@ -315,7 +315,7 @@ public final class ClientVisualQa {
                                 player.connection.teleport(x,y,z,yaw,pitch);
                             });
                         }
-                        case "station_fixture","station_region","station_probe","station_vista","station_approach","station_stairs","station_cache","station_home","station_exhibit"->{
+                        case "station_fixture","station_region","station_probe","station_vista","station_foot","station_side","station_approach","station_stairs","station_cache","station_home","station_exhibit"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

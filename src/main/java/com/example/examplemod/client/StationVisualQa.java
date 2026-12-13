@@ -106,6 +106,13 @@ final class StationVisualQa {
     }
     if (marker == null) return;
     switch (action) {
+      case "station_side" -> RegionalVisualQa.look(player, at(14, 6.4, -5), at(7, 3.8, 2.5));
+      case "station_foot" -> {
+        RegionalVisualQa.look(player, at(11.55, 2.72, .82), at(6.5, 5.5, .82));
+        player.getAbilities().flying = false;
+        player.getAbilities().mayfly = false;
+        player.onUpdateAbilities();
+      }
       case "station_vista" -> RegionalVisualQa.look(player, at(-5, 14, -11), at(6, 4.6, 5));
       case "station_approach" -> RegionalVisualQa.look(player, at(1, 8, -5), at(6, 5.2, 5));
       case "station_stairs" -> RegionalVisualQa.look(player, at(6.5, 5.62, 2.5), at(6.5, 2, 6.5));
@@ -131,6 +138,10 @@ final class StationVisualQa {
     if (fix != null) state.addProperty("stationFix", fix.toShortString());
     if (marker == null) return;
     state.addProperty("stationMarker", marker.toShortString());
+    var delta = mc.player.position().subtract(Vec3.atCenterOf(marker));
+    state.addProperty("stationX", 3.5 + delta.x * east.getStepX() + delta.z * east.getStepZ());
+    state.addProperty("stationY", 6.5 + delta.y);
+    state.addProperty("stationWalking", mc.player.onGround() && !mc.player.getAbilities().mayfly);
     state.addProperty("stationEast", east.getName());
     state.addProperty("stationBiome", biome);
     state.addProperty("stationClear", landings);
