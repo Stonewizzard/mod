@@ -216,6 +216,7 @@ jobs:
       - name: Drive the actual Minecraft window
         timeout-minutes: 12
         env:
+          CLIENT_QA_SCOPE: ${{ github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEODRIVER: x11

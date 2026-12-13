@@ -20,6 +20,8 @@ final class SpecimenVisualQa {
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
+  private static volatile boolean awarded;
+  private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
 
   static void dispatch(Minecraft mc, String action) {
@@ -95,6 +97,13 @@ final class SpecimenVisualQa {
         int feet = cruncherId < 0 ? -2 : -1;
         view(p, .53, feet + p.getEyeHeight(), -1.3, .53, .94, .5);
       }
+      case "edge_start" -> view(p, 8.5 / 16, 5.5 / 16, -1.1, 8.5 / 16, 5.5 / 16, .5);
+      case "edge_front" -> view(p, 5.5 / 16, 8.5 / 16, -.9, 5.5 / 16, 8.5 / 16, 2. / 16);
+      case "edge_side" -> view(p, 1.4, 8.5 / 16, -.65, 6. / 16, 8.5 / 16, 2.5 / 16);
+      case "edge_check" -> {
+        awarded = HammerLesson.earned(p);
+        edgeChecks++;
+      }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
       // Dark red band at the right rim of the same bore. Center the actual hammer preview on clay.
       case "specimen_rim" -> view(p, 12.5 / 16, 7.5 / 16, -.92, 12.5 / 16, 7.5 / 16, .5);
@@ -144,6 +153,12 @@ final class SpecimenVisualQa {
     }
   }
 
+  static void edge(Minecraft mc, String action) {
+    var server = mc.getSingleplayerServer();
+    var uuid = mc.player.getUUID();
+    server.execute(() -> command(server.getPlayerList().getPlayer(uuid), action));
+  }
+
   private static void view(
       ServerPlayer p, double x, double y, double z, double tx, double ty, double tz) {
     p.setDeltaMovement(Vec3.ZERO);
@@ -157,6 +172,8 @@ final class SpecimenVisualQa {
 
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null) return;
+    state.addProperty("edgeChecks", edgeChecks);
+    state.addProperty("edgeAwarded", awarded);
     var held = mc.player.getMainHandItem();
     state.addProperty(
         "coreHeld",
@@ -184,6 +201,10 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        if (i != OUTSIDE && held.is(ExampleMod.ARCHAEOLOGY_HAMMER.get())) {
+          state.addProperty("edgeFace", hit.getDirection().name());
+          state.addProperty("edgeDamage", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());
+        }
         state.addProperty("sampleMaterial", be.volume().material(i).name());
         if (i != OUTSIDE && ArchaeologyContent.role(held) == 3) {
           state.addProperty("sampleCompacted", be.volume().compacted(i));

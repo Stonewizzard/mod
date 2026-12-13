@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": { "id": "examplemod:archaeology_hammer" },
+    "title": { "text": "Read the Edge" },
+    "description": { "text": "Hammer a stone safely when another face of that same stone would damage the find." },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "safe_edge": { "trigger": "minecraft:impossible" }
+  }
+}
