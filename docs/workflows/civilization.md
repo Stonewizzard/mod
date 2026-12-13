@@ -22,6 +22,8 @@ These are proposed experiments. Keep them independently testable in a Creative w
 
 ## 14 Ruins and world generation
 
+**Trial.** [Draft #96](https://github.com/Stonewizzard/mod/pull/96) builds a Badlands survey station. See the [terrain samples and approach](site-review.md). The first placement set uses biome and surface height. Ravine proximity remains open.
+
 **First site.** Hide a rare collapsed survey station beneath a Badlands shelf near a ravine. Let a map from 15 lead to the region and a scanner from 01 pinpoint the entrance. A striped terracotta wall echoes the local specimen’s bands. A trail of broken hammer marks leads to a covered sample niche containing the single quarry cache managed by 15. Use a manually placeable template first, then test a separately enabled structure set with biome tags.
 
 **Boundary.** Own terrain placement and the future vault location lookup. Ask 15 for the sealed specimen and 18 for the clue. Preserve existing forge generation. Offer manual placement when custom terrain excludes the biome.
@@ -37,6 +39,8 @@ These are proposed experiments. Keep them independently testable in a Creative w
 **Judge.** Show the two live previews without moving the specimen or cutting it between views. Check legibility at two GUI scales. A preview alone, damaging strike or nearby spectator earns nothing. A safe qualifying strike awards once.
 
 ## 18 Treasures beyond equipment
+
+**Trial.** [The survey chart](site-review.md) is an early direction and proximity clue to the station. Keep the future vault plate separate. There is no vault locator in this build.
 
 **First find.** Supply 15 with a regional survey map for the first hidden station. Later, recover a folding survey plate there for the vault expedition. Placing it on a plinth lifts a copper needle toward the vault. Its engraved concentric rings light progressively as the player approaches. A folded needle and broken ring show an unavailable destination.
 

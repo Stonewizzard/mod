@@ -14,6 +14,8 @@ These are work orders. Use the [existing playtest](../EXCAVATION_PROTOTYPE.md) a
 
 ## 02 Extinct creatures
 
+**Trial.** [Rootsnout footage and play instructions](site-review.md#pulling-the-braid) cover both ground and raised findings. [Draft #97](https://github.com/Stonewizzard/mod/pull/97) includes an unrestricted fossil recipe and a north-side pull.
+
 **First assignment.** Try the Rootsnout, a tall, narrow grazer with splayed forefeet, a counterbalancing tail and a forked muzzle that reaches down between its legs. Offer it a root at a chosen root-bound specimen. It braces, grips an exposed knot and backs up to pull the mat loose. Let a brush free ordinary knots. Reserve a deep, braided root lock for the Rootsnout. Put its revival fossil on an earlier unrestricted route and test that route before enabling the locked variant in Survival.
 
 **Art and evidence.** Check that its silhouette reads differently from the Sniffer and Cruncher at a distance. Give the muzzle two curling lips and the shoulders a ridge of fern fronds. Film side and overhead views of contact, resistance and release. Reject jaws crossing the block or roots sliding through the animal.
@@ -45,6 +47,8 @@ Keep starter finds accessible. For most advanced challenges, give a particular c
 Test the prerequisite chain from a fresh world. A creature, scanner upgrade or map cannot depend on the contents of the very specimen or site it unlocks. Preserve the prerequisite on alternate worldgen routes. Try a timed brine vent on a minority of samples, with a visible pressure rise and a way to retry.
 
 ### Regional catalog
+
+[The first four playable designs](site-review.md#three-regional-finds) include the original banded sample, the desert ripple, the eroded drill lane and the wooded braid. The braid over hard clay doubles as the first combined challenge. Its payoff remains a sealed left tip. A guaranteed mining modifier is still a proposal.
 
 Try these 24 regional designs in batches. Reuse rules across related deposits. Each visible cue must teach a response. The biome describes the source, so moving a specimen home preserves the challenge.
 
@@ -96,6 +100,8 @@ Require a complete safe route without bottom access for every pairing. Keep reje
 **Integration and judge.** Receive the family from 15 and seal find, pose, size and modifiers once at origin. Seal a stable shape ID and native finish family from 05 so excavating, carrying, assembling and swapping reveal the same part. Different silhouettes can share the Void finish. Show its identifying motif before collection. Give 03 the sealed record to persist. Use one layout for rendering, picking, cover and progress. Pass the recovered record to 05. Test all six arrangements through pickup and reload, then race two players to claim one result. Preserve the standard specimen's single Resonant Core.
 
 ## 15 Artifact acquisition
+
+**Trial.** [The pyramid chart and station](site-review.md#from-the-pyramid-to-the-quarry) use a manual chart reading for the final approach. This keeps the handheld clue independent of the Survey Stand. Retain the existing direct study chance when adjusting either route.
 
 **First assignment.** Find a survey map in an earlier, accessible dig. It marks a search area for the rare buried station from 14. Sweep the area with the scanner from 01, then follow short terracotta streaks inside to its single quarry cache. Own its contents and claim state. A small chisel stamp on the cache hints at the equipment family. Try a second discovery route through an existing Sniffer dig via an opt-in loot setting for worlds missing the biome.
 
