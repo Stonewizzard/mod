@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
@@ -57,12 +58,16 @@ public final class SurveyStationTests extends GameTestInstance {
 
   @Override
   public void run(GameTestHelper h) {
+    if (rotation == Rotation.NONE) findCandidates(h);
     var level = h.getLevel();
     var marker = h.absolutePos(new BlockPos(3, 6, 4));
-    check(h, level.getBlockState(marker).is(Blocks.CHISELED_RED_SANDSTONE)
-            && level.getBlockState(marker.below()).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper")))
-            && level.getBlockState(h.absolutePos(new BlockPos(4, 7, 4))).is(Blocks.STRIPPED_DARK_OAK_LOG),
-        "Keep the chiseled marker, teal band and overhanging arm together");
+    var cap = level.getBlockState(marker);
+    var band = level.getBlockState(marker.below());
+    var beam = level.getBlockState(h.absolutePos(new BlockPos(4, 7, 4)));
+    check(h, cap.is(Blocks.CHISELED_RED_SANDSTONE), "Missing marker cap, found " + cap);
+    check(h, band.is(BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper"))),
+        "Missing teal survey band, found " + band);
+    check(h, beam.is(Blocks.STRIPPED_DARK_OAK_LOG), "Missing overhanging arm, found " + beam);
     for (int z = 0; z <= 9; z++) {
       int floor = Math.clamp(6 - z, 0, 3);
       for (int x = 5; x <= 7; x++) {
@@ -98,7 +103,6 @@ public final class SurveyStationTests extends GameTestInstance {
             && barrel.getLootTableSeed() == restored.getLootTableSeed(),
         "Preserve the unopened cache and its seed through native decoding");
 
-    if (rotation == Rotation.NONE) findCandidates(h);
     h.succeed();
   }
 

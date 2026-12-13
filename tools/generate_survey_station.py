@@ -189,9 +189,11 @@ def template():
         if state not in indices:
             indices[state] = len(palette)
             name, props = state
-            record = {"Name": (8, name)}
+            # Data version 5023 stores block states as id/properties. A modern
+            # template with legacy Name/Properties keys would load entirely as air.
+            record = {"id": (8, name)}
             if props:
-                record["Properties"] = (10, {k: (8, v) for k, v in props})
+                record["properties"] = (10, {k: (8, v) for k, v in props})
             palette.append(record)
         entry = {"pos": (9, (3, pos)), "state": (3, indices[state])}
         if pos == CACHE:
