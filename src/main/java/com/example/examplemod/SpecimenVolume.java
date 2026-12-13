@@ -6,12 +6,19 @@ import net.minecraft.core.Direction;
 
 /**
  * One Minecraft texture pixel is one cell on each axis. Rebuild the shape from the saved crust
- * and pose, plus the removed cells (at most 512 bytes).
+ * and pose, optional deposit and treatment, plus the removed cells (at most 512 bytes).
  */
 public final class SpecimenVolume {
   public enum Crust {
     STANDARD,
     BADLANDS
+  }
+
+  public enum Deposit {
+    PLAIN,
+    ERODED,
+    DESERT,
+    WOODED
   }
 
   public enum Pose {
@@ -30,10 +37,17 @@ public final class SpecimenVolume {
     CRYSTAL,
     STEEL,
     PATINA,
-    VERDIGRIS;
+    VERDIGRIS,
+    DRIFT,
+    ROOT,
+    BRAID;
 
     public boolean relic() {
-      return this != AIR && this != ROCK && this != DUST;
+      return this != AIR && this != ROCK && this != BRAID && !brushable();
+    }
+
+    public boolean brushable() {
+      return this == DUST || this == DRIFT || this == ROOT;
     }
   }
 
@@ -60,15 +74,25 @@ public final class SpecimenVolume {
   private static final Direction[] SIDES = Direction.values();
 
   // Layouts are shared. Each individual study stores its own cuts against its sealed layout.
-  private record Layout(Material[] cells, BitSet cover) {}
+  private record Layout(Material[] cells, BitSet cover, BitSet braid) {}
 
   private static final EnumMap<Crust, EnumMap<Pose, Layout>> LAYOUTS = new EnumMap<>(Crust.class);
+
+  private static final EnumMap<Deposit, EnumMap<Pose, Layout>> REGIONS =
+      new EnumMap<>(Deposit.class);
 
   static {
     for (var crust : Crust.values()) {
       var poses = new EnumMap<Pose, Layout>(Pose.class);
-      for (var pose : Pose.values()) poses.put(pose, layout(crust, pose));
+      for (var pose : Pose.values()) poses.put(pose, layout(crust, pose, Deposit.PLAIN));
       LAYOUTS.put(crust, poses);
+    }
+    for (var deposit : Deposit.values()) {
+      if (deposit == Deposit.PLAIN) continue;
+      var poses = new EnumMap<Pose, Layout>(Pose.class);
+      for (var pose : Pose.values())
+        if (pose != Pose.CORE) poses.put(pose, layout(Crust.BADLANDS, pose, deposit));
+      REGIONS.put(deposit, poses);
     }
   }
 
@@ -95,9 +119,10 @@ public final class SpecimenVolume {
         : cell(x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
   }
 
-  private static Layout layout(Crust crust, Pose pose) {
+  private static Layout layout(Crust crust, Pose pose, Deposit deposit) {
     var cells = new Material[CELLS];
     var cover = new BitSet(CELLS);
+    var braid = new BitSet();
     for (int i = 0; i < CELLS; i++)
       cells[i] =
           pose == Pose.CORE
@@ -114,7 +139,15 @@ public final class SpecimenVolume {
           }
         }
       }
-    return new Layout(cells, cover);
+    if (deposit != Deposit.PLAIN) {
+      for (int i = 0; i < CELLS; i++) {
+        if (cells[i] != Material.ROCK) continue;
+        cells[i] = RegionalCover.sample(deposit, x(i), y(i), z(i));
+        if (cells[i] == Material.AIR) cover.clear(i);
+        if (cells[i] == Material.BRAID) braid.set(i);
+      }
+    }
+    return new Layout(cells, cover, braid);
   }
 
   // A freestanding resonant core in a stepped socket. Keep the foot on the ground, including
@@ -150,6 +183,8 @@ public final class SpecimenVolume {
 
   private final Crust crust;
   private final Pose pose;
+  private final Deposit deposit;
+  private final boolean braided;
   private final Layout layout;
   private final BitSet removed;
   private final int damage;
@@ -168,11 +203,19 @@ public final class SpecimenVolume {
   }
 
   public SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose) {
+    this(cuts, damage, hardened, crust, pose, Deposit.PLAIN, false);
+  }
+
+  SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose,
+      Deposit deposit, boolean released) {
     this.crust = crust;
     this.pose = pose;
-    this.layout = LAYOUTS.get(crust).get(pose);
+    this.deposit = crust == Crust.BADLANDS && pose != Pose.CORE ? deposit : Deposit.PLAIN;
+    this.braided = this.deposit == Deposit.WOODED && !released;
+    this.layout = (this.deposit == Deposit.PLAIN ? LAYOUTS.get(crust) : REGIONS.get(this.deposit)).get(pose);
     this.removed = cuts.length <= CELLS / 8 ? BitSet.valueOf(cuts) : new BitSet();
     removed.and(layout.cover());
+    if (braided) removed.andNot(layout.braid());
     this.damage = Math.clamp(damage, 0, 100);
     this.hardened = hardened;
   }
@@ -210,7 +253,30 @@ public final class SpecimenVolume {
   }
 
   public Material material(int i) {
-    return i < 0 || i >= CELLS || removed.get(i) ? Material.AIR : layout.cells()[i];
+    if (i < 0 || i >= CELLS || removed.get(i)) return Material.AIR;
+    var material = layout.cells()[i];
+    return material == Material.BRAID && !braided ? Material.ROCK : material;
+  }
+
+  public Deposit deposit() {
+    return deposit;
+  }
+
+  public boolean braided() {
+    return braided;
+  }
+
+  /** Leave a four-by-three mouth opening on the north face. */
+  public boolean pullReady() {
+    if (!braided || hardened) return false;
+    for (int x = 6; x <= 9; x++)
+      for (int y = 8; y <= 10; y++)
+        if (material(cell(x, y, 0)) != Material.AIR) return false;
+    return true;
+  }
+
+  SpecimenVolume loosen() {
+    return pullReady() ? new SpecimenVolume(cuts(), damage, hardened, crust, pose, deposit, true) : this;
   }
 
   public Pose pose() {
@@ -223,8 +289,11 @@ public final class SpecimenVolume {
 
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
-    return crust == Crust.BADLANDS && material(i) == Material.ROCK
-        && (x(i) < 3 || x(i) >= 13 || z(i) < 3 || z(i) >= 13 || y(i) >= 14);
+    if (crust != Crust.BADLANDS || material(i) != Material.ROCK) return false;
+    if (deposit == Deposit.DESERT) return false;
+    if (deposit == Deposit.ERODED) return !RegionalCover.lane(x(i), z(i));
+    if (deposit == Deposit.WOODED && (y(i) == 5 || y(i) == 11)) return true;
+    return x(i) < 3 || x(i) >= 13 || z(i) < 3 || z(i) >= 13 || y(i) >= 14;
   }
 
   public boolean exposed(int i, Direction face) {
@@ -276,7 +345,8 @@ public final class SpecimenVolume {
                   + (y(hit) - y(i)) * face.getStepY()
                   + (z(hit) - z(i)) * face.getStepZ();
           if (Math.abs(gap) > reach) continue;
-          if (!drill && d <= 9 && Math.abs(gap) <= 2 && material(i) != Material.ROCK) risk = true;
+          if (!drill && d <= 9 && Math.abs(gap) <= 2
+              && (material(i) == Material.DUST || material(i).relic())) risk = true;
           int depth = drill ? 10 : reach;
           for (int n = 0;
               n < depth && material(i) == Material.ROCK;
@@ -290,7 +360,7 @@ public final class SpecimenVolume {
             cuts.set(i);
           }
         }
-    } else if ((tool == Tool.BRUSH && (at == Material.DUST || at.relic()))
+    } else if ((tool == Tool.BRUSH && (at.brushable() || at.relic()))
         || (tool == Tool.HAMMER && at == Material.DUST)) {
       // Follow exposed grains around a curved edge. Never sweep through solid stone.
       risk = tool == Tool.HAMMER;
@@ -300,7 +370,7 @@ public final class SpecimenVolume {
           for (int dz = -radius; dz <= radius; dz++) {
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
             int i = cell(x(hit) + dx, y(hit) + dy, z(hit) + dz);
-            if (material(i) != Material.DUST) continue;
+            if (!material(i).brushable() || (risk && material(i) != Material.DUST)) continue;
             // Limit the sweep to the picked side. The tip is only two pixels wide, so a
             // distance check alone would also brush the hidden back of the crystal.
             if (i == hit || visibleFrom(i, face)) cuts.set(i);
@@ -321,6 +391,7 @@ public final class SpecimenVolume {
     if (!stroke.changes()) return this;
     var next = (BitSet) removed.clone();
     next.or(stroke.cells());
-    return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), false, crust, pose);
+    return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), false,
+        crust, pose, deposit, !braided);
   }
 }
