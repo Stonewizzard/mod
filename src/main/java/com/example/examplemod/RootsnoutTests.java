@@ -29,16 +29,23 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public final class RootsnoutTests extends GameTestInstance {
+  private final boolean walking;
+
   public static void register(RegisterGameTestsEvent event) {
     var env = event.registerEnvironment(Identifier.parse("examplemod:rootsnout_environment"));
     event.registerTest(Identifier.parse("examplemod:rootsnout_pull"),
         new RootsnoutTests(new TestData<>(env, Level.OVERWORLD,
             Identifier.parse("examplemod:empty_drop_test"), 160, 0, true, Rotation.NONE,
-            false, 1, 1, false, 0)));
+            false, 1, 1, false, 0), false));
+    event.registerTest(Identifier.parse("examplemod:rootsnout_approach"),
+        new RootsnoutTests(new TestData<>(env, Level.OVERWORLD,
+            Identifier.parse("examplemod:empty_drop_test"), 160, 0, true, Rotation.NONE,
+            false, 1, 1, false, 0), true));
   }
 
-  private RootsnoutTests(TestData<Holder<TestEnvironmentDefinition<?>>> data) {
+  private RootsnoutTests(TestData<Holder<TestEnvironmentDefinition<?>>> data, boolean walking) {
     super(data);
+    this.walking = walking;
   }
 
   @Override
@@ -48,12 +55,17 @@ public final class RootsnoutTests extends GameTestInstance {
 
   @Override
   protected MutableComponent typeDescription() {
-    return Component.literal("Rootsnout pull, cancellation, replacement and payment");
+    return Component.literal(walking ? "Rootsnout approaches on foot"
+        : "Rootsnout pull, cancellation, replacement and payment");
   }
 
   @Override
   public void run(GameTestHelper h) {
     var level = h.getLevel();
+    if (walking) {
+      approach(h, level);
+      return;
+    }
     var rules = level.getGameRules();
     boolean grief = rules.get(GameRules.MOB_GRIEFING);
     try {
@@ -63,6 +75,55 @@ public final class RootsnoutTests extends GameTestInstance {
       rules.set(GameRules.MOB_GRIEFING, grief, level.getServer());
     }
     h.succeed();
+  }
+
+  /** Unlike the close-up client captures, this real-time case never parks or freezes the helper. */
+  private static void approach(GameTestHelper h, ServerLevel level) {
+    var target = h.absolutePos(new BlockPos(3, 2, 6));
+    for (int x = 0; x < 8; x++)
+      for (int z = 0; z < 8; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(target.getX() + 2.5, target.getY(), target.getZ() + .5);
+    var roots = new ItemStack(Items.HANGING_ROOTS, 2);
+    player.setItemInHand(MAIN_HAND, roots);
+    var stack = RegionalStudies.sample(4L, SpecimenVolume.Deposit.WOODED);
+    SpecimenBlockEntity.write(stack, SpecimenBlockEntity.read(stack).work(
+        SpecimenVolume.cell(8, 9, 0), Direction.NORTH, SpecimenVolume.Tool.BRUSH));
+    var study = place(level, target, stack);
+    var mob = h.spawn(RootsnoutContent.ROOTSNOUT.get(), new BlockPos(3, 2, 2));
+    var start = Vec3.atBottomCenterOf(target.north(4));
+    var stand = Vec3.atBottomCenterOf(target.north(2));
+    mob.snapTo(start.x, start.y, start.z, 0, 0);
+    mob.setDeltaMovement(Vec3.ZERO);
+    mob.setOnGround(true);
+
+    var rules = level.getGameRules();
+    boolean grief = rules.get(GameRules.MOB_GRIEFING);
+    rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
+    boolean[] seen = new boolean[3];
+    h.runAfterDelay(100, () -> {
+      rules.set(GameRules.MOB_GRIEFING, grief, level.getServer());
+      check(h, seen[0] && seen[1] && !seen[2] && !study.volume().braided() && roots.getCount() == 1,
+          "Walk the lead, then brace exactly at the knot. Position " + mob.position()
+              + ", observations " + Arrays.toString(seen));
+      h.succeed();
+    });
+    level.setBlockAndUpdate(target.north(2), Blocks.STONE.defaultBlockState());
+    click(h, player, target);
+    mob.advance(level);
+    check(h, mob.getDeltaMovement().lengthSqr() == 0 && mob.pullTicks() == 0,
+        "Do not approach a blocked stance");
+    level.removeBlock(target.north(2), false);
+    click(h, player, target);
+    h.onEachTick(() -> {
+      if (mob.pullTicks() > 0) {
+        seen[1] = true;
+        if (mob.position().distanceToSqr(stand) > 1e-6 || mob.raisedPull()) seen[2] = true;
+      } else if (!seen[1] && mob.getZ() > start.z + .25 && mob.getZ() < stand.z - .25) {
+        seen[0] = true;
+      }
+    });
   }
 
   private static void verify(GameTestHelper h, ServerLevel level) {
