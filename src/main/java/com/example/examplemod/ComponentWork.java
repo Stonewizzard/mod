@@ -33,8 +33,13 @@ public final class ComponentWork {
     public static String locked(ItemStack stack){return state(stack).getStringOr("Locked","");}
     public static boolean mutable(ItemStack stack){return component(stack)&&!corrupted(stack);}
     public static List<ArtifactModifiers.Roll> offers(ItemStack stack){return AncientModifiers.offers(stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty(ArtifactModifiers.KEY));}
+    static boolean ready(ItemStack stack) {
+        return mutable(stack) && ComponentInfluences.known(stack)
+            && !stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBooleanOr(CreativePickaxeParts.PENDING,false);
+    }
     public static boolean can(ComponentStationKind kind,ItemStack stack,int choice){
-        if(!mutable(stack)||!ComponentInfluences.known(stack)||stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBooleanOr(CreativePickaxeParts.PENDING,false))return false;var rolls=ArtifactModifiers.read(stack);String lock=locked(stack);
+        if(!ready(stack))return false;
+        var rolls=ArtifactModifiers.read(stack);String lock=locked(stack);
         return switch(kind){
             case UNVEILER->choice>=0&&choice<offers(stack).size()&&rolls.stream().anyMatch(AncientModifiers::ancient)&&AncientModifiers.eligible(find(stack),recovered(stack).getIntOr("Rarity",0),rolls,ComponentInfluences.current(stack)).stream().anyMatch(d->d.id().equals(offers(stack).get(choice).id()));
             case LOCKER->lock.isEmpty()&&choice>=0&&choice<rolls.size()&&!AncientModifiers.ancient(rolls.get(choice))&&PickaxeTrait.byId(rolls.get(choice).id())!=null;
@@ -61,8 +66,12 @@ public final class ComponentWork {
         }
         if(rolls.stream().noneMatch(AncientModifiers::ancient))record.remove(AncientModifiers.OFFERS);
         if(!record.isEmpty()||!rolls.isEmpty()){record.putInt("Version",1);root.put(ArtifactModifiers.KEY,ArtifactModifiers.writeRolls(record,rolls));}
+        finish(stack,root,state,message);
+        return true;
+    }
+    static void finish(ItemStack stack,CompoundTag root,CompoundTag state,String message){
         state.putInt("Version",1);state.putInt("Actions",state.getIntOr("Actions",0)+1);state.putString("LastAction",message);root.put(KEY,state);
-        stack.set(DataComponents.CUSTOM_DATA,CustomData.of(root));stack.set(DataComponents.LORE,new ItemLore(PickaxeTooltips.piece(stack)));PickaxeTooltips.markCurrent(stack);return true;
+        stack.set(DataComponents.CUSTOM_DATA,CustomData.of(root));stack.set(DataComponents.LORE,new ItemLore(PickaxeTooltips.piece(stack)));PickaxeTooltips.markCurrent(stack);
     }
     private ComponentWork(){}
 }
