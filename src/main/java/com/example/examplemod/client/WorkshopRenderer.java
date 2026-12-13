@@ -162,6 +162,7 @@ public final class WorkshopRenderer
     }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       var effects = new Effects(p, v, f);
+      effects.selection();
       switch (f.kind) {
         case FOUNDRY -> effects.foundry();
         case STILL -> effects.still();
@@ -282,10 +283,32 @@ public final class WorkshopRenderer
       }
     }
 
+    // The index is one of eight choices. A second color distinguishes extracting from
+    // strengthening, or locking from unveiling. Red marks irreversible random annulment.
+    void selection() {
+      if (f.kind != WorkshopKind.STILL && f.kind != WorkshopKind.TRANSFER
+          && f.kind != WorkshopKind.UNVEILER && f.kind != WorkshopKind.INFLUENCE) return;
+      float x = f.kind == WorkshopKind.TRANSFER ? 16 : -16;
+      float angle = (f.choice % 8) * .7853982F;
+      float dx = x + 4.2F * sin(angle), y = 24 + 4.2F * cos(angle);
+      int color = f.kind == WorkshopKind.INFLUENCE ? (f.choice == 0 ? MAGMA.lip : 0xcb8afb)
+          : f.choice == 16 ? 0xff363d : f.choice >= 8 ? MAGMA.glint : DEW.lip;
+      glow(dx - .85F, y - .85F, -7.25F, dx + .85F, y + .85F, -6, color);
+    }
+
     void transfer() {
       valve(16, f.rightPull, -1, ALLOY);
       if (f.phase == 0) return;
       float t = f.progress;
+      if (f.choice == 16) {
+        // No donor in the socket. A lost modifier breaks away and fades above the target.
+        for (int i = 0; i < 10; i++) {
+          float u = clamp(t * 1.4F - i * .04F);
+          spark(5 * u * sin(i * 2.4F), 16 + 14 * u, 5 * u * cos(i * 2.4F),
+              sin(u * 3.14159F), i % 2 == 0 ? ALLOY.lip : 0xff363d);
+        }
+        return;
+      }
       pool(-48, 27, 2.8F * smooth(t / .22F) * (1 - smooth((t - .47F) / .24F)), ALLOY);
       feed(-48, 22, smooth((t - .2F) / .36F), smooth((t - .6F) / .34F), 2, ALLOY);
       if (t > .56F && t < .95F) splash(false, ALLOY);
@@ -448,6 +471,7 @@ public final class WorkshopRenderer
     }
 
     private void box(int light, float x, float y, float z, float X, float Y, float Z, int rgb) {
+      if (x >= X || y >= Y || z >= Z) return;
       for (var side : SIDES) {
         int corners = switch (side) {
           case UP -> 0x2673;
