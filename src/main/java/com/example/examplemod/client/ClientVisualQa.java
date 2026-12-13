@@ -117,7 +117,7 @@ public final class ClientVisualQa {
                                 player.inventoryMenu.broadcastChanges();
                             });
                         }
-                        case "casting_fixture","casting_close","casting_angle","casting_wide","casting_water","casting_hand"->{
+                        case "casting_fixture","casting_close","casting_lip","casting_angle","casting_wide","casting_water","casting_hand"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

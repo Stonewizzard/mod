@@ -42,7 +42,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     phase('HEATING', 60)
     capture('casting-heat', .03)
     phase('MOLTEN')
-    capture('casting-molten', .16)
+    capture('casting-molten', 1.05)
+    # Check that the cup and latch read once the final heating flame dissipates.
+    view('lip')
+    expect(castStage='MOLTEN')
+    capture('casting-lip')
     view('angle')
     key('F1')
     use(9, 'empty')
