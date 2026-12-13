@@ -72,15 +72,38 @@ public final class RootsnoutFossilTests extends GameTestInstance {
     level.setBlockAndUpdate(moss, Blocks.STONE.defaultBlockState());
     use(player, moss);
     level.setBlockAndUpdate(moss, Blocks.MOSS_BLOCK.defaultBlockState());
-    level.setBlockAndUpdate(moss.above(3), Blocks.STONE.defaultBlockState());
+    level.setBlockAndUpdate(moss.above(), Blocks.STONE.defaultBlockState());
     use(player, moss);
-    level.removeBlock(moss.above(3), false);
+    level.removeBlock(moss.above(), false);
     player.getAbilities().mayBuild = false;
     use(player, moss);
     player.getAbilities().mayBuild = true;
     check(h, fossil.getCount() == 1 && level.getEntitiesOfClass(Rootsnout.class, area).isEmpty(),
         "Wrong ground, low ceiling and missing permission retain the fossil");
 
+    check(h, !fossil.has(DataComponents.LORE), "The fossil has no lore tooltip");
+    // Stand close and put a wall inside the old 3 by 5 test, outside the actual body.
+    player.snapTo(moss.getX() + 2, moss.getY() + 1, moss.getZ() + .5);
+    level.setBlockAndUpdate(moss.north(2).above(), Blocks.STONE.defaultBlockState());
+    use(player, moss);
+    check(h, fossil.isEmpty() && level.getBlockEntity(moss) instanceof RootsnoutBed
+        && level.getEntitiesOfClass(Rootsnout.class, area).isEmpty(), "Plant first, never spawn instantly");
+    var bed = (RootsnoutBed) level.getBlockEntity(moss);
+    for (int i = 0; i < RootsnoutBed.DURATION / 2; i++)
+      RootsnoutBed.tick(level, moss, level.getBlockState(moss), bed);
+    check(h, level.getBlockState(moss).getValue(RootsnoutBedBlock.STAGE) == 2,
+        "Moss recedes in stages");
+    var saved = bed.saveWithFullMetadata(level.registryAccess());
+    var copy = (RootsnoutBed) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(
+        moss, bed.getBlockState(), saved, level.registryAccess());
+    check(h, copy != null && copy.growth(0) == .5F, "A saved seed keeps its age");
+    level.setBlockEntity(copy);
+    level.setBlockAndUpdate(moss.above(2), Blocks.STONE.defaultBlockState());
+    for (int i = 0; i < RootsnoutBed.DURATION / 2; i++)
+      RootsnoutBed.tick(level, moss, level.getBlockState(moss), copy);
+    check(h, level.getEntitiesOfClass(Rootsnout.class, area).isEmpty(),
+        "Wait for actual headroom at maturity");
+    level.removeBlock(moss.above(2), false);
     boolean[] vetoed = {false};
     Consumer<EntityJoinLevelEvent> veto = event -> {
       if (event.getEntity() instanceof Rootsnout mob && area.contains(mob.position())) {
@@ -90,21 +113,28 @@ public final class RootsnoutFossilTests extends GameTestInstance {
     };
     NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, veto);
     try {
-      use(player, moss);
-      check(h, vetoed[0] && fossil.getCount() == 1, "Canceled entity spawn cannot spend a fossil");
+      for (int i = 0; i < 20; i++) RootsnoutBed.tick(level, moss, level.getBlockState(moss), copy);
+      check(h, vetoed[0] && level.getBlockEntity(moss) == copy, "A canceled spawn keeps the seed");
     } finally {
       NeoForge.EVENT_BUS.unregister(veto);
     }
-
-    use(player, moss);
+    for (int i = 0; i < 20; i++) RootsnoutBed.tick(level, moss, level.getBlockState(moss), copy);
     var revived = level.getEntitiesOfClass(Rootsnout.class, area);
-    check(h, fossil.isEmpty() && revived.size() == 1 && name.equals(revived.getFirst().getCustomName())
-        && level.getBlockState(moss).is(Blocks.MOSS_BLOCK), "One named grazer, one fossil, intact moss");
-    player.setItemInHand(MAIN_HAND, craftFossil(h, scrap.split(1)));
+    check(h, revived.size() == 1 && name.equals(revived.getFirst().getCustomName())
+        && level.getBlockState(moss).is(Blocks.ROOTED_DIRT), "One named grazer grows from the moss");
+    check(h, level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area,
+        e -> e.getItem().is(RootsnoutContent.FOSSIL.get())).isEmpty(), "No refund after a birth");
+    revived.getFirst().discard();
+    level.setBlockAndUpdate(moss, Blocks.MOSS_BLOCK.defaultBlockState());
+    var spare = craftFossil(h, scrap.split(1));
+    spare.set(DataComponents.CUSTOM_NAME, name);
+    player.setItemInHand(MAIN_HAND, spare);
     use(player, moss);
-    check(h, player.getMainHandItem().getCount() == 1
-        && level.getEntitiesOfClass(Rootsnout.class, area).size() == 1,
-        "A second fossil cannot spawn inside the first grazer");
+    level.removeBlock(moss, false);
+    var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area,
+        e -> e.getItem().is(RootsnoutContent.FOSSIL.get()));
+    check(h, drops.size() == 1 && name.equals(drops.getFirst().getItem().get(DataComponents.CUSTOM_NAME)),
+        "Interrupting growth returns exactly one named fossil");
     h.succeed();
   }
 
@@ -118,6 +148,13 @@ public final class RootsnoutFossilTests extends GameTestInstance {
     var result = assemble(h, input);
     check(h, result.is(RootsnoutContent.FOSSIL.get()) && result.getCount() == 1,
         "Flank one Ancient Scrap with bone blocks and put hanging roots above and below");
+    var moss = new ItemStack(Items.MOSS_BLOCK);
+    var alternative = CraftingInput.of(3, 3, List.of(
+        ItemStack.EMPTY, moss, ItemStack.EMPTY,
+        bone, scrap, bone.copy(),
+        ItemStack.EMPTY, moss.copy(), ItemStack.EMPTY));
+    check(h, assemble(h, alternative).is(RootsnoutContent.FOSSIL.get()),
+        "No hanging roots needed to craft the fossil");
     var rotated = CraftingInput.of(3, 3, List.of(
         ItemStack.EMPTY, bone, ItemStack.EMPTY,
         root, scrap, root.copy(),

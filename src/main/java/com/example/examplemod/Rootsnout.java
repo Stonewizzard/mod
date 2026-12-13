@@ -12,7 +12,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +27,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -48,13 +48,40 @@ public final class Rootsnout extends PathfinderMob {
       SynchedEntityData.defineId(Rootsnout.class, EntityDataSerializers.BOOLEAN);
 
   // The immutable volume doubles as the study revision. Deliberately ephemeral: reloading,
-  // moving the sample or changing the hand cancels the order instead of resuming a debit.
-  private record Order(ServerPlayer player, InteractionHand hand, ItemStack roots,
+  // moving the sample or losing permission cancels the order. Hands are free after the click.
+  private record Order(ServerPlayer player, Direction side,
       SpecimenBlockEntity study, SpecimenVolume volume, BlockPos stand) {}
 
   private Order order;
   private int approachTicks;
   private int wakingTicks;
+  private float walkDistance, lastDistance, walkWeight, lastWeight;
+
+  public float stride(float partial) {
+    return lastDistance + partial * (walkDistance - lastDistance);
+  }
+
+  public float weight(float partial) {
+    return lastWeight + partial * (walkWeight - lastWeight);
+  }
+
+  @Override
+  public void tick() {
+    double x = getX(), z = getZ();
+    super.tick();
+    if (!level().isClientSide()) return;
+    // Client interpolation moves the body even when the vanilla limb speed is zero.
+    float travel = (float) Math.hypot(getX() - x, getZ() - z);
+    if (travel > .65F || pullTicks() > 0) travel = 0;
+    lastDistance = walkDistance;
+    walkDistance += travel;
+    if (walkDistance > 1250) {
+      walkDistance -= 1250;
+      lastDistance -= 1250;
+    }
+    lastWeight = walkWeight;
+    walkWeight += (Math.min(1, travel * 24) - walkWeight) * .6F;
+  }
 
   public Rootsnout(EntityType<? extends Rootsnout> type, Level level) {
     super(type, level);
@@ -94,21 +121,24 @@ public final class Rootsnout extends PathfinderMob {
         return order != null || wakingTicks > 0;
       }
     });
-    goalSelector.addGoal(2, new TemptGoal(this, 1, s -> s.is(Items.HANGING_ROOTS), false));
+    goalSelector.addGoal(2, new TemptGoal(this, 1, s -> s.is(Items.MOSS_BLOCK) || s.is(Items.HANGING_ROOTS), false));
     goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1));
     goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6));
     goalSelector.addGoal(6, new RandomLookAroundGoal(this));
   }
 
-  /** Consume the interaction on both sides so hanging roots cannot place against a locked study. */
+  /** Leave ordinary brushing and sneak-pickup alone. Once prepared, click any visible face. */
   public static void offer(PlayerInteractEvent.RightClickBlock event) {
     var level = event.getLevel();
     var pos = event.getPos();
+    var held = event.getItemStack();
     if (event.isCanceled() || event.getUseItem() == net.minecraft.util.TriState.FALSE
         || event.getUseBlock() == net.minecraft.util.TriState.FALSE
-        || !event.getItemStack().is(Items.HANGING_ROOTS) || !level.hasChunkAt(pos)
+        || event.getEntity().isShiftKeyDown() || !level.hasChunkAt(pos)
         || !(level.getBlockEntity(pos) instanceof SpecimenBlockEntity study)
         || !study.volume().braided()) return;
+    if (!held.is(Items.HANGING_ROOTS) && (!study.volume().pullReady()
+        || !(held.isEmpty() || ArchaeologyContent.role(held) == 2))) return;
     event.setCancellationResult(InteractionResult.SUCCESS);
     event.setCanceled(true);
     if (!(level instanceof ServerLevel server) || !(event.getEntity() instanceof ServerPlayer player))
@@ -116,7 +146,7 @@ public final class Rootsnout extends PathfinderMob {
     var hit = event.getHitVec();
     if (!canWork(server, player, study) || study.target(hit) == SpecimenVolume.OUTSIDE
         || !visible(server, player, study.getBlockPos(), hit.getLocation())) return;
-    AnvilWork.message(player, request(server, player, event.getHand(), study));
+    AnvilWork.message(player, request(server, player, study));
   }
 
   private static boolean canWork(ServerLevel level, ServerPlayer player, SpecimenBlockEntity study) {
@@ -141,37 +171,35 @@ public final class Rootsnout extends PathfinderMob {
         && first.getLocation().distanceToSqr(point) < 1e-6;
   }
 
-  private static String request(ServerLevel level, ServerPlayer player, InteractionHand hand,
-      SpecimenBlockEntity study) {
-    if (!study.volume().pullReady()) return "Brush the loose roots on the north face first";
+  private static String request(ServerLevel level, ServerPlayer player, SpecimenBlockEntity study) {
+    if (!study.volume().pullReady()) return "Brush a root on the find first";
     var target = study.getBlockPos();
-    var helpers = new ArrayList<>(level.getEntitiesOfClass(Rootsnout.class, new AABB(target).inflate(8)));
+    var helpers = new ArrayList<>(level.getEntitiesOfClass(Rootsnout.class, new AABB(target).inflate(10)));
     for (var mob : helpers) {
       var task = mob.order;
       if (task != null && (task.study == study || task.player == player))
-        return "Already working • Keep holding the roots";
+        return "Rootsnout already working";
     }
-    var stand = target.north(2);
-    boolean inTheWay = false;
-    helpers.sort(Comparator.comparingDouble(mob -> mob.distanceToSqr(Vec3.atBottomCenterOf(stand))));
+    helpers.sort(Comparator.comparingDouble(mob -> mob.distanceToSqr(Vec3.atCenterOf(target))));
     for (var mob : helpers) {
-      if (mob.order != null) continue;
-      var feet = Math.abs(mob.getY() - stand.getY()) < .1 ? stand : stand.below();
-      if (pullSpace(feet).intersects(player.getBoundingBox())) {
-        inTheWay = true;
-        continue;
+      if (mob.order != null || !mob.available()) continue;
+      var sides = new ArrayList<>(java.util.List.of(
+          Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST));
+      sides.sort(Comparator.comparingDouble(d ->
+          mob.distanceToSqr(Vec3.atBottomCenterOf(target.relative(d, 2)))));
+      for (var side : sides) {
+        var stand = target.relative(side, 2);
+        var feet = Math.abs(mob.getY() - stand.getY()) < .1 ? stand : stand.below();
+        var task = new Order(player, side, study, study.volume(), feet);
+        if (!mob.ready(level, task) || !mob.lane(level, feet)) continue;
+        mob.order = task;
+        mob.approachTicks = 0;
+        mob.getNavigation().stop();
+        return "Rootsnout coming to pull the roots";
       }
-      var task = new Order(player, hand, player.getItemInHand(hand), study, study.volume(), feet);
-      if (!mob.ready(level, task) || !mob.lane(level, feet)) continue;
-      mob.order = task;
-      mob.approachTicks = 0;
-      mob.getNavigation().stop();
-      return player.getAbilities().instabuild ? "Rootsnout bracing • Keep holding the roots"
-          : "Keep holding • Costs 1 hanging root at release";
     }
-    if (inTheWay) return "You're in the Rootsnout's path • Stand to one side";
-    return helpers.isEmpty() ? "Lead a Rootsnout nearby with hanging roots"
-        : "Clear level ground north of the knot • Check mob griefing";
+    return helpers.isEmpty() ? "Bring a Rootsnout nearby with moss"
+        : "Leave a clear path to any side of the find • Check mob griefing";
   }
 
   private boolean available() {
@@ -182,9 +210,7 @@ public final class Rootsnout extends PathfinderMob {
     return available() && EventHooks.canEntityGrief(level, this)
         && canWork(level, task.player, task.study) && task.study.volume() == task.volume
         && task.volume.pullReady() && task.volume.braided()
-        && task.player.getItemInHand(task.hand) == task.roots && task.roots.is(Items.HANGING_ROOTS)
-        && !task.roots.isEmpty() && !task.player.getCooldowns().isOnCooldown(task.roots)
-        && supported(level, task.study.getBlockPos()) && workspace(level, task.stand);
+        && supported(level, task.study.getBlockPos()) && workspace(level, task);
   }
 
   private static boolean clear(ServerLevel level, AABB area) {
@@ -205,16 +231,16 @@ public final class Rootsnout extends PathfinderMob {
         && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP);
   }
 
-  /** Include the braced body, tail and the entire muzzle approach up to the exposed face. */
-  private static AABB pullSpace(BlockPos feet) {
+  private boolean workspace(ServerLevel level, Order task) {
+    var feet = task.stand;
     var p = Vec3.atBottomCenterOf(feet);
-    return new AABB(p.x - .61, p.y, p.z - 1.7, p.x + .61, p.y + 2.25, p.z + 1.499);
-  }
-
-  private boolean workspace(ServerLevel level, BlockPos feet) {
-    var area = pullSpace(feet);
-    return supported(level, feet) && clear(level, area)
-        && level.getEntitiesOfClass(LivingEntity.class, area,
+    var body = new AABB(p.x - .6, p.y, p.z - .6, p.x + .6, p.y + 2.25, p.z + .6);
+    // The muzzle needs a narrower opening than the body. The tail can hang over a ledge.
+    var dir = task.side.getOpposite();
+    var nose = new AABB(p.x - .25, p.y + .3, p.z - .25, p.x + .25, p.y + 1.85, p.z + .25)
+        .expandTowards(dir.getStepX() * 1.24, 0, dir.getStepZ() * 1.24);
+    return supported(level, feet) && clear(level, body) && clear(level, nose)
+        && level.getEntitiesOfClass(LivingEntity.class, body,
             e -> e != this && e.isAlive() && !e.isSpectator()).isEmpty();
   }
 
@@ -223,7 +249,7 @@ public final class Rootsnout extends PathfinderMob {
   private boolean lane(ServerLevel level, BlockPos feet) {
     var end = Vec3.atBottomCenterOf(feet);
     double distance = position().distanceTo(end);
-    if (Math.abs(end.y - getY()) > .08 || distance > 7 || (isNoAi() && distance > .001))
+    if (Math.abs(end.y - getY()) > .08 || distance > 10 || (isNoAi() && distance > .001))
       return false;
     int steps = Math.max(1, (int) Math.ceil(distance * 4));
     for (int i = 0; i <= steps; i++) {
@@ -250,7 +276,7 @@ public final class Rootsnout extends PathfinderMob {
     var task = order;
     if (task == null) return;
     int tick = pullTicks();
-    if (tick >= DURATION || (tick < RELEASE ? !ready(level, task) : !workspace(level, task.stand))) {
+    if (tick >= DURATION || (tick < RELEASE ? !ready(level, task) : !workspace(level, task))) {
       stopPull(tick < RELEASE);
       return;
     }
@@ -268,23 +294,33 @@ public final class Rootsnout extends PathfinderMob {
       return;
     }
 
-    face(0);
+    face(switch (task.side) {
+      case SOUTH -> 180;
+      case EAST -> 90;
+      case WEST -> -90;
+      default -> 0;
+    });
     setDeltaMovement(0, getDeltaMovement().y, 0);
     entityData.set(RAISED, task.stand.getY() < task.study.getBlockPos().getY());
     entityData.set(PULL, ++tick);
     if (tick != RELEASE) return;
-    if (!task.study.loosenBraid()) {
+    if (!task.study.loosenBraid(task.side)) {
       stopPull(true);
       return;
     }
-    if (!task.player.getAbilities().instabuild) task.roots.shrink(1);
     var pos = task.study.getBlockPos();
     var roots = Blocks.HANGING_ROOTS.defaultBlockState();
     level.playSound(null, pos, roots.getSoundType(level, pos, this).getBreakSound(),
         getSoundSource(), .9F, .75F);
+    level.playSound(null, pos, SoundEvents.STONE_BREAK, getSoundSource(), .8F, .8F);
+    var grip = Vec3.atCenterOf(pos).relative(task.side, .55);
     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, roots),
-        pos.getX() + .5, pos.getY() + .625, pos.getZ() - .06, 8, .08, .05, .03, .025);
-    AnvilWork.message(task.player, "Braid loosened • Resume excavation");
+        grip.x, grip.y + .14, grip.z, 16, .15, .2, .15, .065);
+    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TERRACOTTA.defaultBlockState()),
+        pos.getX() + .5, pos.getY() + .95, pos.getZ() + .5, 28, .32, .18, .32, .08);
+    var after = task.study.volume();
+    AnvilWork.message(task.player, "Rootsnout pulled away " + (after.cleared() - task.volume.cleared())
+        + " px • " + after.percent() + "% cleared");
   }
 
   private void face(float yaw) {
@@ -296,8 +332,7 @@ public final class Rootsnout extends PathfinderMob {
 
   private void stopPull(boolean interrupted) {
     if (interrupted && order.player.isAlive() && !order.player.isRemoved())
-      AnvilWork.message(order.player, pullSpace(order.stand).intersects(order.player.getBoundingBox())
-          ? "Stand to one side and try again • No roots spent" : "Pull interrupted • No roots spent");
+      AnvilWork.message(order.player, "Pull interrupted • Try again");
     order = null;
     entityData.set(PULL, 0);
     entityData.set(RAISED, false);

@@ -276,7 +276,41 @@ public final class SpecimenVolume {
   }
 
   SpecimenVolume loosen() {
-    return pullReady() ? new SpecimenVolume(cuts(), damage, hardened, crust, pose, deposit, true) : this;
+    return loosen(Direction.NORTH);
+  }
+
+  /** Peel off the root web, crown and a tapered wedge at the animal's point of contact.
+   * Stop each row at the protective dust, even when the find is close to the surface. */
+  SpecimenVolume loosen(Direction side) {
+    if (!pullReady()) return this;
+    var next = (BitSet) removed.clone();
+    for (int i = 0; i < CELLS; i++) {
+      if (material(i) == Material.ROOT || material(i) == Material.BRAID) next.set(i);
+    }
+    for (int u = 0; u < SIZE; u++) {
+      for (int v = 0; v < SIZE; v++) {
+        int top = ((u / 3 + v / 4) % 3) + 1;
+        peel(next, cell(u, 15, v), Direction.DOWN, top);
+        int across = Math.abs(2 * u - 15) / 2;
+        int reach = 7 - (across + Math.abs(v - 10)) / 2;
+        int start = switch (side) {
+          case EAST -> cell(15, v, u);
+          case WEST -> cell(0, v, u);
+          case SOUTH -> cell(u, v, 15);
+          default -> cell(u, v, 0);
+        };
+        peel(next, start, side.getOpposite(), reach);
+      }
+    }
+    return new SpecimenVolume(next.toByteArray(), damage, hardened, crust, pose, deposit, true);
+  }
+
+  private void peel(BitSet next, int i, Direction inward, int depth) {
+    for (int n = 0; n < depth; n++, i = step(i, inward)) {
+      if (next.get(i)) continue;
+      if (material(i) != Material.ROCK) break;
+      next.set(i);
+    }
   }
 
   public Pose pose() {
@@ -362,6 +396,14 @@ public final class SpecimenVolume {
         }
     } else if ((tool == Tool.BRUSH && (at.brushable() || at.relic()))
         || (tool == Tool.HAMMER && at == Material.DUST)) {
+      // Brushing any runner tugs the loose mat away from the knot. Preview the same cuts.
+      if (braided && at == Material.ROOT && tool == Tool.BRUSH) {
+        for (int x = 6; x <= 9; x++)
+          for (int y = 8; y <= 10; y++) {
+            int root = cell(x, y, 0);
+            if (material(root) == Material.ROOT) cuts.set(root);
+          }
+      }
       // Follow exposed grains around a curved edge. Never sweep through solid stone.
       risk = tool == Tool.HAMMER;
       int radius = tool == Tool.BRUSH ? 4 : 1;

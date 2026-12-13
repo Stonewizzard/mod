@@ -29,5 +29,7 @@ public final class RootsnoutRenderer
     int tick = mob.pullTicks();
     state.time = tick > 0 ? tick + partial : 0;
     state.raised = mob.raisedPull();
+    state.travel = mob.stride(partial);
+    state.weight = mob.weight(partial);
   }
 }

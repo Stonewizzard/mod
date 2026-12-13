@@ -56,7 +56,7 @@ public final class RootsnoutTests extends GameTestInstance {
   @Override
   protected MutableComponent typeDescription() {
     return Component.literal(walking ? "Rootsnout approaches on foot"
-        : "Rootsnout pull, cancellation, replacement and payment");
+        : "Rootsnout pull, cancellation, replacement and a free release");
   }
 
   @Override
@@ -85,7 +85,7 @@ public final class RootsnoutTests extends GameTestInstance {
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(target.getX() + 2.5, target.getY(), target.getZ() + .5);
-    var roots = new ItemStack(Items.HANGING_ROOTS, 2);
+    var roots = ItemStack.EMPTY;
     player.setItemInHand(MAIN_HAND, roots);
     var stack = RegionalStudies.sample(4L, SpecimenVolume.Deposit.WOODED);
     SpecimenBlockEntity.write(stack, SpecimenBlockEntity.read(stack).work(
@@ -104,7 +104,7 @@ public final class RootsnoutTests extends GameTestInstance {
     boolean[] seen = new boolean[3];
     h.runAfterDelay(100, () -> {
       rules.set(GameRules.MOB_GRIEFING, grief, level.getServer());
-      check(h, seen[0] && seen[1] && !seen[2] && !study.volume().braided() && roots.getCount() == 1,
+      check(h, seen[0] && seen[1] && !seen[2] && !study.volume().braided() && roots.isEmpty(),
           "Walk the lead, then brace exactly at the knot. Position " + mob.position()
               + ", observations " + Arrays.toString(seen));
       h.succeed();
@@ -158,7 +158,7 @@ public final class RootsnoutTests extends GameTestInstance {
     check(h, mob.pullTicks() == 0, "Mob griefing is required before approach");
     rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
 
-    // Change only one precondition just before contact. All rejected orders leave payment intact.
+    // Change one precondition just before contact. Nothing may alter the find early.
     var stone = target.north();
     for (int i = 0; i < 6; i++) {
       click(h, player, target);
@@ -167,7 +167,7 @@ public final class RootsnoutTests extends GameTestInstance {
           "Still bracing before contact " + i);
       switch (i) {
         case 0 -> level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
-        case 1 -> player.setItemInHand(MAIN_HAND, roots.copy());
+        case 1 -> player.snapTo(target.getX() + 12, target.getY(), target.getZ());
         case 2 -> rules.set(GameRules.MOB_GRIEFING, false, level.getServer());
         case 3 -> player.getAbilities().mayBuild = false;
         case 4 -> study.place(selected);
@@ -181,23 +181,26 @@ public final class RootsnoutTests extends GameTestInstance {
       check(h, mob.pullTicks() == 0 && study.volume().pullReady() && roots.getCount() == 4
           && player.getMainHandItem().getCount() == 4, "Interrupted order is free " + i);
       level.setBlockAndUpdate(stone, Blocks.AIR.defaultBlockState());
+      player.snapTo(target.getX() + 2.5, target.getY(), target.getZ() + .5);
       player.setItemInHand(MAIN_HAND, roots);
       rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
       player.getAbilities().mayBuild = true;
     }
 
     var second = h.spawn(RootsnoutContent.ROOTSNOUT.get(), new BlockPos(6, 2, 3));
+    player.setItemInHand(MAIN_HAND, new ItemStack(Items.BRUSH));
     var before = ArtifactProfile.read(study.packed());
     click(h, player, target);
     click(h, player, target);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     for (int tick = 1; tick <= 61; tick++) {
       mob.advance(level);
       second.advance(level);
-      check(h, second.pullTicks() == 0 && roots.getCount() == (tick < 40 ? 4 : 3),
-          "Only one grazer and one payment at release");
+      check(h, second.pullTicks() == 0 && roots.getCount() == 4,
+          "One grazer keeps working after the hand changes");
     }
     check(h, !study.volume().braided() && study.volume().condition() == ready.condition()
-        && study.strokes() == 0 && Arrays.equals(ready.cuts(), study.volume().cuts())
+        && study.strokes() == 0 && study.volume().cleared() > ready.cleared() + 700
         && before.equals(ArtifactProfile.read(study.packed()))
         && Component.literal("Old hollow").equals(study.packed().get(DataComponents.CUSTOM_NAME))
         && !SpecimenBlockEntity.read(study.packed()).braided(), "Release preserves the named study");
@@ -205,10 +208,13 @@ public final class RootsnoutTests extends GameTestInstance {
 
     level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState());
     var high = place(level, target.above(), selected);
+    var west = Vec3.atBottomCenterOf(target.west(2));
+    mob.snapTo(west.x, west.y, west.z, -90, 0);
+    player.setItemInHand(MAIN_HAND, roots);
     click(h, player, target.above());
     for (int tick = 1; tick <= 40; tick++) mob.advance(level);
     check(h, mob.raisedPull() && mob.pullTicks() == 40 && !high.volume().braided()
-        && roots.getCount() == 2, "Lift only the neck for a one-block pedestal");
+        && roots.getCount() == 4, "West side pedestal pull keeps the optional lure");
     mob.discard();
   }
 

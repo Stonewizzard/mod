@@ -88,6 +88,18 @@ public final class RegionalTests extends GameTestInstance {
     check(h, !raw.pullReady() && raw.loosen() == raw && brushed.pullReady()
         && brushed.material(KNOT) == Material.BRAID && brushed.cleared() == 35,
         "One sweep leaves a clear grip on the north face");
+    var top = raw.work(cell(4, 15, 0), Direction.UP, Tool.BRUSH);
+    check(h, top.pullReady(), "A single brush on the crown prepares the same pull");
+    for (var side : new Direction[]{NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+      var pulled = top.loosen(side);
+      check(h, pulled.cleared() >= 700 && !pulled.complete() && !pulled.braided(),
+          "Every side opens a substantial portion of the geode");
+      for (int i = 0; i < CELLS; i++) {
+        var old = top.material(i);
+        if (old == Material.DUST || old.relic() || old == Material.AIR)
+          check(h, old == pulled.material(i), "Pull must preserve cuts, sand and relic");
+      }
+    }
     for (var tool : Tool.values())
       check(h, brushed.work(KNOT, NORTH, tool) == brushed, "Tools cannot pull a braid");
     var mask = new BitSet(CELLS);
@@ -180,12 +192,13 @@ public final class RegionalTests extends GameTestInstance {
     var after = active.volume();
     var packed = active.packed();
     check(h, !after.braided() && !SpecimenBlockEntity.read(packed).braided()
-        && after.material(KNOT) == Material.ROCK && active.strokes() == 1
-        && Arrays.equals(prior.cuts(), after.cuts()) && prior.condition() == after.condition()
+        && after.material(KNOT) == Material.AIR && active.strokes() == 1
+        && after.cleared() > prior.cleared() + 700
+        && Arrays.equals(after.cuts(), SpecimenBlockEntity.read(packed).cuts()) && prior.condition() == after.condition()
         && ArtifactProfile.read(before).equals(ArtifactProfile.read(packed))
         && ArtifactModifiers.read(before).equals(ArtifactModifiers.read(packed))
         && before.get(DataComponents.CUSTOM_NAME).equals(packed.get(DataComponents.CUSTOM_NAME)),
-        "The pull releases only the braid, retaining all study state");
+        "The pull clears a large wedge without rerolling the find");
   }
 
   private static void check(GameTestHelper h, boolean ok, String message) {

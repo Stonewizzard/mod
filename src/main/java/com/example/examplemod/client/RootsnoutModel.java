@@ -19,7 +19,7 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
       Identifier.fromNamespaceAndPath(ExampleMod.MODID, "rootsnout"), "main");
 
   public static final class State extends LivingEntityRenderState {
-    float time;
+    float time, travel, weight;
     boolean raised;
   }
 
@@ -114,13 +114,15 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
     float recoil = ease((t - 40) / 6) * (1 - ease((t - 48) / 12));
     float shake = strain * Mth.sin(t * 1.6F);
     float breath = Mth.sin(s.ageInTicks * .09F);
-    float speed = t == 0 ? Math.min(s.walkAnimationSpeed, 1) : 0;
-    float gait = s.walkAnimationPos * .63F;
+    float speed = t == 0 ? s.weight : 0;
+    float cycle = s.travel / 1.25F;
+    float gait = cycle * 2 * Mth.PI;
     float weight = .24F * breath + .55F * speed * Mth.sin(gait * 2);
     float forward = 1.25F * reach - strain * 2 - 2.3F * recoil;
     float high = 20 + weight - 2.4F * brace + 1.8F * recoil + .18F * shake;
     position(body, forward, high);
-    body.xRot = .13F * brace - .20F * recoil;
+    body.xRot = .13F * brace - .20F * recoil + .036F * speed * Mth.sin(2 * gait);
+    body.zRot = .055F * speed * Mth.cos(gait);
     tail.xRot = .20F + .1F * breath + .32F * strain;
     tail.yRot = .14F * Mth.sin(s.ageInTicks * .15F) + speed * .1F * Mth.sin(gait);
     tailTip.xRot = -.26F + .23F * Mth.sin(s.ageInTicks * .15F - 1);
@@ -136,14 +138,20 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
     for (int i = 0; i < 4; i++) {
       boolean front = i < 2;
       int side = i % 2 == 0 ? -1 : 1;
-      float phase = gait + (i == 0 || i == 3 ? 0 : Mth.PI);
+      // A stride covers 20 model pixels. Keep the sole fixed in world space for 60%
+      // of it, then pick up the toes and swing forward. The hind pair follows a beat later.
+      float phase = cycle + (i == 0 || i == 3 ? 0 : .5F) + (front ? 0 : .12F);
+      phase -= (float) Math.floor(phase);
+      float swing = Math.max(0, (phase - .6F) / .4F);
       float hip = front ? 5.2F : -5.2F;
-      float footF = hip + speed * 3.4F * Mth.cos(phase) + (front ? .65F : -.9F) * brace;
-      float lift = speed * 2.3F * Math.max(0, Mth.sin(phase));
+      float footF = hip + speed * (6 - 20 * phase + 20 * ease(swing))
+          + (front ? .65F : -.9F) * brace;
+      float lift = speed * 3.7F * Mth.sin(Mth.PI * swing);
+      foot[i].xRot = -.26F * speed * Mth.sin(2 * Mth.PI * swing);
       float step = ease((t - 40 - i) / 4) * (1 - ease((t - 51 - i) / 6));
       footF -= 1.4F * step;
       lift += step * (1 - step) * 4;
-      float knee = hip - 1.25F + (front ? -2 : 2) * brace + .24F * (footF - hip);
+      float knee = hip - 1.25F + (front ? .7F : -.45F) * lift + (front ? -2 : 2) * brace + .24F * (footF - hip);
       float x = side * (front ? 4.55F : 4);
       thigh[i].x = shin[i].x = foot[i].x = x;
       leg(thigh[i], hip + forward, high - .5F, knee, 8.3F + lift, 8);

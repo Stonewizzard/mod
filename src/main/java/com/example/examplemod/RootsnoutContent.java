@@ -5,7 +5,6 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -21,7 +20,7 @@ public final class RootsnoutContent {
 
   public static final DeferredBlock<RootsnoutBedBlock> BED = ExampleMod.BLOCKS.registerBlock(
       "planted_moss", RootsnoutBedBlock::new,
-      p -> p.strength(.3F).sound(SoundType.MOSS).pushReaction(PushReaction.BLOCK).noLootTable());
+      p -> p.strength(.3F).sound(SoundType.MOSS));
   public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RootsnoutBed>> BED_ENTITY =
       ExampleMod.BLOCK_ENTITIES.register("planted_moss",
           () -> new BlockEntityType<>(RootsnoutBed::new, BED.get()));
