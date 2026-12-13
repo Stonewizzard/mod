@@ -178,6 +178,7 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
+                output.accept(ThreadContent.SPOOL.get());
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
                 ReconstructionContent.pieces().forEach(output::accept);
@@ -260,6 +261,7 @@ public class ExampleMod {
             modEventBus.addListener(ModifierExpansionTests::register);
             modEventBus.addListener(ModifierRewardTests::register);
             modEventBus.addListener(PickaxeAscensionTests::register);
+            modEventBus.addListener(ThreadSpoolTests::register);
             modEventBus.addListener(PickaxeGrowthTests::register);
             modEventBus.addListener(PickaxeLevelSoundTests::register);
             modEventBus.addListener(ComponentWorkTests::register);
@@ -276,6 +278,8 @@ public class ExampleMod {
         RuneglassContent.register();
         AscenderContent.register();
         ComponentStationContent.register();
+        ThreadContent.register();
+        NeoForge.EVENT_BUS.addListener(ThreadSpoolItem::tick);
         FieldGuideContent.register();
         BLOCKS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so items get registered

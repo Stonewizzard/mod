@@ -26,6 +26,8 @@ on:
       - 'src/main/java/com/example/examplemod/FieldGuide*.java'
       - 'src/main/resources/assets/examplemod/**/ancient_field_guide*'
       - 'tools/field-guide.json'
+      - 'src/main/java/com/example/examplemod/**/Thread*.java'
+      - 'src/main/resources/assets/examplemod/**/thread_spool*'
       - 'tools/finish_item_assets.py'
       - 'tools/generate_workshop_materials.py'
       - 'tools/generate_ancient_anvil.py'
