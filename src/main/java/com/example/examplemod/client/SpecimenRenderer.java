@@ -4,6 +4,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 
 import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.RegionalCover;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -80,6 +81,9 @@ public final class SpecimenRenderer
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
   }
 
+  // A tightly woven bronze-coloured knot beneath the green runners on the north side.
+  private static final String[] KNOT = {"#++..#", "+..++.", ".XX..+", "+..XX.", "#++..#"};
+
   private static int color(Material m, int i, SpecimenVolume volume) {
     int x = x(i), y = y(i), z = z(i);
     int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
@@ -95,6 +99,29 @@ public final class SpecimenRenderer
         default -> 0;
       };
     }
+    if (m == Material.BRAID)
+      return switch (KNOT[11 - y].charAt(x - 5)) {
+        case 'X' -> 0xffe191;
+        case '+' -> 0xd19954;
+        case '.' -> 0x805239;
+        default -> 0x492b28;
+      };
+    if (m == Material.ROOT) {
+      int strand = (x + 2 * y + z) % 4;
+      if (y < 6 || strand == 0) return y % 2 == 0 ? 0x51372c : 0x644230;
+      return strand == 1 ? 0xa7ac54 : strand == 2 ? 0x718540 : 0x495e38;
+    }
+    if (m == Material.DRIFT)
+      return switch ((RegionalCover.ripple(x, z) + (y < 12 ? y : 0)) % 6) {
+        case 0 -> 0xd8a865;
+        case 1, 2 -> 0xf0c87c;
+        case 3 -> 0xffecae;
+        default -> 0xffda90;
+      };
+    if (m == Material.ROCK && volume.deposit() == Deposit.ERODED && !volume.compacted(i))
+      return y % 4 == 0 ? 0xecd5b9 : 0xfff6e2;
+    if (m == Material.ROCK && volume.deposit() == Deposit.DESERT)
+      return band % 4 == 0 ? 0xa56c47 : 0xd89e65;
     if (volume.compacted(i))
       return switch (band) {
         case 0, 1, 7, 13 -> 0x883e36;
@@ -159,7 +186,7 @@ public final class SpecimenRenderer
         state.preview = new BitSet(CELLS);
         for (int cell = 0; cell < CELLS; cell++) {
           var m = volume.material(cell);
-          if (m == Material.ROCK || m == Material.DUST) state.preview.set(cell);
+          if (m != Material.AIR && !m.relic()) state.preview.set(cell);
         }
         state.tint = 0xff5379;
         return;

@@ -53,6 +53,7 @@ on:
       - 'tools/generate_runestone_assets.py'
       - 'tools/asset_sources/runestone/**'
       - 'src/main/resources/assets/examplemod/textures/block/runestone.png'
+      - 'src/main/java/com/example/examplemod/**/Regional*.java'
       - 'src/main/resources/data/examplemod/anvil_recipes/**'
       - 'tools/generate_runic_anvil_assets.py'
       - 'tools/asset_sources/runic-anvil/**'
@@ -177,6 +178,11 @@ jobs:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=anvil-underside\n')
           elif paths and all(p.startswith(allowed) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=anvil-surfaces\n')
+          # A child field route exercises the inherited excavation mechanics too.
+          for route in ('station', 'rootsnout', 'regional'):
+              if f'tools/client_qa/{route}.py' in paths:
+                  with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={route}\n')
+                  break
           PYTHON
       - name: Drive the actual Minecraft window
         timeout-minutes: 12
