@@ -226,6 +226,10 @@ public enum RegionalChallenge {
     };
   }
 
+  boolean brushOnly(int i) {
+    return this == SALT && salt(i) || this == VOID && island(i);
+  }
+
   Stroke preview(SpecimenVolume v, int hit, Direction face, Tool tool) {
     if (tool == Tool.NONE || tool == Tool.LENS) return new Stroke(new BitSet(), 0);
     if (capped(v)) return open(v, hit, face, tool);
@@ -242,12 +246,7 @@ public enum RegionalChallenge {
     }
 
     var stroke = v.ordinary(hit, face, tool);
-    if (this == SALT || this == VOID) {
-      // A wide stroke may graze, but never consume, a brush-only patch.
-      var cells = stroke.cells();
-      for (int i = cells.nextSetBit(0); i >= 0; i = cells.nextSetBit(i + 1))
-        if (this == SALT ? salt(i) : island(i)) cells.clear(i);
-    } else if (this == MIRROR && tool == Tool.DRILL) {
+    if (this == MIRROR && tool == Tool.DRILL) {
       int other = switch (face.getAxis()) {
         case X -> cell(15 - x(hit), y(hit), z(hit));
         case Y -> cell(x(hit), 15 - y(hit), z(hit));

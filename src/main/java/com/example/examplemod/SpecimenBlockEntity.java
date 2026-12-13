@@ -314,6 +314,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
         SoundSource.BLOCKS,
         .65F,
         tool == Tool.DRILL ? 1.5F : .95F);
+    if (challenge == RegionalChallenge.WHISPERING && y(i) >= 13)
+      server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.BLOCKS, 1F, switch ((x(i) - 2) / 4) {
+            case 0 -> .75F;
+            case 1 -> 1F;
+            default -> 1.5F;
+          });
     if (next.complete()) {
       server.playSound(
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);

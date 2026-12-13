@@ -64,6 +64,7 @@ public final class RegionalTests extends GameTestInstance {
         finish(h, raw, sample);
       }
     }
+    verifyPreparedNest(h);
     verifyTreatment(h);
     h.succeed();
   }
@@ -95,7 +96,13 @@ public final class RegionalTests extends GameTestInstance {
       case BROOD -> v.work(center, up, hammer) == v && v.deposit().challenge.ready(v.work(center, up, drill));
       case MIRROR -> v.work(FRONT, NORTH, drill).material(cell(8, 9, 15)) == Material.AIR;
       case ORBIT -> v.work(cell(1, 15, 8), up, hammer).material(cell(14, 15, 7)) == Material.AIR;
-      case VOID -> v.work(FRONT, NORTH, drill) == v && v.work(FRONT, NORTH, brush).cleared() > 0;
+      case VOID -> {
+        var bore = v.work(cell(5, 9, 0), NORTH, drill);
+        yield v.work(FRONT, NORTH, drill) == v && v.work(FRONT, NORTH, brush).cleared() > 0
+            && bore.material(cell(5, 9, 3)) == Material.AIR
+            && bore.material(cell(5, 9, 4)) == Material.ROCK
+            && bore.material(cell(5, 9, 8)) == v.material(cell(5, 9, 8));
+      }
       case STARFALL -> v.work(center, up, hammer) == v && v.work(cell(8, 15, 4), up, hammer).cleared() > 0;
       default -> false;
     };
@@ -200,6 +207,31 @@ public final class RegionalTests extends GameTestInstance {
     check(h, reward.is(ReconstructionContent.LEFT.get()) && ArtifactQuality.score(reward) == 100
         && ArtifactModifiers.read(reward).equals(ArtifactModifiers.read(sample)),
         "The final display returns the original sealed tip and rolls");
+  }
+
+  private static void verifyPreparedNest(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 3, 4));
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(pos.getX() + 8.5 / 16, pos.getY() + 9.5 / 16 - player.getEyeHeight(), pos.getZ() - 2);
+    var sample = RegionalStudies.sample(42, Deposit.BROOD);
+    var open = SpecimenBlockEntity.read(sample).work(cell(8, 12, 8), Direction.UP, Tool.DRILL);
+    SpecimenBlockEntity.write(sample, open);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var eye = player.getEyePosition();
+    var hit = level.clip(new ClipContext(eye, eye.add(0, 0, 4), ClipContext.Block.OUTLINE,
+        ClipContext.Fluid.NONE, player));
+    be.interact(player, MAIN_HAND, hit);
+    check(h, be.volume().cleared() == open.cleared() && RegionalChallenge.BROOD.ready(be.volume()),
+        "Survival cannot stand in for the missing creature");
+    player.setGameMode(GameType.CREATIVE);
+    be.interact(player, MAIN_HAND, hit);
+    check(h, be.volume().cleared() == RegionalChallenge.BROOD.release(open).cleared()
+        && !RegionalChallenge.BROOD.ready(be.volume()), "Creative can test the prepared interaction");
+    level.removeBlock(pos, false);
   }
 
   private static void verifyTreatment(GameTestHelper h) {
