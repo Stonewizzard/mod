@@ -1,5 +1,7 @@
 # A pickaxe from one discovery · 13 December 2026
 
+> This page records the individual branch trials. See the [later combined tests and current revisions](morning-review.md) for follow-up results.
+
 [Watch the Minecraft session](../visuals/refit/refitting.mp4) · [Try the recipes](https://github.com/Stonewizzard/mod/blob/6e5fd7344e01274528728a783c2002c524f6e12a/docs/PICKAXE_REFITTING.md) · [Reproduce the pacing tests](https://github.com/Stonewizzard/mod/blob/0b03c478c1d125cd3c2753e2628c35f8a2cba076/docs/PICKAXE_PACING.md)
 
 An excavated tip or bridge is enough to begin. Forge whichever four parts are missing. Replace them individually as better finds turn up. **Keep at least one recovered head piece installed.** A recovered connector or handle by itself cannot anchor the tool.

@@ -1,0 +1,31 @@
+{
+  "pass": true,
+  "scope": "excavate-and-fit",
+  "xpPaid": 14,
+  "hammerWear": 14,
+  "automatedBenchSecondsExcludingCaptures": {
+    "fourFittings": 15.36,
+    "firstToolInHand": 23.94
+  },
+  "earnedStatePreserved": {
+    "fitToolXP": 1,
+    "fitToolLevel": 1,
+    "fitToolDamage": 1
+  },
+  "forgingInputs": {
+    "iron": 4,
+    "copper": 4
+  },
+  "offhandIronReference": 1,
+  "returns": 1,
+  "fieldTipPreserved": true,
+  "tableTipInstalled": true,
+  "ordinaryCoreCleared": 3044,
+  "tips": {
+    "flat": {
+      "cleared": 1936,
+      "strokes": 32
+    }
+  },
+  "tipSecondsIncludingCaptures": 35.71
+}

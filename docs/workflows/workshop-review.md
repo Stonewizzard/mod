@@ -1,5 +1,7 @@
 # Two ways to work the metal
 
+> This page records the individual branch trials. See the [later combined tests and current revisions](morning-review.md) for follow-up results.
+
 [Watch the vise](../visuals/workshops/vise.mp4) · [Watch the casting bench](../visuals/workshops/casting.mp4) · [Vise recipe](https://github.com/Stonewizzard/mod/blob/3a6c60b02bcfdd67b7e312efa3d3f177df44f2c4/docs/STRENGTH_VISE.md) · [Casting recipe](https://github.com/Stonewizzard/mod/blob/1f658cb5e098d27e2f8d59ffc8a8077676d9775b/docs/CASTING_BENCH.md)
 
 Both experiments are craftable in Survival on their respective draft branches. Pick up Ruined Forge Bricks to unlock the recipes. Each station sits on another masonry block. Leave the hearth entrance clear. There is no menu. Both are shared surfaces, so another player can remove an item.

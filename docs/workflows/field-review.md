@@ -1,5 +1,7 @@
 # Field trials · 13 December 2026
 
+> This page records the individual branch trials. See the [later combined tests and current revisions](morning-review.md) for follow-up results.
+
 Two separate drafts build on [Badlands #82](https://github.com/Stonewizzard/mod/pull/82) at `e4d6bdd2547533ee1ab415e3cb70f69512191445`. All screenshots below come from Minecraft's native client. The fixtures supply cameras, tools and specimens. Placement, cuts and pickup use real player input.
 
 ## A left tip in three poses

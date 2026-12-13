@@ -1,5 +1,7 @@
 # From the pyramid to the quarry
 
+> This page records the individual branch trials. See the [later combined tests and current revisions](morning-review.md) for follow-up results.
+
 [Watch a Rootsnout revive and pull both knots](../visuals/sites/rootsnout.mp4)
 
 ## Finding the station in Survival

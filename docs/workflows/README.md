@@ -11,6 +11,8 @@ These preferences apply across the 20 workflows. The examples in the briefs are 
 - **Creatures and finds.** Favor strange, original extinct species with striking silhouettes and believable prehistoric movement. Look to Minecraft Dungeons for how a few blocky forms communicate a personality. Give each recovered part a lasting visual identity. Build a large, extensible library well beyond five textures per part. Let players keep eccentric mixes or melt down recovered pieces for a matching cosmetic finish. Trial three Void donors for one coordinated pickaxe. Keep cosmetics independent of power.
 - **Progression.** Better machinery reduces routine effort. Optional skill upgrades can reward a well-timed action. Make each runic branch useful alone in a modpack. Lead the Forgemaster fight with dodging and the player's own gear, with forge cycles providing opportunities. Voluntary sculk combines costly power, changing appearance, mounting local danger and explicit warnings for permanent choices.
 
+[Overnight results, current PR dependencies and test footage](morning-review.md)
+
 ## Work order index
 
 | Area | Assignments | First shared test |

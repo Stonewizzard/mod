@@ -1,5 +1,7 @@
 # One Ancient Anvil, three ways to use its XP
 
+> This page records the individual branch trials. See the [later combined tests and current revisions](morning-review.md) for follow-up results.
+
 [Mill clip](../visuals/runic/mill.mp4) • [Dispatch clip](../visuals/runic/dispatch.mp4) • [Windwell clip](../visuals/runic/windwell.mp4) • [Thread Spool clip](../visuals/runic/thread.mp4)
 
 Each device has its own draft. Pick one to try with an ordinary Tier 0 Ancient Anvil. The prices below are configurable defaults in whole XP points. Existing forge runes, hammer prices and manual deposits still work.

@@ -1,5 +1,7 @@
 # The Cold Vault
 
+> This page records the individual branch trials. See the [later combined tests and current revisions](morning-review.md) for follow-up results.
+
 [Watch the encounter with game sound](../visuals/vault/encounter.mp4) · [Sculk collar](#sculk-collection) · [Hammer lesson](#read-the-edge)
 
 ## Try the encounter
