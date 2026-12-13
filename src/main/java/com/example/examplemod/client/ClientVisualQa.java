@@ -69,6 +69,12 @@ public final class ClientVisualQa {
                                 player.connection.teleport(12.5,forgePosition.getY(),6,0,5);
                             });
                         }
+                        case "windwell_fixture","windwell_face","windwell_board","windwell_tilt"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->WindwellVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "forge_view","forge_damage","forge_repair","forge_obstruct","forge_strip_frame","forge_part_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();boolean close=command.has("close")&&command.get("close").getAsBoolean();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var level=player.level();
@@ -410,6 +416,7 @@ public final class ClientVisualQa {
                 state.addProperty("patternRestored",restored instanceof com.example.examplemod.AncientAnvilBlockEntity be&&be.getBlockState().getValue(com.example.examplemod.AncientAnvilBlock.TIER)==6);
                 if(restored instanceof com.example.examplemod.AncientAnvilBlockEntity be){state.addProperty("patternXp",be.storedExperience());state.addProperty("patternDiamond",be.input(com.example.examplemod.AnvilSlot.CENTER).is(net.minecraft.world.item.Items.DIAMOND));}
             }
+            WindwellVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "RFR",
+    " R "
+  ],
+  "key": {
+    "F": "minecraft:feather",
+    "R": "examplemod:runestone"
+  },
+  "result": {
+    "id": "examplemod:wind_vent",
+    "count": 4
+  }
+}
