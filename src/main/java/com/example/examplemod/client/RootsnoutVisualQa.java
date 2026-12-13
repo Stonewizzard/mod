@@ -2,6 +2,7 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.RegionalStudies;
 import com.example.examplemod.Rootsnout;
+import com.example.examplemod.RootsnoutBed;
 import com.example.examplemod.RootsnoutContent;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
@@ -32,8 +33,11 @@ final class RootsnoutVisualQa {
     level.setBlockAndUpdate(origin.below(), Blocks.AIR.defaultBlockState());
     for (var site : new BlockPos[]{at, origin.east(3).below()})
       for (int x = -1; x <= 1; x++)
-        for (int z = -4; z <= 0; z++)
+        for (int z = -7; z <= 0; z++)
           level.setBlockAndUpdate(site.offset(x, -1, z), Blocks.MOSS_BLOCK.defaultBlockState());
+    for (int z = -7; z <= -5; z++)
+      level.setBlockAndUpdate(at.offset(-1, -1, z), Blocks.AIR.defaultBlockState());
+    player.getInventory().setItem(6, ItemStack.EMPTY);
     player.getInventory().setItem(7, new ItemStack(RootsnoutContent.FOSSIL.get()));
     player.inventoryMenu.broadcastChanges();
     helper = -1;
@@ -43,15 +47,15 @@ final class RootsnoutVisualQa {
 
   private static void positionHelper(ServerPlayer player, BlockPos at) {
     var level = player.level();
-    var feet = new Vec3(at.getX() + .5, ground.getY(), at.getZ() - 1.5);
+    var feet = Vec3.atBottomCenterOf(at.north(2)).add(0, ground.getY() - at.getY(), 0);
     var grazers = level.getEntitiesOfClass(Rootsnout.class, new AABB(ground).inflate(10));
     if (grazers.size() != 1) throw new IllegalStateException("Expected one revived Rootsnout");
     var grazer = grazers.getFirst();
     if (helper != -1 && grazer.getId() != helper) throw new IllegalStateException("Helper changed");
-    // Keep the same revived animal on its mark. Normal server ticks still run the full treatment.
+    // The ground trial walks in from its birthplace. Stage only the second, elevated case.
     grazer.setNoAi(true);
     grazer.setDeltaMovement(Vec3.ZERO);
-    grazer.snapTo(feet.x, feet.y, feet.z, 0, 0);
+    if (!at.equals(ground)) grazer.snapTo(feet.x, feet.y, feet.z, 0, 0);
     helper = grazer.getId();
   }
 
@@ -69,12 +73,16 @@ final class RootsnoutVisualQa {
     }
     var at = RegionalVisualQa.current;
     var foot = Vec3.atBottomCenterOf(at);
-    var stand = Vec3.atBottomCenterOf(ground.north(2));
+    var stand = Vec3.atBottomCenterOf(ground.north(6));
     double side = at.equals(ground) ? -1 : 1;
     double lift = at.equals(ground) ? 0 : 1;
     switch (action) {
       case "rootsnout_fixture", "rootsnout_moss" ->
           RegionalVisualQa.look(player, stand.add(-2.65, 2.38, .65), stand);
+      case "rootsnout_sprout" ->
+          RegionalVisualQa.look(player, stand.add(-2.4, 1.08, 1.4), stand.add(0, .36, 0));
+      case "rootsnout_walk" ->
+          RegionalVisualQa.look(player, foot.add(-4.35, 1.47, -3.53), foot.add(0, 1, -3.53));
       case "rootsnout_helper" -> {
         positionHelper(player, at);
         RegionalVisualQa.look(player, stand.add(-2.3, 1.89, 2.25), stand.add(0, 1, 0));
@@ -84,9 +92,13 @@ final class RootsnoutVisualQa {
       case "rootsnout_face" ->
           RegionalVisualQa.look(player, foot.add(side * 1.72, 1.72, -1.98),
               foot.add(.03125, .59375, -.5));
-      case "rootsnout_offer" ->
-          RegionalVisualQa.look(player, foot.add(side * 2.18, 1.74, -2.12),
+      case "rootsnout_offer" -> {
+        if (at.equals(ground) && player.level().getEntity(helper) instanceof Rootsnout grazer) {
+          grazer.setNoAi(false);
+        }
+        RegionalVisualQa.look(player, foot.add(side * 2.18, 1.74, -2.12),
               foot.add(.03125, .59375, -.4375));
+      }
       case "rootsnout_side" ->
           RegionalVisualQa.look(player, foot.add(side * 2.64, 1.47 - lift * .35, -1.58),
               foot.add(0, .92 - lift * .35, -1.52));
@@ -103,11 +115,13 @@ final class RootsnoutVisualQa {
     if (ground == null || mc.level == null || mc.player == null) return;
     var at = RegionalVisualQa.current;
     var player = mc.player;
-    var moss = ground.north(2).below();
+    var moss = ground.north(6).below();
+    state.addProperty("snoutGrowth", mc.level.getBlockEntity(moss) instanceof RootsnoutBed bed
+        ? bed.growth(0) : -1);
     state.addProperty("snoutFossils", player.getInventory().countItem(RootsnoutContent.FOSSIL.get()));
     state.addProperty("snoutFossilHeld", player.getMainHandItem().is(RootsnoutContent.FOSSIL.get()));
     state.addProperty("snoutRoots", player.getInventory().countItem(Items.HANGING_ROOTS));
-    state.addProperty("snoutMoss", mc.level.getBlockState(moss).is(Blocks.MOSS_BLOCK));
+    state.addProperty("snoutDirt", mc.level.getBlockState(moss).is(Blocks.ROOTED_DIRT));
     state.addProperty("snoutMossAim", mc.hitResult instanceof BlockHitResult hit
         && hit.getBlockPos().equals(moss) && hit.getDirection() == Direction.UP);
     state.addProperty("snoutCount", mc.level.getEntitiesOfClass(Rootsnout.class, new AABB(ground).inflate(10)).size());
@@ -115,6 +129,7 @@ final class RootsnoutVisualQa {
     state.addProperty("snoutOverhead", player.getEyePosition().y - at.getY() > 4);
     if (mc.level.getEntity(helper) instanceof Rootsnout grazer) {
       state.addProperty("snoutId", grazer.getId());
+      state.addProperty("snoutTravel", grazer.stride(1));
       state.addProperty("snoutTick", grazer.pullTicks());
       state.addProperty("snoutRaised", grazer.raisedPull());
       state.addProperty("snoutAligned", grazer.position().distanceToSqr(
@@ -125,11 +140,11 @@ final class RootsnoutVisualQa {
     state.addProperty("snoutMask", Base64.getEncoder().encodeToString(volume.cuts()));
     state.addProperty("snoutKnot", volume.material(SpecimenVolume.cell(8, 9, 1)).name());
     state.addProperty("snoutPose", volume.pose().name());
-    // The sole intended change is that the braid becomes ordinary excavatable rock.
+    // Check the entire protective layer and buried reward, independent of the torn crust.
     int hash = 1;
     for (int i = 0; i < SpecimenVolume.CELLS; i++) {
       var cell = volume.material(i);
-      if (cell == SpecimenVolume.Material.BRAID) cell = SpecimenVolume.Material.ROCK;
+      if (!cell.relic() && cell != SpecimenVolume.Material.DUST) cell = SpecimenVolume.Material.AIR;
       hash = 31 * hash + cell.ordinal();
     }
     state.addProperty("snoutMaterials", hash);

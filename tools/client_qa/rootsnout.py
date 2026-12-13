@@ -1,4 +1,4 @@
-"""Revive one Rootsnout on moss, then pay it once per visible pull in native Survival."""
+"""Revive one Rootsnout on moss, then walk and pull twice without hanging roots in native Survival."""
 import json
 import time
 
@@ -21,12 +21,19 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     view('fixture')
     key(8)
     view('moss')
-    expect(snoutFossilHeld=True, snoutFossils=1, snoutMossAim=True, snoutCount=0, snoutRoots=2)
+    expect(snoutFossilHeld=True, snoutFossils=1, snoutMossAim=True, snoutCount=0, snoutRoots=0)
     capture('rootsnout-01-fossil', .4)
     use()
-    expect(fieldHeld='empty', snoutMoss=True, snoutFossils=0, snoutCount=1)
+    expect(fieldHeld='empty', snoutFossils=0, snoutCount=0)
+    view('sprout')
+    key('F1')
+    for label, age in [('fronds', .15), ('emerging', .48), ('standing', .82)]:
+        wait_for(lambda s: age <= s.get('snoutGrowth', -1) < age + .15, label)
+        capture('rootsnout-' + label, .06)
+    expect(snoutDirt=True, snoutCount=1)
+    key('F1')
     view('helper')
-    helper = expect(snoutAligned=True, snoutTick=0, snoutCount=1)['snoutId']
+    helper = expect(snoutAligned=False, snoutTick=0, snoutCount=1)['snoutId']
     capture('rootsnout-02-revival', .15)
     key('F1')
     capture('rootsnout-03-idle', .4)
@@ -49,12 +56,12 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     results = {}
     for index, label in enumerate(('ground', 'pedestal')):
         prefix = 'rootsnout-' + label + '-'
-        roots = 2 - index
+        roots = 0
         raised = index == 1
         view(label)
         key(3)
         expect(snoutHeight=index, fieldHeld='find', fieldFloor=True, snoutId=helper,
-               snoutAligned=True, snoutRoots=roots, snoutTick=0)
+               snoutAligned=raised, snoutRoots=roots, snoutTick=0)
         use()
         expect(fieldHeld='empty', fieldVariant='WOODED', fieldCuts=0, fieldCondition=100,
                fieldLock=True, fieldPull=False)
@@ -66,13 +73,18 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         before = expect(fieldLock=True, fieldPull=True, fieldCuts=35, fieldCondition=100,
                         snoutKnot='BRAID', snoutRoots=roots)
         view('offer')
-        key(7)
-        wait_for(lambda s: s.get('fieldHeld') == 'roots' and s.get('fieldReady')
-                 and s.get('fieldHit', -1) >= 0, 'roots aimed at a visible specimen face')
+        key(5 if raised else 9)
+        wait_for(lambda s: s.get('fieldHeld') == ('tool' if raised else 'empty') and s.get('fieldReady')
+                 and s.get('fieldHit', -1) >= 0, 'helper called on a visible face')
         capture(prefix + 'offer', .3)
         key('F1')
         use()
-        expect(snoutRaised=raised, snoutId=helper, fieldPull=True)
+        if not raised:
+            view('walk')
+            wait_for(lambda s: s.get('snoutTravel', 0) > .55, 'first live step')
+            capture(prefix + 'stride', .01)
+            wait_for(lambda s: s.get('snoutTravel', 0) > 2.15, 'second live stride')
+            capture(prefix + 'stride2', .01)
         wait_for(lambda s: s.get('snoutTick', 0) > 0, 'Rootsnout begins bracing')
         # Alternate the contact angle so both views can be captured without pausing a pull.
         view('side')
@@ -80,13 +92,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         capture(prefix + 'brace', .01)
         grip = moving(28, 39, raised, roots, False)
         capture(prefix + 'contact', .01)
-        expect(snoutRoots=roots - 1, fieldLock=False, fieldPull=False, snoutKnot='ROCK')
+        expect(snoutRoots=roots, fieldLock=False, fieldPull=False, snoutKnot='AIR')
         capture(prefix + 'release', .01)
         after = expect(snoutCount=1, snoutId=helper, snoutAligned=True, snoutTick=0,
-                       snoutRoots=roots - 1, snoutFossils=0, snoutMoss=True,
-                       fieldVariant='WOODED', fieldCuts=35, fieldCondition=100,
-                       fieldLock=False, fieldPull=False, snoutKnot='ROCK')
-        for field in ('snoutMask', 'snoutPose', 'snoutMaterials'):
+                       snoutRoots=roots, snoutFossils=0, snoutDirt=True,
+                       fieldVariant='WOODED', fieldCondition=100,
+                       fieldLock=False, fieldPull=False, snoutKnot='AIR')
+        assert after['fieldCuts'] > before['fieldCuts'] + 700 and after['snoutMask'] != before['snoutMask']
+        for field in ('snoutPose', 'snoutMaterials'):
             assert before[field] == after[field], f'{label} changed {field}'
         view('open')
         capture(prefix + 'unlocked', .4)
@@ -95,10 +108,10 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             'braceTick': brace, 'gripTick': grip, 'overhead': False,
             'rootsSpent': before['snoutRoots'] - after['snoutRoots'],
             'condition': after['fieldCondition'], 'cuts': after['fieldCuts'],
-            'sameMask': True, 'onlyBraidReleased': True,
+            'rewardAndSandPreserved': True, 'pulled': after['fieldCuts'] - before['fieldCuts'],
         }
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'rootsnout', 'pass': True, 'fossilsSpent': 1, 'revivedHelper': helper,
-        'helperPositionedForCamera': True, 'pulls': results
+        'groundWalk': True, 'pedestalPositionedForCamera': True, 'pulls': results
     }, indent=2))
     print('ROOTSNOUT_NATIVE_PASS', results, flush=True)
