@@ -269,6 +269,12 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "vise_fixture","vise_target","vise_cup","vise_collar","vise_near","vise_far"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->ViseVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "anvil_guide_build_fixture","anvil_clear_obstruction","anvil_metal_foundation","anvil_fixture","anvil_view","anvil_foundation","anvil_expose","anvil_damage"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();boolean close=command.has("close")&&command.get("close").getAsBoolean();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();if(action.equals("anvil_fixture")){
@@ -409,6 +415,7 @@ public final class ClientVisualQa {
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
+            ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
             if(screen instanceof FieldGuideScreen book){
                 state.addProperty("focus",book.getFocused() instanceof GuideBookButton button?button.control.id():book.getFocused() instanceof net.minecraft.client.gui.components.EditBox?"search":"");

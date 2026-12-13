@@ -175,6 +175,7 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
+                output.accept(StrengthViseContent.ITEM.get());
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
                 ReconstructionContent.pieces().forEach(output::accept);
@@ -258,6 +259,7 @@ public class ExampleMod {
             modEventBus.addListener(PickaxeGrowthTests::register);
             modEventBus.addListener(PickaxeLevelSoundTests::register);
             modEventBus.addListener(ComponentWorkTests::register);
+            modEventBus.addListener(StrengthViseTests::register);
             modEventBus.addListener(ComponentStationTests::register);
         }
 
@@ -269,6 +271,7 @@ public class ExampleMod {
         ForgeRunes.register();
         RuneglassContent.register();
         AscenderContent.register();
+        StrengthViseContent.register();
         ComponentStationContent.register();
         FieldGuideContent.register();
         BLOCKS.register(modEventBus);
