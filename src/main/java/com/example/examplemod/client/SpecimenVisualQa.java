@@ -22,7 +22,13 @@ final class SpecimenVisualQa {
   private static volatile int slot;
   private static volatile int cruncherId = -1;
 
-  static void command(ServerPlayer p, String action) {
+  static void dispatch(Minecraft mc, String action) {
+    var server = mc.getSingleplayerServer();
+    var uuid = mc.player.getUUID();
+    server.execute(() -> command(server.getPlayerList().getPlayer(uuid), action));
+  }
+
+  private static void command(ServerPlayer p, String action) {
     var level = p.level();
     if (action.equals("specimen_fixture")) {
       at = p.blockPosition().above(4);

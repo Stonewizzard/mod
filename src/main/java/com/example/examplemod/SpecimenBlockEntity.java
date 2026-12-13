@@ -192,7 +192,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return volume.remaining() + " px left • Check the highlighted stone and sand on every side";
     int depth = volume.depth(i, hit.getDirection());
     String clue =
-        depth < 0 ? "No trace here" : depth == 0 ? findNoun() + " exposed" : findNoun() + " depth: " + depth + " px";
+        depth < 0 ? "No trace here" : depth == 0 ? findNoun() + " exposed" : "Find depth: " + depth + " px";
     return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
   }
 
@@ -289,7 +289,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     } else if (damage)
       AnvilWork.message(
           p,
-          findNoun() + " chipped • "
+          "Find chipped • "
               + next.condition()
               + "% condition • Drill stone near the find, brush sand");
     else if (compacted && tool == Tool.DRILL && !next.finishing())

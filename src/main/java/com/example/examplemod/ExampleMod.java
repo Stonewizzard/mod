@@ -99,6 +99,9 @@ public class ExampleMod {
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SnifferDebrisLootModifier>> SNIFFER_DEBRIS_LOOT =
             LOOT_MODIFIERS.register("sniffer_debris", () -> SnifferDebrisLootModifier.CODEC);
 
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SpecimenCacheLootModifier>> SPECIMEN_CACHE_LOOT =
+            LOOT_MODIFIERS.register("specimen_cache", () -> SpecimenCacheLootModifier.CODEC);
+
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<OminousGeodeLootModifier>> OMINOUS_GEODE_LOOT =
             LOOT_MODIFIERS.register("ominous_geode", () -> OminousGeodeLootModifier.CODEC);
 

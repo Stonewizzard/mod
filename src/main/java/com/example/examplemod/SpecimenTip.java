@@ -19,35 +19,6 @@ public final class SpecimenTip {
   private SpecimenTip() {}
 
   public static ItemStack sample(long seed, int rarity, Crust crust, Pose pose) {
-    return sample(seed, rarity, crust, pose, ArtifactProfile.Matrix.SANDSTONE);
-  }
-
-  /** An alternate route for one already rolled find. Never trade an existing study for a fresh one. */
-  static ItemStack prepare(ItemStack source) {
-    var profile = ArtifactProfile.read(source);
-    if (source.getCount() != 1 || !ArchaeologyContent.artifacts().contains(source.getItem())
-        || profile.find() != PICKAXE_LEFT || profile.rarity() != ArchaeologyContent.rarity(source))
-      return ItemStack.EMPTY;
-    var root = source.get(DataComponents.CUSTOM_DATA).copyTag();
-    if (!root.keySet().equals(java.util.Set.of(ArtifactProfile.KEY))) return ItemStack.EMPTY;
-    // Derive the arrangement from the original seed, independently of the weighted loot rolls.
-    var random = new java.util.Random(profile.seed() ^ 0x4fc925b17e3L);
-    var pose = switch (random.nextInt(3)) {
-      case 0 -> Pose.FLAT;
-      case 1 -> Pose.UPRIGHT;
-      default -> Pose.DIAGONAL;
-    };
-    var crust = random.nextBoolean() ? Crust.BADLANDS : Crust.STANDARD;
-    var result = sample(profile.seed(), profile.rarity(), crust, pose, profile.matrix());
-    result.set(DataComponents.ITEM_NAME, Component.literal("Sealed Field Study"));
-    if (source.has(DataComponents.CUSTOM_NAME))
-      result.set(DataComponents.CUSTOM_NAME, source.get(DataComponents.CUSTOM_NAME));
-    return result;
-  }
-
-  /** Keep the original matrix when an untouched table find is excavated in the world. */
-  public static ItemStack sample(
-      long seed, int rarity, Crust crust, Pose pose, ArtifactProfile.Matrix matrix) {
     String orientation =
         switch (pose) {
           case FLAT -> "Flat";
@@ -55,7 +26,7 @@ public final class SpecimenTip {
           case DIAGONAL -> "Diagonal";
           case CORE -> throw new IllegalArgumentException("A pickaxe tip needs a tip pose");
         };
-    var profile = new ArtifactProfile(seed, Math.clamp(rarity, 0, 5), matrix, PICKAXE_LEFT);
+    var profile = new ArtifactProfile(seed, Math.clamp(rarity, 0, 5), ArtifactProfile.Matrix.SANDSTONE, PICKAXE_LEFT);
     var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
     profile.write(stack);
     SpecimenBlockEntity.write(stack, new SpecimenVolume(new byte[0], 0, false, crust, pose));

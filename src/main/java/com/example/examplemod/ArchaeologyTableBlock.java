@@ -56,25 +56,6 @@ public final class ArchaeologyTableBlock extends BaseEntityBlock {
         if(!state.is(ExampleMod.ARCHAEOLOGY_TABLE.get()))return null;
         return level.getBlockEntity(masterPos(pos,state)) instanceof ArchaeologyTableBlockEntity table?table:null;
     }
-    // Opt in on the empty half with a lens in the offhand. Ordinary use still opens the table.
-    @Override protected InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,
-            BlockPos pos,Player player,net.minecraft.world.InteractionHand hand,BlockHitResult hit){
-        if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && state.getValue(PART)==Part.RIGHT
-                && ArchaeologyContent.role(player.getOffhandItem())==4
-                && ArchaeologyContent.artifacts().contains(stack.getItem())) {
-            if (level instanceof ServerLevel server && !player.isSpectator() && player.getAbilities().mayBuild
-                    && server.mayInteract(player,pos) && inventory(level,pos)!=null) {
-                var study = SpecimenTip.prepare(stack);
-                if (study.isEmpty()) AnvilWork.message(player,"No field study available • Put away the lens to use the table");
-                else {
-                    player.setItemInHand(hand,study);
-                    AnvilWork.message(player,"Field study ready • Place the specimen to excavate");
-                }
-            }
-            return InteractionResult.SUCCESS;
-        }
-        return super.useItemOn(stack,state,level,pos,player,hand,hit);
-    }
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit){
         var table=inventory(level,pos);
         if(table!=null && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)serverPlayer.openMenu(table);
