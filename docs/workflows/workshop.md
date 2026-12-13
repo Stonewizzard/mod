@@ -18,6 +18,8 @@ These are prototype assignments. Keep the Reconstruction Table, existing equipme
 
 ## 06 Modifier multiblocks
 
+[Strength Vise trial, two pours and donor checks](workshop-review.md#strength-vise) on draft #88.
+
 **First build.** Mount a target component in a vise and a donor in a ceramic cup. Turn a collar to select one shared revealed modifier. Show its name, effective strength before and after caps, and a clear donor destruction warning before a deliberate hammer strike. Consume one donor to transfer its stronger tier and raw value. T1 is strongest. Preserve target grade, quality, provenance and every unrelated roll. Follow [saved tier semantics](../modifier-value-tiers.md).
 
 **Art and integration.** Animate a single molten thread crossing the channel from cup to vise. Synchronize the pour with the server operation. 06 owns preview and execution. Share donor validation with 07. Melting for a finish and extracting a modifier are competing uses of the same piece. Reject a stale preview after either action. Revalidate both items on strike. 05 handles reassembly. 12 owns future sculk corruption.
@@ -27,6 +29,8 @@ These are prototype assignments. Keep the Reconstruction Table, existing equipme
 **Later.** Sacrifice a donor to extract one chosen modifier for a compatible free slot. Keep random annulment as the risk of making room. Preserve ancient unveiling, the Restorer and current corruption. Separately prototype a still that distills scaling essence into a graduated vessel. Open a spout to bathe the selected piece and advance one grade along F, D, C, B, A, S. Leave strength untouched. Keep the current randomizer until comparison.
 
 ## 07 Alloying
+
+[Casting Bench trial, dry bath and full cycle](workshop-review.md#casting-bench) on draft #89.
 
 **First build.** Add an optional casting bench beside the [Ruined Ancient Forge](../RUINED_ANCIENT_FORGE.md). Place an Ancient Ingot and copper in a crucible over a contained lava source. Wait for the last solid fleck to disappear, tip the crucible into a connector mold and slide the tray into water. Lift the cooled blank by hand. All actions happen in world.
 
