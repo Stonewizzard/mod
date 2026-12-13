@@ -51,7 +51,8 @@ public final class WindwellTests extends GameTestInstance {
   @Override
   public void run(GameTestHelper h) {
     var level = h.getLevel();
-    var center = h.absolutePos(new BlockPos(3, 2, 5));
+    // The fixture is eight blocks high. Keep the two clearance cells below the roof.
+    var center = h.absolutePos(new BlockPos(3, 1, 5));
     var core = center.north(3);
     level.setBlockAndUpdate(core, AncientAnvilContent.ANVIL.get().defaultBlockState());
     AncientAnvilBlockEntity.refresh(level, core, level.getBlockState(core));
@@ -194,8 +195,12 @@ public final class WindwellTests extends GameTestInstance {
     }
 
     void start(ServerPlayer p, BlockPos ledge) {
+      check(well().ready() && well().link().canDebit(p, 4), "Formation or bank unavailable at " + p.position());
       use(p);
-      check(well().active() && well().landing().equals(ledge), "Lock onto the intended safe ledge");
+      check(well().active() && well().landing().equals(ledge), "Expected " + ledge + " but got "
+          + well().landing() + " for rider " + p.position() + " on ground " + p.onGround()
+          + " with floor " + h.getLevel().getBlockState(ledge) + " and overhead "
+          + h.getLevel().getBlockState(ledge.above(2)));
     }
 
     void refuse(ServerPlayer p, String reason) {

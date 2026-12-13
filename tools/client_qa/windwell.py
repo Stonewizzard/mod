@@ -78,9 +78,19 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     wait_for(lambda s: s.get('windClock', 0) >= landed['windClock'] + 20, 'one second after landing')
     final = expect(windLanded=True, windGrounded=True, windActive=False,
                    linkedXP=4, otherXP=0, runeWallet=0, runeLapis=1)
+    # Return the camera to the pad and ride again in first person.
+    board(4)
+    w.use()
+    expect(windActive=True, windBoarded=True, linkedXP=4)
+    command('windwell_tilt')
+    wait_for(lambda s: 15 <= s.get('windTicks', 0) < 40, 'first person charge')
+    capture('windwell-10-rider', .01)
+    expect(windLanded=True, windGrounded=True, windActive=False,
+           linkedXP=0, otherXP=0, runeWallet=0, runeLapis=1)
+    capture('windwell-11-spent', .2)
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'windwell', 'pass': True, 'emptyRefused': True,
-        'lapisUsed': 2 - final['runeLapis'], 'credited': 8, 'charged': 8 - final['linkedXP'],
+        'lapisUsed': 2 - final['runeLapis'], 'credited': 8, 'perLift': 8 - final['linkedXP'], 'lifts': 2, 'finalBalance': 0,
         'otherBank': final['otherXP'], 'wallet': final['runeWallet'],
         'updraftTicks': [opening, crest], 'rise': final['windRise'], 'landing': 'east'
     }, indent=2))
