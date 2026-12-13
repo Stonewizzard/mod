@@ -155,6 +155,9 @@ jobs:
 
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if 'tools/client_qa/large_geodes.py' in paths and 'tools/client_qa/regional.py' in paths:
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=large_geodes\n')
+              raise SystemExit(0)
           if 'tools/client_qa/workshops.py' in paths:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshops\n')
               raise SystemExit(0)

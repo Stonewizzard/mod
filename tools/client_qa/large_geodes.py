@@ -22,7 +22,8 @@ def run(qa, process, native_chat_command, command, expect, capture):
         command('sizes_' + name)
         expect(sampleHeld=True, sampleFloor=True)
         use()
-        expect(sampleHeld=False, sampleSpan=n, sampleCleared=0)
+        expect(sampleHeld=False, sampleSpan=n, sampleCleared=0,
+               sampleGeology=('BASALT', 'ORBIT', 'FROSTBOUND')[n - 1])
     command('sizes_gallery')
     key('F1')
     capture('specimen-sizes', .8)
@@ -34,10 +35,10 @@ def run(qa, process, native_chat_command, command, expect, capture):
     use()
     time.sleep(.6)
     result = expect(sampleSpan=3, sampleCondition=100)
-    assert result['sampleCleared'] > 0, result
+    assert result['sampleCleared'] == 210, result
     key(9)
     key('F1')
     capture('specimen-massive-cut', .6)
     key('F1')
     (qa/'result.json').write_text(json.dumps({
-        'pass': True, 'scope': 'large_geodes', 'removed': result['sampleCleared']}))
+        'pass': True, 'scope': 'workshop_geode_review', 'removed': result['sampleCleared']}))

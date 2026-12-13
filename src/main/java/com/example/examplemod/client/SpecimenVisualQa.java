@@ -168,17 +168,17 @@ final class SpecimenVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
-      inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
-      inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
-      inv.setItem(2, GeodeItem.sized(RegionalStudies.sample(125, Deposit.PLAIN), 3));
+      inv.setItem(0, GeodeShell.unopened(Deposit.BASALT));
+      inv.setItem(1, GeodeItem.sized(GeodeShell.unopened(Deposit.ORBIT), 2));
+      inv.setItem(2, GeodeItem.sized(GeodeShell.unopened(Deposit.FROSTBOUND), 3));
       inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
       p.inventoryMenu.broadcastChanges();
     }
     var base = Vec3.atLowerCornerOf(sizes);
     if (action.equals("sizes_gallery")) {
-      RegionalVisualQa.look(p, base.add(-2.5, 4.0, -6.2), base.add(.6, 1.1, 1));
+      RegionalVisualQa.look(p, base.add(-1.8, 3.7, -5.5), base.add(.6, 1.1, 1));
     } else if (action.equals("sizes_face")) {
-      var face = Vec3.atLowerCornerOf(at).add(1.97, 1.97, 0);
+      var face = Vec3.atLowerCornerOf(at).add(1.59375, 1.78125, 0);
       RegionalVisualQa.look(p, face.add(0, 0, -3.5), face);
     } else {
       at = sizes.offset(switch (action) {
@@ -234,6 +234,7 @@ final class SpecimenVisualQa {
     if (mc.hitResult instanceof BlockHitResult hit) {
       state.addProperty("sampleFloor", hit.getBlockPos().equals(at.below()));
       if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
+        state.addProperty("sampleGeology", be.volume().deposit().name());
         state.addProperty("sampleSpan", be.span());
         state.addProperty("sampleRemote", !hit.getBlockPos().equals(at)
             && SpecimenBlock.study(mc.level, hit.getBlockPos()) == be);
