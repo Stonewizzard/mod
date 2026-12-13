@@ -6,6 +6,11 @@ import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
@@ -64,14 +69,45 @@ public final class AnvilSmithingTests {
                 player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.GOLD_INGOT,3));var hit=new BlockHitResult(AnvilSlot.CENTER.world(core,Direction.NORTH),Direction.UP,core.above(),false);
                 AnvilWork.interact(l,core,player,InteractionHand.MAIN_HAND,hit);check(h,be.output().isEmpty()&&be.input(AnvilSlot.CENTER).isEmpty()&&player.getMainHandItem().getCount()==3,"Picking up output while holding ingredients cannot overwrite it or consume held items");
                 int runeCount=0;for(int i=0;i<player.getInventory().getContainerSize();i++)if(player.getInventory().getItem(i).is(AncientAnvilContent.RUNESTONE_ITEM.get()))runeCount+=player.getInventory().getItem(i).getCount();check(h,runeCount==4,"Exactly four finished blocks reach inventory");
+                checkMergedPickup(h, l, core);
                 be.insertExperience(30,false);
+                long xpBefore = nearbyXp(l, core);
                 be.placeInput(AnvilSlot.NORTH_OUTER,new ItemStack(Items.IRON_INGOT));be.placeInput(AnvilSlot.SOUTH_OUTER,new ItemStack(Items.GOLD_INGOT));
                 int before=drops(l,core,Items.IRON_INGOT)+drops(l,core,Items.GOLD_INGOT);l.destroyBlock(AncientAnvilStructure.CELLS.get(23).at(core,Direction.NORTH),true);check(h,drops(l,core,Items.IRON_INGOT)+drops(l,core,Items.GOLD_INGOT)==before+2,"Breaking a remote horn cell recovers stored workpieces exactly once");
-                check(h,be.storedExperience()==0&&l.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class,new AABB(core).inflate(6)).stream().mapToInt(net.minecraft.world.entity.ExperienceOrb::getValue).sum()==30,"Breaking an anvil returns its stored XP once as native orbs");
+                long returned = nearbyXp(l, core) - xpBefore;
+                check(h, be.storedExperience() == 0 && returned == 30,
+                    "Breaking an anvil must return exactly 30 XP once, got " + returned);
                 System.out.println("ANVIL_SMITHING_CHECK: PASS: 13 positions x4 rotations, placement/retrieval/swaps, loaded recipe, tier0, normal/cobbled deepslate, exact ingredients, saved work/output, timed sixteen-strike craft, exact 160 XP, tier capacity/persistence/downgrade, atomic storage-first payment, deposit/recovery, pause/resume and creative bypass, cooldown, durability, result pickup and break recovery");h.succeed();
             });
         }
     }
+    // A 30-point award can merge its two 3-point pickups into one entity.
+    // getValue() reports a single pickup. Count is stored in the native orb save.
+    private static long pickupXp(ExperienceOrb orb) {
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, orb.level().registryAccess());
+        orb.saveWithoutId(out);
+        int count = out.buildResult().getIntOr("Count", 0);
+        if (count <= 0) throw new IllegalStateException("Missing or invalid XP orb count");
+        return (long) orb.getValue() * count;
+    }
+
+    private static long nearbyXp(ServerLevel level, BlockPos core) {
+        return level.getEntitiesOfClass(ExperienceOrb.class, new AABB(core).inflate(6), ExperienceOrb::isAlive)
+            .stream().mapToLong(AnvilSmithingTests::pickupXp).sum();
+    }
+
+    private static void checkMergedPickup(GameTestHelper h, ServerLevel level, BlockPos core) {
+        // Never add the probe to the world. Exercise both states without relying on a random merge.
+        var probe = new ExperienceOrb(level, core.getX(), core.getY(), core.getZ(), 3);
+        check(h, pickupXp(probe) == 3, "Single native orb holds one pickup");
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        probe.saveWithoutId(out);
+        var saved = out.buildResult();
+        saved.putInt("Count", 2);
+        probe.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        check(h, probe.getValue() == 3 && pickupXp(probe) == 6, "Stacked native orb holds two pickups");
+    }
+
     private static void storageChecks(GameTestHelper h,net.minecraft.server.level.ServerPlayer player,BlockPos core){
         var bank=new AncientAnvilBlockEntity(core,AncientAnvilContent.ANVIL.get().defaultBlockState().setValue(AncientAnvilBlock.TIER,6));
         int previous=0;for(int tier=0;tier<=6;tier++){int cap=AncientAnvilBlockEntity.experienceCapacity(tier);check(h,cap>previous,"Capacity grows at tier "+tier);previous=cap;}
