@@ -9,6 +9,8 @@
   "examplemod.configuration.logDirtBlock": "Log Dirt Block",
   "examplemod.configuration.magicNumberIntroduction": "Magic Number Text",
   "examplemod.configuration.magicNumber": "Magic Number",
+  "block.examplemod.excavation_specimen": "Ancient Artifact (Excavation Prototype)",
+  "item.examplemod.hardened_specimen": "Hardened Artifact (Excavation Prototype)",
   "item.examplemod.ancient_artifact": "Ancient Artifact",
   "entity.examplemod.cruncher": "Cruncher",
   "block.examplemod.cruncher_egg": "Cruncher Egg",

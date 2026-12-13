@@ -1,0 +1,252 @@
+package com.example.examplemod;
+
+import static com.example.examplemod.SpecimenVolume.*;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/** One physical study. The table's 28 by 12 records and its reward logic are independent. */
+public final class SpecimenBlockEntity extends BlockEntity {
+  private static final String KEY = "examplemod:excavation_volume";
+  private ItemStack sample = ItemStack.EMPTY;
+  private SpecimenVolume volume = new SpecimenVolume();
+  private VoxelShape shape;
+
+  public SpecimenBlockEntity(BlockPos pos, BlockState state) {
+    super(ExampleMod.SPECIMEN_ENTITY.get(), pos, state);
+  }
+
+  public SpecimenVolume volume() {
+    return volume;
+  }
+
+  public int target(BlockHitResult hit) {
+    return worldPosition.equals(hit.getBlockPos()) ? SpecimenShape.target(volume, hit) : OUTSIDE;
+  }
+
+  VoxelShape shape() {
+    if (shape == null) shape = new SpecimenShape(volume);
+    return shape;
+  }
+
+  public static ItemStack hardenedSample() {
+    var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+    write(stack, new SpecimenVolume(new byte[0], 0, true));
+    stack.set(
+        DataComponents.ITEM_NAME, Component.translatable("item.examplemod.hardened_specimen"));
+    return stack;
+  }
+
+  static void crack(ItemStack stack) {
+    var old = read(stack);
+    write(stack, new SpecimenVolume(old.cuts(), 100 - old.condition(), false));
+    stack.set(
+        DataComponents.ITEM_NAME, Component.translatable("block.examplemod.excavation_specimen"));
+  }
+
+  static SpecimenVolume read(ItemStack stack) {
+    var data =
+        stack
+            .getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+            .copyTag()
+            .getCompoundOrEmpty(KEY);
+    if (data.getIntOr("Version", 0) != 1) return new SpecimenVolume();
+    return new SpecimenVolume(
+        data.getByteArray("Removed").orElseGet(() -> new byte[0]),
+        data.getIntOr("Damage", 0),
+        data.getBooleanOr("Hardened", false));
+  }
+
+  private static void write(ItemStack stack, SpecimenVolume volume) {
+    var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    var data = new CompoundTag();
+    data.putInt("Version", 1);
+    data.putByteArray("Removed", volume.cuts());
+    data.putInt("Damage", 100 - volume.condition());
+    data.putBoolean("Hardened", volume.hardened());
+    root.put(KEY, data);
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+  }
+
+  ItemStack packed() {
+    var result =
+        sample.isEmpty() ? new ItemStack(ExampleMod.SPECIMEN_ITEM.get()) : sample.copyWithCount(1);
+    write(result, volume);
+    return result;
+  }
+
+  void place(ItemStack stack) {
+    sample = stack.copyWithCount(1);
+    if (!ArtifactProfile.sealed(sample))
+      new ArtifactProfile(
+              level.getRandom().nextLong(),
+              1,
+              ArtifactProfile.Matrix.SANDSTONE,
+              ArtifactProfile.Find.RESONANT_CORE)
+          .write(sample);
+    update(read(sample));
+  }
+
+  private void update(SpecimenVolume next) {
+    volume = next;
+    shape = null;
+    setChanged();
+    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+  }
+
+  String hint() {
+    if (volume.hardened())
+      return "Hardened • Sneak with empty hands to pick up, then use on an adult Cruncher";
+    if (volume.complete()) return "Resonant Core exposed • Sneak + empty-hand use to pick up";
+    return "Hammer or drill the stone • Brush pale sand • Inspect with a magnifying glass";
+  }
+
+  private String inspect(int i, BlockHitResult hit) {
+    if (volume.hardened() || volume.complete()) return hint();
+    int depth = volume.depth(i, hit.getDirection());
+    String clue =
+        depth < 0 ? "No trace here" : depth == 0 ? "Core exposed" : "Core depth: " + depth + " px";
+    return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
+  }
+
+  void interact(Player player, InteractionHand hand, BlockHitResult hit) {
+    if (!(level instanceof ServerLevel server)
+        || !(player instanceof ServerPlayer p)
+        || isRemoved()
+        || !player.isAlive()
+        || player.isSpectator()
+        || !server.mayInteract(player, worldPosition)) return;
+    var held = player.getItemInHand(hand);
+    var tool = Tool.of(ArchaeologyContent.role(held));
+    int i = target(hit);
+    if (i == OUTSIDE) return;
+    // The native use packet carries a hit, never a set of pixels. Recheck sight against
+    // current geometry in case another player just removed the selected ledge.
+    var eye = player.getEyePosition();
+    var into = hit.getLocation().lerp(eye, -.001);
+    var first =
+        server.clip(
+            new ClipContext(eye, into, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    if (first.getType() != HitResult.Type.BLOCK
+        || !first.getBlockPos().equals(worldPosition)
+        || first.getLocation().distanceToSqr(hit.getLocation()) > 1e-6) return;
+    if (tool == Tool.LENS) {
+      AnvilWork.message(p, inspect(i, hit));
+      return;
+    }
+    if (!player.getAbilities().mayBuild) return;
+    if (held.isEmpty() && player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
+      var saved = packed();
+      if (server.removeBlock(worldPosition, false)) player.setItemInHand(hand, saved);
+      return;
+    }
+    if (volume.hardened() || volume.complete() || tool == Tool.NONE) {
+      AnvilWork.message(p, hint());
+      return;
+    }
+    if (player.getCooldowns().isOnCooldown(held)) return;
+    var next = volume.work(i, hit.getDirection(), tool);
+    if (next == volume) {
+      AnvilWork.message(
+          p,
+          switch (volume.material(i)) {
+            case ROCK -> "Solid stone • Use the drill or hammer";
+            case DUST -> "Loose sand • Brush to protect the core";
+            default -> "Core exposed here • Clear the remaining stone and sand";
+          });
+      return;
+    }
+
+    boolean damage = next.condition() < volume.condition();
+    boolean sand = volume.material(i) != Material.ROCK;
+    update(next);
+    player
+        .getCooldowns()
+        .addCooldown(
+            held,
+            ArchaeologyContent.cooldown(
+                ArchaeologyContent.role(held), ArchaeologyContent.tier(held)));
+    if (!player.getAbilities().instabuild) held.hurtAndBreak(1, server, p, unused -> {});
+    var at = hit.getLocation();
+    server.sendParticles(
+        new BlockParticleOption(
+            ParticleTypes.BLOCK, (sand ? Blocks.SAND : Blocks.SANDSTONE).defaultBlockState()),
+        at.x,
+        at.y,
+        at.z,
+        tool == Tool.HAMMER ? 9 : 4,
+        .04,
+        .04,
+        .04,
+        .025);
+    server.playSound(
+        null,
+        worldPosition,
+        switch (tool) {
+          case BRUSH -> SoundEvents.SAND_HIT;
+          case DRILL -> SoundEvents.STONE_HIT;
+          default -> SoundEvents.STONE_BREAK;
+        },
+        SoundSource.BLOCKS,
+        .65F,
+        tool == Tool.DRILL ? 1.5F : .95F);
+    if (next.complete()) {
+      server.playSound(
+          null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
+      AnvilWork.message(p, hint());
+    } else if (damage)
+      AnvilWork.message(p, "Core chipped • " + next.condition() + "% condition • Brush pale sand");
+    else AnvilWork.message(p, next.percent() + "% cleared");
+  }
+
+  @Override
+  protected void saveAdditional(ValueOutput out) {
+    super.saveAdditional(out);
+    out.store("Specimen", ItemStack.CODEC, packed());
+  }
+
+  @Override
+  protected void loadAdditional(ValueInput in) {
+    super.loadAdditional(in);
+    sample =
+        in.read("Specimen", ItemStack.CODEC)
+            .filter(s -> s.is(ExampleMod.SPECIMEN_ITEM.get()))
+            .orElse(ItemStack.EMPTY);
+    volume = read(sample);
+    shape = null;
+  }
+
+  @Override
+  public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    return saveCustomOnly(registries);
+  }
+
+  @Override
+  public ClientboundBlockEntityDataPacket getUpdatePacket() {
+    return ClientboundBlockEntityDataPacket.create(this);
+  }
+}
