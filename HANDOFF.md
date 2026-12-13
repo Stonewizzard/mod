@@ -14,6 +14,10 @@
 
 The player wants machinery spread across blocks. The concrete mockups communicate space and motion. Use Runestone, Runeglass and different carved runes for the final materials. The foundry has separate hot and cold intakes with independently adjustable chains feeding metal at the center. In the Scaling Still, follow the donor up from its distiller, across the high channel and into the glass tank. The chain pressurizes **Runic Distillate** (working name) onto one component. This advances one F–S grade. Keep strength-tier transfers separate. In both machines use the physical controls from floor level.
 
+**Formation is a visual transformation.** The player rejected the first pass because the frame still looked like a pile of blocks. Follow the large, recognizable silhouettes and working parts of Immersive Engineering and Oritech with original ancient machinery. On completion the construction blocks give way to a single machine with shaped tanks, braces, gauges and moving parts. Keep the controls reachable. Breaking the structure restores its remaining materials. The saved frame `piece` values use pattern and cell order, so preserve the mapping or migrate existing saves. Collision is a conservative envelope per occupied frame cell. Check tight corners and clearance in Survival.
+
+[In-game formation and machine gallery](docs/workflows/workshop-plans.md#minecraft-gallery) · [Combined test build #109](https://github.com/Stonewizzard/mod/pull/109) for the workshops and both geode drafts. Use a fresh world. Keep the combined branch for testing only. The individual PRs own their features.
+
 Test the Restoration Bath, Unveiling Table, Transfer Forge, Influence Altar and Sculk Chamber as separate frames. Moving the same eight floor stones between a Gleaning Circle and a Whetstone Cross changes the effect. Keep smaller runic items useful. No broad recipe or balance pass yet.
 
 ### What to revisit after playtesting

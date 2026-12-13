@@ -1,8 +1,8 @@
 # Building the runic workshops
 
-[Operating instructions](workshop-controls.md) · [Gleaning Circle and Whetstone Cross](workshop-arrays.md)
+[In-game gallery](#minecraft-gallery) · [Operating instructions](workshop-controls.md) · [Gleaning Circle and Whetstone Cross](workshop-arrays.md)
 
-Place the central rune facing you. Use it to see the next missing block and its coordinates. Face the same way to place all fittings, including the sideways sluices. Sneak while placing a block against a control. The frame forms automatically when complete. Look for a lit glyph, white sparks and a chime. If an apparently correct block is flagged, check its orientation.
+Place the central rune facing you. Use it to see the next missing block and its coordinates. Face the same way to place all fittings, including the sideways sluices. Sneak while placing a block against a control. The frame forms automatically when complete. The Runestone and Runeglass turn into a machine with a lit central glyph. Watch for white sparks and listen for a chime. Breaking the frame returns the remaining blocks to their original form. If an apparently correct block is flagged, check its orientation.
 
 Each drawing shows one layer from above. **Start at layer 0 with the front edge at the bottom**. Leave a walkway in front for operating the controls. Remove temporary supports before the final test. The patterns rotate with the rune.
 
@@ -119,3 +119,44 @@ Layer 3
 ##a##
 .....
 ```
+
+## Minecraft gallery
+
+[Watch the workshop test](../visuals/workshops/formed.mp4) · [Minecraft client run](https://github.com/Stonewizzard/mod/actions/runs/49153676347)
+
+The test world supplies a nearly complete foundry. Placing the last Runestone in Survival forms the machine. The first shot shows the frame from floor level. The second pulls back to show the complete machine. Open any image for the full view.
+
+| One Runestone missing | After placement |
+| --- | --- |
+| ![Incomplete foundry at floor level](../visuals/workshops/workshop-00-frame.png) | ![The formed Alloy Foundry](../visuals/workshops/workshop-00-formed.png) |
+
+### Alloy Foundry
+
+The left chain opens the hot side. The right chain sends coolant down the other channel. The test retrieves a Forged Connector from the central hearth.
+
+![Hot pour from the left](../visuals/workshops/workshop-01-melting.png)
+![Quench from the right](../visuals/workshops/workshop-02-quench.png)
+
+### Scaling Still
+
+The donor goes in on the right. Follow the green liquid up the coil and across the bridge to the column. Three measures take a recovered component from A to S.
+
+![Runic Distillate leaving the distiller](../visuals/workshops/workshop-04-distillation.png)
+
+| Stored distillate | Pressure jet |
+| --- | --- |
+| ![Three measures in the glass column](../visuals/workshops/workshop-04-filled.png) | ![Distillate reaching the component](../visuals/workshops/workshop-05-infusion.png) |
+
+### Component workshops and arrays
+
+The Transfer Forge takes the same component from T6 to T3 while preserving grade S. The remaining shots show completed structures at rest.
+
+![Active Transfer Forge](../visuals/workshops/workshop-06-transfer.png)
+
+| Restoration Bath | Unveiling Table |
+| --- | --- |
+| ![Bath with waterwheel](../visuals/workshops/workshop-bath.png) | ![Unveiling iris](../visuals/workshops/workshop-unveil.png) |
+| **Influence Altar** | **Sculk Chamber** |
+| ![Nether and End columns](../visuals/workshops/workshop-influence.png) | ![Sculk Chamber](../visuals/workshops/workshop-sculk.png) |
+| **Gleaning Circle** | **Whetstone Cross** |
+| ![Gleaning Circle from above](../visuals/workshops/workshop-ring.png) | ![Whetstone Cross from above](../visuals/workshops/workshop-cross.png) |
