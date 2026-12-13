@@ -539,6 +539,9 @@ def run():
         command('anvil_tier2_drain');expect(anvilTier=1,anvilFreeEdge=True)
         print('ANVIL_TIER2_NATIVE_PASS: mixed water/lava basins form Tier 2, freed edge accepts blocks, incomplete basin downgrades',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-tier2'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='vault':
+        import vault
+        return vault.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-runestone-guide':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_fixture')
         process('xdotool','key','2');time.sleep(.7);process('xdotool','click','3');expect(anvilPlaced=True,anvilLarge=True,anvilTier=0)

@@ -236,6 +236,12 @@ public final class ClientVisualQa {
                                 com.example.examplemod.AncientAnvilBlockEntity.refresh(l,anvilPosition,l.getBlockState(anvilPosition));
                             });
                         }
+                        case "vault_fixture","vault_portrait","vault_seal","vault_front","vault_flank","vault_vent","vault_center","vault_close","vault_far","vault_retreat","vault_side"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->VaultVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "canopy_fixture","canopy_overview","canopy_oblique","canopy_night","canopy_break_node"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();var front=net.minecraft.core.Direction.NORTH;
@@ -489,6 +495,7 @@ public final class ClientVisualQa {
 
             ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
+            VaultVisualQa.observe(minecraft,state);
             if(screen instanceof FieldGuideScreen book){
                 state.addProperty("focus",book.getFocused() instanceof GuideBookButton button?button.control.id():book.getFocused() instanceof net.minecraft.client.gui.components.EditBox?"search":"");
                 navigation=book.navigation();state.addProperty("design",book.design().name());state.addProperty("section",navigation.section());state.addProperty("related",book.related());

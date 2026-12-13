@@ -27,8 +27,11 @@ fi
 if [ "${CLIENT_QA_SCOPE:-}" = "rune-audit-glass" ] || [ "${CLIENT_QA_SCOPE:-}" = "anvil-canopy" ] || [ "${CLIENT_QA_SCOPE:-}" = "anvil-tier6" ] || [ "${CLIENT_QA_SCOPE:-}" = "anvil-tier6-repair" ] || [ "${CLIENT_QA_SCOPE:-}" = "runestone-art" ] || [ "${CLIENT_QA_SCOPE:-}" = "forge-runes" ] || [ "${CLIENT_QA_SCOPE:-}" = "grand-pattern" ] || [ "${CLIENT_QA_SCOPE:-}" = "station" ]; then
     sed -i 's/renderDistance:2/renderDistance:5/' run/visual-qa/options.txt
 fi
+if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
+    printf 'showSubtitles:true\nsoundCategory_music:0.0\n' >> run/visual-qa/options.txt
+fi
 # Capture the real OpenAL mix for the bite sequence when the wave backend is available.
-if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ]; then
+if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
@@ -60,6 +63,9 @@ wait "$client_pid"
 client_result=$?
 if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] && [ -s run/visual-qa/crunch.wav ]; then
     ffmpeg -nostdin -loglevel error -sseof -20 -i run/visual-qa/crunch.wav -c:a libvorbis -y build/client-qa/bites.ogg
+fi
+if [ "${CLIENT_QA_SCOPE:-}" = "vault" ] && [ -s run/visual-qa/crunch.wav ]; then
+    ffmpeg -nostdin -loglevel error -sseof -85 -i run/visual-qa/crunch.wav -c:a libvorbis -q:a 6 -y build/client-qa/vault.ogg
 fi
 set -e
 if [ "$qa_result" -ne 0 ]; then tail -100 build/client-qa/client.log; exit "$qa_result"; fi

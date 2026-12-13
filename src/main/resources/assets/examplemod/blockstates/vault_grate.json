@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "examplemod:block/vault_grate"
+    },
+    "lit=true": {
+      "model": "examplemod:block/vault_grate_on"
+    }
+  }
+}

@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import com.example.examplemod.client.RootsnoutModel;
 import com.example.examplemod.client.RootsnoutRenderer;
 import com.example.examplemod.client.CruncherModel;
+import com.example.examplemod.client.VaultSmithRenderer;
+import com.example.examplemod.client.VaultSmithModel;
 import com.example.examplemod.client.CruncherRenderer;
 import com.example.examplemod.client.SkulkParasiteModel;
 import com.example.examplemod.client.SkulkAttachmentModel;
@@ -51,6 +53,7 @@ public class ExampleModClient {
     static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(RootsnoutModel.LAYER, RootsnoutModel::createBodyLayer);
         event.registerLayerDefinition(CruncherModel.LAYER, CruncherModel::createBodyLayer);
+        event.registerLayerDefinition(VaultSmithModel.LAYER, VaultSmithModel::createBodyLayer);
         event.registerLayerDefinition(SkulkParasiteModel.LAYER, SkulkParasiteModel::createBodyLayer);
         event.registerLayerDefinition(SkulkAttachmentModel.ZOMBIE_LAYER, () -> SkulkAttachmentModel.createLayer(false));
         event.registerLayerDefinition(SkulkAttachmentModel.COW_LAYER, () -> SkulkAttachmentModel.createLayer(true));
@@ -68,6 +71,7 @@ public class ExampleModClient {
         event.registerBlockEntityRenderer(ForgeRunes.ENTITY.get(),com.example.examplemod.client.ForgeRuneRenderer::new);
         event.registerEntityRenderer(RootsnoutContent.ROOTSNOUT.get(), RootsnoutRenderer::new);
         event.registerEntityRenderer(ExampleMod.CRUNCHER.get(), CruncherRenderer::new);
+        event.registerEntityRenderer(VaultContent.SMITH.get(), VaultSmithRenderer::new);
         event.registerEntityRenderer(ForgeRunes.FORGEMASTER.get(),net.minecraft.client.renderer.entity.IronGolemRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_PARASITE.get(), SkulkParasiteRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_ZOMBIE.get(), SkulkZombieRenderer::new);
