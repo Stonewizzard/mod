@@ -1,0 +1,71 @@
+package com.example.examplemod;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import static com.example.examplemod.WorkshopBlock.FACING;
+
+/** Fixtures store nothing. Resolve the pattern afresh at the moment of the click. */
+final class WorkshopFitting extends Block {
+  private static final VoxelShape INTAKE = Block.box(1, 0, 1, 15, 14, 15);
+  private static final VoxelShape VALVE = Block.box(3, 1, 3, 13, 16, 13);
+  private static final VoxelShape DIAL = Block.box(1, 1, 1, 15, 15, 15);
+
+  WorkshopFitting(Properties properties) {
+    super(properties);
+    registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+  }
+
+  @Override
+  protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+    builder.add(FACING);
+  }
+
+  @Override
+  public BlockState getStateForPlacement(BlockPlaceContext context) {
+    return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+  }
+
+  @Override
+  protected BlockState rotate(BlockState state, Rotation rotation) {
+    return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+  }
+
+  @Override
+  protected BlockState mirror(BlockState state, Mirror mirror) {
+    return rotate(state, mirror.getRotation(state.getValue(FACING)));
+  }
+
+  @Override
+  protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext c) {
+    if (this == WorkshopContent.INTAKE.get()) return INTAKE;
+    return this == WorkshopContent.VALVE.get() ? VALVE : DIAL;
+  }
+
+  @Override
+  protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+      Player player, InteractionHand hand, BlockHitResult hit) {
+    return WorkshopBlock.interact(level, pos, player, hand);
+  }
+
+  @Override
+  protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+      Player player, BlockHitResult hit) {
+    return WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND);
+  }
+}

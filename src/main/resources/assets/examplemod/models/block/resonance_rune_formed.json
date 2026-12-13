@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/resonance_rune",
+  "textures": {
+    "glyph": "examplemod:block/resonance_rune_formed"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    "RRR"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "examplemod:runestone"
+  },
+  "result": {
+    "id": "examplemod:runic_sluice",
+    "count": 6
+  }
+}

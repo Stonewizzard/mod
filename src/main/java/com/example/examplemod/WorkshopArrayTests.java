@@ -1,0 +1,134 @@
+package com.example.examplemod;
+
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Rearrange a real structure and spend precisely what the first layout gathered. */
+public final class WorkshopArrayTests {
+  private WorkshopArrayTests() {}
+
+  public static void run(GameTestHelper h) {
+    var level = h.getLevel();
+    var at = h.absolutePos(new BlockPos(3, 2, 3));
+    var core = at.above(4);
+    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 0);
+    check(h, ring.formed() && ring.layout() == 0, "Form Gleaning Circle");
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 2.5);
+    player.giveExperiencePoints(30);
+    var bank = bank(level, core);
+    var link = RunicLink.select(player, core);
+    check(h, link.bound(), "Array test requires a live anvil");
+    var rod = new ItemStack(RunicContent.ROD.get());
+    player.setItemInHand(MAIN_HAND, rod);
+    var pair = stackedOrb(level, at);
+    pull(ring, player);
+    check(h, pair.isAlive() && bank.storedExperience() == 0, "Unbound rod cannot collect");
+    link.write(rod);
+    var gate = at.west(2);
+    var glass = level.getBlockState(gate);
+    level.removeBlock(gate, false);
+    pull(ring, player);
+    check(h, pair.isAlive() && bank.storedExperience() == 0,
+        "A missing pane invalidates the valve before the next structure tick");
+    level.setBlockAndUpdate(gate, glass);
+    bank.insertExperience(bank.experienceCapacity() - 5, false);
+    pull(ring, player);
+    check(h, pair.isAlive() && bank.storedExperience() == bank.experienceCapacity() - 5,
+        "Do not split or destroy a six-point stack to fit five points of space");
+    bank.extractExperience(bank.storedExperience(), false);
+    pull(ring, player);
+    check(h, pair.isRemoved() && bank.storedExperience() == 6, "Collect both native three-point members");
+    finish(ring, level);
+    pull(ring, player);
+    check(h, bank.storedExperience() == 6 && ring.process().ticks == 0,
+        "An empty ring cannot replay a deposit");
+
+    // Leave the bank overhead, clear the floor and rebuild the same parts in the second pattern.
+    for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 3, 3)))
+      if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
+    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 1);
+    check(h, cross.formed() && cross.layout() == 1, "Form Whetstone Cross");
+    pull(cross, player);
+    check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
+    var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+    drill.set(DataComponents.CUSTOM_NAME, Component.literal("Flint"));
+    var expected = drill.copy();
+    drill.setDamageValue(21);
+    player.setItemInHand(MAIN_HAND, drill);
+    WorkshopArray.use(cross, player, MAIN_HAND, WorkshopPort.TARGET);
+    check(h, player.getMainHandItem().isEmpty() && cross.process().target.getDamageValue() == 21,
+        "Center holds exactly one worn field tool");
+    player.setItemInHand(MAIN_HAND, rod);
+    pull(cross, player);
+    pull(cross, player);
+    check(h, bank.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
+        "One pulse repairs sixteen for four XP, including on a repeated click");
+    finish(cross, level);
+    bank.extractExperience(1, false);
+    pull(cross, player);
+    check(h, bank.storedExperience() == 1 && cross.process().target.getDamageValue() == 5
+        && AnvilExperience.available(player) == 30, "Never fall back to player XP for a short bank");
+    bank.insertExperience(1, false);
+    level.removeBlock(core, false);
+    var replacement = bank(level, core);
+    replacement.insertExperience(2, false);
+    pull(cross, player);
+    check(h, replacement.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
+        "A new anvil at the same coordinates cannot inherit a binding");
+    RunicLink.select(player, core).write(rod);
+    pull(cross, player);
+    finish(cross, level);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    WorkshopArray.use(cross, player, MAIN_HAND, WorkshopPort.TARGET);
+    check(h, ItemStack.matches(expected, player.getMainHandItem()) && replacement.storedExperience() == 0
+        && cross.process().target.isEmpty(), "Final five durability cost two XP, preserving the name");
+  }
+
+  private static void pull(WorkshopBlockEntity be, ServerPlayer player) {
+    var valve = be.getBlockPos().north().west().above();
+    var hit = new BlockHitResult(Vec3.atCenterOf(valve), Direction.NORTH, valve, false);
+    player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
+  }
+
+  private static void finish(WorkshopBlockEntity be, ServerLevel level) {
+    for (int i = 0; i < 24; i++) WorkshopArray.tick(be, level);
+  }
+
+  private static AncientAnvilBlockEntity bank(ServerLevel level, BlockPos pos) {
+    level.setBlockAndUpdate(pos, AncientAnvilContent.ANVIL.get().defaultBlockState());
+    AncientAnvilBlockEntity.refresh(level, pos, level.getBlockState(pos));
+    return (AncientAnvilBlockEntity) level.getBlockEntity(pos);
+  }
+
+  private static ExperienceOrb stackedOrb(ServerLevel level, BlockPos pos) {
+    var orb = new ExperienceOrb(level, pos.getX() + .5, pos.getY() + 1.2, pos.getZ() + .5, 3);
+    var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+    orb.saveWithoutId(out);
+    var tag = out.buildResult();
+    tag.putInt("Count", 2);
+    orb.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    level.addFreshEntity(orb);
+    return orb;
+  }
+
+  private static void check(GameTestHelper h, boolean ok, String message) {
+    if (!ok) throw h.assertionException(message);
+  }
+}

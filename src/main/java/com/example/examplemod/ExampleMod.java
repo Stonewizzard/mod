@@ -203,6 +203,7 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
+                WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
                 output.accept(StrengthViseContent.ITEM.get());
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
@@ -273,6 +274,7 @@ public class ExampleMod {
         WindwellContent.register();
         RuneglassContent.register();
         AscenderContent.register();
+        WorkshopContent.register();
         StrengthViseContent.register();
         ComponentStationContent.register();
         ThreadContent.register();
