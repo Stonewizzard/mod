@@ -18,6 +18,8 @@ The player wants machinery spread across blocks. The concrete mockups communicat
 
 [In-game formation and machine gallery](docs/workflows/workshop-plans.md#minecraft-gallery) · [Combined test build #109](https://github.com/Stonewizzard/mod/pull/109) for the workshops and both geode drafts. Use a fresh world. Keep the combined branch for testing only. The individual PRs own their features.
 
+[Still visual study #110](https://github.com/Stonewizzard/mod/pull/110) builds on #108 at `4e90416`. The player likes the shape of the still and wants a lighter touch on its details. Keep the high feed, coil, separate firepot and readable measuring glass. The carved hourglass ties the tower to the Rune of Distillation. Keep the front plate clear so the dial and chain stand out. [Compare the Minecraft captures](docs/workflows/still-study.md) before choosing the finish. The Alloy Foundry has a separate design review.
+
 Test the Restoration Bath, Unveiling Table, Transfer Forge, Influence Altar and Sculk Chamber as separate frames. Moving the same eight floor stones between a Gleaning Circle and a Whetstone Cross changes the effect. Keep smaller runic items useful. No broad recipe or balance pass yet.
 
 ### What to revisit after playtesting
