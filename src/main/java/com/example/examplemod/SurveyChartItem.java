@@ -1,5 +1,6 @@
 package com.example.examplemod;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 /** One regional fix per chart. Only a deliberate use of a blank chart may run vanilla locate. */
@@ -87,11 +89,12 @@ public final class SurveyChartItem extends Item {
     var world = player.level();
     var origin = player.blockPosition();
     player.getCooldowns().addCooldown(chart, 12);
-    var failure = resolve(chart, player.getPersistentData(), world.dimension(), world.getGameTime(), () -> {
-      // Four random-spread placement rings. Never consume the structure's exploration reference.
-      var candidate = world.findNearestMapStructure(STATIONS, origin, 4, false);
-      return candidate != null && world.getWorldBorder().isWithinBounds(candidate) ? candidate : null;
-    });
+    var failure = resolve(chart, player.getPersistentData(), world.dimension(), world.getGameTime(),
+        () -> available(world), () -> {
+          // Never consume the structure's exploration reference.
+          var candidate = world.findNearestMapStructure(STATIONS, origin, 4, false);
+          return candidate != null && world.getWorldBorder().isWithinBounds(candidate) ? candidate : null;
+        });
     if (failure != null) {
       AnvilWork.message(player, failure);
     } else {
@@ -109,14 +112,29 @@ public final class SurveyChartItem extends Item {
     return InteractionResult.SUCCESS;
   }
 
+  /** Read generator metadata only. Placed stations remain usable through already marked charts. */
+  static boolean available(ServerLevel world) {
+    if (!world.getServer().getWorldGenSettings().options().generateStructures()) return false;
+    var stations = world.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(STATIONS);
+    if (stations.isEmpty()) return false;
+    var source = world.getChunkSource();
+    var possible = source.getGenerator().getBiomeSource().possibleBiomes();
+    for (var station : stations.get()) {
+      if (possible.stream().anyMatch(station.value().biomes()::contains)
+          && !source.getGeneratorState().getPlacementsForStructure(station).isEmpty()) return true;
+    }
+    return false;
+  }
+
   /** Null means a valid destination. Neither passing the chart nor swapping charts skips a miss. */
   static String resolve(ItemStack chart, CompoundTag player, ResourceKey<Level> dimension,
-      long now, Supplier<BlockPos> search) {
+      long now, BooleanSupplier available, Supplier<BlockPos> search) {
     if (!(chart.getItem() instanceof SurveyChartItem) || chart.getCount() != 1) return "Use one survey chart";
     if (!dimension.equals(Level.OVERWORLD)) return "Return to the Overworld to survey";
     var root = data(chart);
     if (root.contains(FIX)) return destination(chart) == null ? "Damaged chart • Cannot read region" : null;
 
+    if (!available.getAsBoolean()) return "This world has no survey stations";
     long remaining = Math.max(waitTime(root, now), waitTime(player, now));
     if (remaining > 0) return "Survey resting • Try again in " + ((remaining + 19) / 20) + "s";
     var region = search.get();
@@ -165,9 +183,10 @@ public final class SurveyChartItem extends Item {
   }
 
   /** Five by five chunks at most. Skip unloaded chunks and sections without the carved cap. */
-  static BlockPos marker(ServerLevel level, BlockPos region) {
+  public static BlockPos marker(ServerLevel level, BlockPos region) {
     var cap = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("chiseled_red_sandstone"));
     var band = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper"));
+    if (cap == Blocks.AIR || band == Blocks.AIR) return null;
     BlockPos nearest = null;
     int cx = region.getX() >> 4, cz = region.getZ() >> 4;
     for (int x = cx - 2; x <= cx + 2; x++) {

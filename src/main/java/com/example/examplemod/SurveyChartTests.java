@@ -1,6 +1,7 @@
 package com.example.examplemod;
 
 import com.mojang.serialization.MapCodec;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -60,24 +61,30 @@ public final class SurveyChartTests extends GameTestInstance {
     data.putString("Other", "keep");
     chart.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
     Supplier<BlockPos> forbidden = () -> { throw h.assertionException("Unexpected structure search"); };
-    check(h, SurveyChartItem.resolve(chart, player, Level.NETHER, 10, forbidden) != null,
+    BooleanSupplier skipPreflight = () -> { throw h.assertionException("Unexpected worldgen preflight"); };
+    check(h, SurveyChartItem.resolve(chart, player, Level.NETHER, 10, skipPreflight, forbidden) != null,
         "Neither activate nor search in another dimension");
-    var miss = SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 10, () -> null);
+    var original = chart.copy();
+    var unavailable = SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 10, () -> false, forbidden);
+    check(h, "This world has no survey stations".equals(unavailable)
+        && ItemStack.matches(original, chart) && player.isEmpty(),
+        "Disabled structures or incompatible biomes do not start a retry timer or consume a chart");
+    var miss = SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 10, () -> true, () -> null);
     check(h, miss != null && SurveyChartItem.destination(chart) == null && chart.getCount() == 1,
         "A missing station keeps the unspent chart");
     chart = reload(h, chart);
-    var blocked = SurveyChartItem.resolve(chart, new CompoundTag(), Level.OVERWORLD, 609, forbidden);
+    var blocked = SurveyChartItem.resolve(chart, new CompoundTag(), Level.OVERWORLD, 609, () -> true, forbidden);
     check(h, blocked != null && !blocked.equals(miss)
-        && SurveyChartItem.resolve(blank, player, Level.OVERWORLD, 609, forbidden) != null,
+        && SurveyChartItem.resolve(blank, player, Level.OVERWORLD, 609, () -> true, forbidden) != null,
         "The cooldown follows both the chart and the player with distinct feedback");
     int[] searches = {0};
-    check(h, SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 610, () -> {
+    check(h, SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 610, () -> true, () -> {
       searches[0]++;
       return region;
     }) == null && searches[0] == 1, "Search once when the cooldown expires");
     chart = reload(h, chart);
-    check(h, SurveyChartItem.resolve(chart, player, Level.NETHER, 700, forbidden) != null
-        && SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 5000, forbidden) == null
+    check(h, SurveyChartItem.resolve(chart, player, Level.NETHER, 700, skipPreflight, forbidden) != null
+        && SurveyChartItem.resolve(chart, player, Level.OVERWORLD, 5000, skipPreflight, forbidden) == null
         && !SurveyChartItem.bind(chart, region.east(10))
         && region.equals(SurveyChartItem.destination(chart))
         && chart.getHoverName().getString().equals("Juniper")
@@ -86,15 +93,16 @@ public final class SurveyChartTests extends GameTestInstance {
     var broken = blank.copy();
     data.putString(SurveyChartItem.FIX, "broken");
     broken.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-    check(h, SurveyChartItem.resolve(broken, player, Level.OVERWORLD, 5000, forbidden) != null
+    check(h, SurveyChartItem.resolve(broken, player, Level.OVERWORLD, 5000, skipPreflight, forbidden) != null
         && SurveyChartItem.destination(broken) == null, "A broken seal does not grant a fresh search");
 
     var cap = region.above(3);
     level.setBlockAndUpdate(cap, BuiltInRegistries.BLOCK
         .getValue(Identifier.withDefaultNamespace("chiseled_red_sandstone")).defaultBlockState());
     check(h, !cap.equals(SurveyChartItem.marker(level, region)), "A carved cap alone is not a beacon");
-    level.setBlockAndUpdate(cap.below(), BuiltInRegistries.BLOCK
-        .getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper")).defaultBlockState());
+    var band = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper"));
+    check(h, band != Blocks.AIR, "The teal band must resolve to a registered block");
+    level.setBlockAndUpdate(cap.below(), band.defaultBlockState());
     check(h, cap.equals(SurveyChartItem.marker(level, region)), "Match the band's two blocks");
     check(h, SurveyChartItem.read(level, cap.east(900), 0, region).strength() == 1
         && SurveyChartItem.read(level, cap.east(80), 0, region).strength() == 2
