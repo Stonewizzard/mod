@@ -456,6 +456,9 @@ def run():
         command('crystal_energized_offhand');process('xdotool','key','2');capture('energized-ancient-crystal-offhand')
         print('ANCIENT_CRYSTAL_NATIVE_PASS: actual 12-click crystal/diamond fireplace recipe, ignition, 20-second fusion, exact collection, native inventory/mainhand/offhand/dropped/block/day/night captures',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'ancient-crystal'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='windwell':
+        import windwell
+        return windwell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='mill':
         import mill
         return mill.run(QA, process, native_chat_command, command, expect, capture, wait_for)

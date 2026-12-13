@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "CFC",
+    "BBB"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "minecraft:copper_ingot",
+    "F": "minecraft:feather",
+    "B": "minecraft:deepslate_bricks"
+  },
+  "result": {
+    "id": "examplemod:windwell",
+    "count": 1
+  }
+}

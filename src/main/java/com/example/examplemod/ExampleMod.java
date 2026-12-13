@@ -188,6 +188,8 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.INGOT.get());
                 output.accept(AncientAnvilContent.CRYSTAL.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL.get());
+                output.accept(WindwellContent.CENTER_ITEM.get());
+                output.accept(WindwellContent.VENT_ITEM.get());
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
@@ -255,6 +257,7 @@ public class ExampleMod {
             modEventBus.addListener(AnvilFoundationTests::register);
             modEventBus.addListener(AnvilBasinTests::register);
             modEventBus.addListener(AnvilStageTests::register);
+            modEventBus.addListener(WindwellTests::register);
             modEventBus.addListener(AnvilGuideTests::register);
             modEventBus.addListener(AnvilCanopyTests::register);
             modEventBus.addListener(AnvilTierSixTests::register);
@@ -295,6 +298,7 @@ public class ExampleMod {
         AncientAnvilContent.register();
         ForgedFittings.register();
         ForgeRunes.register();
+        WindwellContent.register();
         RuneglassContent.register();
         AscenderContent.register();
         StrengthViseContent.register();

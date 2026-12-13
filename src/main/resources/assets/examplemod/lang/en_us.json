@@ -161,6 +161,8 @@
   "item.examplemod.ancient_anvil_spillway": "Ancient Anvil B: Spillways",
   "item.examplemod.ancient_anvil_columns": "Ancient Anvil C: Runic Columns",
   "item.examplemod.iron_forge_hammer": "Iron Forge Hammer",
+  "block.examplemod.windwell": "Windwell",
+  "block.examplemod.wind_vent": "Wind Vent",
   "block.examplemod.runestone": "Runestone",
   "anvil.examplemod.hint": "Place 25 Runestone blocks one layer below.",
   "block.examplemod.canopy_keystone": "Runestone of the Sky",
