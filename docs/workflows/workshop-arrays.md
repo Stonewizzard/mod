@@ -4,7 +4,7 @@ Build a Gleaning Circle to collect loose XP from your workshop floor. Rearrange 
 
 ## Build the floor
 
-Use ten Runestone blocks, four clear Runeglass blocks, a Rune of Resonance and one Runic Valve. Face the rune and the valve toward you. Read the following floor plans from above, with the front edge at the bottom. Each `#` is Runestone, `g` is clear Runeglass, and `@` is the Rune of Resonance. Leave the dots free of additional pattern stones.
+Use eleven Runestone blocks, four clear Runeglass blocks, a Rune of Resonance and one Runic Valve. Face the rune and the valve toward you. Read the following floor plans from above, with the front edge at the bottom. Each `#` is Runestone, `g` is clear Runeglass, and `@` is the Rune of Resonance. Leave the dots free of additional pattern stones.
 
 ```text
 Gleaning Circle      Whetstone Cross
@@ -15,7 +15,7 @@ Gleaning Circle      Whetstone Cross
      .#g#.                ..g..
 ```
 
-Leave the space directly above the rune open. Place the valve one block up, one block to the right and one block toward you from the rune. Place a Runestone block directly over the valve, then another one touching the back of that block.
+Leave the space directly above the rune open. Place the valve one block up, one block to the right and one block toward you from the rune. Place a Runestone block directly over the valve, then another one touching the back of that block and a support beneath the rear block.
 
 To change effects, move the eight floor stones between the outer ring and the inner square. Leave the glass, rune and valve assembly in place. A floor containing both patterns cannot operate.
 

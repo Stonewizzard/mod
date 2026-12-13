@@ -102,7 +102,7 @@ public final class WorkshopArrayTests {
   }
 
   private static void pull(WorkshopBlockEntity be, ServerPlayer player) {
-    var valve = be.getBlockPos().north().east().above();
+    var valve = be.getBlockPos().north().west().above();
     var hit = new BlockHitResult(Vec3.atCenterOf(valve), Direction.NORTH, valve, false);
     player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
   }

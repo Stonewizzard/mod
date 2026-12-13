@@ -131,6 +131,8 @@ public final class WorkshopProcess {
     };
   }
 
+  void disarm() { preview = null; }
+
   private void arm(ServerPlayer player, WorkshopPort port) {
     preview = new Preview(player.getId(), player.level().getGameTime() + 300, port, choice, fluid,
         target.copy(), donor.copy());
