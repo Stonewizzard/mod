@@ -80,7 +80,7 @@ assert len(stone)==156 and len(keystones)==16
     {'tag':'examplemod:ancient_anvil_runes','positions':stone},
     {'tag':'examplemod:ancient_anvil_keystones','positions':keystones}
 ]},indent=2)+'\n')
-print(f'Tier 5: {len(stone)} Runestone, {len(keystones)} Canopy Keystones')
+print(f'Tier 5: {len(stone)} Runestone, {len(keystones)} Runestones of the Sky')
 
 # Tier 6 replaces existing caps, and fills the open diamond at the canopy plane.
 energized=[(sx*x,3,sz*z) for sx in (-1,1) for sz in (-1,1) for x in (6,7) for z in (6,7)]

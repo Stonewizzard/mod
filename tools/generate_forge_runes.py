@@ -56,7 +56,18 @@ for path in [D/'tags/block/ancient_anvil_foundation.json',D/'tags/block/ancient_
 p=R/'data/minecraft/tags/block/mineable/pickaxe.json';v=json.loads(p.read_text());v['values']=list(dict.fromkeys(v['values']+ids));write(p,v)
 write(D/'tags/fluid/experience.json',{'values':['examplemod:experience']});write(R/'data/c/tags/fluid/experience.json',{'values':['examplemod:experience']})
 # Keep saved canopy_keystone ID while replacing display name and acquisition.
-lang['block.examplemod.canopy_keystone']='Keystone Rune of the Sky'
+lang['block.examplemod.canopy_keystone']='Runestone of the Sky'
+# Sky keeps its saved ID, with the same stone and recessed amber treatment as functional runes.
+image=Image.open(ROOT/'tools/asset_sources/runestone/sootstone_16.png').convert('RGBA');draw=ImageDraw.Draw(image)
+glyph=['...#...','...#...','.#.#.#.','..###..','#######','..###..','.#...#.']
+for y,row in enumerate(glyph):
+ for x,v in enumerate(row):
+  if v=='#':draw.rectangle((4+x,4+y,5+x,5+y),fill=(24,20,18,255))
+for y,row in enumerate(glyph):
+ for x,v in enumerate(row):
+  if v=='#':draw.point((4+x,4+y),fill=(255,207,99,255) if (x+y)%3==0 else (222,139,39,255))
+image.save(A/'textures/block/canopy_keystone.png')
+
 ing={slot:{'item':'examplemod:runestone'} for slot in ['north_west','north_east','south_west','south_east']};ing['center']={'item':'examplemod:forgemaster_core'}
 for slot in ['north_inner','east_inner','south_inner','west_inner']:ing[slot]={'item':'examplemod:ancient_ingot'}
 for slot in ['north_outer','east_outer','south_outer','west_outer']:ing[slot]={'item':'minecraft:glowstone_dust'}
@@ -68,7 +79,7 @@ seal={'anvil_tier':4,'requires_rune':'invocation','work':24,'xp_per_hit':30,'cat
 write(D/'anvil_recipes/forgemaster_seal.json',seal)
 for name,source,result,mutant,rune in [('overworld','netherrack','cobblestone','amethyst_shard','transmutation'),('nether','cobblestone','netherrack','quartz','nether_transmutation'),('end','cobblestone','end_stone','chorus_fruit','end_transmutation')]:
  write(D/f'anvil_recipes/transmute_{name}.json',{'anvil_tier':3,'requires_rune':rune,'category':'transmutation','work':8,'xp_per_hit':8,'ingredients':{'center':{'item':'minecraft:'+source}},'result':{'id':'minecraft:'+result,'count':1},'mutation_result':{'id':'minecraft:'+mutant,'count':1}})
-write(D/'loot_table/entities/forgemaster.json',{'type':'minecraft:entity','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':'examplemod:forgemaster_core','functions':[{'function':'minecraft:set_count','count':4}]}]}]})
+write(D/'loot_table/entities/forgemaster.json',{'type':'minecraft:entity','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':'examplemod:forgemaster_core','modifier':{'type':'minecraft:set_count','count':4}}]}]})
 # Core and seal use new native pixel glyph icons; preserve all existing material artwork.
 for id,color in [('forgemaster_core',(255,180,45,255)),('forgemaster_seal',(230,140,40,255)),('packed_grand_pattern',(110,215,240,255))]:
  im=Image.new('RGBA',(16,16));d=ImageDraw.Draw(im);d.polygon([(7,1),(13,5),(13,10),(7,14),(2,10),(2,5)],fill=(46,38,32,255));d.line([(7,2),(12,5),(12,10),(7,13),(3,10),(3,5),(7,2)],fill=color,width=1);d.line([(7,5),(7,10)],fill=color);d.line([(5,7),(9,7)],fill=color)

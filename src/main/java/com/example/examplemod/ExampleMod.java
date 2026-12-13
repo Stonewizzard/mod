@@ -149,6 +149,7 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.RUNESTONE_ITEM.get());
                 output.accept(AncientAnvilContent.CANOPY_KEYSTONE_ITEM.get());
                 ForgeRunes.ITEMS.values().forEach(i->output.accept(i.get()));
+                RuneglassContent.ITEMS.values().forEach(i->output.accept(i.get()));
                 output.accept(ForgeRunes.CORE.get());output.accept(ForgeRunes.SEAL.get());
                 output.accept(AncientAnvilContent.SCRAP_ITEM.get());
                 output.accept(AncientAnvilContent.INGOT.get());
@@ -221,6 +222,8 @@ public class ExampleMod {
             modEventBus.addListener(AnvilSidePlacementTests::register);
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
+            modEventBus.addListener(ForgeRuneAuditTests::register);
+            modEventBus.addListener(RuneglassTests::register);
             modEventBus.addListener(GrandPatternSafetyTests::register);
             modEventBus.addListener(ForgeRuneIntegrationTests::register);
             modEventBus.addListener(LargeAnvilTests::register);
@@ -245,6 +248,7 @@ public class ExampleMod {
         AncientForgeContent.register();
         AncientAnvilContent.register();
         ForgeRunes.register();
+        RuneglassContent.register();
         AscenderContent.register();
         ComponentStationContent.register();
         FieldGuideContent.register();

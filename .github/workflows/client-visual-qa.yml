@@ -65,6 +65,11 @@ jobs:
           java-version: '25'
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
+      - name: Build and validate catalog
+        run: |
+          chmod +x gradlew
+          python3 tools/generate_pickaxe_catalog.py --check
+          ./gradlew classes
       - name: Install virtual display and native input/capture tools
         timeout-minutes: 8
         run: |
@@ -77,11 +82,6 @@ jobs:
           done
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install --no-install-recommends -y xvfb xauth xdotool x11-utils imagemagick ffmpeg mesa-utils mesa-vulkan-drivers vulkan-tools libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64
-      - name: Build and validate catalog
-        run: |
-          chmod +x gradlew
-          python3 tools/generate_pickaxe_catalog.py --check
-          ./gradlew classes
       - name: Choose focused visual checks for surface-only follow-ups
         env:
           QA_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -93,7 +93,9 @@ jobs:
           allowed=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/generate_anvil_smithing.py','tools/generate_smithing_assets.py','tools/client_qa/drive.py','tools/field-guide.json','src/main/resources/assets/examplemod/','docs/','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/AncientAnvilContent.java','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','.github/workflows/client-visual-qa.yml')
           underside=('tools/generate_anvil_smithing.py','tools/field-guide.json','docs/','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/AncientAnvilStructure.java','src/main/java/com/example/examplemod/AncientAnvilTests.java','src/main/java/com/example/examplemod/client/AncientAnvilScreen.java','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','src/main/resources/assets/examplemod/lang/','src/main/resources/assets/examplemod/anvil_expanded_layout.json','tools/generate_runic_anvil_assets.py','tools/expanded_anvil.py','tools/client_qa/drive.py','src/main/java/com/example/examplemod/client/ClientVisualQa.java','.github/workflows/client-visual-qa.yml','src/main/resources/assets/examplemod/models/block/expanded_anvil')
           rear=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/client_qa/drive.py','.github/workflows/client-visual-qa.yml','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/client/ClientVisualQa.java','src/main/resources/assets/examplemod/models/block/expanded_anvil','src/main/resources/assets/examplemod/textures/block/expanded_anvil_surface')
-          if 'src/main/java/com/example/examplemod/GrandPatternItem.java' in paths:
+          if 'src/main/java/com/example/examplemod/RuneglassContent.java' in paths:
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=rune-audit-glass\n')
+          elif 'src/main/java/com/example/examplemod/GrandPatternItem.java' in paths:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=grand-pattern\n')
           elif 'src/main/java/com/example/examplemod/ForgeRunes.java' in paths:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=forge-runes\n')
@@ -148,6 +150,8 @@ jobs:
         with:
           name: anvil-design-previews
           path: |
+            build/client-qa/captures/runeglass-*.png
+            build/client-qa/captures/rune-standing-*.png
             build/client-qa/captures/anvil-smithing-*.png
             build/client-qa/captures/anvil-sample-*.png
             build/client-qa/captures/ancient-anvil-*.png

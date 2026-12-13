@@ -34,11 +34,11 @@ public final class AnvilTierSix {
     public static boolean started(Level level,BlockPos core,Direction front){
         return AnvilStages.all().stream().filter(s->s.tier()==6).flatMap(s->s.blocks().stream()).filter(r->r.tag().equals(ENERGIZED)||r.tag().equals(OBSIDIAN)||r.tag().equals(GLASS)).anyMatch(r->r.matches(level,core,front));
     }
-    public static Block stainedGlass(String color){return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(color+"_stained_glass"));}
-    public static String glassKey(Block b){if(b==Blocks.GLASS)return "clear";if(b==Blocks.TINTED_GLASS)return "tinted";return b instanceof StainedGlassBlock g?g.getColor().name():null;}
+    public static Block stainedGlass(String color){return RuneglassContent.get(color);}
+    public static String glassKey(Block b){return RuneglassContent.key(b);}
     public static boolean sameGlass(Block a,Block b){var key=glassKey(a);return key!=null&&key.equals(glassKey(b));}
     public static int glassColor(Block b){
-        if(b==Blocks.TINTED_GLASS)return 0x746080;
+        if(b==RuneglassContent.get("tinted"))return 0x746080;
         if(!(b instanceof StainedGlassBlock g))return 0xffffff;
         return switch(g.getColor()){
             case WHITE->0xffffff;case ORANGE->0xf9801d;case MAGENTA->0xc74ebd;case LIGHT_BLUE->0x3ab3da;case YELLOW->0xfed83d;case LIME->0x80c71f;case PINK->0xf38baa;case GRAY->0x474f52;case LIGHT_GRAY->0x9d9d97;case CYAN->0x169c9c;case PURPLE->0x8932b8;case BLUE->0x3c44aa;case BROWN->0x835432;case GREEN->0x5e7c16;case RED->0xb02e26;case BLACK->0x1d1d21;

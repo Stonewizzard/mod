@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "GDG",
+    "GGG"
+  ],
+  "key": {
+    "G": "#examplemod:runeglass",
+    "D": "minecraft:orange_dye"
+  },
+  "result": {
+    "id": "examplemod:orange_runeglass",
+    "count": 8
+  }
+}

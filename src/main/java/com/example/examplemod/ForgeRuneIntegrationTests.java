@@ -254,6 +254,14 @@ public final class ForgeRuneIntegrationTests {
               && be.output().isEmpty(),
           "Guaranteed mastery overflow retained as two collectible stacks");
       clear(l, sockets);
+      for (int i = 0; i < 100; i++) set(l, sockets.get(i), ForgeRune.MASTER_CRAFTSMANSHIP);
+      load(be, blank);
+      be.finish(blank);
+      check(
+          h,
+          be.takeOutput().getCount() == 4 && be.output().isEmpty(),
+          "Mastery does not multiply recipes which exclude bonus results");
+      clear(l, sockets);
       // Same and changed recipe streaks persist and reset independently.
       load(be, blank);
       be.finish(blank);
@@ -325,6 +333,14 @@ public final class ForgeRuneIntegrationTests {
           h,
           mutations > 0 && mutations < 40,
           "Mutation replaces supported conversion results rather than doubling them");
+      for (int i = 0; i < 4; i++) {
+        load(be, blank);
+        be.finish(blank);
+        check(
+            h,
+            be.takeOutput().is(AncientAnvilContent.RUNESTONE_ITEM.get()) && be.output().isEmpty(),
+            "Mutation does not invent outcomes for unsupported recipes");
+      }
       clearInputs(be);
       clear(l, sockets);
       set(l, sockets.get(0), ForgeRune.INVOCATION);

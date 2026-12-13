@@ -23,13 +23,13 @@ The following concepts are selected for continued design. The user accepted the 
 | 3 | Rune of Nether Transmutation | Authored item-to-item conversions into Nether materials, using XP. |
 | 3 | Rune of End Transmutation | Authored item-to-item conversions into End materials, using XP. |
 | 4 | Rune of Batching | User-selected redesign: configure with Shift-right-click using an item on any face; other faces accept recipe inputs; pulls matching ingredients from the chest above. Multiple runes need coordinated scheduling. |
-| 4 | Rune of Invocation | Selected in principle: forge ritual seals for the Forgemaster encounter. A Forgemaster drop becomes an ingredient for the Sky Keystones needed to reach Tier 5. |
+| 4 | Rune of Invocation | Selected in principle: forge ritual seals for the Forgemaster encounter. A Forgemaster drop becomes an ingredient for the Runestones of the Sky needed to reach Tier 5. |
 | 4 | Rune of Collection | Selected: route completed forge results into a chest above the rune or connected item pipes, clearing the working center. |
 | 4 | Rune of Deliberation | Selected: add required hammer swings in exchange for a reduction in the craft's total XP cost. |
 | 5 | Rune of Specialization | Selected: reduce XP cost for a chosen recipe category while increasing XP costs outside that category. |
 | 5 | Rune of Familiarity | Selected: consecutive crafts of the same recipe build an XP discount; switching recipes resets it. |
 | 5 | Rune of Alternation | Selected: consecutive crafts that change recipes build an XP discount; repeating the same recipe resets this streak. |
-| Enables 5; excluded from functional-rune target | Keystone Rune of the Sky | Rename/replace Canopy Keystone, retaining its sixteen structural positions and existing purpose; no added effect yet. Preserve saved worlds. |
+| Enables 5; excluded from functional-rune target | Runestone of the Sky | Rename/replace Runestone of the Sky, retaining its sixteen structural positions and existing purpose; no added effect yet. Preserve saved worlds. |
 | 6 | Rune of Master Craftsmanship | More completed output, initially described as a small per-rune chance to double. Scaling beyond guaranteed doubling needs discussion; do not silently impose a count cap. |
 | 6 | Rune of Grand Pattern | User-selected redesign: the rune directly beneath the anvil center packs the whole structure into a portable rune; placing that rune relocates/restores it. This replaces the old projection-only concept. |
 | 6 | Rune of Mutation | Selected for now: supported Transmutation recipes can produce a rarer alternative item instead of the normal result. Exact outcomes, chance scaling and recipe costs remain deferred. |
@@ -56,10 +56,10 @@ These are the current geometry's budget, not a new cap or a promise that the lay
 
 - Functional runes replace eligible Runestone in the validated structure. Count each coordinate once for one core; overlapping builds must not multiply the same installed rune. Decorative off-structure copies have no forge effect.
 - Current Tier 1/2 validators reject all block entities in Runestone positions. When runes are implemented, explicitly permit the mod's valid rune block entities there while continuing to reject arbitrary inventories/containers; adding a tag alone will not make buffered Batching runes work.
-- Actual validated tier gates rune effects. A higher-tier rune may still satisfy a Runestone position at lower tiers, but its functional effect is inactive. Mandatory Sky Keystones, lens glass, energized caps, fluids and other special structural materials retain their roles.
+- Actual validated tier gates rune effects. A higher-tier rune may still satisfy a Runestone position at lower tiers, but its functional effect is inactive. Mandatory Runestones of the Sky, lens glass, energized caps, fluids and other special structural materials retain their roles.
 - Existing structure size is the build budget. No arbitrary first-N limits on Storage, Conduit, Efficiency, Tempering, Swift or Master Craftsmanship. Utility blocks gain usefulness through their individual position, ports, templates or buffers rather than inventing percentage bonuses for every block.
 - Swift retains the user's natural one-swing floor. Every installed Swift rune continues to add its XP surcharge, including surplus runes after that floor. A layout optimized for a long recipe can therefore cost more than necessary on short recipes. Do not silently clamp the price calculation to the number of useful swing reductions.
-- Crafting a rune one tier before it activates remains a proposal, not an approved requirement. It lets players prepare the next upgrade. Ordinary stat/utility runes need not all become mandatory to advance tiers. Invocation is now an explicit progression exception selected by the user: it enables the Forgemaster encounter whose material is needed to craft the structural Sky Keystones for Tier 5.
+- Crafting a rune one tier before it activates remains a proposal, not an approved requirement. It lets players prepare the next upgrade. Ordinary stat/utility runes need not all become mandatory to advance tiers. Invocation is now an explicit progression exception selected by the user: it enables the Forgemaster encounter whose material is needed to craft the structural Runestones of the Sky for Tier 5.
 - Keep each recipe's base swings and XP/hit independent. Show effective swings, XP/hit and total batch XP in the manual/recipe inspection. Freeze a job's rune-derived pricing/work parameters so moving runes cannot combine cheap early hits with a fast final hit.
 - No passive XP creation. Transfer blocks move conserved points; efficiency reduces expenditure. Recipe-specific output bonuses must account for recycling and reversible conversions.
 
@@ -450,9 +450,9 @@ The user accepted the Tier 6 recipe using all thirteen positions:
 
 Output: **1 Rune of Mutation**. Recipe End Crystals are inventory ingredients, not the placed structure entities. The outer ring uses energized crystal blocks, not regular blocks or loose crystals.
 
-This completes the ingredient-layout review for **all twenty-two functional forge runes**. Their reviewed ingredients/positions are agreed; XP/work tuning and detailed effect behavior remain separate future work. Mutation's alternative-output lists, chance scaling and exact XP/catalyst rules remain deferred as previously requested. Crystal acquisition/energization is also still future work. Sky Keystone and standalone Vigilance are outside this twenty-two-rune count; their separately agreed recipes follow below.
+This completes the ingredient-layout review for **all twenty-two functional forge runes**. Their reviewed ingredients/positions are agreed; XP/work tuning and detailed effect behavior remain separate future work. Mutation's alternative-output lists, chance scaling and exact XP/catalyst rules remain deferred as previously requested. Crystal acquisition/energization is also still future work. Runestone of the Sky and standalone Vigilance are outside this twenty-two-rune count; their separately agreed recipes follow below.
 
-## Additional recipe A — Keystone Rune of the Sky: agreed
+## Additional recipe A — Runestone of the Sky: agreed
 
 The user accepted the following **Tier 4 anvil** recipe. Crafting it before Tier 5 avoids circular progression. It uses all thirteen positions:
 
@@ -465,7 +465,7 @@ The user accepted the following **Tier 4 anvil** recipe. Crafting it before Tier
 
 Output: **4 Keystone Runes of the Sky**. Four crafts supply the sixteen required keystones and consume four cores. The boss's **drop quantity** remains unsettled: the earlier one-victory target would mean four cores per normal victory, but that loot number was not part of the accepted recipe presentation.
 
-The working item name and ingredient layout are selected; the boss, drop item and recipe are not implemented by this documentation. Preserve compatibility when renaming the existing Canopy Keystone. XP/work tuning remains deferred.
+The working item name and ingredient layout are selected; the boss, drop item and recipe are not implemented by this documentation. Preserve compatibility when renaming the existing Runestone of the Sky. XP/work tuning remains deferred.
 
 ## Additional recipe B — Rune of Vigilance: agreed
 
@@ -486,7 +486,7 @@ The twenty-two recipe-review sections above record the user's agreed ingredient 
 
 **XP values are deliberately deferred**, and individual work/swing counts have not been reviewed. Earlier draft numbers elsewhere in this design reference are not an approved balance pass. These are planning records, not live registered rune blocks or implemented recipes.
 
-Sky Keystone and general-purpose Vigilance have **separately agreed recipes above**, bringing the total to **twenty-four reviewed rune ingredient layouts**. Sky Keystone is crafted at Tier 4 using a Forgemaster Core, output four. Vigilance is crafted at Tier 3, output one, and functions independently after placement. Boss drop quantity and Vigilance upkeep/loading details remain open. Crystal acquisition/energization remains future work; these ingredient approvals do not invent an acquisition route.
+Runestone of the Sky and general-purpose Vigilance have **separately agreed recipes above**, bringing the total to **twenty-four reviewed rune ingredient layouts**. Runestone of the Sky is crafted at Tier 4 using a Forgemaster Core, output four. Vigilance is crafted at Tier 3, output one, and functions independently after placement. Boss drop quantity and Vigilance upkeep/loading details remain open. Crystal acquisition/energization remains future work; these ingredient approvals do not invent an acquisition route.
 
 | Rune | Inputs (earlier rows use one blank Runestone unless stated) | Proposed swings × XP/hit |
 |---|---|---:|
@@ -512,7 +512,7 @@ Sky Keystone and general-purpose Vigilance have **separately agreed recipes abov
 | Master Craftsmanship | **Agreed:** 4 blank Runestone corners + 1 Nether Star center + 4 regular Blocks of Ancient Crystal inner ring + 4 Netherite Ingots outer ring; output 1 | Work not reviewed; XP tuning deferred |
 | Mutation | **Agreed:** 4 blank Runestone corners + 1 Dragon's Breath center + 4 End Crystal items inner ring + 4 Blocks of Energized Ancient Crystal outer ring; output 1 | Work not reviewed; XP tuning deferred |
 | Grand Pattern | **Agreed:** 4 blank Runestone corners + 1 Ender Chest center + 4 Nether Stars inner ring + 4 regular Blocks of Ancient Crystal outer ring; output 1 | Work not reviewed; XP tuning deferred |
-| Sky Keystone (additional agreed recipe) | **Agreed:** Tier 4 craft; 4 blank Runestone corners + 1 Forgemaster Core center + 4 Ancient Ingots inner ring + 4 Glowstone Dust outer ring; output 4 | Work/XP and boss drop quantities unreviewed |
+| Runestone of the Sky (additional agreed recipe) | **Agreed:** Tier 4 craft; 4 blank Runestone corners + 1 Forgemaster Core center + 4 Ancient Ingots inner ring + 4 Glowstone Dust outer ring; output 4 | Work/XP and boss drop quantities unreviewed |
 | Vigilance (additional agreed recipe) | **Agreed:** Tier 3 craft; 4 blank Runestone corners + 1 Lodestone center + 4 Ender Pearls inner ring + 4 Redstone Blocks outer ring; output 1; standalone placement effect | Work/XP and upkeep/loading details unreviewed |
 
 Master Craftsmanship must be recipe-eligible. Exclude currency conversion, refund/recycling, reusable-catalyst and reversible conversion recipes by default; review artifact melting, Cruncher recovery and scrap conversions for output-profit loops. Relocation and XP transfers are never multiplied crafts.
@@ -535,7 +535,7 @@ Accepted operating direction from the previous discussion, with rates and implem
 
 Automatic repair from stored XP is the accepted direction. Base repair rate, XP per durability point, exact job precedence and the rune's recipe remain to settle; do not reopen the automatic-versus-hammered question without a concrete reason.
 
-The other recent candidate operations (Reforging, Reclamation, Awakening and Transference) are removed from the active proposal. Tier 5 still has no user-selected optional functional rune. Sky Keystone is explicitly excluded from the requested three-per-tier count. The fresh candidates below are suggestions for the user to choose, not approved additions.
+The other recent candidate operations (Reforging, Reclamation, Awakening and Transference) are removed from the active proposal. Tier 5 still has no user-selected optional functional rune. Runestone of the Sky is explicitly excluded from the requested three-per-tier count. The fresh candidates below are suggestions for the user to choose, not approved additions.
 
 ## Latest selections: Expansion and three Tier 3 Transmutation runes
 
@@ -553,7 +553,7 @@ Current Tier 3 selected roster:
 
 All earlier added forge candidates (Inscription, Parallel Forging, Striking, Ascendance, Commission and Dispatch) remain rejected. **Vigilance is selected as a general-purpose chunk-loading rune usable anywhere**, outside the forge roster, with its Tier 3 craft now agreed and fuel/loading details still open.
 
-Excluding Sky Keystone, selected forge counts are now **3 / 3 / 6 / 4 / 3 / 3** across tiers 1–6: twenty-two functional runes. The user selected Alternation and authorized moving one or two Tier 4 runes into Tier 5; Specialization and Familiarity moved together, keeping Batching, Invocation, Collection and Deliberation at Tier 4. The user then selected Mutation for Tier 6 **for now**, explicitly allowing a later revisit. The initial roster now meets at least three functional runes per tier; this does not finalize numerical tuning, recipes or implementation.
+Excluding Runestone of the Sky, selected forge counts are now **3 / 3 / 6 / 4 / 3 / 3** across tiers 1–6: twenty-two functional runes. The user selected Alternation and authorized moving one or two Tier 4 runes into Tier 5; Specialization and Familiarity moved together, keeping Batching, Invocation, Collection and Deliberation at Tier 4. The user then selected Mutation for Tier 6 **for now**, explicitly allowing a later revisit. The initial roster now meets at least three functional runes per tier; this does not finalize numerical tuning, recipes or implementation.
 
 ### Expansion — selected operation, socket design still open
 
@@ -574,13 +574,13 @@ Each dimensional variant enables authored recipes converting **item inputs into 
 
 ## Invocation and the Tier 5 progression link — selected direction
 
-The user selected Invocation for Tier 4 in principle and explicitly proposed using **a Forgemaster drop to craft the Sky Keystones needed for Tier 5**. The progression is now:
+The user selected Invocation for Tier 4 in principle and explicitly proposed using **a Forgemaster drop to craft the Runestones of the Sky needed for Tier 5**. The progression is now:
 
-**Validated Tier 4 forge → Invocation ritual/seal → Forgemaster encounter → boss material → Sky Keystone crafting → Tier 5 canopy.**
+**Validated Tier 4 forge → Invocation ritual/seal → Forgemaster encounter → boss material → Runestone of the Sky crafting → Tier 5 canopy.**
 
-The Sky Keystone recipe is now agreed in additional review A: Forgemaster Core at center, four Glowstone Dust on the outer ring, four Ancient Ingots on the inner ring and four corner Runestone produce four keystones at Tier 4. Boss drop quantity and XP/work costs remain open. 'Forgemaster Core' is the selected working name; the item/boss are still to be implemented. Invocation's rune and the first seal must be obtainable before this boss material exists, avoiding a circular unlock.
+The Runestone of the Sky recipe is now agreed in additional review A: Forgemaster Core at center, four Glowstone Dust on the outer ring, four Ancient Ingots on the inner ring and four corner Runestone produce four keystones at Tier 4. Boss drop quantity and XP/work costs remain open. 'Forgemaster Core' is the selected working name; the item/boss are still to be implemented. Invocation's rune and the first seal must be obtainable before this boss material exists, avoiding a circular unlock.
 
-Recommended balance target, not yet approved: one normal victory should provide enough material for the required sixteen Sky Keystones; repeat encounters can supply other future forge recipes. This respects the user's earlier concern about substantial effort having a worthwhile payoff. Boss difficulty, repeat summoning costs and loot still need separate design.
+Recommended balance target, not yet approved: one normal victory should provide enough material for the required sixteen Runestones of the Sky; repeat encounters can supply other future forge recipes. This respects the user's earlier concern about substantial effort having a worthwhile payoff. Boss difficulty, repeat summoning costs and loot still need separate design.
 
 The other preceding Tier 4 candidates (Conjuration, Refinement, Adaptation, Liquefaction and Solidification) remain unselected. The user did not like most of that group; do not carry them into this new shortlist as approved features.
 
@@ -647,7 +647,7 @@ The preceding Tier 6 sets were rejected: Perfection, Legacy, Empowerment, Cresce
 
 ## Initial selected forge roster
 
-Sky Keystone remains a structural Tier 5 requirement and is excluded from these counts. Vigilance remains a separate general-purpose chunk-loading rune.
+Runestone of the Sky remains a structural Tier 5 requirement and is excluded from these counts. Vigilance remains a separate general-purpose chunk-loading rune.
 
 | Tier | Count | Selected functional runes |
 |---|---:|---|
@@ -661,12 +661,12 @@ Sky Keystone remains a structural Tier 5 requirement and is excluded from these 
 
 ## Decisions still open
 
-- All twenty-four rune ingredient layouts are agreed: twenty-two functional forge runes plus structural Sky Keystone and general-purpose Vigilance. Tune XP/work later.
+- All twenty-four rune ingredient layouts are agreed: twenty-two functional forge runes plus structural Runestone of the Sky and general-purpose Vigilance. Tune XP/work later.
 
 - Mutation's alternative outputs, probabilities, scaling and operation costs remain deferred; its rune-crafting ingredient layout is agreed in review 22.
 - Numerical curves/configuration for Tier 5 Specialization, Familiarity and Alternation.
 - Collection and Deliberation scaling/recipes at Tier 4.
-- Forgemaster drop identity/quantity and the revised Sky Keystone recipe; whether one normal kill should cover all sixteen required keystones.
+- Forgemaster drop identity/quantity and the revised Runestone of the Sky recipe; whether one normal kill should cover all sixteen required keystones.
 - Invocation seal ingredients/XP, boss difficulty, repeat encounters and rewards.
 - Expansion socket placement, ingredient addressing and interaction with expanded recipes/Batching.
 - Transmutation source/target recipes, catalysts, XP costs and extra-copy benefits. Tier 3 for all three variants is settled.

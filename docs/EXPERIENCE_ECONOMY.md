@@ -5,7 +5,7 @@ Direction: player experience is intended to become the mod's main working resour
 | Craft | Output | Iron hammer hits | XP per hit | Default total XP |
 |---|---:|---:|---:|---:|
 | Runestone: four corner deepslate/cobbled deepslate + center gold ingot | 4 Runestone | 16 | 10 points | 160 points |
-| Canopy Keystone: existing ingredients | 4 keystones | 8 | 1 point | 8 points |
+| Runestone of the Sky: existing ingredients | 4 keystones | 8 | 1 point | 8 points |
 
 ## Server recipe data
 

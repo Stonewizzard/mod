@@ -139,6 +139,16 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
+        process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('runeglass_gallery');expect(runeTier=6,runeglassLens=True,runeglassColor=0x3ab3da);time.sleep(4)
+        process('xdotool','key','F1');capture('runeglass-and-sky-gallery');process('xdotool','key','F1')
+        command('runeglass_lens');time.sleep(3);process('xdotool','key','F1');capture('runeglass-lens-detail');process('xdotool','key','F1')
+        command('rune_overview');time.sleep(3);process('xdotool','key','F1');capture('runeglass-complete-workshop');process('xdotool','key','F1')
+        command('runeglass_pulse');expect(runePulseActive=True,runePulseColor=0x3ab3da);time.sleep(.3);process('xdotool','key','F1');capture('runeglass-colored-pulse');process('xdotool','key','F1')
+        command('rune_xp_fixture');wait_for(lambda s:s.get('runeBank',0)>0 and s.get('runePlayerXp',200)<200,'standing rune transfers XP');capture('rune-standing-xp-transfer')
+        native_chat_command('gamemode spectator');time.sleep(1);before=observe()['runeBank'];time.sleep(1);assert observe()['runeBank']==before,'Spectators must not transfer XP'
+        print('RUNE_AUDIT_GLASS_NATIVE_PASS: Tier 6 Runeglass lens/colors, Sky texture, actual standing extraction and spectator exclusion',flush=True)
+        (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'rune-audit-glass'},indent=2));return
     if os.environ.get('CLIENT_QA_SCOPE')=='grand-pattern':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('pattern_fixture');expect(patternPacked=True,patternRestored=False);time.sleep(2);capture('grand-pattern-original-floor')
         process('xdotool','click','3');expect(patternPacked=False,patternRestored=True,patternXp=1234,patternDiamond=True,patternPlayerClear=True,patternPlayerDry=True,patternMoved=True);command('pattern_overview');time.sleep(3);process('xdotool','key','F1');capture('grand-pattern-restored-same-spot');process('xdotool','key','F1')

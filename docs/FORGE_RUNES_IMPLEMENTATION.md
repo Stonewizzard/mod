@@ -1,12 +1,12 @@
 # Forge runes: implementation and first balance pass
 
-All 22 forge rune ingredient layouts in FORGE_RUNE_PROPOSAL.md are implemented. Sky Keystone retains its `canopy_keystone` saved ID, with its agreed Tier 4 anvil recipe and output of four. Vigilance is a separate general-purpose chunk loader, outside this forge implementation.
+All 22 forge rune ingredient layouts in FORGE_RUNE_PROPOSAL.md are implemented. Runestone of the Sky retains its `canopy_keystone` saved ID, with its agreed Tier 4 anvil recipe and output of four. Vigilance is a separate general-purpose chunk loader, outside this forge implementation.
 
 Replace full Runestone positions, including the higher rings and canopy. The required tier gates the effect. There is no first-N rune limit. Ordinary full Runestone and inactive higher-tier runes still support the structure. Slabs, metal caps, crystals, lens glass, fluids and keystones keep their own requirements. Every effect is tied to exact structural positions, not a radius search for arbitrary blocks. A rune binds to one anvil at a time.
 
 ## Provisional numbers
 
-Rune crafting: `16 + 4 * tier` swings, `10 * tier` XP per hit; Sky Keystone 32 swings, 40 XP/hit. All are datapack values. These are starting values, not previously approved balance. The original blank Runestone remains four output, 16 swings, 10 XP/hit.
+Rune crafting: `16 + 4 * tier` swings, `10 * tier` XP per hit; Runestone of the Sky 32 swings, 40 XP/hit. All are datapack values. These are starting values, not previously approved balance. The original blank Runestone remains four output, 16 swings, 10 XP/hit.
 
 - Storage: +1,000 XP each, on top of existing tier capacity. Downgrades preserve excess XP.
 - Input/Extraction: 40 XP/tick shared per direction across all ports. Standing transfer happens every 10 ticks, 10 points or 40 when crouching. Each Conduit adds the base rate again. Standing on Extraction deposits; standing on Input withdraws, as requested.
@@ -32,6 +32,8 @@ Grand Pattern moves actual required blocks, their block entities, stored XP, wor
 
 ## Provisional progression content
 
-Invocation unlocks a starter Forgemaster Seal recipe: Blaze Powder center; Iron Blocks north/south inner, Ancient Ingots east/west inner, Tier 4, 24 hits at 30 XP. Use the seal on an active Invocation anvil with clear space seven blocks in front. The initial Forgemaster is an iron-golem-bodied fireproof boss with 350 health, armor, melee and a flame-telegraphed ground slam. It drops four cores to unlock all sixteen Sky Keystones from one victory. The encounter, art and loot count are provisional; four cores was not an earlier approved loot quantity.
+Invocation unlocks a starter Forgemaster Seal recipe: Blaze Powder center; Iron Blocks north/south inner, Ancient Ingots east/west inner, Tier 4, 24 hits at 30 XP. Use the seal on an active Invocation anvil with clear space seven blocks in front. The initial Forgemaster is an iron-golem-bodied fireproof boss with 350 health, armor, melee and a flame-telegraphed ground slam. It drops four cores to unlock all sixteen Runestones of the Sky from one victory. The encounter, art and loot count are provisional; four cores was not an earlier approved loot quantity.
 
 Starter transmutations (Tier 3, eight hits, eight XP/hit) demonstrate the three domains: Netherrack → Cobblestone; Cobblestone → Netherrack; Cobblestone → End Stone. Their Mutation replacements are Amethyst Shard, Quartz and Chorus Fruit. These example conversions/outcomes are new provisional choices, not previously reviewed recipes. Ancient and Energized Crystal survival acquisition remains creative-only as previously requested; the rune implementation does not silently invent that progression.
+
+See [the December rune audit](FORGE_RUNE_AUDIT.md) for per-rune coverage, fixed transfer/performance/interaction defects and the unresolved Nether/End conversion conflict. Tier 6 now uses Runeglass; see [the Tier 6 reference](ANCIENT_ANVIL_TIER6.md) for its recipes and migration.

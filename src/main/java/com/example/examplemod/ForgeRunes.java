@@ -81,19 +81,28 @@ public final class ForgeRunes {
     if (core.getLevel() == null) return List.of();
     var out = new ArrayList<ForgeRuneBlockEntity>();
     var level = core.getLevel();
+    var otherSockets = new HashMap<BlockPos, Set<BlockPos>>();
     int tier = core.getBlockState().getValue(AncientAnvilBlock.TIER);
     for (var p :
         sockets(core.getBlockPos(), core.getBlockState().getValue(AncientAnvilBlock.FACING), tier))
       if (level.hasChunkAt(p)
           && level.getBlockEntity(p) instanceof ForgeRuneBlockEntity rune
           && rune.kind().tier <= tier) {
+        if (core.getBlockPos().equals(rune.owner)) {
+          out.add(rune);
+          continue;
+        }
         if (rune.owner == null
             || !level.hasChunkAt(rune.owner)
             || !(level.getBlockEntity(rune.owner) instanceof AncientAnvilBlockEntity other)
-            || !sockets(
+            || !otherSockets
+                .computeIfAbsent(
                     other.getBlockPos(),
-                    other.getBlockState().getValue(AncientAnvilBlock.FACING),
-                    other.getBlockState().getValue(AncientAnvilBlock.TIER))
+                    ignored ->
+                        sockets(
+                            other.getBlockPos(),
+                            other.getBlockState().getValue(AncientAnvilBlock.FACING),
+                            other.getBlockState().getValue(AncientAnvilBlock.TIER)))
                 .contains(p)) rune.owner = core.getBlockPos();
         if (core.getBlockPos().equals(rune.owner)) out.add(rune);
       }
@@ -112,6 +121,10 @@ public final class ForgeRunes {
         || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
     var state = event.getLevel().getBlockState(event.getPos());
     if (!(state.getBlock() instanceof ForgeRuneBlock block)) return;
+    if (block.kind == ForgeRune.GRAND_PATTERN) {
+      if (event.getItemStack().isEmpty()) event.setUseBlock(net.minecraft.util.TriState.TRUE);
+      return;
+    }
     if (block.kind != ForgeRune.BATCHING && block.kind != ForgeRune.SPECIALIZATION) return;
     var held = event.getItemStack();
     // Vanilla skips block interaction when sneaking with a held item. Templates must still reach

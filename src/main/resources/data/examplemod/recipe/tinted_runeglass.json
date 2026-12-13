@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " A ",
+    "AGA",
+    " A "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "examplemod:runeglass"
+  },
+  "result": {
+    "id": "examplemod:tinted_runeglass",
+    "count": 2
+  }
+}
