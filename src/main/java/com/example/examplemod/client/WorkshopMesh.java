@@ -16,6 +16,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   private final PoseStack.Pose pose;
   private final VertexConsumer vertices;
   private final int light;
+  boolean tile;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -110,6 +111,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private void face(int value, int rgb, Point a, Point b, Point c, Point d) {
+    if (rgb < 0) { value = FULL; rgb = -rgb; }
     var u = b.sub(a);
     var v = d.sub(a);
     var normal = u.cross(v).unit();
@@ -120,6 +122,23 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     float T = t + Math.clamp(v.length(), 1F, 39F) / 64;
     float shade = value == FULL ? 1F : .88F + .12F * normal.y - .07F * normal.x - .035F * normal.z;
     int tint = 0xff000000 | scale(rgb >> 16, shade) << 16 | scale(rgb >> 8, shade) << 8 | scale(rgb, shade);
+    if (tile) {
+      // One vanilla texel per model pixel, with a new patch after every block.
+      float w = u.length(), h = v.length();
+      var ux = u.unit();
+      var vy = v.unit();
+      for (float x = 0; x < w; x += 16) for (float y = 0; y < h; y += 16) {
+        float width = Math.min(w-x,16), height = Math.min(h-y,16);
+        float u0 = (float)Math.floor((16-width)/2)/16, v0 = (float)Math.floor((16-height)/2)/16;
+        var start = a.add(ux.scale(x)).add(vy.scale(y));
+        var end = start.add(vy.scale(height));
+        vertex(start,normal,value,tint,u0,v0);
+        vertex(end,normal,value,tint,u0,v0+height/16);
+        vertex(end.add(ux.scale(width)),normal,value,tint,u0+width/16,v0+height/16);
+        vertex(start.add(ux.scale(width)),normal,value,tint,u0+width/16,v0);
+      }
+      return;
+    }
     vertex(a, normal, value, tint, s, t);
     vertex(d, normal, value, tint, s, T);
     vertex(c, normal, value, tint, S, T);
