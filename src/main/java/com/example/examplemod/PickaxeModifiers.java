@@ -86,8 +86,16 @@ public final class PickaxeModifiers {
         updateLore(result);
     }
     private static void addAttribute(ItemStack stack,net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,String id,double value,AttributeModifier.Operation operation){
-        if(value<=0)return;var attributes=stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,ItemAttributeModifiers.EMPTY);
-        stack.set(DataComponents.ATTRIBUTE_MODIFIERS,attributes.withModifierAdded(attribute,new AttributeModifier(Identifier.fromNamespaceAndPath(ExampleMod.MODID,id),value,operation),EquipmentSlotGroup.MAINHAND));
+        var attributes=stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,ItemAttributeModifiers.EMPTY);
+        var key=Identifier.fromNamespaceAndPath(ExampleMod.MODID,id);
+        if(value<=0){
+            // Removing a fitted part can take away a bonus. Keep vanilla and third-party entries.
+            var retained=attributes.modifiers().stream().filter(e->!e.modifier().id().equals(key)).toList();
+            if(retained.size()!=attributes.modifiers().size())
+                stack.set(DataComponents.ATTRIBUTE_MODIFIERS,new ItemAttributeModifiers(retained));
+            return;
+        }
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS,attributes.withModifierAdded(attribute,new AttributeModifier(key,value,operation),EquipmentSlotGroup.MAINHAND));
     }
     public static void updateLore(ItemStack result){
         result.set(DataComponents.LORE,new ItemLore(PickaxeTooltips.tool(result)));PickaxeTooltips.markCurrent(result);

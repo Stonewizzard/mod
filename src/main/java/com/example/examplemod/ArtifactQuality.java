@@ -32,7 +32,16 @@ public final class ArtifactQuality {
     public static ItemStack assemble(ReconstructionPattern pattern,List<ItemStack> pieces){
         if(pieces.size()!=pattern.parts.size())throw new IllegalArgumentException("Wrong part count for "+pattern.key());
         for(int i=0;i<pieces.size();i++)if(!pieces.get(i).is(pattern.part(pattern.slots.get(i))))throw new IllegalArgumentException("Wrong reconstruction part");
-        var result=new ItemStack(pattern.output());var record=new CompoundTag();var parts=new CompoundTag();int total=0;
+        var result=new ItemStack(pattern.output());
+        var record=assemblyRecord(pattern,pieces);
+        var root=new CompoundTag();root.put(ASSEMBLY,record);result.set(DataComponents.CUSTOM_DATA,CustomData.of(root));
+        result.set(DataComponents.LORE,new ItemLore(List.of(Component.literal("Assembly score: "+formatted(record.getDoubleOr("Score",0))+"/100").withStyle(net.minecraft.ChatFormatting.GRAY))));
+        PickaxeModifiers.applyToAssembly(result);
+        return result;
+    }
+    /** Both assembly stations validate their own input types before recording the same provenance. */
+    static CompoundTag assemblyRecord(ReconstructionPattern pattern,List<ItemStack> pieces){
+        var record=new CompoundTag();var parts=new CompoundTag();int total=0;
         for(int i=0;i<pieces.size();i++){
             var stack=pieces.get(i);var data=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty(RECOVERED).copy();
             int score=score(stack);total+=Math.max(0,score);data.putInt("Score",Math.max(0,score));data.putBoolean("Scored",score>=0);
@@ -43,10 +52,7 @@ public final class ArtifactQuality {
             parts.put(pattern.parts.get(i),data);
         }
         record.putInt("Version",1);record.putInt("PartCount",pieces.size());record.putString("Pattern",pattern.key());record.putInt("ScoreTotal",total);record.putDouble("Score",total/(double)pieces.size());record.put("Parts",parts);
-        var root=new CompoundTag();root.put(ASSEMBLY,record);result.set(DataComponents.CUSTOM_DATA,CustomData.of(root));
-        result.set(DataComponents.LORE,new ItemLore(List.of(Component.literal("Assembly score: "+formatted(total/(double)pieces.size())+"/100").withStyle(net.minecraft.ChatFormatting.GRAY))));
-        PickaxeModifiers.applyToAssembly(result);
-        return result;
+        return record;
     }
 }
 
