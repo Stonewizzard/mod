@@ -20,6 +20,7 @@ final class SpecimenVisualQa {
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
+  private static volatile int cruncherId = -1;
 
   static void command(ServerPlayer p, String action) {
     var level = p.level();
@@ -37,6 +38,7 @@ final class SpecimenVisualQa {
       p.getInventory().setItem(2, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
       p.getInventory().setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
       p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
+      p.getInventory().setItem(5, SpecimenBlockEntity.hardenedSample());
       p.containerMenu.broadcastChanges();
     }
     p.getAbilities().mayfly = true;
@@ -52,6 +54,19 @@ final class SpecimenVisualQa {
         view(p, .53, -2 + p.getEyeHeight(), -1.3, .53, .94, .5);
       }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
+      case "specimen_cruncher" -> {
+        for (int x = -6; x <= 6; x++)
+          for (int z = -6; z <= 6; z++)
+            level.setBlock(at.offset(x, -2, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        view(p, -.6, .98, -3.35, -1.08, .16, .5);
+        var mob =
+            ExampleMod.CRUNCHER
+                .get()
+                .create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        mob.snapTo(at.getX() - 4.5, at.getY() - 1, at.getZ() + .5, -90, 0);
+        level.addFreshEntity(mob);
+        cruncherId = mob.getId();
+      }
       case "specimen_next" -> {
         var s = ((SpecimenBlockEntity) level.getBlockEntity(at)).volume();
         int best = 0, chosen = OUTSIDE;
@@ -59,12 +74,17 @@ final class SpecimenVisualQa {
           if (d != Direction.DOWN)
             for (int i = 0; i < CELLS; i++) {
               if (s.material(i).relic() || !s.visibleFrom(i, d)) continue;
-              boolean brush = s.material(i) == Material.DUST;
-              int count = s.preview(i, d, brush ? Tool.BRUSH : Tool.HAMMER).cells().cardinality();
+              var tool = s.material(i) == Material.DUST ? Tool.BRUSH : Tool.HAMMER;
+              var stroke = s.preview(i, d, tool);
+              if (stroke.damage() > 0) {
+                tool = Tool.DRILL;
+                stroke = s.preview(i, d, tool);
+              }
+              int count = stroke.cells().cardinality();
               if (count > best) {
                 chosen = i;
                 side = d;
-                slot = brush ? 5 : 4;
+                slot = tool == Tool.BRUSH ? 5 : tool == Tool.DRILL ? 3 : 4;
                 best = count;
               }
             }
@@ -90,6 +110,15 @@ final class SpecimenVisualQa {
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null) return;
     var held = mc.player.getMainHandItem();
+    state.addProperty(
+        "coreHeld",
+        held.is(ArchaeologyContent.CORE.get())
+            && held.getCount() == 1
+            && mc.level.getBlockState(at).isAir());
+    if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity study)
+      state.addProperty("sampleHardened", study.volume().hardened());
+    if (mc.level.getEntity(cruncherId) instanceof Cruncher mob)
+      state.addProperty("sampleCrunching", mob.isCrunching());
     state.addProperty("sampleHeld", held.is(ExampleMod.SPECIMEN_ITEM.get()));
     state.addProperty("sampleRole", ArchaeologyContent.role(held));
     state.addProperty("sampleReady", !mc.player.getCooldowns().isOnCooldown(held));

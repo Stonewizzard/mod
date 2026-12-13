@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -39,6 +41,11 @@ public final class SpecimenBlock extends BaseEntityBlock {
   }
 
   @Override
+  public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, Mob mob) {
+    return mob instanceof Cruncher ? PathType.BLOCKED : null;
+  }
+
+  @Override
   protected VoxelShape getShape(
       BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
     return world.getBlockEntity(pos) instanceof SpecimenBlockEntity specimen
@@ -60,7 +67,7 @@ public final class SpecimenBlock extends BaseEntityBlock {
   @Override
   protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
     if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
-        instanceof SpecimenBlockEntity specimen) return List.of(specimen.packed());
+        instanceof SpecimenBlockEntity specimen) return List.of(specimen.pickup());
     return List.of();
   }
 

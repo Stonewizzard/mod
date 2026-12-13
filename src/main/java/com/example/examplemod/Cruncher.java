@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,10 +33,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
-/** A passive, fire-immune sniffer relative which approaches geodes from the side. */
+/** A passive, fire-immune sniffer relative which approaches geodes and hardened specimens from the side. */
 public class Cruncher extends Animal {
     public static final int CRUNCH_TICKS = 40;
     private int artifactChewTicks;
@@ -65,15 +68,10 @@ public class Cruncher extends Animal {
     @Override
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         var artifact=player.getItemInHand(hand);
-        if(artifact.is(ExampleMod.SPECIMEN_ITEM.get())) {
-            if(!isAlive() || isBaby() || isCrunching() || !SpecimenBlockEntity.read(artifact).hardened())
-                return net.minecraft.world.InteractionResult.PASS;
-            if(level() instanceof ServerLevel) {
-                SpecimenBlockEntity.crack(artifact);
-                player.containerMenu.broadcastChanges();
-                beginChewing();
-                AnvilWork.message(player, "Crust cracked. Place the specimen to excavate it.");
-            }
+        if (artifact.is(ExampleMod.SPECIMEN_ITEM.get())) {
+            if (!SpecimenBlockEntity.read(artifact).hardened()) return net.minecraft.world.InteractionResult.PASS;
+            if (level() instanceof ServerLevel)
+                AnvilWork.message(player, "Place the hardened artifact near an adult Cruncher with room beside it");
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
         if(artifact.is(ArchaeologyTableMenu.ARTIFACTS)) {
@@ -155,6 +153,7 @@ public class Cruncher extends Animal {
     private final class CrunchGeodeGoal extends Goal {
         private BlockPos target;
         private BlockPos stand;
+        private SpecimenBlockEntity specimen;
         private int progress;
         private int nextSearch;
         private int timeout;
@@ -173,51 +172,66 @@ public class Cruncher extends Animal {
             nextSearch = tickCount + 40;
             ArrayList<BlockPos> candidates = new ArrayList<>();
             for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-8, -2, -8), blockPosition().offset(8, 2, 8))) {
-                if (level.hasChunkAt(pos) && level.getBlockState(pos).is(ExampleMod.ANCIENT_GEODE.get())) {
+                if (!level.hasChunkAt(pos)) continue;
+                var state = level.getBlockState(pos);
+                if (state.is(ExampleMod.ANCIENT_GEODE.get())
+                        || (state.is(ExampleMod.SPECIMEN.get())
+                            && level.getBlockEntity(pos) instanceof SpecimenBlockEntity study
+                            && study.volume().hardened())) {
                     candidates.add(pos.immutable());
                 }
             }
             candidates.sort(Comparator.comparingDouble(pos -> position().distanceToSqr(Vec3.atCenterOf(pos))));
-            for (BlockPos geode : candidates) {
+            for (BlockPos candidate : candidates) {
+                var study = level.getBlockEntity(candidate) instanceof SpecimenBlockEntity be ? be : null;
                 ArrayList<Direction> faces = new ArrayList<>();
                 for (Direction direction : Direction.Plane.HORIZONTAL) {
                     faces.add(direction);
                 }
                 faces.sort(Comparator.comparingDouble(direction -> position().distanceToSqr(
-                        Vec3.atBottomCenterOf(geode.relative(direction, 2)))));
+                        Vec3.atBottomCenterOf(candidate.relative(direction, 2)))));
                 for (Direction face : faces) {
-                    BlockPos approach = geode.relative(face, 2);
-                    if (!level.getBlockState(geode.relative(face)).isAir()
-                            || !level.getBlockState(approach).isAir()
-                            || !level.getBlockState(approach.above()).isAir()
-                            || !level.getBlockState(approach.below()).isFaceSturdy(level, approach.below(), Direction.UP)) {
-                        continue;
+                    BlockPos approach = candidate.relative(face, 2);
+                    if (!level.hasChunkAt(approach) || !level.getBlockState(candidate.relative(face)).isAir()) continue;
+                    // Specimens may also sit on a one-block pedestal.
+                    if (!canApproach(level, candidate, approach)) {
+                        if (study == null || !canApproach(level, candidate, approach.below())) continue;
+                        approach = approach.below();
                     }
-                    var path = getNavigation().createPath(approach, 0);
-                    boolean crossesGeode = false;
-                    if (path != null) {
-                        for (int nodeIndex = 0; nodeIndex < path.getNodeCount(); nodeIndex++) {
-                            var node = path.getNode(nodeIndex);
-                            if (node.x == geode.getX() && node.z == geode.getZ()) {
-                                crossesGeode = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (path != null && path.canReach() && !crossesGeode) {
-                        target = geode;
-                        stand = approach;
-                        return true;
-                    }
+                    target = candidate;
+                    specimen = study;
+                    stand = approach;
+                    return true;
                 }
             }
             return false;
         }
 
+        private boolean canApproach(ServerLevel level, BlockPos candidate, BlockPos approach) {
+            if (!level.getBlockState(approach).isAir()
+                    || !level.getBlockState(approach.above()).isAir()
+                    || !level.getBlockState(approach.below()).isFaceSturdy(level, approach.below(), Direction.UP)) {
+                return false;
+            }
+            var path = getNavigation().createPath(approach, 0);
+            if (path == null || !path.canReach()) return false;
+            for (int i = 0; i < path.getNodeCount(); i++) {
+                var node = path.getNode(i);
+                if (node.x == candidate.getX() && node.z == candidate.getZ()) return false;
+            }
+            return true;
+        }
+
+        private boolean validTarget() {
+            if (target == null || !level().hasChunkAt(target)) return false;
+            if (specimen == null) return level().getBlockState(target).is(ExampleMod.ANCIENT_GEODE.get());
+            return level().getBlockEntity(target) == specimen && specimen.volume().hardened();
+        }
+
         @Override
         public boolean canContinueToUse() {
-            return !finished && artifactChewTicks == 0 && target != null && !isBaby() && isAlive() && timeout < 240
-                    && level().getBlockState(target).is(ExampleMod.ANCIENT_GEODE.get())
+            return !finished && artifactChewTicks == 0 && !isBaby() && isAlive() && timeout < 240
+                    && validTarget()
                     && level() instanceof ServerLevel level && EventHooks.canEntityGrief(level, Cruncher.this);
         }
 
@@ -239,7 +253,7 @@ public class Cruncher extends Animal {
         public void tick() {
             // The selector may tick a finished goal before it calls stop().
             // Keep the positions intact until stop() and never crunch twice.
-            if (finished) {
+            if (finished || !validTarget()) {
                 return;
             }
             timeout++;
@@ -267,6 +281,13 @@ public class Cruncher extends Animal {
                 return;
             }
             getNavigation().stop();
+            if (specimen != null) {
+                // LookControl aims from the eyes. The jaw pivot sits much lower, so lift
+                // the muzzle about 36 degrees for a pedestal, or keep it level on flat ground.
+                double distance = Math.hypot(center.x - getX(), center.z - getZ());
+                double slope = target.getY() > stand.getY() ? 0.72 : -0.07;
+                getLookControl().setLookAt(center.x, getEyePosition().y + distance * slope, center.z);
+            }
             float yaw = (float) (Math.atan2(center.z - getZ(), center.x - getX()) * 180.0 / Math.PI) - 90.0F;
             setYRot(yaw);
             yBodyRot = yaw;
@@ -274,11 +295,19 @@ public class Cruncher extends Animal {
             entityData.set(CRUNCHING, true);
             if (++progress % 10 == 0) {
                 playSound(SoundEvents.STONE_BREAK, 0.7F, 0.65F);
+                if (specimen != null && level() instanceof ServerLevel server) {
+                    var bite = hit.getLocation();
+                    server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState()),
+                            bite.x, bite.y, bite.z, 6, .08, .08, .08, .03);
+                }
             }
             if (progress >= CRUNCH_TICKS && level() instanceof ServerLevel level
-                    && EventHooks.canEntityGrief(level, Cruncher.this)
-                    && level.destroyBlock(target, false, Cruncher.this)) {
-                Block.popResource(level, target, ArchaeologyContent.specimen(level.getRandom(),true));
+                    && EventHooks.canEntityGrief(level, Cruncher.this)) {
+                if (specimen != null) {
+                    specimen.crack();
+                } else if (level.destroyBlock(target, false, Cruncher.this)) {
+                    Block.popResource(level, target, ArchaeologyContent.specimen(level.getRandom(),true));
+                }
                 finished = true;
                 entityData.set(CRUNCHING, false);
             }
@@ -289,6 +318,7 @@ public class Cruncher extends Animal {
             getNavigation().stop();
             entityData.set(CRUNCHING, false);
             target = null;
+            specimen = null;
             stand = null;
             nextSearch = tickCount + 80;
         }
