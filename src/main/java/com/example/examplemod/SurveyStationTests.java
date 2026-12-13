@@ -60,7 +60,7 @@ public final class SurveyStationTests extends GameTestInstance {
     var level = h.getLevel();
     var marker = h.absolutePos(new BlockPos(3, 6, 4));
     check(h, level.getBlockState(marker).is(Blocks.CHISELED_RED_SANDSTONE)
-            && level.getBlockState(marker.below()).is(Blocks.WAXED_OXIDIZED_CUT_COPPER)
+            && level.getBlockState(marker.below()).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_oxidized_cut_copper")))
             && level.getBlockState(h.absolutePos(new BlockPos(4, 7, 4))).is(Blocks.STRIPPED_DARK_OAK_LOG),
         "Keep the chiseled marker, teal band and overhanging arm together");
     for (int z = 0; z <= 9; z++) {
