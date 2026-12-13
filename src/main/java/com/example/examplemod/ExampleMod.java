@@ -102,7 +102,7 @@ public class ExampleMod {
 
     public static final DeferredBlock<SpecimenBlock> SPECIMEN = BLOCKS.registerBlock(
             "excavation_specimen", SpecimenBlock::new, p -> p.strength(0.8F).noOcclusion().dynamicShape()
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+                    .pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()));
     public static final DeferredItem<BlockItem> SPECIMEN_ITEM = ITEMS.registerSimpleBlockItem(
             "excavation_specimen", SPECIMEN, p -> p.stacksTo(1));
 
@@ -222,6 +222,7 @@ public class ExampleMod {
             modEventBus.addListener(SkulkParasiteTests::register);
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
+            modEventBus.addListener(SpecimenTests::register);
             modEventBus.addListener(ReconstructionTests::register);
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
