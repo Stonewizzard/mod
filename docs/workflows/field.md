@@ -14,13 +14,13 @@ These are work orders. Use the [existing playtest](../EXCAVATION_PROTOTYPE.md) a
 
 ## 02 Extinct creatures
 
-**Trial.** [Rootsnout footage and play instructions](site-review.md#pulling-the-braid) cover both ground and raised findings. [Draft #97](https://github.com/Stonewizzard/mod/pull/97) includes an unrestricted fossil recipe and a north-side pull.
+**Trial.** [Rootsnout footage and play instructions](site-review.md#pulling-the-braid) cover both ground and raised findings. [The planted fossil trial](https://github.com/Stonewizzard/mod/pull/103) expands the original north-side pull to all four sides and lets moss replace hanging roots.
 
-**First assignment.** Try the Rootsnout, a tall, narrow grazer with splayed forefeet, a counterbalancing tail and a forked muzzle that reaches down between its legs. Offer it a root at a chosen root-bound specimen. It braces, grips an exposed knot and backs up to pull the mat loose. Let a brush free ordinary knots. Reserve a deep, braided root lock for the Rootsnout. Put its revival fossil on an earlier unrestricted route and test that route before enabling the locked variant in Survival.
+**First assignment.** Try the Rootsnout, a tall, narrow grazer with splayed forefeet, a counterbalancing tail and a forked muzzle that reaches down between its legs. Brush a runner, then call it with a brush or empty hand. It braces, grips an exposed knot and backs up to pull the mat loose. Let a brush free ordinary knots. Reserve a deep, braided root lock for the Rootsnout. Put its revival fossil on an earlier unrestricted route and test that route before enabling the locked variant in Survival.
 
 **Art and evidence.** Check that its silhouette reads differently from the Sniffer and Cruncher at a distance. Give the muzzle two curling lips and the shoulders a ridge of fern fronds. Film side and overhead views of contact, resistance and release. Reject jaws crossing the block or roots sliding through the animal.
 
-**Integration and judge.** Let 03 own the knots. Commit one treatment to the same study only after contact. Test interrupted paths, two helpers, pedestal height, disabled mob griefing and pickup during a pull. Require unchanged condition, underlying cuts and loot. Preserve the Cruncher's four bites. Next trial candidates include a brine-spraying Shellback for salt and a humming Bellcrest for resonant crystals.
+**Integration and judge.** Let 03 own the knots. Commit one treatment to the same study only after contact. Test interrupted paths, two helpers, pedestal height, disabled mob griefing and pickup during a pull. Preserve all prior cuts, condition, sand and loot. Require a visible opening where the grazer pulled the roots out of the clay. Preserve the Cruncher's four bites. Next trial candidates include a brine-spraying Shellback for salt and a humming Bellcrest for resonant crystals.
 
 ## 03 Artifact variants
 

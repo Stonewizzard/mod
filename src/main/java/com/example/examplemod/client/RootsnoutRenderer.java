@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 public final class RootsnoutRenderer
     extends MobRenderer<Rootsnout, RootsnoutModel.State, RootsnoutModel> {
-  private static final Identifier SKIN =
+  static final Identifier SKIN =
       Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/entity/rootsnout.png");
 
   public RootsnoutRenderer(EntityRendererProvider.Context context) {
@@ -29,5 +29,7 @@ public final class RootsnoutRenderer
     int tick = mob.pullTicks();
     state.time = tick > 0 ? tick + partial : 0;
     state.raised = mob.raisedPull();
+    state.travel = mob.stride(partial);
+    state.weight = mob.weight(partial);
   }
 }

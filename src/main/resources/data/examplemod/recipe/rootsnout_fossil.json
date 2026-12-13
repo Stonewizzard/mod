@@ -7,7 +7,7 @@
     " R "
   ],
   "key": {
-    "R": "minecraft:hanging_roots",
+    "R": "#examplemod:rootsnout_bedding",
     "B": "minecraft:bone_block",
     "S": "examplemod:ancient_scrap"
   },

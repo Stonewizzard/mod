@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static com.example.examplemod.SpecimenVolume.*;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -97,9 +98,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   /** Called at the Rootsnout's actual pull, after its reach and world checks. */
   public boolean loosenBraid() {
+    return loosenBraid(Direction.NORTH);
+  }
+
+  boolean loosenBraid(Direction side) {
     if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
         || server.getBlockEntity(worldPosition) != this || !volume.pullReady()) return false;
-    update(volume.loosen());
+    update(volume.loosen(side));
     return true;
   }
 
@@ -199,8 +204,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return findName() + " exposed • Sneak + use with empty hands to collect";
     if (volume.braided()) return volume.pullReady()
-        ? "Stand to one side • Use hanging roots on the find"
-        : "Brush the north roots to expose a knot for a Rootsnout";
+        ? "Use a brush or empty hand to call a nearby Rootsnout"
+        : "Brush any roots to prepare a Rootsnout pull";
     if (volume.deposit() == Deposit.DESERT) return "Brush the ripples • Drill the stone ribs";
     if (volume.deposit() == Deposit.ERODED) return "Drill the pale lanes • Hammer the clay spires";
     if (volume.crust() == Crust.BADLANDS)

@@ -52,23 +52,37 @@ The following strokes use the north face. Try them in Creative with the same too
 | --- | --- | --- |
 | Desert | [Brush across the front ripple](../visuals/sites/regional-desert-open.png) | 49 loose pixels come away, exposing rock. |
 | Eroded Badlands | Compare [a spire](../visuals/sites/regional-spire.png) with [the pale lane](../visuals/sites/regional-eroded-aim.png) | The drill clears 9 pixels in the spire and 59 in the lane. Save the hammer for broad faces. |
-| Wooded Badlands | [Brush the mat](../visuals/sites/regional-wooded-open.png) | The first 35 pixels expose a tight braid. A tool refusal costs nothing. Install the Rootsnout branch to play through this one. |
+| Wooded Badlands | [Brush the mat](../visuals/sites/regional-wooded-open.png) | The first 35 pixels expose a tight braid. A tool refusal costs nothing. Use the Rootsnout to open it. |
 
 ## Pulling the braid
 
-[Rootsnout #97](https://github.com/Stonewizzard/mod/pull/97) combines the exposed braid with the resistant clay underneath. The helper opens one lock. You still have to excavate the tip.
+### Grow a Rootsnout
 
-![A Rootsnout on moss](../visuals/sites/rootsnout-03-idle.png)
+[The planted fossil trial](https://github.com/Stonewizzard/mod/pull/103) revises [the first grazer](https://github.com/Stonewizzard/mod/pull/97). Craft a fossil with Ancient Scrap in the center, bone blocks to either side and moss blocks above and below. Hanging roots still work in the moss slots. Use the fossil on top of a moss block. The first shoots become the grazer’s fern crown. Watch the green ridge grow across the top, then the hide spread down the sides. The block becomes its torso. The head and tail unfold as its legs lift the body off the rooted dirt.
 
-Craft the fossil with one Ancient Scrap in the center, bone blocks left and right and hanging roots above and below. Netherite Scrap supplies nine Ancient Scrap through the existing recipe. Leave a clear 3 × 5 × 3 space above moss and use the fossil on top. Stand back. Lead the grazer with hanging roots.
+Growth takes five minutes while the area is ticking. The animal stands up in the final nine seconds. If the grazer cannot stand, clear the space above it and step away. It retries once a second. Breaking the planted moss before birth returns a fossil paid for in Survival. A name applied to the fossil carries over to the animal.
 
-Place the find on the ground or one block up. Leave a level approach on its north side. [Stand to one side and use hanging roots on the brushed find](../visuals/sites/rootsnout-pedestal-offer.png). The animal braces, reaches and tugs. A successful release costs one hanging root in Survival. It preserves the brush cuts, condition and sealed reward.
+### Get help with a Mossy Ancient Geode
 
-| Ground | One block up |
-| --- | --- |
-| ![Ground contact](../visuals/sites/rootsnout-ground-contact.png) | ![Raised contact](../visuals/sites/rootsnout-pedestal-contact.png) |
+1. Lead the Rootsnout with a moss block. Place the Wooded find on the ground or one block up. Leave a level path to any of its four sides. Mob griefing must be enabled.
+2. Brush a visible root, including a runner across the top. Use an empty hand or a brush on any visible face of the find. You can switch items once the grazer starts moving. Sneaking with empty hands still packs the study.
+3. At contact the root web pulls free along with the crown and a wedge of clay. Look for exposed pale sand before swinging the hammer. The original cuts, condition and sealed part survive the pull. It costs no items.
 
-The server crafted two fossils from the loaded recipe using vanilla starting materials. The client revived one grazer from a supplied fossil and positioned that same animal for both camera angles. Both pulls left the 35 cuts and 100 condition intact. The server separately tested a blocked approach and a live walk into position. The independent reviewer accepted the ground contact and requested a second profile to check the raised muzzle. The new shot above shows the height change.
+### Minecraft captures
+
+[Watch the crop spread, stand up and walk to the find](../visuals/sites/sprouting.mp4) · [Full Minecraft run](https://github.com/Stonewizzard/mod/actions/runs/49144641859) · [73 server tests](https://github.com/Stonewizzard/mod/actions/runs/49144641832)
+
+| Sprouts | Spreading hide | Torso | Standing up |
+| --- | --- | --- | --- |
+| ![Sprouts at one minute](../visuals/sites/growth-emerging.png) | ![Growth down the side](../visuals/sites/growth-spreading.png) | ![Ferns on the torso](../visuals/sites/growth-torso.png) | ![Standing up](../visuals/sites/growth-standing.png) |
+
+The Survival client on `491153d` measured **299.7 seconds** from the planting check to the live animal. The silent video speeds up the crop phase by 28×. Planting, standing up, walking and pulling play at normal speed. The same grazer walked from the moss for the first pull and was positioned by the second sample for the pedestal test. Each brush cleared 35 pixels and each pull cleared another 1,103. Both samples kept 100% condition, their original pose, protective sand and buried part. The footage uses the names from before the separate [geode item changes](https://github.com/Stonewizzard/mod/pull/104).
+
+These daylight close-ups from [the earlier approach test](https://github.com/Stonewizzard/mod/actions/runs/49143739564) show the same walk and pull before the crop timing changed.
+
+| Walking | Contact | Release | Remaining clay |
+| --- | --- | --- | --- |
+| ![Walk to the geode](../visuals/sites/growth-ground-stride.png) | ![Muzzle on the braid](../visuals/sites/growth-ground-contact.png) | ![Clay and roots tear free](../visuals/sites/growth-ground-release.png) | ![Opening in the crust](../visuals/sites/growth-ground-unlocked.png) |
 
 ## Checks and integration
 

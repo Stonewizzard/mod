@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "moss": "minecraft:block/moss_block",
+    "earth": "minecraft:block/rooted_dirt",
+    "particle": "#moss"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        4,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#earth",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#earth",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#earth",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#earth",
+          "cullface": "west"
+        },
+        "down": {
+          "texture": "#earth",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        4,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#moss",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#moss",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#moss",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#moss",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#moss",
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}
