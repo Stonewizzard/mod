@@ -4,7 +4,7 @@
 
 ## Pick up here
 
-**Keep the current hammer and drill balance.** The player considers this first excavation design close. The placeable prototype still runs alongside the Archaeology Table. Next, check whether the Cruncher looks like it bites the crust and whether players can tell why an edge turns red. Leave the magnifying glass alone for now. A scanner could be a later upgrade.
+**Keep the current hammer and drill balance.** The player considers this first excavation design close. The placeable prototype still runs alongside the Archaeology Table. The player likes the four-bite animation. Keep the stance and timing. Next, check whether the new crunch is comfortable at workshop distances and whether players can tell why an edge turns red. Leave the magnifying glass alone for now. A scanner could be a later upgrade.
 
 **Keep existing gameplay and saves intact.** The regular artifacts, both tables, equipment, modifiers, component workshops, geodes and creature interactions are still in use. The broader reward loop is on hold. Collecting the prototype's one standard Resonant Core is the agreed exception.
 
@@ -16,9 +16,11 @@ In Creative, search **Excavation Prototype** in Ancient Discoveries. For the ord
 
 1. Place the artifact and work around it. Hammer broad areas. In #80 the white outline marks the struck face. Hitting a different face of the same rock pixel can change which exposed sand or relic the blow reaches. Red warns of a four-point condition loss. Drill a 3×3 bore up to ten pixels deep near fragile edges. Brush pale sand. The lens shows depth and highlights the last 5%.
 2. Sneak and right-click with both hands empty. An unfinished specimen keeps its cuts, identity and condition when moved. A finished display gives **one existing Resonant Core** and ends the study. Survival mining follows the same rule. Condition does not change this prototype's output.
-3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. In #80 it lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. Watch the teeth from the side on both heights. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
+3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. In #80 it lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. The first three bites spread vanilla mining cracks across the crust. A deeper fourth crunch opens it without cutting the sample or affecting condition. Interrupted bites clear the temporary overlay. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
 
-[Watch the in-game bites](docs/visuals/cruncher-bites.gif) or compare [pedestal wind-up](docs/visuals/cruncher-pedestal.png) and [ground contact](docs/visuals/cruncher-ground.png). On #80 at `43503fa`, [all 49 required server tests passed](https://github.com/Stonewizzard/mod/actions/runs/49072497137). The [real client run](https://github.com/Stonewizzard/mod/actions/runs/49072497159) cleared all 3,044 pixels, collected one core and opened both placements. The server test also checks a four-point front blow and a safe side blow on one pixel. If a warning still changes on the **same face** without a cut, record the held tool, face and surrounding cuts before changing balance.
+[Watch with game audio](docs/visuals/cruncher-bites.mp4) · [Silent loop](docs/visuals/cruncher-bites.gif) · [Pedestal](docs/visuals/cruncher-pedestal.png) · [Ground](docs/visuals/cruncher-ground.png)
+
+On #80 at `7a760e1`, [all 49 required server tests passed](https://github.com/Stonewizzard/mod/actions/runs/49073185203). The [real client run](https://github.com/Stonewizzard/mod/actions/runs/49073185201) cleared all 3,044 pixels, collected one core and opened both placements. The server test counts four bite sounds and checks a four-point front blow and a safe side blow on one pixel. If a warning still changes on the **same face** without a cut, record the held tool, face and surrounding cuts before changing balance.
 
 ## Where the mod is going
 
