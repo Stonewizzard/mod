@@ -131,10 +131,7 @@ public final class SpecimenRenderer
         || !(mc.hitResult instanceof BlockHitResult hit)) return;
     int i = be.target(hit);
     if (i == OUTSIDE) return;
-    int role = ArchaeologyContent.role(mc.player.getMainHandItem());
-    if (role == 0 && mc.player.getMainHandItem().isEmpty())
-      role = ArchaeologyContent.role(mc.player.getOffhandItem());
-    var tool = Tool.of(role);
+    var tool = heldTool(mc);
     if (tool == Tool.NONE) return;
     if (tool == Tool.LENS) {
       if (volume.finishing()) {
@@ -218,6 +215,12 @@ public final class SpecimenRenderer
     }
   }
 
+  private static Tool heldTool(Minecraft mc) {
+    if (mc.player == null) return Tool.NONE;
+    var main = mc.player.getMainHandItem();
+    return Tool.of(ArchaeologyContent.role(main.isEmpty() ? mc.player.getOffhandItem() : main));
+  }
+
   /** Replace the visually noisy outline of hundreds of cut edges with just the picked pixel. */
   public static void outline(ExtractBlockOutlineRenderStateEvent event) {
     var pos = event.getBlockPos().immutable();
@@ -226,14 +229,18 @@ public final class SpecimenRenderer
         || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
     int i = be.target(hit);
     if (i == OUTSIDE) return;
+    // One rock pixel can have two exposed faces with different shock footprints.
+    // Outline only the struck face for the hammer so changing sides is visible.
+    var d = hit.getDirection();
+    double thin = heldTool(Minecraft.getInstance()) == Tool.HAMMER ? 0.98 : 0;
     var target =
         Shapes.box(
-            x(i) / 16d,
-            y(i) / 16d,
-            z(i) / 16d,
-            (x(i) + 1) / 16d,
-            (y(i) + 1) / 16d,
-            (z(i) + 1) / 16d);
+            (x(i) + Math.max(0, d.getStepX()) * thin) / 16,
+            (y(i) + Math.max(0, d.getStepY()) * thin) / 16,
+            (z(i) + Math.max(0, d.getStepZ()) * thin) / 16,
+            (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
+            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / 16,
+            (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
     event.addCustomRenderer(
         (renderState, collector, poses, levelState) -> {
           var camera = levelState.cameraRenderState.pos;

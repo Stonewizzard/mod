@@ -104,6 +104,13 @@ public final class SpecimenTests extends GameTestInstance {
             && ledge.work(edge, Direction.NORTH, Tool.HAMMER).condition() == 96
             && ledge.work(edge, Direction.NORTH, Tool.DRILL).condition() == 100,
         "An exposed edge warns of hammer shock while a drill stays safe");
+    check(
+        h,
+        ledge.exposed(edge, Direction.EAST)
+            && ledge.preview(edge, Direction.EAST, Tool.HAMMER).cells().get(edge)
+            && ledge.preview(edge, Direction.EAST, Tool.HAMMER).damage() == 0
+            && ledge.work(edge, Direction.EAST, Tool.HAMMER).condition() == 100,
+        "A side blow on the same pixel misses the exposed sand");
     var deep = raw.work(cell(2, 8, 0), Direction.NORTH, Tool.DRILL);
     check(
         h,
@@ -254,6 +261,18 @@ public final class SpecimenTests extends GameTestInstance {
     var rules = level.getGameRules();
     boolean griefing = rules.get(GameRules.MOB_GRIEFING);
     rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
+    boolean[] sawBite = {false};
+    h.onEachTick(
+        () -> {
+          if (!mob.isCrunching()) return;
+          sawBite[0] = true;
+          check(
+              h,
+              mob.biteTarget().equals(pos)
+                  && mob.biteTime(0) >= 0
+                  && mob.position().distanceToSqr(Vec3.atBottomCenterOf(pos.west(3).below())) < .03,
+              "Bite from the near side with room for the whole head");
+        });
     h.runAfterDelay(
         300,
         () -> {
@@ -261,7 +280,7 @@ public final class SpecimenTests extends GameTestInstance {
           mob.discard();
           check(
               h,
-              level.getBlockEntity(pos) == placed
+              sawBite[0] && level.getBlockEntity(pos) == placed
                   && !placed.volume().hardened()
                   && original.equals(ArtifactProfile.read(placed.packed()))
                   && Component.literal("Field sample")

@@ -41,7 +41,7 @@ public final class ClientVisualQa {
                 if(id!=commandId){
                     commandId=id;
                     switch(command.get("action").getAsString()){
-                        case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher"->{
+                        case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

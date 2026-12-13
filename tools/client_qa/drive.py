@@ -58,9 +58,9 @@ def slot_click(x,y,shift=False):
     if shift:process('xdotool','keyup','Shift_L')
     time.sleep(.4)
 
-def capture(name):
+def capture(name,delay=.6):
     # Capture the X11 client window, after presentation. No drawing-plan reconstruction.
-    time.sleep(.6);path=CAPTURES/(name+'.png')
+    time.sleep(delay);path=CAPTURES/(name+'.png')
     process('import','-window',WINDOW or 'root','-depth','8',str(path))
     (CAPTURES/(name+'.json')).write_text(json.dumps(observe(),indent=2));log('screenshot '+name)
 
@@ -227,16 +227,23 @@ def excavate_specimen():
     check_specimen_frames()
     pickup(coreHeld=True)
     capture('specimen-09-collected')
-    key(6,0)
-    command('specimen_floor')
-    expect(sampleFloor=True,sampleHeld=True)
-    use()
-    expect(sampleHardened=True,sampleHeld=False)
-    command('specimen_cruncher')
-    expect(sampleCrunching=True,sampleHardened=True)
-    capture('specimen-10-crunch')
-    expect(sampleHardened=False)
-    capture('specimen-11-cracked')
+    for slot,action,label in [(6,'specimen_cruncher','pedestal'),(7,'specimen_ground','ground')]:
+        key(slot,0)
+        command('specimen_floor')
+        expect(sampleFloor=True,sampleHeld=True)
+        use()
+        expect(sampleHardened=True,sampleHeld=False)
+        process('xdotool','key','F1')
+        command(action)
+        expect(sampleCrunching=True,sampleHardened=True)
+        # Capture the moving jaws across several phases of real, uninterrupted play.
+        for frame in range(8):
+            capture(f'specimen-10-{label}-{frame}',delay=.09)
+            if not observe().get('sampleCrunching'):break
+        expect(sampleHardened=False)
+        capture('specimen-11-'+label+'-cracked')
+        process('xdotool','key','F1')
+        if slot==6:pickup(sampleHeld=True)
     print('SPECIMEN_NATIVE_PASS: excavated',cleared,'pixels, collected one core and observed a Cruncher opening a placed sample',flush=True)
     (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
 

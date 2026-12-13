@@ -39,6 +39,7 @@ final class SpecimenVisualQa {
       p.getInventory().setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
       p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
       p.getInventory().setItem(5, SpecimenBlockEntity.hardenedSample());
+      p.getInventory().setItem(6, SpecimenBlockEntity.hardenedSample());
       p.containerMenu.broadcastChanges();
     }
     p.getAbilities().mayfly = true;
@@ -54,16 +55,20 @@ final class SpecimenVisualQa {
         view(p, .53, -2 + p.getEyeHeight(), -1.3, .53, .94, .5);
       }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
-      case "specimen_cruncher" -> {
+      case "specimen_cruncher", "specimen_ground" -> {
+        boolean ground = action.equals("specimen_ground");
+        if (level.getEntity(cruncherId) instanceof Cruncher previous) previous.discard();
+        int floor = ground ? -1 : -2;
+        view(p, -.84, ground ? 1.68 : .77, -3.15, -1.45, ground ? .88 : .1, .5);
         for (int x = -6; x <= 6; x++)
           for (int z = -6; z <= 6; z++)
-            level.setBlock(at.offset(x, -2, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-        view(p, -.6, .98, -3.35, -1.08, .16, .5);
+            if (!ground || x != 0 || z != 0)
+              level.setBlock(at.offset(x, floor, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
         var mob =
             ExampleMod.CRUNCHER
                 .get()
                 .create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        mob.snapTo(at.getX() - 4.5, at.getY() - 1, at.getZ() + .5, -90, 0);
+        mob.snapTo(at.getX() - 4.5, at.getY() + floor + 1, at.getZ() + .5, -90, 0);
         level.addFreshEntity(mob);
         cruncherId = mob.getId();
       }

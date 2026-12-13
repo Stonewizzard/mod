@@ -40,6 +40,14 @@ import net.neoforged.neoforge.event.EventHooks;
 /** A passive, fire-immune sniffer relative which approaches geodes and hardened specimens from the side. */
 public class Cruncher extends Animal {
     public static final int CRUNCH_TICKS = 40;
+    public static final int BITE_TICKS = 10;
+    // The closed muzzle reaches 40 model pixels from the body center, plus half a block
+    // to the specimen center. Geodes retain their original approach and chew.
+    private static final int SPECIMEN_DISTANCE = 3;
+    private static final EntityDataAccessor<BlockPos> BITE_TARGET =
+            SynchedEntityData.defineId(Cruncher.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Long> BITE_START =
+            SynchedEntityData.defineId(Cruncher.class, EntityDataSerializers.LONG);
     private int artifactChewTicks;
     public static final int TEST_BABY_AGE = -1200;
     private static final EntityDataAccessor<Boolean> CRUNCHING =
@@ -53,6 +61,17 @@ public class Cruncher extends Animal {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CRUNCHING, false);
+        builder.define(BITE_TARGET, BlockPos.ZERO);
+        builder.define(BITE_START, -1L);
+    }
+
+    public BlockPos biteTarget() {
+        return entityData.get(BITE_TARGET);
+    }
+
+    public float biteTime(float partialTick) {
+        long start = entityData.get(BITE_START);
+        return start < 0 ? -1 : (level().getGameTime() - start) + partialTick;
     }
 
     public boolean isCrunching() {
@@ -88,6 +107,7 @@ public class Cruncher extends Animal {
     }
 
     private void beginChewing() {
+        entityData.set(BITE_START, -1L);
         artifactChewTicks=CRUNCH_TICKS;
         entityData.set(CRUNCHING,true);
         getNavigation().stop();
@@ -184,15 +204,17 @@ public class Cruncher extends Animal {
             candidates.sort(Comparator.comparingDouble(pos -> position().distanceToSqr(Vec3.atCenterOf(pos))));
             for (BlockPos candidate : candidates) {
                 var study = level.getBlockEntity(candidate) instanceof SpecimenBlockEntity be ? be : null;
+                int distance = study == null ? 2 : SPECIMEN_DISTANCE;
                 ArrayList<Direction> faces = new ArrayList<>();
                 for (Direction direction : Direction.Plane.HORIZONTAL) {
                     faces.add(direction);
                 }
                 faces.sort(Comparator.comparingDouble(direction -> position().distanceToSqr(
-                        Vec3.atBottomCenterOf(candidate.relative(direction, 2)))));
+                        Vec3.atBottomCenterOf(candidate.relative(direction, distance)))));
                 for (Direction face : faces) {
-                    BlockPos approach = candidate.relative(face, 2);
+                    BlockPos approach = candidate.relative(face, distance);
                     if (!level.hasChunkAt(approach) || !level.getBlockState(candidate.relative(face)).isAir()) continue;
+                    if (study != null && !level.getBlockState(candidate.relative(face, 2)).isAir()) continue;
                     // Specimens may also sit on a one-block pedestal.
                     if (!canApproach(level, candidate, approach)) {
                         if (study == null || !canApproach(level, candidate, approach.below())) continue;
@@ -249,6 +271,12 @@ public class Cruncher extends Animal {
             return true;
         }
 
+        private void interruptBite() {
+            progress = 0;
+            entityData.set(CRUNCHING, false);
+            entityData.set(BITE_START, -1L);
+        }
+
         @Override
         public void tick() {
             // The selector may tick a finished goal before it calls stop().
@@ -262,9 +290,16 @@ public class Cruncher extends Animal {
             getLookControl().setLookAt(center.x, center.y, center.z);
             // Navigation may finish early for a wide mob. Guide the final short
             // step toward the side waypoint before beginning the crunch.
-            if (position().distanceToSqr(approach) > 0.8) {
-                entityData.set(CRUNCHING, false);
-                progress = 0;
+            double error = position().distanceToSqr(approach);
+            if (error > (specimen == null ? 0.8 : 0.01)) {
+                interruptBite();
+                // A wide mob's last path node can be off-center. Slow down and line up
+                // the last block under MoveControl, without snapping the entity into place.
+                if (specimen != null && error < 1.44 && Math.abs(getY() - approach.y) < 0.1) {
+                    getNavigation().stop();
+                    getMoveControl().setWantedPosition(approach.x, approach.y, approach.z, 0.35);
+                    return;
+                }
                 if (getNavigation().isDone()) {
                     getMoveControl().setWantedPosition(approach.x, approach.y, approach.z, 1.1);
                 }
@@ -276,27 +311,35 @@ public class Cruncher extends Animal {
             var hit = level().clip(new ClipContext(getEyePosition(), center,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, Cruncher.this));
             if (!hit.getBlockPos().equals(target)) {
-                progress = 0;
-                entityData.set(CRUNCHING, false);
+                interruptBite();
                 return;
             }
             getNavigation().stop();
             if (specimen != null) {
-                // LookControl aims from the eyes. The jaw pivot sits much lower, so lift
-                // the muzzle about 36 degrees for a pedestal, or keep it level on flat ground.
-                double distance = Math.hypot(center.x - getX(), center.z - getZ());
-                double slope = target.getY() > stand.getY() ? 0.72 : -0.07;
-                getLookControl().setLookAt(center.x, getEyePosition().y + distance * slope, center.z);
+                // Keep the resting muzzle level as the body settles. The model lifts the
+                // neck for a pedestal independently of eye height and vanilla look limits.
+                getLookControl().setLookAt(center.x, getEyePosition().y, center.z);
+                if (getDeltaMovement().horizontalDistanceSqr() > 0.0004) {
+                    interruptBite();
+                    return;
+                }
+                if (progress == 0) {
+                    entityData.set(BITE_TARGET, target);
+                    entityData.set(BITE_START, level().getGameTime());
+                }
             }
             float yaw = (float) (Math.atan2(center.z - getZ(), center.x - getX()) * 180.0 / Math.PI) - 90.0F;
             setYRot(yaw);
             yBodyRot = yaw;
             yHeadRot = yaw;
             entityData.set(CRUNCHING, true);
-            if (++progress % 10 == 0) {
+            if (++progress % BITE_TICKS == 0) {
                 playSound(SoundEvents.STONE_BREAK, 0.7F, 0.65F);
                 if (specimen != null && level() instanceof ServerLevel server) {
-                    var bite = hit.getLocation();
+                    // Eject chips just outside the working face, at the tooth line.
+                    var bite = center.add((stand.getX() - target.getX()) * 0.18,
+                            target.getY() > stand.getY() ? -0.12 : 0.12,
+                            (stand.getZ() - target.getZ()) * 0.18);
                     server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState()),
                             bite.x, bite.y, bite.z, 6, .08, .08, .08, .03);
                 }
@@ -316,7 +359,7 @@ public class Cruncher extends Animal {
         @Override
         public void stop() {
             getNavigation().stop();
-            entityData.set(CRUNCHING, false);
+            if (!finished) interruptBite();
             target = null;
             specimen = null;
             stand = null;
