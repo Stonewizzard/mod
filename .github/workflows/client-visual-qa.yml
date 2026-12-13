@@ -43,6 +43,9 @@ on:
       - 'src/main/resources/assets/examplemod/textures/block/runic_anvil*'
       - 'tools/generate_formed_forge.py'
       - 'src/main/resources/assets/examplemod/textures/block/forge_*'
+      - 'src/main/java/com/example/examplemod/**/SculkCollar*.java'
+      - 'src/main/java/com/example/examplemod/client/CollarVisualQa.java'
+      - 'src/main/resources/assets/examplemod/**/sculk_collar*'
       - 'src/main/resources/assets/examplemod/textures/block/anvil_*'
       - 'tools/item-asset-manifest.json'
       - 'src/main/resources/assets/examplemod/textures/item/**'
@@ -109,7 +112,7 @@ jobs:
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
           allowed=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/generate_anvil_smithing.py','tools/generate_smithing_assets.py','tools/client_qa/drive.py','tools/field-guide.json','src/main/resources/assets/examplemod/','docs/','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/AncientAnvilContent.java','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','.github/workflows/client-visual-qa.yml')
-          scope=runic_route(paths)
+          scope='collar' if 'tools/client_qa/collar.py' in paths else runic_route(paths)
           if scope:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={scope}\n')
               raise SystemExit(0)

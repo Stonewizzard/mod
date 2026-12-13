@@ -416,6 +416,9 @@ def run():
         command('canopy_break_node');expect(anvilTier=4,guideTier=5,guideMissing=1)
         print('ANVIL_CANOPY_NATIVE_PASS: synced aerial guide, native survival inventory construction, exact 156 Runestone/16 keystones, release stops, filled buckets untouched, daylight/night captures and broken-keystone downgrade',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-canopy'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='collar':
+        import collar
+        return collar.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-all-guides':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_tier2_fixture');command('anvil_auto_fixture');expect(anvilTier=1,guideTier=2,guideMissing=60,smithRunes=339,guideCaps=20,guideBuckets=2)
         command('anvil_auto_close');process('xdotool','key','1');time.sleep(.3);toggle_anvil_guide();expect(anvilGuide=True)
