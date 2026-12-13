@@ -9,6 +9,7 @@
   "examplemod.configuration.logDirtBlock": "Log Dirt Block",
   "examplemod.configuration.magicNumberIntroduction": "Magic Number Text",
   "examplemod.configuration.magicNumber": "Magic Number",
+  "block.examplemod.survey_stand": "Survey Stand",
   "block.examplemod.excavation_specimen": "Ancient Artifact (Excavation Prototype)",
   "item.examplemod.badlands_specimen": "Badlands Artifact (Excavation Prototype)",
   "item.examplemod.hardened_specimen": "Hardened Artifact (Excavation Prototype)",

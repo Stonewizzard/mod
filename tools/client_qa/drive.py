@@ -292,6 +292,9 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE')=='survey-stand':
+        import survey
+        return survey.run(QA, process, native_chat_command, command, expect, capture)
     if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
         return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':

@@ -41,6 +41,12 @@ public final class ClientVisualQa {
                 if(id!=commandId){
                     commandId=id;
                     switch(command.get("action").getAsString()){
+                        case "survey_fixture","survey_top","survey_north","survey_east","survey_drill","survey_pickup","survey_overview"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->SurveyStandVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -394,6 +400,7 @@ public final class ClientVisualQa {
         try{
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
             SpecimenVisualQa.observe(minecraft,state);
+            SurveyStandVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);
                 state.addProperty("patternPlayerClear",minecraft.level.noCollision(minecraft.player,minecraft.player.getBoundingBox()));

@@ -111,6 +111,10 @@ public class ExampleMod {
     public static final DeferredItem<BlockItem> SPECIMEN_ITEM = ITEMS.registerSimpleBlockItem(
             "excavation_specimen", SPECIMEN, p -> p.stacksTo(1));
 
+    public static final DeferredBlock<SurveyStandBlock> SURVEY_STAND = BLOCKS.registerBlock(
+            "survey_stand", SurveyStandBlock::new, p -> p.strength(2.0F).noOcclusion());
+    public static final DeferredItem<BlockItem> SURVEY_ITEM = ITEMS.registerSimpleBlockItem("survey_stand", SURVEY_STAND);
+
     public static final DeferredBlock<ArchaeologyTableBlock> ARCHAEOLOGY_TABLE=BLOCKS.registerBlock(
             "archaeology_table",ArchaeologyTableBlock::new,p->p.strength(2.0F).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> ARCHAEOLOGY_TABLE_ITEM=ITEMS.registerSimpleBlockItem("archaeology_table",ARCHAEOLOGY_TABLE);
@@ -124,6 +128,10 @@ public class ExampleMod {
                     SpecimenBlockEntity::new, SPECIMEN.get()));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,net.minecraft.world.level.block.entity.BlockEntityType<ArchaeologyTableBlockEntity>> ARCHAEOLOGY_TABLE_ENTITY=
             BLOCK_ENTITIES.register("archaeology_table",()->new net.minecraft.world.level.block.entity.BlockEntityType<>(ArchaeologyTableBlockEntity::new,ARCHAEOLOGY_TABLE.get()));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<SurveyStandBlockEntity>> SURVEY_ENTITY =
+            BLOCK_ENTITIES.register("survey_stand", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(
+                    SurveyStandBlockEntity::new, SURVEY_STAND.get()));
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,MODID);
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>,net.minecraft.world.inventory.MenuType<ArchaeologyTableMenu>> ARCHAEOLOGY_TABLE_MENU=
             MENUS.register("archaeology_table",()->new net.minecraft.world.inventory.MenuType<>(ArchaeologyTableMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
@@ -159,6 +167,7 @@ public class ExampleMod {
                 output.accept(ARCHAEOLOGY_DRILL.get());
                 output.accept(ARCHAEOLOGY_HAMMER.get());
                 output.accept(MAGNIFYING_GLASS.get());
+                output.accept(SURVEY_ITEM.get());
                 output.accept(ReconstructionContent.TABLE_ITEM.get());
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
@@ -230,6 +239,7 @@ public class ExampleMod {
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
             modEventBus.addListener(SpecimenTests::register);
+            modEventBus.addListener(SurveyStandTests::register);
             modEventBus.addListener(ReconstructionTests::register);
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
