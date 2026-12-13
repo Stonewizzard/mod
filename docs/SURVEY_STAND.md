@@ -12,4 +12,4 @@ The probe reads neither the find nor its depth. An ordinary sandstone sample sho
 ## Checks
 
 - Server GameTest `examplemod:survey_stand` exercises every orientation, rejected actions, unchanged specimen data, cuts, folding and pickup.
-- Native visual QA scope `survey-stand` places the stand and sample with real input. Compare `survey-parked`, `survey-full`, `survey-cut`, `survey-overview`, `survey-east`, `survey-clear` and `survey-empty`. Inspect the hinge and staggered pins in the recorded session. The middle pin should step down three times as the drill clears 9, 18 and 27 pixels at full condition. The adjacent uncut face must still read three layers.
+- Native visual QA scope `survey-stand` places the stand and sample with real input. Compare `survey-parked`, `survey-full`, `survey-cut`, `survey-overview`, `survey-shade` (same cut under a workshop roof), `survey-east`, `survey-clear` and `survey-empty`. Inspect the hinge and staggered pins in the recorded session. The middle pin should step down three times as the drill clears 9, 18 and 27 pixels at full condition. The adjacent uncut face must still read three layers.
