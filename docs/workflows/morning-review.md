@@ -4,7 +4,7 @@
 
 The strongest result is that one good find can become a useful pickaxe early in the workshop. The weakest link is the reason to go on another expedition. Both the direct pyramid find and the rarer station reward are left tips. **Keep the recovered head requirement and forged placeholders.** Try a clue toward a chosen missing part before increasing drop rates.
 
-All changes are in drafts. [#101](https://github.com/Stonewizzard/mod/pull/101) is a disposable review build of the combined game on main at `aef403ec61f07a92443e5aaec6f96dffc767c855`. Use it to try combinations in a fresh test world. Keep it out of the merge queue. The individual drafts own the features. [#83](https://github.com/Stonewizzard/mod/pull/83) holds the handoff, briefs and recordings.
+This report records the drafts as tested before integration. Use `main` for playtesting after the video review. See the [current handoff](../../HANDOFF.md) for feedback. [#101](https://github.com/Stonewizzard/mod/pull/101) combines the feature branches on `aef403e` with two extra server journeys and the matching capture tools. Keep that disposable snapshot out of the merge queue. Its 75-test result is specific to that revision.
 
 ## What worked together
 
