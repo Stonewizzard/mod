@@ -8,6 +8,10 @@
 
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
+### Alloy Foundry design review · 13 December
+
+The player wants a new structure for the Alloy Foundry. Treat the first concrete example as a process reference only. [Ten picks from 25 Minecraft mockups](docs/workflows/foundry-gallery.md) are in [#111](https://github.com/Stonewizzard/mod/pull/111), based on #108. These are visual studies with stationary pours. No replacement has been selected. Keep the working #108 foundry until a design is chosen, then test reach, sightlines and a full casting cycle in Survival. The player likes the Scaling Still layout and asked for a subtle material and theme pass, reviewed separately in [#110](https://github.com/Stonewizzard/mod/pull/110).
+
 ### Runic workshops · player mockups, 13 December
 
 [Draft #108](https://github.com/Stonewizzard/mod/pull/108) starts from the [#105](https://github.com/Stonewizzard/mod/pull/105) baseline. [Layer plans](docs/workflows/workshop-plans.md) · [Controls and prices](docs/workflows/workshop-controls.md) · [Array diagrams](docs/workflows/workshop-arrays.md). Keep the existing Ancient Anvil, Ruined Ancient Forge, Casting Bench, Strength Vise and seven component stations playable during comparison.

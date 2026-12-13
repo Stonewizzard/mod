@@ -4,10 +4,6 @@ import time
 
 
 def run(qa, process, native_chat_command, command, expect, capture, wait_for):
-    from foundry_studies import review
-    return review(qa, process, native_chat_command, command, expect, capture)
-
-def operations(qa, process, native_chat_command, command, expect, capture, wait_for):
     def key(k):
         process('xdotool', 'key', str(k))
 
