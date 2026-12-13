@@ -416,9 +416,9 @@ public final class ClientVisualQa {
                 if(restored instanceof com.example.examplemod.AncientAnvilBlockEntity be){state.addProperty("patternXp",be.storedExperience());state.addProperty("patternDiamond",be.input(com.example.examplemod.AnvilSlot.CENTER).is(net.minecraft.world.item.Items.DIAMOND));}
             }
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
-            RootsnoutVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             RegionalVisualQa.observe(minecraft,state);
+            RootsnoutVisualQa.observe(minecraft,state);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
