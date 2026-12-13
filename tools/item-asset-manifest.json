@@ -266,6 +266,14 @@
     "separate_fragments": false,
     "model": true
   },
+  "thread_spool": {
+    "legacy_artwork": false,
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "rare_ancient_artifact": {
     "legacy_artwork": true,
     "min_longest": 22,

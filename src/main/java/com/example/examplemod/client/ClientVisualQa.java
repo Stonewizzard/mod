@@ -136,6 +136,12 @@ public final class ClientVisualQa {
                             server.execute(()->CastingVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
                         case "alloy_inventory"->{var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);player.getInventory().clearContent();player.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(com.example.examplemod.AncientAnvilContent.SCRAP_ITEM.get()));player.getInventory().setItem(1,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));player.getInventory().setItem(2,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT,2));player.getInventory().setItem(3,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FLINT_AND_STEEL));player.inventoryMenu.broadcastChanges();});}
+                        case "thread_fixture","thread_bank","thread_air","thread_start","thread_face","thread_fund"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->ThreadVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "tier6_preview_prongs","tier6_preview_collars","tier6_preview_entrances","tier6_preview_reset","tier6_preview_detail"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -441,6 +447,7 @@ public final class ClientVisualQa {
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             DispatchVisualQa.observe(minecraft,state);
             RunicScene.observe(minecraft,state);
+            ThreadVisualQa.observe(minecraft,state);
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
             ViseVisualQa.observe(minecraft,state);

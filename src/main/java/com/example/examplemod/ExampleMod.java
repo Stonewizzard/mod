@@ -179,6 +179,7 @@ public class ExampleMod {
                 ForgeRunes.ITEMS.values().forEach(i->output.accept(i.get()));
                 RuneglassContent.ITEMS.values().forEach(i->output.accept(i.get()));
                 output.accept(RunicContent.ROD.get());
+                output.accept(ThreadContent.SPOOL.get());
                 output.accept(RunicContent.MILL_ITEM.get());
                 output.accept(RunicContent.STONE_ITEM.get());
                 output.accept(ForgeRunes.CORE.get());output.accept(ForgeRunes.SEAL.get());
@@ -230,6 +231,7 @@ public class ExampleMod {
         modEventBus.addListener(AnvilStrikePayload::register);
         modEventBus.addListener(ForgeRuneAutomation::register);
         modEventBus.addListener(AnvilFoundationPayload::register);
+        modEventBus.addListener(ThreadTrailPayload::register);
         modEventBus.addListener(AnvilGuidePayload::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(AnvilRecipes::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(AnvilStages::register);
@@ -276,6 +278,7 @@ public class ExampleMod {
             modEventBus.addListener(ModifierExpansionTests::register);
             modEventBus.addListener(ModifierRewardTests::register);
             modEventBus.addListener(PickaxeAscensionTests::register);
+            modEventBus.addListener(ThreadSpoolTests::register);
             modEventBus.addListener(PickaxeGrowthTests::register);
             modEventBus.addListener(PickaxeLevelSoundTests::register);
             modEventBus.addListener(ComponentWorkTests::register);
@@ -296,6 +299,8 @@ public class ExampleMod {
         AscenderContent.register();
         StrengthViseContent.register();
         ComponentStationContent.register();
+        ThreadContent.register();
+        NeoForge.EVENT_BUS.addListener(ThreadSpoolItem::tick);
         FieldGuideContent.register();
         RunicContent.register();
         BLOCKS.register(modEventBus);
