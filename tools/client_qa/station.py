@@ -91,9 +91,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     view('home')
     expect(fieldHeld='find', fieldFloor=True)
     use()
-    s = expect(fieldHeld='empty', fieldCuts=0, fieldCondition=100, fieldLock=False, stationFix=fix)
+    # The first block packet can carry a new block entity's empty, plain default.
+    # Wait for its sealed study before accepting the condition and regional identity.
+    deposit = 'ERODED' if s['stationBiome'] == 'minecraft:eroded_badlands' else 'PLAIN'
+    s = expect(fieldHeld='empty', fieldCuts=0, fieldCondition=100, fieldLock=False, stationFix=fix,
+               fieldVariant=deposit)
     view('exhibit')
     clean('study')
+    s = expect(fieldCondition=100, fieldVariant=deposit, fieldCuts=0, fieldLock=False)
     assert s['stationClear'] == 30 and s['stationSupported'] > 0, s
     result = {k: v for k, v in s.items() if k.startswith('station') or k.startswith('field')}
     result.update(scope='station', walkedSideStairs=True, passed=True, rareStudy=True, reopenedWithoutRefill=True)

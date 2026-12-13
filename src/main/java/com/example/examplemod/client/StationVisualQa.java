@@ -106,7 +106,13 @@ final class StationVisualQa {
     }
     if (marker == null) return;
     switch (action) {
-      case "station_side" -> RegionalVisualQa.look(player, at(14, 6.4, -5), at(7, 3.8, 2.5));
+      case "station_side" -> {
+        var eye = at(13.5, 8, -4);
+        var where = BlockPos.containing(eye);
+        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, where.getX(), where.getZ());
+        var raised = new Vec3(eye.x, Math.max(eye.y, ground + 2.5), eye.z);
+        RegionalVisualQa.look(player, raised, at(8, 3.8, 2.5));
+      }
       case "station_foot" -> {
         RegionalVisualQa.look(player, at(11.55, 2.72, .82), at(6.5, 5.5, .82));
         player.getAbilities().flying = false;
