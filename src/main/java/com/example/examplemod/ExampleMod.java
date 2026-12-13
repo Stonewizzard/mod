@@ -168,6 +168,7 @@ public class ExampleMod {
                 ForgeRunes.ITEMS.values().forEach(i->output.accept(i.get()));
                 RuneglassContent.ITEMS.values().forEach(i->output.accept(i.get()));
                 output.accept(RunicContent.ROD.get());
+                output.accept(ThreadContent.SPOOL.get());
                 output.accept(RunicContent.MILL_ITEM.get());
                 output.accept(RunicContent.STONE_ITEM.get());
                 output.accept(ForgeRunes.CORE.get());output.accept(ForgeRunes.SEAL.get());
@@ -178,7 +179,6 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
-                output.accept(ThreadContent.SPOOL.get());
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
                 ReconstructionContent.pieces().forEach(output::accept);
