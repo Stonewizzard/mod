@@ -69,6 +69,8 @@ on:
       - 'src/main/java/com/example/examplemod/client/Casting*.java'
       - 'src/main/resources/assets/examplemod/**/casting_bench*'
       - 'src/main/java/com/example/examplemod/AncientAlloy.java'
+      - 'src/main/java/com/example/examplemod/**/Rootsnout*.java'
+      - 'src/main/resources/assets/examplemod/**/rootsnout*'
       - 'src/main/java/com/example/examplemod/Cruncher.java'
       - 'src/main/resources/assets/examplemod/**/ancient_scrap*'
       - 'src/main/java/com/example/examplemod/client/*Anvil*.java'

@@ -167,6 +167,8 @@ public class ExampleMod {
                         output.accept(SpecimenTip.sample(0x51deL, 2, crust, pose));
                 }
                 output.accept(CRUNCHER_EGG_ITEM.get());
+                output.accept(RootsnoutContent.FOSSIL.get());
+                output.accept(RootsnoutContent.EGG.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
                 output.accept(ANCIENT_GEODE_ITEM.get());
@@ -218,6 +220,7 @@ public class ExampleMod {
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public ExampleMod(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(RootsnoutContent.ROOTSNOUT.get(), Rootsnout.createAttributes().build());
             event.put(CRUNCHER.get(), Cruncher.createAttributes().build());
             event.put(ForgeRunes.FORGEMASTER.get(),Forgemaster.attributes().build());
             event.put(SKULK_PARASITE.get(), SkulkParasite.createAttributes().build());
@@ -230,6 +233,8 @@ public class ExampleMod {
                         SkulkParasite::checkSpawnRules,
                         net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE));
         ForgeRuneAutomation.FLUIDS.register(modEventBus);ForgeRuneAutomation.TYPES.register(modEventBus);
+        RootsnoutContent.register();
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Rootsnout::offer);
         ENTITIES.register(modEventBus);
         SOUNDS.register(modEventBus);
         SkulkStatus.register(modEventBus);
@@ -254,6 +259,8 @@ public class ExampleMod {
             modEventBus.addListener(SurveyChartTests::register);
             modEventBus.addListener(QuarryCacheTests::register);
             modEventBus.addListener(SnifferDebrisTests::register);
+            modEventBus.addListener(RootsnoutTests::register);
+            modEventBus.addListener(RootsnoutFossilTests::register);
             modEventBus.addListener(CruncherTests::register);
             modEventBus.addListener(SkulkParasiteTests::register);
             modEventBus.addListener(DispatchTests::register);

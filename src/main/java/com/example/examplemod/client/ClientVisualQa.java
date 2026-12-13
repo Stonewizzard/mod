@@ -182,6 +182,12 @@ public final class ClientVisualQa {
                                 else player.connection.teleport(anvilPosition.getX()-23,anvilPosition.getY()+12,anvilPosition.getZ()-26,-42,8);
                             });
                         }
+                        case "rootsnout_fixture","rootsnout_ground","rootsnout_pedestal","rootsnout_face","rootsnout_moss","rootsnout_helper","rootsnout_offer","rootsnout_side","rootsnout_overhead","rootsnout_open"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->RootsnoutVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "tier6_fixture","tier6_clear_caps","tier6_view","tier6_crystal_view","tier6_recipe","tier6_blast_view","tier6_lens_red","tier6_lens_mixed","tier6_break_crystal","tier6_break_canopy","tier6_ready_fixture","tier6_break_outer_cap","tier6_break_foundation"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();int index=command.has("index")?command.get("index").getAsInt():0;
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();var front=net.minecraft.core.Direction.NORTH;
@@ -467,6 +473,7 @@ public final class ClientVisualQa {
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             StationVisualQa.observe(minecraft,state);
             RegionalVisualQa.observe(minecraft,state);
+            RootsnoutVisualQa.observe(minecraft,state);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             DispatchVisualQa.observe(minecraft,state);
             RunicScene.observe(minecraft,state);

@@ -74,6 +74,14 @@
     "separate_fragments": false,
     "model": true
   },
+  "rootsnout_fossil": {
+    "source": "tools/asset_sources/forge-runes/rootsnout_fossil.png",
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "ancient_scrap": {
     "legacy_artwork": false,
     "min_longest": 20,
