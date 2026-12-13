@@ -166,7 +166,7 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
     link(neck, forward + 4, high, skullF - 1, skullH, 7);
 
     float palmF = 13 + 3 * brace + 4 * reach - 2 * recoil;
-    float palmH = (10 + breath) * idle + target * brace + 1.3F * recoil;
+    float palmH = (10 + breath) * idle + target * brace + 1.3F * recoil * ease((t - 43) / 3);
     float bendF = 16.7F + .7F * reach - 1.5F * recoil + .14F * shake;
     float bendH = 14.6F * idle + (s.raised ? 22.6F : 11.8F) * brace + .7F * reach;
     link(trunk, skullF + 2, skullH - 1, bendF, bendH, 6);
@@ -177,7 +177,7 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
     // at 23.42px, outside the crust. Only the narrow tips enter the brushed 2x2 recess.
     position(fork, palmF, palmH);
     fork.xRot = idle * (2.25F + .15F * breath);
-    float open = .14F * idle + .36F * ease((t - 12) / 7) * (1 - ease((t - 21) / 5));
+    float open = .14F * idle + .36F * ease((t - 12) / 7) * (1 - ease((t - 19) / 5));
     lips[0].xRot = -open;
     lips[1].xRot = open;
   }
