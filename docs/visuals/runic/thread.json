@@ -1,0 +1,20 @@
+{
+  "scope": "thread_spool",
+  "pass": true,
+  "steps": 15,
+  "turns": 3,
+  "paidBank": 2,
+  "paidCarried": 2,
+  "otherBank": 0,
+  "emptyBankRefused": true,
+  "bankStitchesAtCheck": 2,
+  "carriedStitchesAtCheck": 2,
+  "particles": "MINIMAL",
+  "newTurquoisePixelsAt480px": [
+    1279,
+    1286
+  ],
+  "overlayObserved": true,
+  "expiryObserved": true,
+  "secondClientObserved": false
+}
