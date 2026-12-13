@@ -152,17 +152,24 @@ public final class Rootsnout extends PathfinderMob {
         return "Already working • Keep holding the roots";
     }
     var stand = target.north(2);
+    boolean inTheWay = false;
     helpers.sort(Comparator.comparingDouble(mob -> mob.distanceToSqr(Vec3.atBottomCenterOf(stand))));
     for (var mob : helpers) {
       if (mob.order != null) continue;
       var feet = Math.abs(mob.getY() - stand.getY()) < .1 ? stand : stand.below();
+      if (pullSpace(feet).intersects(player.getBoundingBox())) {
+        inTheWay = true;
+        continue;
+      }
       var task = new Order(player, hand, player.getItemInHand(hand), study, study.volume(), feet);
       if (!mob.ready(level, task) || !mob.lane(level, feet)) continue;
       mob.order = task;
       mob.approachTicks = 0;
       mob.getNavigation().stop();
-      return "Rootsnout bracing • Keep holding the roots";
+      return player.getAbilities().instabuild ? "Rootsnout bracing • Keep holding the roots"
+          : "Keep holding • Costs 1 hanging root at release";
     }
+    if (inTheWay) return "You're in the Rootsnout's path • Stand to one side";
     return helpers.isEmpty() ? "Lead a Rootsnout nearby with hanging roots"
         : "Clear level ground north of the knot • Check mob griefing";
   }
@@ -199,9 +206,13 @@ public final class Rootsnout extends PathfinderMob {
   }
 
   /** Include the braced body, tail and the entire muzzle approach up to the exposed face. */
-  private boolean workspace(ServerLevel level, BlockPos feet) {
+  private static AABB pullSpace(BlockPos feet) {
     var p = Vec3.atBottomCenterOf(feet);
-    var area = new AABB(p.x - .61, p.y, p.z - 1.7, p.x + .61, p.y + 2.25, p.z + 1.499);
+    return new AABB(p.x - .61, p.y, p.z - 1.7, p.x + .61, p.y + 2.25, p.z + 1.499);
+  }
+
+  private boolean workspace(ServerLevel level, BlockPos feet) {
+    var area = pullSpace(feet);
     return supported(level, feet) && clear(level, area)
         && level.getEntitiesOfClass(LivingEntity.class, area,
             e -> e != this && e.isAlive() && !e.isSpectator()).isEmpty();
@@ -285,7 +296,8 @@ public final class Rootsnout extends PathfinderMob {
 
   private void stopPull(boolean interrupted) {
     if (interrupted && order.player.isAlive() && !order.player.isRemoved())
-      AnvilWork.message(order.player, "Pull interrupted • No roots spent");
+      AnvilWork.message(order.player, pullSpace(order.stand).intersects(order.player.getBoundingBox())
+          ? "Stand to one side and try again • No roots spent" : "Pull interrupted • No roots spent");
     order = null;
     entityData.set(PULL, 0);
     entityData.set(RAISED, false);

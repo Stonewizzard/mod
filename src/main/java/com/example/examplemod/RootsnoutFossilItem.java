@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public final class RootsnoutFossilItem extends Item {
   public RootsnoutFossilItem(Properties properties) {
     super(properties.component(DataComponents.LORE, new ItemLore(List.of(
-        Component.literal("Use on top of moss with room to stand"),
+        Component.literal("Step back and use on top of a moss block"),
         Component.literal("Lead the grazer with hanging roots")))));
   }
 
@@ -48,7 +48,14 @@ public final class RootsnoutFossilItem extends Item {
     var click = context.getClickLocation();
     if (Math.abs(click.y - feet.getY()) > 1e-5 || !Rootsnout.visible(level, player, moss, click)
         || !level.mayInteract(player, feet)) return InteractionResult.FAIL;
-    if (!room(level, feet)) {
+    var from = feet.offset(-1, 0, -2);
+    var to = feet.offset(1, 2, 2);
+    var room = new AABB(Vec3.atLowerCornerOf(from), Vec3.atLowerCornerOf(to.offset(1, 1, 1)));
+    if (room.intersects(player.getBoundingBox())) {
+      AnvilWork.message(player, "Step back out of the 3 × 5 space above the moss");
+      return InteractionResult.SUCCESS;
+    }
+    if (!clear(level, from, to, room)) {
       AnvilWork.message(player, "Clear 3 wide × 5 north to south × 3 high above the moss");
       return InteractionResult.SUCCESS;
     }
@@ -69,15 +76,12 @@ public final class RootsnoutFossilItem extends Item {
     return InteractionResult.SUCCESS;
   }
 
-  private static boolean room(ServerLevel level, BlockPos feet) {
-    var from = feet.offset(-1, 0, -2);
-    var to = feet.offset(1, 2, 2);
+  private static boolean clear(ServerLevel level, BlockPos from, BlockPos to, AABB area) {
     for (var pos : BlockPos.betweenClosed(from, to)) {
       if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)
           || !level.getWorldBorder().isWithinBounds(pos) || !level.getBlockState(pos).isAir())
         return false;
     }
-    var area = new AABB(Vec3.atLowerCornerOf(from), Vec3.atLowerCornerOf(to.offset(1, 1, 1)));
     return level.getEntitiesOfClass(LivingEntity.class, area,
         other -> other.isAlive() && !other.isSpectator()).isEmpty();
   }
