@@ -91,7 +91,7 @@ Require a complete safe route without bottom access for every pairing. Keep reje
 
 **Art and evidence.** Author each pose on the specimen grid. Show the first recognizable edge, a half-cleared profile and the final display from two angles in game. Compare against the collected item. Reject mirrored handedness, floating pieces and sizes that erase the silhouette.
 
-**Integration and judge.** Receive the family from 15 and seal find, pose, size and modifiers once at origin. Include a stable visual variant ID from 05 so excavating, carrying, assembling and swapping reveal the same part. Give 03 the sealed record to persist. Use one layout for rendering, picking, cover and progress. Pass the recovered record to 05. Test all six arrangements through pickup and reload, then race two players to claim one result. Preserve the standard specimen's single Resonant Core.
+**Integration and judge.** Receive the family from 15 and seal find, pose, size and modifiers once at origin. Seal a stable shape ID and native finish family from 05 so excavating, carrying, assembling and swapping reveal the same part. Different silhouettes can share the Void finish. Show its identifying motif before collection. Give 03 the sealed record to persist. Use one layout for rendering, picking, cover and progress. Pass the recovered record to 05. Test all six arrangements through pickup and reload, then race two players to claim one result. Preserve the standard specimen's single Resonant Core.
 
 ## 15 Artifact acquisition
 
