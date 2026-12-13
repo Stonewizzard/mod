@@ -2,6 +2,15 @@
 
 Read [HANDOFF](../../HANDOFF.md) and [AGENTS](../../AGENTS.md) first. These are assignments and experiments. Check the live branch, open PRs and CI before claiming anything is playable. Start with one observable player decision in each area. Carry a promising interaction through to Survival where it works.
 
+## Player direction
+
+These preferences apply across the 20 workflows. The examples in the briefs are experiments. Check the interaction in game before expanding a whole family.
+
+- **Workshop.** Weathered masonry, dark iron, warm bronze and small luminous runes. Expose the occasional working gear, axle or chain. Show the actual material traveling through the mechanism. Aim for the detailed movement and liquid flow of Create or Oritech, with original shapes and restrained effects. A player watching with the HUD off should know what went in, what is happening and when to act.
+- **Exploration.** Maps and scanners lead to rare hidden sites. For advanced excavation, favor distinct prerequisites that give a creature or invention a real job. Mix in problems with several solutions and occasional signaled hazards or timed steps. Show the missing prerequisite early and preserve the specimen for a return trip.
+- **Creatures and finds.** Favor strange, original extinct species with striking silhouettes and believable prehistoric movement. Look to Minecraft Dungeons for how a few blocky forms communicate a personality. Give each recovered part a lasting visual identity. Compose the finished tool dynamically from many interchangeable part textures, including eccentric combinations.
+- **Progression.** Better machinery reduces routine effort. Optional skill upgrades can reward a well-timed action. Make each runic branch useful alone in a modpack. Lead the Forgemaster fight with dodging and the player's own gear, with forge cycles providing opportunities. Voluntary sculk combines costly power, changing appearance, mounting local danger and explicit warnings for permanent choices.
+
 ## Work order index
 
 | Area | Assignments | First shared test |

@@ -376,7 +376,7 @@ For item transport, prefer the loader's standard sided item capability and trans
 
 ### Selected direction
 
-The roster should feel prehistoric without being restricted to real dinosaur species. The Sniffer is the model: a fictional extinct animal with a strong silhouette, readable behavior and a natural place in Minecraft. Existing real prehistoric inspiration can contribute, but the mod should not become a collection of literal dinosaur replicas.
+The roster should feel prehistoric without being restricted to real dinosaur species. Aim for original extinct animals with strong, varied silhouettes, readable behavior and a natural place in Minecraft. Existing real prehistoric inspiration can contribute, but the mod should not become a collection of literal dinosaur replicas.
 
 Recommended creature brief for each proposed species:
 
@@ -386,7 +386,7 @@ Recommended creature brief for each proposed species:
 - A discovery/revival path compatible with the progression that needs it.
 - A bounded, intentional interaction with a specimen, rather than value determined by breeding or mob population.
 
-Names, species, extra biomes and the complete creature roster remain open. Preserve Sniffer/Cruncher identity while establishing a consistent family resemblance for new designs. Technology-assisted excavation should be designed alongside these roles; making every unique animal treatment a generic powered machine upgrade would undermine this direction.
+Names, species, extra biomes and the complete creature roster remain open. Preserve the Sniffer and Cruncher. Give new species distinctive body plans, with consistent pixel scale and readable motion across the roster. Technology-assisted excavation should be designed alongside these roles; making every unique animal treatment a generic powered machine upgrade would undermine this direction.
 
 ## 17. Technology-assisted archaeological workspace
 

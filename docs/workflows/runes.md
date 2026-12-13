@@ -2,6 +2,8 @@
 
 Proposed experiments. [Existing forge runes](../FORGE_RUNES_IMPLEMENTATION.md) keep their structural slots, effects and recipes. A face mark, a freestanding formation and a portable item each have their own activation rules. All three can draw from one Ancient Anvil.
 
+**Modpack test.** Give inscriptions, layouts and portable items equal design weight. Share the bank interface while allowing each branch to work independently. Test each with a manually funded bank and with the other branches unused. Then connect them and show what the combination adds. Check coexistence with other automation mods where available. Report exactly which integrations were exercised.
+
 ### Shared contract · owned by 16
 
 - Select an anvil with a linking implement, then touch a face mark or formation center to bind it. For items, use the implement in air with the item in the offhand. Show destination, cost in XP points and availability before use. Provide explicit unlinking. Show distinct marks for nearby anvils.

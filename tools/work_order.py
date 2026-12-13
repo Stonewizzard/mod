@@ -50,7 +50,8 @@ def main():
     print(f"# {heading}")
     print("Read HANDOFF.md, AGENTS.md and docs/workflows/README.md first. Check active PRs.")
     print("Work in an isolated checkout. Preserve saves and existing systems. Never auto-merge.")
-    for part in (roles, context, body, rules["Shared technical agreements"], rules["Visual review"]):
+    for part in (roles, rules["Player direction"], context, body,
+                 rules["Shared technical agreements"], rules["Visual review"]):
         if part:
             print("\n" + part.strip())
 

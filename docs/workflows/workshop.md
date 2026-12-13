@@ -6,9 +6,9 @@ These are prototype assignments. Keep the Reconstruction Table, existing equipme
 
 **First build.** Lay out five pickaxe components on the [Ancient Anvil](../ANCIENT_ANVIL.md). Try one recovered tip or bridge in its matching head position and four player-forged replacements. Give plain fittings predictable properties and no ancient rolls. Test a simple iron and copper recipe so the first discovery can see use. Strike to assemble. Place the pickaxe back on the plate beside a replacement, preview the affected slot and strike to exchange that piece. Return the old piece intact. Require a genuine recovered tip or bridge after every swap. Build the output from actual inputs and bypass bonus-output rolls. Commit the tool and returned part atomically, checking inventory space first.
 
-**Art and integration.** Give forged pieces clean bevels and plain rivets. Leave excavated edges weathered and inscribed. Show the fitted head changing in hand. 05 owns slot validation, assembly records and refitting. Read recovered records from 04 and pass detached components to 06. Keep forged fittings out of donor and distillation recipes.
+**Art and integration.** Give forged pieces clean bevels and plain rivets. Leave excavated edges weathered and inscribed. Give each slot a library of distinct shapes, materials and surface patterns. Align only the joining edges so asymmetry survives. Save stable art IDs on the components. Build the inventory and held render from the exact five layers. A first trial with three variants per slot yields 243 possible looks from 15 layers. Keep appearance separate from modifier odds. Give legacy items a stable fallback. 05 owns slot validation, assembly records and refitting. Read recovered records from 04 and pass detached components to 06. Keep forged fittings out of donor and distillation recipes.
 
-**Judge.** Record assembly and a swap in game. Test all five slots across reload and a full inventory. Try removing the last ancient head piece. Each swap must conserve the original records, tool name, earned levels and ascensions, with zero duplicate returns or free repairs. Reject a mismatched part without cost.
+**Judge.** Record assembly and a swap in game. Compare the wildest combination and a restrained one in inventory, in hand and on another player. Check every join for gaps and overlap, confirm only the swapped layer changes and verify the same appearance after reload. Test all five slots across reload and a full inventory. Try removing the last ancient head piece. Each swap must conserve the original records, tool name, earned levels and ascensions, with zero duplicate returns or free repairs. Reject a mismatched part without cost.
 
 **Later.** Extend to the shovel, then test a distinct katana silhouette and an armor fitting. Divide art by equipment family. Defer the modifier catalogue reorganization until these examples expose shared roles.
 
@@ -30,11 +30,13 @@ These are prototype assignments. Keep the Reconstruction Table, existing equipme
 
 **Judge.** Record a full pour and quench without opening a screen. Interrupt each stage by unloading or breaking the bench. Account for one batch exactly, with no duplicate blank, erased ingredients or instant completion.
 
+**Upgrades.** Let a first-time smith wait for clear cues. Try a geared tilt arm and a float valve to automate repeat pours and cooling. Offer a separate manual tempering lever for players who want to time the quench by the glow of the seam. A well-timed pull can improve the result. A miss produces the ordinary output. Compare all three routes on the same batch and ensure the assisted route saves actions. Apply this principle to the modifier workshop too.
+
 **Later.** Try a bellows for hotter alloys. Compare a slow sand bed for durability with a packed-ice jacket for a fast cooling cycle that needs a second temper. Make each treatment visible in the metal grain.
 
 ## 20 Progression and economy
 
-**First build.** Trace the path from Sniffer debris through the first usable pickaxe and one chosen upgrade. Count excavations, debris, ingots, XP and hands-on minutes separately. The anvil alone costs 31 Ancient Ingots or eight four-ingot batches from scratch. Include that cost even if the player finds a perfect tip immediately.
+**First build.** Compare the legacy Sniffer route with the map and scanner hunt for a first usable pickaxe and one chosen upgrade. Include travel, time spent finding prerequisites, and a failed search. Count excavations, debris, ingots, XP and hands-on minutes separately. The anvil alone costs 31 Ancient Ingots or eight four-ingot batches from scratch. Include that cost even if the player finds a perfect tip immediately.
 
 **Evidence and integration.** 20 owns a reproducible seeded simulation and a timed Survival route. Pull actual weights from 15 and 04 and costs from 05–07. Compare fresh and established workshops. Capture the first working pickaxe and its changed behavior in game. Send balance changes to the owning workflow.
 

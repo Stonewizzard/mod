@@ -13,7 +13,7 @@ This prototype tests how excavation feels. The wider reward redesign remains on 
 | Area | Goal |
 |---|---|
 | Physical archaeology | Explore new finds for the playable specimen. Whole relics, components and a mix of both are still under discussion. |
-| Ancient creatures | Fictional extinct animals that feel prehistoric and Minecraft-like, following the Sniffer rather than only real dinosaur species. Give them distinct specimen treatments; avoid breeding/processing herds. |
+| Ancient creatures | Strange original species with varied silhouettes, prehistoric movement and distinct specimen treatments. Avoid rewarding production herds. |
 | Equipment | Explore restoring/building ancient tools and weapons at the anvil; armor should share the eventual artifact system. Retain the current tools, weapons and Reconstruction Table while designing this. |
 | Tampering | Eventually turn component-tampering functions into multiblocks, after their inputs and purposes are settled. |
 | Anvil payoff | Make the workshop useful beyond better tool statistics: its stored XP supplies functional runic layouts and portable abilities. Day/night changes are one example. |
