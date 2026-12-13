@@ -1,5 +1,8 @@
 package com.example.examplemod;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -18,5 +21,12 @@ public final class VaultGrateBlock extends Block {
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
     builder.add(LIT);
+  }
+
+  @Override
+  protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    if (!state.getValue(LIT)) return;
+    if (VaultSmith.activeFitting(level, pos, false)) level.scheduleTick(pos, this, 10);
+    else level.setBlockAndUpdate(pos, state.setValue(LIT, false));
   }
 }

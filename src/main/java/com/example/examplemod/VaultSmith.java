@@ -11,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -76,6 +77,16 @@ public final class VaultSmith extends PathfinderMob {
   @Override
   public boolean isPushable() { return false; }
 
+  // A fixture, even when honey, a piston or another entity tries to shift the hitbox.
+  @Override
+  public void move(MoverType type, Vec3 movement) {}
+
+  @Override
+  public boolean canUsePortal(boolean ignorePassenger) { return false; }
+
+  @Override
+  public boolean canBeLeashed() { return false; }
+
   @Override
   public void tick() {
     setDeltaMovement(Vec3.ZERO);
@@ -124,6 +135,7 @@ public final class VaultSmith extends PathfinderMob {
       if ((smith.phase() != Phase.BRACE && smith.phase() != Phase.EXPOSED) || smith.vented()) break;
       smith.entityData.set(VENTED, true);
       level.setBlockAndUpdate(vent, level.getBlockState(vent).setValue(VaultVentBlock.OPEN, true));
+      level.scheduleTick(vent, VaultContent.VENT.get(), 10);
       level.sendParticles(ParticleTypes.CLOUD, vent.getX()+.5, vent.getY()+1, vent.getZ()+.5,
           18, .16, .45, .16, .05);
       VaultContent.cue(level, vent, "vent");
@@ -157,9 +169,27 @@ public final class VaultSmith extends PathfinderMob {
       var pos = blockPosition().offset(x, -1, z);
       if (!server.hasChunkAt(pos)) { cleanup = true; continue; }
       var state = server.getBlockState(pos);
-      if (state.is(VaultContent.GRATE.get()) && state.getValue(VaultGrateBlock.LIT) != lit)
+      if (state.is(VaultContent.GRATE.get()) && state.getValue(VaultGrateBlock.LIT) != lit) {
         server.setBlockAndUpdate(pos, state.setValue(VaultGrateBlock.LIT, lit));
+        if (lit) server.scheduleTick(pos, VaultContent.GRATE.get(), 10);
+      }
     }
+  }
+
+  // Block ticks survive partial unloads. Only keep a warning if its owner is still here.
+  static boolean activeFitting(ServerLevel level, BlockPos at, boolean vent) {
+    var area = new AABB(at.north(4)).inflate(4, 1, 3);
+    for (var smith : level.getEntitiesOfClass(VaultSmith.class, area)) {
+      if (!smith.isAlive() || smith.isRemoved() || !smith.inside(smith.challenger)) continue;
+      var base = smith.blockPosition();
+      int x = Math.abs(base.getX() - at.getX()), z = at.getZ() - base.getZ();
+      if (vent) {
+        if (x == 4 && z == 4 && at.getY() == base.getY() && smith.vented()) return true;
+      } else if (x <= 1 && z >= 2 && z <= 7 && at.getY() == base.getY() - 1
+          && (smith.phase() == Phase.SLAM || smith.phase() == Phase.BRACE && smith.ticks() >= 5 * (z - 2)))
+        return true;
+    }
+    return false;
   }
 
   private void cool(ServerLevel level) {
@@ -247,9 +277,14 @@ public final class VaultSmith extends PathfinderMob {
         var reward = new ItemStack(VaultContent.IMPRINT.get());
         var p = challenger;
         challenger = null;
-        if (!p.addItem(reward) && !reward.isEmpty())
-          level.addFreshEntity(new ItemEntity(level, p.getX(), p.getY()+.5, p.getZ(), reward));
-        AnvilWork.message(p, "Vault quiet • Hammer imprint recovered");
+        if (!p.addItem(reward) && !reward.isEmpty()) {
+          var drop = new ItemEntity(level, p.getX(), p.getY()+.5, p.getZ(), reward);
+          drop.setTarget(p.getUUID());
+          drop.setDefaultPickUpDelay();
+          drop.setDeltaMovement(Vec3.ZERO);
+          level.addFreshEntity(drop);
+          AnvilWork.message(p, "Inventory full • Make room for your hammer imprint at your feet");
+        } else AnvilWork.message(p, "Vault quiet • Hammer imprint recovered");
       }
     }
   }

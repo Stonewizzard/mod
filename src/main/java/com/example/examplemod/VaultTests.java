@@ -21,7 +21,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -37,14 +40,22 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class VaultTests extends GameTestInstance {
+  private final boolean fallback;
+
   public static void register(RegisterGameTestsEvent event) {
     var env = event.registerEnvironment(Identifier.parse("examplemod:vault_trial_environment"));
     event.registerTest(Identifier.parse("examplemod:vault_trial"), new VaultTests(new TestData<>(
         env, Level.OVERWORLD, Identifier.parse("examplemod:smith_vault"),
-        100, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
+        100, 0, true, Rotation.NONE, false, 1, 1, false, 0), false));
+    event.registerTest(Identifier.parse("examplemod:vault_recovery"), new VaultTests(new TestData<>(
+        env, Level.OVERWORLD, Identifier.parse("examplemod:smith_vault"),
+        100, 0, true, Rotation.NONE, false, 1, 1, false, 0), true));
   }
 
-  private VaultTests(TestData<Holder<TestEnvironmentDefinition<?>>> data) { super(data); }
+  private VaultTests(TestData<Holder<TestEnvironmentDefinition<?>>> data, boolean fallback) {
+    super(data);
+    this.fallback = fallback;
+  }
 
   @Override
   public MapCodec<? extends GameTestInstance> codec() { return MapCodec.unit(this); }
@@ -69,6 +80,11 @@ public final class VaultTests extends GameTestInstance {
     if (found.size() != 1) throw h.assertionException("Expected one dormant smith");
     var smith = found.getFirst();
     var test = new Trial(h, smith, feet);
+    if (fallback) {
+      recovery(test);
+      h.succeed();
+      return;
+    }
     var heard = new ArrayList<String>();
     Consumer<PlayLevelSoundEvent> listener = event -> {
       if (event.getLevel() != level || event.getSound() == null) return;
@@ -98,6 +114,65 @@ public final class VaultTests extends GameTestInstance {
             intake, groan, impact, release, intake, groan, impact, release)),
         "Expected single synchronized cues, heard " + heard);
     h.succeed();
+  }
+
+  private void recovery(Trial test) {
+    var level = test.h.getLevel();
+    var smith = test.smith;
+    var player = new Challenger(level);
+    var other = new Challenger(level);
+    var start = smith.position();
+    smith.move(MoverType.PISTON, new Vec3(.5, 0, 0));
+    smith.checkDespawn();
+    test.check(smith.position().equals(start) && !smith.isRemoved() && smith.getType().isAllowedInPeaceful(),
+        "The seated statue must stay put, including on Peaceful");
+    test.start(player);
+    test.advance(55);
+    test.stand(player, 3, 4);
+    var vent = test.feet.offset(4, 0, 4);
+    var grate = test.feet.offset(0, -1, 4);
+    var handle = VaultContent.VENT.get();
+    var cover = VaultContent.GRATE.get();
+    var hit = new BlockHitResult(Vec3.atCenterOf(vent), Direction.WEST, vent, false);
+    player.setItemInHand(MAIN_HAND, new ItemStack(Items.STONE));
+    player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, hit);
+    test.check(!smith.vented() && player.getMainHandItem().is(Items.STONE)
+        && level.getBlockState(vent.west()).isAir(), "Tell players to empty their hand without placing a block");
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    test.check(VaultSmith.vent(player, vent), "Engage a pressure vent");
+    handle.tick(level.getBlockState(vent), level, vent, level.getRandom());
+    cover.tick(level.getBlockState(grate), level, grate, level.getRandom());
+    test.check(test.lit(4) && level.getBlockState(vent).getValue(VaultVentBlock.OPEN),
+        "The safety ticks must preserve live warnings");
+    smith.discard();
+    handle.tick(level.getBlockState(vent), level, vent, level.getRandom());
+    cover.tick(level.getBlockState(grate), level, grate, level.getRandom());
+    test.check(!test.lit(4) && !level.getBlockState(vent).getValue(VaultVentBlock.OPEN),
+        "After removal, the fittings reset even without the entity ticking");
+    var replacement = VaultContent.SMITH.get().create(level, EntitySpawnReason.TRIGGERED);
+    replacement.snapTo(start.x, start.y, start.z, 0, 0);
+    level.addFreshEntity(replacement);
+    var retry = new Trial(test.h, replacement, test.feet);
+    retry.start(player);
+    retry.advance(92);
+    retry.stand(player, 0, 3);
+    for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+    replacement.setHealth(1);
+    retry.check(retry.hit(player) && !retry.hit(player), "Finish once with a full inventory");
+    var drops = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(1),
+        e -> e.getItem().is(VaultContent.IMPRINT.get()));
+    retry.check(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
+        "Drop one imprint when inventory is full");
+    var drop = drops.getFirst();
+    retry.check(player.getUUID().equals(drop.getTarget()) && drop.hasPickUpDelay(),
+        "Reserve the reward and give the winner time to make space");
+    drop.setNoPickUpDelay();
+    drop.playerTouch(other);
+    retry.check(drop.isAlive(), "A bystander cannot take the winner's imprint");
+    player.getInventory().setItem(0, ItemStack.EMPTY);
+    drop.playerTouch(player);
+    retry.check(drop.isRemoved() && player.getInventory().countItem(VaultContent.IMPRINT.get()) == 1,
+        "Reclaim the imprint after making room");
   }
 
   private void challenge(Trial test) {
