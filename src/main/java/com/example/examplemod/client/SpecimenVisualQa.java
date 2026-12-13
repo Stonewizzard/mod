@@ -1,0 +1,114 @@
+package com.example.examplemod.client;
+
+import static com.example.examplemod.SpecimenVolume.*;
+
+import com.example.examplemod.*;
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Disposable native window fixture. Never carves or assigns a study. Every cut uses real input. */
+final class SpecimenVisualQa {
+  private static volatile BlockPos at;
+  private static volatile int aim = OUTSIDE;
+  private static volatile Direction side;
+  private static volatile int slot;
+
+  static void command(ServerPlayer p, String action) {
+    var level = p.level();
+    if (action.equals("specimen_fixture")) {
+      at = p.blockPosition().above(4);
+      for (int x = -6; x <= 6; x++)
+        for (int z = -6; z <= 6; z++)
+          level.setBlock(at.offset(x, -3, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+      level.setBlock(at.below(2), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+      level.setBlock(at.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
+      p.setGameMode(GameType.SURVIVAL);
+      p.getInventory().clearContent();
+      p.getInventory().setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
+      p.getInventory().setItem(1, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
+      p.getInventory().setItem(2, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+      p.getInventory().setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+      p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
+      p.containerMenu.broadcastChanges();
+    }
+    p.getAbilities().mayfly = true;
+    p.getAbilities().flying = true;
+    p.onUpdateAbilities();
+    aim = OUTSIDE;
+    switch (action) {
+      case "specimen_fixture", "specimen_floor" -> view(p, .53, 1.15, -1.35, .53, 0, .5);
+      case "specimen_detail" -> view(p, 1.42, 1.36, -.94, .5, .47, .5);
+      case "specimen_pickup" -> {
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        view(p, .53, -2 + p.getEyeHeight(), -1.3, .53, .94, .5);
+      }
+      case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
+      case "specimen_next" -> {
+        var s = ((SpecimenBlockEntity) level.getBlockEntity(at)).volume();
+        int best = 0, chosen = OUTSIDE;
+        for (var d : Direction.values())
+          if (d != Direction.DOWN)
+            for (int i = 0; i < CELLS; i++) {
+              if (!s.exposed(i, d) || s.material(i).relic()) continue;
+              int j = step(i, d);
+              while (j != OUTSIDE && s.material(j) == Material.AIR) j = step(j, d);
+              if (j != OUTSIDE) continue;
+              boolean brush = s.material(i) == Material.DUST;
+              int count = s.preview(i, d, brush ? Tool.BRUSH : Tool.HAMMER).cells().cardinality();
+              if (count > best) {
+                chosen = i;
+                side = d;
+                slot = brush ? 5 : 4;
+                best = count;
+              }
+            }
+        if (chosen == OUTSIDE) throw new IllegalStateException("No reachable pixel");
+        double x = (x(chosen) + .5) / 16, y = (y(chosen) + .5) / 16, z = (z(chosen) + .5) / 16;
+        view(p, x + 2 * side.getStepX(), y + 2 * side.getStepY(), z + 2 * side.getStepZ(), x, y, z);
+        aim = chosen;
+      }
+    }
+  }
+
+  private static void view(
+      ServerPlayer p, double x, double y, double z, double tx, double ty, double tz) {
+    p.setDeltaMovement(Vec3.ZERO);
+    p.connection.teleport(
+        at.getX() + x,
+        at.getY() + y - p.getEyeHeight(),
+        at.getZ() + z,
+        (float) Math.toDegrees(Math.atan2(x - tx, tz - z)),
+        (float) Math.toDegrees(Math.atan2(y - ty, Math.hypot(x - tx, z - tz))));
+  }
+
+  static void observe(Minecraft mc, JsonObject state) {
+    if (at == null || mc.level == null || mc.player == null) return;
+    var held = mc.player.getMainHandItem();
+    state.addProperty("sampleHeld", held.is(ExampleMod.SPECIMEN_ITEM.get()));
+    state.addProperty("sampleRole", ArchaeologyContent.role(held));
+    state.addProperty("sampleReady", !mc.player.getCooldowns().isOnCooldown(held));
+    state.addProperty("sampleSneak", mc.player.isShiftKeyDown());
+    if (mc.hitResult instanceof BlockHitResult hit) {
+      state.addProperty("sampleFloor", hit.getBlockPos().equals(at.below()));
+      if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
+        state.addProperty("sampleCleared", be.volume().cleared());
+        state.addProperty("sampleCondition", be.volume().condition());
+        state.addProperty("sampleProgress", be.volume().percent());
+        int i = be.target(hit);
+        state.addProperty("sampleHit", i);
+        state.addProperty("sampleMaterial", be.volume().material(i).name());
+        if (i != OUTSIDE && i == aim && hit.getDirection() == side)
+          state.addProperty("sampleSlot", slot);
+      }
+    }
+  }
+}

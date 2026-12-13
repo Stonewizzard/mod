@@ -120,6 +120,86 @@ def toggle_anvil_guide():
         process('xdotool','mouseup','3','keyup','Shift_L')
     expect(screen='InGame')
 
+def excavate_specimen():
+    def key(number, role):
+        process('xdotool','key',str(number))
+        expect(sampleRole=role)
+
+    def use():
+        process('xdotool','click','3')
+
+    def detail(name):
+        command('specimen_detail')
+        time.sleep(.7)
+        process('xdotool','key','F1')
+        capture('specimen-'+name)
+        process('xdotool','key','F1')
+
+    process('xdotool','key','Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    command('specimen_fixture')
+    process('xdotool','key','1')
+    expect(sampleHeld=True,sampleFloor=True)
+    use()
+    expect(sampleCleared=0,sampleHeld=False)
+    detail('01-whole')
+    command('specimen_face')
+    key(2,4)
+    expect(sampleMaterial='ROCK',sampleHit=136)
+    use()
+    capture('specimen-02-inspection')
+    key(3,1)
+    use()
+    expect(sampleCleared=3,sampleMaterial='DUST')
+    capture('specimen-03-bore')
+    key(4,3)
+    capture('specimen-04-risk')
+    key(5,2)
+    use()
+    state=expect(sampleMaterial='CRYSTAL',sampleCondition=100)
+    cleared=state['sampleCleared']
+    key(1,0)
+    command('specimen_pickup')
+    time.sleep(.7)
+    process('xdotool','keydown','Shift_L')
+    try:
+        expect(sampleSneak=True)
+        time.sleep(.3)
+        use()
+        expect(sampleHeld=True)
+    finally:
+        process('xdotool','keyup','Shift_L')
+    expect(sampleSneak=False)
+    time.sleep(.5)
+    command('specimen_floor')
+    expect(sampleFloor=True)
+    use()
+    expect(sampleCleared=cleared,sampleHeld=False)
+    stages=[(10,'05-first-cuts'),(65,'06-partial'),(94,'07-brushing')]
+    # Aim at reachable pixels. Only physical use clicks advance the real survival study.
+    for count in range(100):
+        command('specimen_next')
+        slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
+        key(slot,3 if slot==4 else 2)
+        expect(sampleReady=True,sampleSlot=slot)
+        time.sleep(.15)
+        use()
+        state=wait_for(lambda s:s.get('sampleCleared',0)>cleared,'a successful native stroke')
+        cleared=state['sampleCleared']
+        assert state['sampleCondition']==100
+        if stages and state['sampleProgress']>=stages[0][0]:
+            if len(stages)==2:capture('specimen-aim')
+            key(1,0)
+            detail(stages.pop(0)[1])
+        if state['sampleProgress']==100:break
+    else:raise AssertionError('Could not expose the whole core')
+    key(1,0)
+    detail('08-core')
+    print('SPECIMEN_NATIVE_PASS: placed, inspected, drilled, brushed, packed, replaced and completely excavated',cleared,'pixels',flush=True)
+    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
+
+
 def run():
     global WINDOW
     wait_for(lambda s:s.get('screen')=='TitleScreen' and s.get('frames',0)>12,'the native title screen',timeout=360)
@@ -139,6 +219,8 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
+        return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('runeglass_gallery');expect(runeTier=6,runeglassLens=True,runeglassColor=0x3ab3da);time.sleep(4)
         process('xdotool','key','F1');capture('runeglass-and-sky-gallery');process('xdotool','key','F1')
