@@ -67,9 +67,18 @@ final class FittingWork {
         return refuse("Put one replacement on the inner mark opposite the handle");
       int slot = PickaxeRefit.slot(incoming);
       if (slot < 0) return refuse("Use a forged fitting or a recovered pickaxe part");
+      if (slot < 3 && incoming.is(ForgedFittings.item(slot))) {
+        var parts = center.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA)
+            .copyTag().getCompoundOrEmpty(ArtifactQuality.ASSEMBLY).getCompoundOrEmpty("Parts");
+        boolean anotherHead = false;
+        for (int i = 0; i < 3; i++)
+          if (i != slot && parts.getCompoundOrEmpty(ReconstructionPattern.PICKAXE.parts.get(i))
+              .getBooleanOr("Scored", false)) anotherHead = true;
+        if (!anotherHead) return refuse("Keep one recovered tip or bridge • Fit another first");
+      }
       var swap = PickaxeRefit.swap(registries, center, incoming);
       if (swap == null)
-        return refuse("Check wear and keep a recovered tip or bridge on the tool");
+        return refuse("Check part records and repair the pickaxe before changing fittings");
       for (int i = 0; i < 36; i++) {
         if (player.getInventory().getItem(i).isEmpty())
           return new Plan(swap.tool(), swap.returned(), i,

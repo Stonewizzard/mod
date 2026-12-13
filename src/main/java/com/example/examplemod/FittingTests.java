@@ -91,7 +91,13 @@ public final class FittingTests extends GameTestInstance {
     for (int i = 0; i < 5; i++) anvil.placeInput(PICK.get(i), parts.get(i));
     bench.refuse("A pickaxe needs a recovered head piece");
     var spare = anvil.takeInput(WEST_INNER);
-    var tip = excavatedTip();
+    var exhausted = new ArrayList<>(parts);
+    exhausted.set(0, excavatedTip(100));
+    var dormant = PickaxeRefit.assemble(level.registryAccess(), exhausted);
+    check(h, PickaxeRefit.refittable(dormant) && PickaxeModifiers.headQuality(dormant) == 0
+            && PickaxeModifiers.contributions(dormant).stream().allMatch(c -> c.base() == 0),
+        "A zero-quality tip retains its provenance but grants no bonus");
+    var tip = excavatedTip(4);
     check(h, tip.is(ReconstructionContent.LEFT.get()) && ArtifactQuality.score(tip) == 96,
         "Use the recovered left tip, including excavation damage");
     anvil.placeInput(WEST_INNER, parts.get(2));
@@ -102,7 +108,19 @@ public final class FittingTests extends GameTestInstance {
     bench.refuse("Reject surplus items before consuming work");
     anvil.takeInput(NORTH_INNER);
     for (int i = 1; i <= 4; i++) bench.hit(i == 4);
+    var other = h.makeMockServerPlayerInLevel();
+    other.setGameMode(GameType.SURVIVAL);
+    other.setItemInHand(MAIN_HAND, new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get()));
+    check(h, !AnvilWork.strike(anvil, other, MAIN_HAND) && other.getMainHandItem().getDamageValue() == 0,
+        "A second player cannot forge against a completed tool");
     var tool = bench.collect();
+    var records = tool.get(DataComponents.CUSTOM_DATA).copyTag()
+        .getCompoundOrEmpty(ArtifactQuality.ASSEMBLY).getCompoundOrEmpty("Parts");
+    var ids = ReconstructionPattern.PICKAXE.parts;
+    check(h, records.getCompoundOrEmpty(ids.get(0)).getStringOr("NativeFinish", "").equals("examplemod:bronze")
+            && records.getCompoundOrEmpty(ids.get(1)).getStringOr("NativeFinish", "").equals("examplemod:forged_iron")
+            && PickaxeTooltips.tool(tool).stream().anyMatch(line -> line.getString().contains("96%")),
+        "Assembly preserves the original tip quality and distinguishes forged from native finish");
     parts.set(0, tip);
     check(h, PickaxeRefit.refittable(tool), "Mixed assembly must preserve removable parts");
     checkRolls(h, tool, parts);
@@ -193,14 +211,14 @@ public final class FittingTests extends GameTestInstance {
     throw h.assertionException("Missing reinforced handle fixture");
   }
 
-  private static ItemStack excavatedTip() {
+  private static ItemStack excavatedTip(int damage) {
     var crust = SpecimenVolume.Crust.BADLANDS;
     var pose = SpecimenVolume.Pose.DIAGONAL;
     var sample = SpecimenTip.sample(501L, 0, crust, pose);
     sample.set(DataComponents.CUSTOM_NAME, Component.literal("Copper Ridge"));
     var cuts = new BitSet(SpecimenVolume.CELLS);
     cuts.set(0, SpecimenVolume.CELLS);
-    var display = new SpecimenVolume(cuts.toByteArray(), 4, false, crust, pose);
+    var display = new SpecimenVolume(cuts.toByteArray(), damage, false, crust, pose);
     SpecimenBlockEntity.write(sample, display);
     return SpecimenTip.reward(sample, display, 82);
   }

@@ -71,7 +71,9 @@ public final class PickaxeRefit {
     // An inconsistent summary could detach a different item from the one contributing bonuses.
     record.remove("RefitVersion");
     record.remove("FittedParts");
-    if (!record.equals(ArtifactQuality.assemblyRecord(PATTERN, saved.get()))) return null;
+    // The first trial captured all stacks but omitted default display IDs on the summary.
+    if (!record.equals(summary(saved.get()))
+        && !record.equals(ArtifactQuality.assemblyRecord(PATTERN, saved.get()))) return null;
 
     var pieces = new ArrayList<>(saved.get());
     var removed = pieces.set(index, incoming);
@@ -90,6 +92,21 @@ public final class PickaxeRefit {
     return ancientHead;
   }
 
+  private static net.minecraft.nbt.CompoundTag summary(List<ItemStack> pieces) {
+    var record = ArtifactQuality.assemblyRecord(PATTERN, pieces);
+    var parts = record.getCompoundOrEmpty("Parts");
+    for (int slot : PATTERN.slots) {
+      var entry = parts.getCompoundOrEmpty(PATTERN.parts.get(slot));
+      // Existing table pieces predate finishes. Identify their original art without
+      // inventing a collectible finish on the removable stack.
+      if (!entry.contains("ShapeId")) entry.putString("ShapeId", entry.getStringOr("Item", ""));
+      if (!entry.contains("NativeFinish"))
+        entry.putString("NativeFinish", pieces.get(slot).is(ForgedFittings.item(slot))
+            ? "examplemod:forged_iron" : "examplemod:legacy");
+    }
+    return record;
+  }
+
   private static ItemStack fit(
       HolderLookup.Provider registries, ItemStack result, List<ItemStack> pieces) {
     if (!valid(pieces)) return ItemStack.EMPTY;
@@ -101,7 +118,7 @@ public final class PickaxeRefit {
     if (decoded.isEmpty() || decoded.get().size() != pieces.size()) return ItemStack.EMPTY;
     for (int i : PATTERN.slots)
       if (!ItemStack.matches(pieces.get(i), decoded.get().get(i))) return ItemStack.EMPTY;
-    var record = ArtifactQuality.assemblyRecord(PATTERN, pieces);
+    var record = summary(pieces);
     record.putInt("RefitVersion", 1);
     record.put("FittedParts", encoded.get());
     // Keep growth by slot and modifier ID. Removed modifiers' counters stay dormant on this tool.
