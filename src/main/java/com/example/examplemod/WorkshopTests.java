@@ -60,5 +60,35 @@ public final class WorkshopTests extends GameTestInstance {
           level.setBlock(c.at(pos, front), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
       }
     }
+    // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.
+    var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.STILL, 0);
+    var p = be.process();
+    p.fluid = 3;
+    p.target = StrengthViseTests.target();
+    p.phase = WorkshopProcess.INFUSE;
+    p.ticks = p.duration = 60;
+    var channel = pos.east(2).above(4);
+    var pipe = level.getBlockState(channel);
+    level.removeBlock(channel, false);
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (be.formed() || p.ticks != 60) throw h.assertionException("No work through a broken pipe");
+    var tag = be.getUpdateTag(level.registryAccess());
+    be.loadAdditional(net.minecraft.world.level.storage.TagValueInput.create(
+        net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    level.setBlockAndUpdate(channel, pipe);
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (!be.formed() || p.ticks != 59 || p.fluid != 3 || p.target.isEmpty())
+      throw h.assertionException("Repair and resume the original operation after load");
+    level.destroyBlock(pos, true);
+    var rune = WorkshopContent.RUNES.get(WorkshopKind.STILL).get();
+    var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+        new net.minecraft.world.phys.AABB(pos).inflate(2), e -> e.getItem().is(rune.asItem()));
+    if (drops.size() != 1) throw h.assertionException("One portable tank");
+    var state = rune.defaultBlockState().setValue(WorkshopBlock.FACING, Direction.SOUTH);
+    level.setBlockAndUpdate(pos, state);
+    rune.setPlacedBy(level, pos, state, null, drops.getFirst().getItem());
+    var replacement = (WorkshopBlockEntity) level.getBlockEntity(pos);
+    if (replacement.process().fluid != 3 || !replacement.process().target.isEmpty()
+        || replacement.process().ticks != 0) throw h.assertionException("Only banked fluid travels");
   }
 }

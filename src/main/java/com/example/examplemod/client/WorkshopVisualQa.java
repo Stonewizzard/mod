@@ -40,6 +40,7 @@ final class WorkshopVisualQa {
       inv.setItem(3, new ItemStack(Items.COPPER_INGOT));
       inv.setItem(4, StrengthViseTests.donor());
       inv.setItem(5, StrengthViseTests.target());
+      inv.setItem(6, StrengthViseTests.donor());
       p.inventoryMenu.broadcastChanges();
     }
     var kind = switch (action) {
@@ -67,6 +68,7 @@ final class WorkshopVisualQa {
       case "shop_left" -> new BlockPos(-2, 1, 1);
       case "shop_right" -> new BlockPos(2, 1, 1);
       case "shop_donor" -> new BlockPos(4, 1, 0);
+      case "shop_cup" -> new BlockPos(-3, 1, 0);
       case "shop_pull" -> new BlockPos(1, 1, 1);
       default -> null;
     };
@@ -81,15 +83,17 @@ final class WorkshopVisualQa {
     } else {
       aim = null;
       if (action.equals("shop_wide") || kind == WorkshopKind.FOUNDRY)
-        RegionalVisualQa.look(p, base.add(1.3, 4.7, 8.1), base.add(0, 1.45, 0));
+        RegionalVisualQa.look(p, base.add(.45, 3.6, 6.45), base.add(0, 1.45, 0));
       else if (kind == WorkshopKind.STILL || action.equals("shop_column"))
-        RegionalVisualQa.look(p, base.add(-.5, 3.4, 7), base.add(2, 2.9, 0));
+        RegionalVisualQa.look(p, base.add(.7, 3.45, 6.25), base.add(2, 2.9, 0));
       else if (kind == WorkshopKind.ARRAY)
-        RegionalVisualQa.look(p, base.add(-1, 7.4, 2), base.add(0, .25, 0));
+        RegionalVisualQa.look(p, base.add(-1, 6.0, 2.3), base.add(0, .25, 0));
+      else if (action.equals("shop_spill"))
+        RegionalVisualQa.look(p, base.add(.25, 2.85, 4.3), base.add(-1.25, 1.28, 0));
       else if (action.equals("shop_nozzle"))
         RegionalVisualQa.look(p, base.add(-1.1, 2.15, 2.9), base.add(.25, 1.55, 0));
       else
-        RegionalVisualQa.look(p, base.add(2.5, 3.8, 5.9),
+        RegionalVisualQa.look(p, base.add(-2.2, 3.55, 4.4),
             base.add(kind == WorkshopKind.TRANSFER ? -1 : 0, 1.35, -.4));
     }
     scene = action;
@@ -114,7 +118,10 @@ final class WorkshopVisualQa {
     state.addProperty("shopDonor", !p.donor.isEmpty());
     state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));
-    if (!ArtifactModifiers.read(p.target).isEmpty())
-      state.addProperty("shopGrade", ArtifactModifiers.read(p.target).getFirst().scaling().name());
+    var rolls = ArtifactModifiers.read(p.target);
+    if (!rolls.isEmpty()) {
+      state.addProperty("shopGrade", rolls.getFirst().scaling().name());
+      state.addProperty("shopTier", rolls.getFirst().tierRank());
+    }
   }
 }

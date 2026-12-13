@@ -8,6 +8,14 @@
 
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
+### Runic workshops · player mockups, 13 December
+
+[Draft #108](https://github.com/Stonewizzard/mod/pull/108) starts from the [#105](https://github.com/Stonewizzard/mod/pull/105) baseline. [Layer plans](docs/workflows/workshop-plans.md) · [Controls and prices](docs/workflows/workshop-controls.md) · [Array diagrams](docs/workflows/workshop-arrays.md). Keep the existing Ancient Anvil, Ruined Ancient Forge, Casting Bench, Strength Vise and seven component stations playable during comparison.
+
+The player wants machinery spread across blocks. The concrete mockups communicate space and motion. Use Runestone, Runeglass and different carved runes for the final materials. The foundry has separate hot and cold intakes with independently adjustable chains feeding metal at the center. In the Scaling Still, follow the donor up from its distiller, across the high channel and into the glass tank. The chain pressurizes **Runic Distillate** (working name) onto one component. This advances one F–S grade. Keep strength-tier transfers separate. In both machines use the physical controls from floor level.
+
+Test the Restoration Bath, Unveiling Table, Transfer Forge, Influence Altar and Sculk Chamber as separate frames. Moving the same eight floor stones between a Gleaning Circle and a Whetstone Cross changes the effect. Keep smaller runic items useful. No broad recipe or balance pass yet.
+
 ### What to revisit after playtesting
 
 - **Build the process across blocks.** The player found the new workshops cramped in the videos. Preserve the working recipes and existing stations. A good first trial is to take [casting](docs/workflows/workshop-review.md) through a heated crucible, a visible pour into a separate mold and a quenching station. Each block should do a job the player can see or interact with. Test sightlines and reach from the floor before adding more machinery.
