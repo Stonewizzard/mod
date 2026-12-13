@@ -70,6 +70,16 @@ public final class QuarryCacheTests extends GameTestInstance {
     }
     check(h, poses.size() == 3, "Use all three poses");
 
+    var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+    var wooded = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.WOODED_BADLANDS);
+    var eroded = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.ERODED_BADLANDS);
+    var braid = QuarryCacheLoot.study(RandomSource.create(23), QuarryCacheLoot.cover(wooded, true));
+    check(h, QuarryCacheLoot.cover(wooded, false) == SpecimenVolume.Deposit.PLAIN
+        && QuarryCacheLoot.cover(eroded, false) == SpecimenVolume.Deposit.ERODED
+        && QuarryCacheLoot.cover(eroded, true) == SpecimenVolume.Deposit.ERODED
+        && SpecimenBlockEntity.read(braid).braided() && ArtifactProfile.sealed(braid)
+        && ArtifactProfile.read(braid).rarity() == 2, "Gate a wooded lock on its revival route");
+
     int charts = 0, coexist = 0, direct = 0;
     for (int i = 0; i < 800; i++) {
       // Distinct chest positions. Only this loaded test column is sampled for the quarry above.

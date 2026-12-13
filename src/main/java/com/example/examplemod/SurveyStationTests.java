@@ -103,6 +103,23 @@ public final class SurveyStationTests extends GameTestInstance {
             && barrel.getLootTableSeed() == restored.getLootTableSeed(),
         "Preserve the unopened cache and its seed through native decoding");
 
+    int finds = 0, brushes = 0;
+    for (int slot = 0; slot < barrel.getContainerSize(); slot++) {
+      var stack = barrel.getItem(slot);
+      if (stack.is(ExampleMod.SPECIMEN_ITEM.get())) {
+        check(h, ArtifactProfile.sealed(stack) && ArtifactProfile.read(stack).rarity() == 2,
+            "A generated cache must contain a sealed Rare study");
+        finds += barrel.removeItemNoUpdate(slot).getCount();
+      } else if (stack.is(net.minecraft.world.item.Items.BRUSH)) brushes += stack.getCount();
+    }
+    check(h, finds == 1 && brushes == 1 && barrel.getLootTable() == null, "Claim the study once");
+    var claimed = BlockEntity.loadStatic(cache, level.getBlockState(cache),
+        barrel.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+    check(h, claimed instanceof BarrelBlockEntity spent && spent.getLootTable() == null
+        && java.util.stream.IntStream.range(0, spent.getContainerSize())
+            .noneMatch(i -> spent.getItem(i).is(ExampleMod.SPECIMEN_ITEM.get())),
+        "A claimed barrel cannot regenerate a study after reload");
+
     h.succeed();
   }
 

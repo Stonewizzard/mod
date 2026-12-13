@@ -7,7 +7,14 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biomes;
@@ -33,12 +40,30 @@ public final class QuarryCacheLoot extends LootModifier {
     if (origin == null) return loot;
     var at = BlockPos.containing(origin);
     if (!level.hasChunkAt(at)) return loot;
-    var random = context.getRandom();
-    var study = level.getBiome(at).is(Biomes.ERODED_BADLANDS)
-        ? RegionalStudies.sample(random.nextLong(), SpecimenVolume.Deposit.ERODED, 2)
-        : banded(random, 2);
-    loot.add(study);
+    var biome = level.getBiome(at);
+    var deposit = cover(biome, biome.is(Biomes.WOODED_BADLANDS) && canRevive(level));
+    loot.add(study(context.getRandom(), deposit));
     return loot;
+  }
+
+  // A standalone station must never award a lock without the companion and its crafting route.
+  static boolean canRevive(ServerLevel level) {
+    var fossil = Identifier.parse("examplemod:rootsnout_fossil");
+    return level.getGameRules().get(GameRules.MOB_GRIEFING)
+        && BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse("examplemod:rootsnout"))
+        && BuiltInRegistries.ITEM.containsKey(fossil)
+        && level.getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, fossil)).isPresent();
+  }
+
+  static SpecimenVolume.Deposit cover(Holder<Biome> biome, boolean helper) {
+    if (biome.is(Biomes.ERODED_BADLANDS)) return SpecimenVolume.Deposit.ERODED;
+    if (biome.is(Biomes.WOODED_BADLANDS) && helper) return SpecimenVolume.Deposit.WOODED;
+    return SpecimenVolume.Deposit.PLAIN;
+  }
+
+  static ItemStack study(RandomSource random, SpecimenVolume.Deposit deposit) {
+    return deposit == SpecimenVolume.Deposit.PLAIN ? banded(random, 2)
+        : RegionalStudies.sample(random.nextLong(), deposit, 2);
   }
 
   static ItemStack banded(RandomSource random, int rarity) {
@@ -54,7 +79,9 @@ public final class QuarryCacheLoot extends LootModifier {
 
   // A separate position roll cannot change the old pyramid roll, sample seed or loot shuffle RNG.
   static boolean chartAt(long seed, BlockPos chest) {
-    return RandomSource.create(seed ^ chest.asLong() * 0x9e3779b97f4a7c15L ^ 0x41746c6173L).nextInt(8) == 0;
+    // Include high X bits above the 48-bit legacy random seed.
+    long roll = seed ^ chest.asLong() * 0x9e3779b97f4a7c15L ^ 0x41746c6173L;
+    return RandomSource.create(roll ^ (roll >>> 32)).nextInt(8) == 0;
   }
 
   static void extraDig(ObjectArrayList<ItemStack> loot, RandomSource random, boolean enabled) {
