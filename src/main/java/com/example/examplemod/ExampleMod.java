@@ -271,12 +271,12 @@ public class ExampleMod {
         ReconstructionContent.register();
         AncientForgeContent.register();
         AncientAnvilContent.register();
-        RunicContent.register();
         ForgeRunes.register();
         RuneglassContent.register();
         AscenderContent.register();
         ComponentStationContent.register();
         FieldGuideContent.register();
+        RunicContent.register();
         BLOCKS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so items get registered
         ITEMS.register(modEventBus);
