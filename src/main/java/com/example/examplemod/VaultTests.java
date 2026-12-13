@@ -5,7 +5,10 @@ import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -14,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -27,7 +31,9 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class VaultTests extends GameTestInstance {
@@ -63,6 +69,41 @@ public final class VaultTests extends GameTestInstance {
     if (found.size() != 1) throw h.assertionException("Expected one dormant smith");
     var smith = found.getFirst();
     var test = new Trial(h, smith, feet);
+    var heard = new ArrayList<String>();
+    Consumer<PlayLevelSoundEvent> listener = event -> {
+      if (event.getLevel() != level || event.getSound() == null) return;
+      var sound = event.getSound().value();
+      String name;
+      if (sound == VaultSounds.INTAKE.get()) name = "intake";
+      else if (sound == VaultSounds.GROAN.get()) name = "groan";
+      else if (sound == VaultSounds.IMPACT.get()) name = "impact";
+      else if (sound == VaultSounds.RELEASE.get()) name = "release";
+      else return;
+      test.check(event.getSource() == SoundSource.HOSTILE && event.getNewVolume() > 0,
+          "Use audible positional cues");
+      heard.add(name + "/" + smith.phase() + "/" + smith.ticks());
+    };
+    NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
+    try {
+      challenge(test);
+    } finally {
+      NeoForge.EVENT_BUS.unregister(listener);
+    }
+    var intake = "intake/BRACE/0";
+    var groan = "groan/BRACE/25";
+    var impact = "impact/SLAM/0";
+    var release = "release/EXPOSED/0";
+    test.check(heard.equals(List.of(intake, groan, impact, release,
+            intake, intake, groan, // Reload and retreat stop their own cycles.
+            intake, groan, impact, release, intake, groan, impact, release)),
+        "Expected single synchronized cues, heard " + heard);
+    h.succeed();
+  }
+
+  private void challenge(Trial test) {
+    var level = test.h.getLevel();
+    var feet = test.feet;
+    var smith = test.smith;
     var player = new Challenger(level);
     var other = new Challenger(level);
     test.start(player);
@@ -133,7 +174,6 @@ public final class VaultTests extends GameTestInstance {
         && player.getInventory().countItem(VaultContent.IMPRINT.get()) == 1
         && other.getInventory().countItem(VaultContent.IMPRINT.get()) == 0,
         "Persist the spent statue and award just one cosmetic imprint");
-    h.succeed();
   }
 
   /** NeoForge's test player normally rejects all damage. Record actual impact calls. */
