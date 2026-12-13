@@ -94,7 +94,8 @@ public final class SnifferDebrisTests {
                     require(helper, eggs >= 0 && eggs <= 1, "A dig can award at most one Cruncher Egg");
                     require(helper, count(helper, Items.ANCIENT_DEBRIS) == 0, "Must not also drop the debris block");
                     require(helper, count(helper, Items.NETHERITE_SCRAP)==0,"Digging must not also award vanilla Netherite Scrap");
-                    require(helper, items(helper).stream().mapToInt(e -> e.getItem().getCount()).sum() == 2 + eggs,
+                    require(helper, items(helper).stream().mapToInt(e -> e.getItem().getCount()).sum() == 2 + eggs
+                            + studies(helper, items(helper).stream().map(ItemEntity::getItem).toList()),
                             "Debris rewards must replace ordinary seeds, with an optional egg");
                     verifyEggChance(helper, sniffer);
                 } else if (index == 1 || index == 2) {
@@ -148,7 +149,7 @@ public final class SnifferDebrisTests {
             require(helper, loot.stream().filter(s -> s.is(AncientAnvilContent.SCRAP_ITEM.get())).mapToInt(s -> s.getCount()).sum() == 1
                             && loot.stream().filter(s -> s.is(ArchaeologyTableMenu.ARTIFACTS)&&ArtifactProfile.sealed(s)).mapToInt(s -> s.getCount()).sum() == 1,
                     "Reducing egg odds must preserve the guaranteed scrap and artifact");
-            require(helper, loot.stream().mapToInt(s -> s.getCount()).sum() == 2 + count,
+            require(helper, loot.stream().mapToInt(s -> s.getCount()).sum() == 2 + count + studies(helper, loot),
                     "Excavation must not add ordinary seeds or a creative spawn egg");
             eggs += count;
         }
@@ -160,6 +161,16 @@ public final class SnifferDebrisTests {
     private static java.util.List<ItemEntity> items(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class,
                 helper.absoluteAABB(new AABB(0, 0, 0, 8, 8, 8)));
+    }
+
+    private static int studies(GameTestHelper helper, java.util.List<net.minecraft.world.item.ItemStack> loot) {
+        var studies = loot.stream().filter(stack -> stack.is(ExampleMod.SPECIMEN_ITEM.get())).toList();
+        require(helper, studies.size() <= (Config.EXTRA_DIG_STUDIES.get() ? 1 : 0)
+                        && studies.stream().allMatch(stack -> stack.getCount() == 1 && ArtifactProfile.sealed(stack)
+                            && ArtifactProfile.read(stack).rarity() == 1
+                            && SpecimenBlockEntity.read(stack).deposit() == SpecimenVolume.Deposit.DESERT),
+                "Only the enabled bonus may add one sealed Uncommon desert study");
+        return studies.size();
     }
 
     private static int count(GameTestHelper helper, Item item) {
