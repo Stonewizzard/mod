@@ -38,7 +38,7 @@ public class CruncherRenderer extends MobRenderer<Cruncher, CruncherRenderState,
         super.extractRenderState(entity, state, partialTick);
         state.crunching = entity.isCrunching();
         state.biteTime = entity.biteTime(partialTick);
-        if (state.biteTime >= 0 && state.biteTime < Cruncher.CRUNCH_TICKS + 5) {
+        if (state.bitingSpecimen()) {
             var target = entity.biteTarget();
             var pos = entity.getPosition(partialTick);
             double dx = Math.abs(target.getX() + 0.5 - pos.x);

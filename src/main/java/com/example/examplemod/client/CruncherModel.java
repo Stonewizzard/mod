@@ -95,7 +95,7 @@ public class CruncherModel extends EntityModel<CruncherRenderState> {
             legs[i].xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (i % 2 == 0 ? 0 : Mth.PI))
                     * state.walkAnimationSpeed * 1.1F;
         }
-        if (!state.isBaby && state.biteTime >= 0 && state.biteTime < Cruncher.CRUNCH_TICKS + 5) {
+        if (state.bitingSpecimen()) {
             biteSpecimen(state);
             return;
         }
@@ -118,14 +118,14 @@ public class CruncherModel extends EntityModel<CruncherRenderState> {
         float time = state.biteTime;
         float phase = Math.min(time, Cruncher.CRUNCH_TICKS) % Cruncher.BITE_TICKS;
         float open = ease((phase - 1) / 5) * (1 - ease((phase - 6) / 3));
-        float weight = ease(time / 5) * (1 - ease((time - Cruncher.CRUNCH_TICKS) / 5));
+        float weight = ease(time / 5) * (1 - ease((time - Cruncher.CRUNCH_TICKS) / CruncherRenderState.RELEASE_TICKS));
         float lift = state.pedestal ? 1 : 0;
         head.yRot *= 1 - weight;
         head.xRot = Mth.lerp(weight, head.xRot, -0.24F * lift - 0.04F * open);
         head.y -= weight * (6.5F * lift + 0.6F * open);
-        // At closure the farthest jaw corner is 21 px ahead and 8 px below its pivot.
-        // Compensate for neck pitch and residual stride so the teeth meet the near face.
-        float reach = 19.48F + 21 * Mth.cos(head.xRot) - 8 * Mth.sin(head.xRot);
+        // The long upper teeth end 21 px forward and 5 px below the head pivot.
+        // Aim those at the crust. The lower lip fits against the beveled bottom edge.
+        float reach = 19.48F + 21 * Mth.cos(head.xRot) - 5 * Mth.sin(head.xRot);
         head.z += weight * (Math.clamp(reach - state.faceDistance, -2F, 4F) + 2.6F * open);
         lowerJaw.xRot = Mth.lerp(weight, 0.08F, 0.32F * open);
         upperJaw.xRot = Mth.lerp(weight, -0.02F, -0.30F * open);

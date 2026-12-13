@@ -287,19 +287,23 @@ public class Cruncher extends Animal {
             timeout++;
             Vec3 approach = Vec3.atBottomCenterOf(stand);
             Vec3 center = Vec3.atCenterOf(target);
-            getLookControl().setLookAt(center.x, center.y, center.z);
+            // Keep the muzzle level on approach. The model lifts the neck for a pedestal.
+            getLookControl().setLookAt(center.x, specimen == null ? center.y : getEyePosition().y, center.z);
             // Navigation may finish early for a wide mob. Guide the final short
             // step toward the side waypoint before beginning the crunch.
             double error = position().distanceToSqr(approach);
-            if (error > (specimen == null ? 0.8 : 0.01)) {
-                interruptBite();
-                // A wide mob's last path node can be off-center. Slow down and line up
-                // the last block under MoveControl, without snapping the entity into place.
-                if (specimen != null && error < 1.44 && Math.abs(getY() - approach.y) < 0.1) {
-                    getNavigation().stop();
-                    getMoveControl().setWantedPosition(approach.x, approach.y, approach.z, 0.35);
+            if (specimen != null && error < 1.44 && Math.abs(getY() - approach.y) < 0.1) {
+                // A wide mob's last path node can be off-center. Ease into the stance
+                // without circling it. Vanilla travel still resolves gravity and collisions.
+                getNavigation().stop();
+                if (error > 0.0025) {
+                    Vec3 step = approach.subtract(position()).scale(0.1 / Math.max(0.25, Math.sqrt(error)));
+                    setDeltaMovement(step.x, getDeltaMovement().y, step.z);
+                    interruptBite();
                     return;
                 }
+            } else if (specimen != null || error > 0.8) {
+                interruptBite();
                 if (getNavigation().isDone()) {
                     getMoveControl().setWantedPosition(approach.x, approach.y, approach.z, 1.1);
                 }
@@ -315,18 +319,9 @@ public class Cruncher extends Animal {
                 return;
             }
             getNavigation().stop();
-            if (specimen != null) {
-                // Keep the resting muzzle level as the body settles. The model lifts the
-                // neck for a pedestal independently of eye height and vanilla look limits.
-                getLookControl().setLookAt(center.x, getEyePosition().y, center.z);
-                if (getDeltaMovement().horizontalDistanceSqr() > 0.0004) {
-                    interruptBite();
-                    return;
-                }
-                if (progress == 0) {
-                    entityData.set(BITE_TARGET, target);
-                    entityData.set(BITE_START, level().getGameTime());
-                }
+            if (specimen != null && progress == 0) {
+                entityData.set(BITE_TARGET, target);
+                entityData.set(BITE_START, level().getGameTime());
             }
             float yaw = (float) (Math.atan2(center.z - getZ(), center.x - getX()) * 180.0 / Math.PI) - 90.0F;
             setYRot(yaw);
@@ -337,9 +332,10 @@ public class Cruncher extends Animal {
                 playSound(SoundEvents.STONE_BREAK, 0.7F, 0.65F);
                 if (specimen != null && level() instanceof ServerLevel server) {
                     // Eject chips just outside the working face, at the tooth line.
-                    var bite = center.add((stand.getX() - target.getX()) * 0.18,
-                            target.getY() > stand.getY() ? -0.12 : 0.12,
-                            (stand.getZ() - target.getZ()) * 0.18);
+                    double offset = 0.54 / SPECIMEN_DISTANCE;
+                    var bite = center.add((stand.getX() - target.getX()) * offset,
+                            target.getY() > stand.getY() ? -0.2 : 0.12,
+                            (stand.getZ() - target.getZ()) * offset);
                     server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState()),
                             bite.x, bite.y, bite.z, 6, .08, .08, .08, .03);
                 }

@@ -285,7 +285,9 @@ public final class SpecimenTests extends GameTestInstance {
                   && original.equals(ArtifactProfile.read(placed.packed()))
                   && Component.literal("Field sample")
                       .equals(placed.packed().get(DataComponents.CUSTOM_NAME)),
-              "Adult must walk over and crack the same named sample on its pedestal");
+              "Adult must walk over and crack the same named sample on its pedestal. Position "
+                  + mob.position() + ", target " + pos + ", observed bite " + sawBite[0]
+                  + ", hardened " + placed.volume().hardened());
           player.snapTo(eyeStand.x, eyeStand.y, eyeStand.z);
           excavate(h, player, placed, floor, top);
           h.succeed();

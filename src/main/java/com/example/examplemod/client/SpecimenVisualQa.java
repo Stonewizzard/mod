@@ -52,7 +52,8 @@ final class SpecimenVisualQa {
       case "specimen_pickup" -> {
         p.getAbilities().flying = false;
         p.onUpdateAbilities();
-        view(p, .53, -2 + p.getEyeHeight(), -1.3, .53, .94, .5);
+        int feet = cruncherId < 0 ? -2 : -1;
+        view(p, .53, feet + p.getEyeHeight(), -1.3, .53, .94, .5);
       }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
       case "specimen_cruncher", "specimen_ground" -> {
@@ -122,8 +123,11 @@ final class SpecimenVisualQa {
             && mc.level.getBlockState(at).isAir());
     if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity study)
       state.addProperty("sampleHardened", study.volume().hardened());
-    if (mc.level.getEntity(cruncherId) instanceof Cruncher mob)
+    if (mc.level.getEntity(cruncherId) instanceof Cruncher mob) {
       state.addProperty("sampleCrunching", mob.isCrunching());
+      state.addProperty("sampleBiteTick", mob.biteTime(0));
+      state.addProperty("sampleStance", mob.position().subtract(Vec3.atCenterOf(at)).toString());
+    }
     state.addProperty("sampleHeld", held.is(ExampleMod.SPECIMEN_ITEM.get()));
     state.addProperty("sampleRole", ArchaeologyContent.role(held));
     state.addProperty("sampleReady", !mc.player.getCooldowns().isOnCooldown(held));
