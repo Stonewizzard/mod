@@ -625,7 +625,7 @@ def run():
         import station
         return station.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-underside':
-        process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('assets_scene');expect(assetsLarge=True,assetsCells=32)
+        process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('assets_scene');expect(assetsLarge=True,assetsFootprint=True)
         process('xdotool','key','9');command('assets_anvil_under');process('xdotool','key','F1');capture('ancient-anvil-underside');process('xdotool','key','F1')
         command('assets_anvil_detail');process('xdotool','key','F1');capture('ancient-anvil-clean');process('xdotool','key','F1')
         command('assets_anvil_centered');process('xdotool','key','F1');capture('ancient-anvil-centered-5x5');process('xdotool','key','F1')
@@ -674,7 +674,7 @@ def run():
             process('xdotool','key','9');time.sleep(.2);process('xdotool','click','3');expect(smithInputs=0)
         command('smithing_aim',slot='center');process('xdotool','key','3');capture('anvil-smithing-complete')
         print('ANVIL_SMITHING_NATIVE_PASS: actual native thirteen-position placement and retrieval, tier0 Runestone recipe, center input/output, left- and right-click iron hammer strikes, exact durability and result collection',flush=True)
-        command('assets_scene');expect(assetsLarge=True,assetsCells=32)
+        command('assets_scene');expect(assetsLarge=True,assetsFootprint=True)
         command('assets_anvil_detail');process('xdotool','key','F1');capture('ancient-anvil-clean');process('xdotool','key','F1')
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-surfaces','captures':len(list(CAPTURES.glob('*.png')))},indent=2))
         return
@@ -818,7 +818,7 @@ def run():
     command('forge_generated_view');time.sleep(1);capture('forge-world-ruin')
     print('ANCIENT_FORGE_NATIVE_PASS: in-world metallurgy, legacy storage recovery, frame interruption, repair, saved output and fireplace display',flush=True)
     # Compare against real vanilla assets and inspect all owned-cell orientations.
-    command('assets_scene');expect(assetsLarge=True,assetsCells=32,assetsFacing='NORTH')
+    command('assets_scene');expect(assetsLarge=True,assetsFootprint=True,assetsFacing='NORTH')
     process('xdotool','key','3');capture('assets-ingot-held')
     process('xdotool','key','4');capture('assets-scrap-held')
     process('xdotool','key','5');capture('assets-artifact-held')
@@ -826,7 +826,7 @@ def run():
     command('assets_right_hand');process('xdotool','key','3');time.sleep(.4);process('xdotool','key','q');expect(assetsIngotDropped=True);time.sleep(1);command('assets_drop_view');capture('assets-ingot-dropped')
     process('xdotool','key','9')
     for facing in ['NORTH','EAST','SOUTH','WEST']:
-        command('assets_anvil_view',facing=facing);expect(assetsLarge=True,assetsCells=32,assetsFacing=facing);capture('large-anvil-'+facing.lower())
+        command('assets_anvil_view',facing=facing);expect(assetsLarge=True,assetsFootprint=True,assetsFacing=facing);capture('large-anvil-'+facing.lower())
     for angle in ('profile','rear'):
         command('assets_anvil_'+angle);process('xdotool','key','F1');capture('runic-anvil-'+angle);process('xdotool','key','F1')
     command('assets_anvil_detail');capture('ancient-anvil-workface-detail')
@@ -838,7 +838,7 @@ def run():
     # The selected Foundry design must place through the normal craftable item.
     for design in ('foundry',):
         command('anvil_sample_item',design=design);process('xdotool','key','1');time.sleep(.7)
-        process('xdotool','click','3');expect(assetsLarge=True,assetsCells=32,assetsDesign=design.upper(),sampleInventory=0)
+        process('xdotool','click','3');expect(assetsLarge=True,assetsFootprint=True,assetsDesign=design.upper(),sampleInventory=0)
         process('xdotool','key','9');command('assets_anvil_detail')
         process('xdotool','key','F1');capture('anvil-sample-'+design+'-day');process('xdotool','key','F1')
         if design=='foundry':
@@ -846,8 +846,8 @@ def run():
         command('assets_anvil_profile');process('xdotool','key','F1');capture('anvil-sample-'+design+'-profile');process('xdotool','key','F1')
         command('assets_anvil_detail');native_chat_command('time set midnight')
         process('xdotool','key','F1');capture('anvil-sample-'+design+'-night');process('xdotool','key','F1');native_chat_command('time set day')
-    print('ANVIL_SELECTED_NATIVE_PASS: normal Ancient Anvil item places the selected Foundry design, all eighteen cells, survival item consumption and day/night/profile captures',flush=True)
-    print('ASSET_NATIVE_PASS: vanilla ingot comparison, main/offhand cutouts, dropped ingot, original artifact identity, vanilla material tiling and thirty-two owned anvil cells in all four orientations',flush=True)
+    print('ANVIL_SELECTED_NATIVE_PASS: normal Ancient Anvil item places the selected Foundry design, the occupied footprint, survival item consumption and day/night/profile captures',flush=True)
+    print('ASSET_NATIVE_PASS: vanilla ingot comparison, main/offhand cutouts, dropped ingot, original artifact identity, vanilla material tiling and occupied and empty anvil cells in all four orientations',flush=True)
     (QA/'result.json').write_text(json.dumps({'pass':True,'renderer':'actual Minecraft client; X11 software OpenGL','input':'xdotool -> X11 -> SDL -> native widgets','captures':len(list(CAPTURES.glob('*.png'))),'inWorld':True},indent=2))
     print('CLIENT_VISUAL_QA_PASS: Workshop Manual item, illustrated browsing and OS input task paths',flush=True)
 

@@ -570,7 +570,23 @@ public final class ClientVisualQa {
                 state.addProperty("runeBank",runeCore.storedExperience());state.addProperty("runePulseActive",runeCore.energyUntil>minecraft.level.getGameTime());state.addProperty("runePulseColor",runeCore.energyColor);state.addProperty("runePlayerXp",com.example.examplemod.AnvilExperience.available(minecraft.player));state.addProperty("runeTier",runeCore.getBlockState().getValue(com.example.examplemod.AncientAnvilBlock.TIER));
                 var lens=com.example.examplemod.AnvilTierSix.inspect(minecraft.level,ForgeRuneVisualQa.core,net.minecraft.core.Direction.NORTH,com.example.examplemod.AnvilGuide.stages(minecraft.level));state.addProperty("runeglassLens",lens.complete());state.addProperty("runeglassColor",lens.color());
             }
-            if(assetsAnvil!=null&&minecraft.level!=null){var s=minecraft.level.getBlockState(assetsAnvil);boolean anvil=s.is(com.example.examplemod.AncientAnvilContent.ANVIL.get());state.addProperty("assetsLarge",anvil&&s.getValue(com.example.examplemod.AncientAnvilBlock.LARGE));if(anvil){var facing=s.getValue(com.example.examplemod.AncientAnvilBlock.FACING);state.addProperty("assetsFacing",facing.name());state.addProperty("assetsDesign",s.getValue(com.example.examplemod.AncientAnvilBlock.DESIGN).name());state.addProperty("sampleInventory",minecraft.player.getInventory().getItem(0).getCount());int count=1;for(var c:com.example.examplemod.AncientAnvilStructure.CELLS)if(c.index()!=0&&com.example.examplemod.AncientAnvilStructure.belongs(minecraft.level,c.at(assetsAnvil,facing),assetsAnvil,facing,c.index()))count++;state.addProperty("assetsCells",count);}state.addProperty("assetsIngotDropped",!minecraft.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(minecraft.player.blockPosition()).inflate(8),e->e.getItem().is(com.example.examplemod.AncientAnvilContent.INGOT.get())).isEmpty());}
+            if(assetsAnvil!=null&&minecraft.level!=null){var s=minecraft.level.getBlockState(assetsAnvil);boolean anvil=s.is(com.example.examplemod.AncientAnvilContent.ANVIL.get());state.addProperty("assetsLarge",anvil&&s.getValue(com.example.examplemod.AncientAnvilBlock.LARGE));if(anvil){var facing=s.getValue(com.example.examplemod.AncientAnvilBlock.FACING);state.addProperty("assetsFacing",facing.name());state.addProperty("assetsDesign",s.getValue(com.example.examplemod.AncientAnvilBlock.DESIGN).name());state.addProperty("sampleInventory",minecraft.player.getInventory().getItem(0).getCount());
+                // Empty geometry keeps its stable index, but must not own a world cell.
+                boolean exact = s.getValue(com.example.examplemod.AncientAnvilBlock.EXPANDED);
+                int count = 1;
+                for (var cell : com.example.examplemod.AncientAnvilStructure.CELLS) {
+                    if (cell.index() == 0) continue;
+                    var pos = cell.at(assetsAnvil, facing);
+                    boolean expected = !com.example.examplemod.ExpandedAncientAnvilGeometry.cell(
+                            cell.index(), facing).isEmpty();
+                    boolean present = com.example.examplemod.AncientAnvilStructure.belongs(
+                            minecraft.level, pos, assetsAnvil, facing, cell.index());
+                    if (present) count++;
+                    if (expected != present) exact = false;
+                }
+                state.addProperty("assetsCells", count);
+                state.addProperty("assetsFootprint", exact && count > 1);
+            }state.addProperty("assetsIngotDropped",!minecraft.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(minecraft.player.blockPosition()).inflate(8),e->e.getItem().is(com.example.examplemod.AncientAnvilContent.INGOT.get())).isEmpty());}
             Path temporary=DIRECTORY.resolve("state.tmp");Files.writeString(temporary,JSON.toJson(state),StandardCharsets.UTF_8);
             Files.move(temporary,DIRECTORY.resolve("state.json"),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
             if(sequence==1)ExampleMod.LOGGER.info("CLIENT_VISUAL_QA_READY: actual Minecraft client renderer running");
