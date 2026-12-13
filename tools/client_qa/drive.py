@@ -312,9 +312,20 @@ def run():
         if any('Game Mode:' in w['label'] and 'Creative' in w['label'] for w in observe().get('widgets',[])):break
         click_widget('Game Mode:',exact=False)
     click_widget('World')
-    for _ in range(12):
-        if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
-        click_widget('World Type:',exact=False)
+    if os.environ.get('CLIENT_QA_SCOPE')=='station':
+        seed = os.environ.get('SURVEY_QA_SEED', '20261213')
+        state = wait_for(lambda s: any('editValue' in w and w['enabled'] for w in s.get('widgets', [])), 'seed field')
+        box = next(w for w in state['widgets'] if 'editValue' in w and w['enabled'])
+        px, py = physical(state, box['x'] + box['width']/2, box['y'] + box['height']/2)
+        process('xdotool','mousemove','--window',WINDOW,str(px),str(py),'click','1')
+        time.sleep(.35)
+        process('xdotool','key','ctrl+a')
+        process('xdotool','type','--delay','60',seed)
+        wait_for(lambda s: any(w.get('editValue') == seed for w in s.get('widgets', [])), 'entered Overworld seed')
+    else:
+        for _ in range(12):
+            if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
+            click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
     if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
@@ -556,6 +567,9 @@ def run():
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-rear-slot','captures':len(list(CAPTURES.glob('*.png')))},indent=2))
         print('ANVIL_REAR_SLOT_NATIVE_PASS: visible inset marker, matching native hit target, placed workpiece and retrieval',flush=True)
         return
+    if os.environ.get('CLIENT_QA_SCOPE')=='station':
+        import station
+        return station.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-underside':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('assets_scene');expect(assetsLarge=True,assetsCells=32)
         process('xdotool','key','9');command('assets_anvil_under');process('xdotool','key','F1');capture('ancient-anvil-underside');process('xdotool','key','F1')

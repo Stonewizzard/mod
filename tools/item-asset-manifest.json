@@ -465,6 +465,14 @@
     "separate_fragments": false,
     "model": true
   },
+  "survey_chart": {
+    "source": "tools/asset_sources/forge-runes/survey_chart.png",
+    "min_longest": 24,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "packed_grand_pattern": {
     "source": "tools/asset_sources/forge-runes/packed_grand_pattern.png",
     "min_longest": 24,

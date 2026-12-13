@@ -358,6 +358,12 @@ public final class ClientVisualQa {
                                 player.connection.teleport(x,y,z,yaw,pitch);
                             });
                         }
+                        case "station_fixture","station_region","station_probe","station_vista","station_foot","station_side","station_approach","station_stairs","station_cache","station_home","station_exhibit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->StationVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "anvil_sample_item"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var design=com.example.examplemod.AncientAnvilDesign.valueOf(command.get("design").getAsString().toUpperCase(java.util.Locale.ROOT));
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -437,7 +443,9 @@ public final class ClientVisualQa {
         var minecraft=Minecraft.getInstance();
         if(minecraft.gui.screen()==event.getScreen()){frames++;writeState(minecraft,event.getScreen());}
     }
+    private static boolean worldSetup;
     private static void writeState(Minecraft minecraft,Screen screen){
+        worldSetup=screen!=null && "CreateWorldScreen".equals(screen.getClass().getSimpleName());
         if(System.currentTimeMillis()-lastWrite<150)return;lastWrite=System.currentTimeMillis();
         try{
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
@@ -457,6 +465,7 @@ public final class ClientVisualQa {
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
             CastingVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
+            StationVisualQa.observe(minecraft,state);
             RegionalVisualQa.observe(minecraft,state);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             DispatchVisualQa.observe(minecraft,state);
@@ -540,6 +549,9 @@ public final class ClientVisualQa {
     private static void widgets(GuiEventListener child,JsonArray output){
         if(child instanceof AbstractWidget widget){
             var b=new JsonObject();b.addProperty("label",widget.getMessage().getString());b.addProperty("enabled",widget.active&&widget.visible);
+            if (child instanceof net.minecraft.client.gui.components.EditBox edit
+                    && worldSetup)
+                b.addProperty("editValue",edit.getValue());
             b.addProperty("x",widget.getX());b.addProperty("y",widget.getY());b.addProperty("width",widget.getWidth());b.addProperty("height",widget.getHeight());output.add(b);
         }
         if(child instanceof ContainerEventHandler container)for(var nested:container.children())widgets(nested,output);

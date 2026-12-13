@@ -75,6 +75,11 @@ on:
       - 'src/main/resources/assets/examplemod/**/ancient_anvil*'
       - 'src/main/java/com/example/examplemod/client/*Forge*.java'
       - 'src/main/resources/assets/examplemod/models/block/ruined*'
+      - 'src/main/java/com/example/examplemod/**/SurveyChart*.java'
+      - 'src/main/java/com/example/examplemod/**/SurveyStation*.java'
+      - 'src/main/java/com/example/examplemod/**/QuarryCache*.java'
+      - 'src/main/resources/assets/examplemod/**/survey_chart*'
+      - 'src/main/resources/data/examplemod/structure/survey_station.nbt'
       - 'src/main/resources/data/examplemod/worldgen/**'
 permissions:
   contents: read
@@ -87,6 +92,13 @@ jobs:
     # Keep the native graphics/capture stack stable across ubuntu-latest releases.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The survey PR is the only route using natural terrain. Other clients run once.
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
+    env:
+      SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -199,11 +211,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa
+          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
-        if: always()
+        if: always() && matrix.seed == 20261213
         uses: actions/upload-artifact@v4
         with:
           name: anvil-design-previews
