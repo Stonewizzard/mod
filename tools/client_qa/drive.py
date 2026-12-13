@@ -319,9 +319,6 @@ def run():
         process('xdotool','key','9');process('xdotool','click','3');expect(smithOutput=False,smithRunes=4,smithXp=0,smithStones=12,smithGold=1)
         print('ANVIL_XP_NATIVE_PASS: native deposits, stored-first debit, insufficient combined XP pause, refill/resume, rapid-click protection, 16 paid hits/160 XP/16 durability, four output and exact collection',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-xp'},indent=2));return
-    if os.environ.get('CLIENT_QA_SCOPE')=='windwell':
-        import windwell
-        return windwell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='runestone-art':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('tier6_fixture');command('tier6_ready_fixture');expect(anvilTier=6,energyBeams=24);native_chat_command('time set noon')
         command('runestone_wall');process('xdotool','key','F1');capture('ancient-anvil-runestone-sootstone-comparison');process('xdotool','key','F1')
@@ -400,6 +397,9 @@ def run():
         command('crystal_energized_offhand');process('xdotool','key','2');capture('energized-ancient-crystal-offhand')
         print('ANCIENT_CRYSTAL_NATIVE_PASS: actual 12-click crystal/diamond fireplace recipe, ignition, 20-second fusion, exact collection, native inventory/mainhand/offhand/dropped/block/day/night captures',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'ancient-crystal'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='windwell':
+        import windwell
+        return windwell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='mill':
         import mill
         return mill.run(QA, process, native_chat_command, command, expect, capture, wait_for)
