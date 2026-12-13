@@ -1,0 +1,20 @@
+{
+  "scope": "windwell",
+  "pass": true,
+  "emptyRefused": true,
+  "lapisUsed": 1,
+  "credited": 8,
+  "perLift": 4,
+  "millLifts": 2,
+  "manualDeposit": 4,
+  "manualLifts": 1,
+  "finalBalance": 0,
+  "otherBank": 0,
+  "wallet": 0,
+  "updraftTicks": [
+    9,
+    26
+  ],
+  "rise": 6.0,
+  "landing": "east"
+}
