@@ -154,6 +154,7 @@ public final class SpecimenTests extends GameTestInstance {
     clearFromSides(h, raw);
     verifyCache(h, "desert_pyramid", true);
     verifyCache(h, "simple_dungeon", false);
+    verifyGeodes(h);
     verifyTips(h);
     verifyBadlands(h);
     verifyWorld(h);
@@ -255,6 +256,49 @@ public final class SpecimenTests extends GameTestInstance {
     if (enabled)
       check(h, finds >= 30 && finds <= 90 && layouts.size() == 6,
           "Expected all six layouts at about one in ten, saw " + finds + " finds in " + layouts);
+  }
+
+  private static void verifyGeodes(GameTestHelper h) {
+    var models = new HashSet<Identifier>();
+    var labels = new HashSet<Component>();
+    var base = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+    for (var stack : new ItemStack[]{base, SpecimenBlockEntity.hardenedSample()}) {
+      models.add(stack.get(DataComponents.ITEM_MODEL));
+      labels.add(stack.getHoverName());
+    }
+    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    var level = h.getLevel();
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var block = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    block.place(base);
+    check(h, block.volume().pose() == Pose.CORE
+        && ArtifactProfile.read(block.packed()).find() == ArtifactProfile.Find.RESONANT_CORE,
+        "Ordinary sandstone still contains the original core");
+    for (var deposit : Deposit.values()) {
+      var template = GeodeShell.unopened(deposit);
+      var model = template.get(DataComponents.ITEM_MODEL);
+      var name = template.getHoverName();
+      check(h, model != null && models.add(model) && labels.add(name), "Distinct geode shells");
+      template.set(DataComponents.CUSTOM_NAME, Component.literal("Little mountain"));
+      var poses = new HashSet<Pose>();
+      var random = RandomSource.create(382);
+      for (int trial = 0; trial < 30; trial++) {
+        var placed = GeodeShell.placed(template, random);
+        var volume = SpecimenBlockEntity.read(placed);
+        poses.add(volume.pose());
+        check(h, volume.deposit() == deposit && ArtifactProfile.sealed(placed)
+            && !ArtifactProfile.sealed(template) && !ArtifactModifiers.read(placed).isEmpty()
+            && model.equals(placed.get(DataComponents.ITEM_MODEL))
+            && name.equals(placed.get(DataComponents.ITEM_NAME)), "Only geology is public");
+      }
+      check(h, poses.size() == 3 && !poses.contains(Pose.CORE), "One shell can contain all tip poses");
+      block.place(template);
+      var sealed = block.pickup();
+      block.place(sealed);
+      check(h, ItemStack.matches(sealed, block.pickup()) && sealed.getHoverName().equals(
+          Component.literal("Little mountain")), "Packing never rerolls a named geode");
+    }
+    level.removeBlock(pos, false);
   }
 
   private static void verifyTips(GameTestHelper h) {
@@ -512,6 +556,8 @@ public final class SpecimenTests extends GameTestInstance {
               h,
               sawBite[0] && level.getBlockEntity(pos) == placed
                   && !placed.volume().hardened()
+                  && Identifier.parse("examplemod:excavation_specimen").equals(
+                      placed.packed().get(DataComponents.ITEM_MODEL))
                   && original.equals(ArtifactProfile.read(placed.packed()))
                   && Component.literal("Field sample")
                       .equals(placed.packed().get(DataComponents.CUSTOM_NAME)),

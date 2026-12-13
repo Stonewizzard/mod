@@ -63,7 +63,7 @@ def build():
      for point in group:art.putpixel(point,(0,0,0,0))
    target=26
   result[p.stem]=envelope(art,target)
- for path in sorted((SOURCES/"runic-items").glob("*_16.png")):
+ for path in sorted((SOURCES/"runic-items").glob("*_16.png")) + sorted((SOURCES/"geodes").glob("*_16.png")):
   icon = Image.open(path).convert("RGBA")
   if icon.size != (16, 16):raise ValueError(f"Expected native 16px sprite: {path}")
   result[path.stem.removesuffix("_16")] = icon.resize((32,32),Image.Resampling.NEAREST)

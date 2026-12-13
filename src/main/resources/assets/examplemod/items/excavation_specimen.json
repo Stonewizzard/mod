@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "examplemod:item/ancient_artifact"
+    "model": "examplemod:item/excavation_specimen"
   }
 }

@@ -3,6 +3,8 @@ package com.example.examplemod.client;
 import com.example.examplemod.AncientAnvilContent;
 import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.GeodeShell;
+import net.minecraft.core.component.DataComponents;
 import com.example.examplemod.RegionalStudies;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
@@ -68,6 +70,20 @@ final class RegionalVisualQa {
       case "regional_eroded" -> current = origin;
       case "regional_wooded" -> current = origin.west(3);
     }
+    if (action.equals("regional_place")) {
+      var inv = player.getInventory();
+      inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
+      inv.setItem(1, SpecimenBlockEntity.hardenedSample());
+      for (var deposit : SpecimenVolume.Deposit.values())
+        inv.setItem(2 + deposit.ordinal(), GeodeShell.unopened(deposit));
+      inv.setItem(6, new ItemStack(ExampleMod.ANCIENT_GEODE_ITEM.get()));
+      inv.setItem(7, new ItemStack(Items.IRON_INGOT));
+      inv.setItem(8, new ItemStack(Items.BRUSH));
+      player.inventoryMenu.broadcastChanges();
+      look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
+          Vec3.atCenterOf(origin).add(0, -.25, 0));
+      return;
+    }
     var foot = Vec3.atBottomCenterOf(current);
     switch (action) {
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
@@ -85,6 +101,8 @@ final class RegionalVisualQa {
     var held = mc.player.getMainHandItem();
     state.addProperty("fieldHeld", held.isEmpty() ? "empty" : held.is(ExampleMod.SPECIMEN_ITEM.get())
         ? "find" : held.is(Items.HANGING_ROOTS) ? "roots" : "tool");
+    state.addProperty("fieldModel", String.valueOf(held.get(DataComponents.ITEM_MODEL)));
+    state.addProperty("fieldName", held.getHoverName().getString());
     state.addProperty("fieldRole", ArchaeologyContent.role(held));
     state.addProperty("fieldReady", !mc.player.getCooldowns().isOnCooldown(held));
     var hit = mc.hitResult instanceof BlockHitResult result ? result : null;

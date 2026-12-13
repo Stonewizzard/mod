@@ -7,8 +7,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -38,9 +36,7 @@ public final class SpecimenCacheLootModifier extends LootModifier {
       default -> Pose.DIAGONAL;
     };
     var crust = random.nextBoolean() ? Crust.BADLANDS : Crust.STANDARD;
-    var find = SpecimenTip.sample(random.nextLong(), 1, crust, pose);
-    find.set(DataComponents.ITEM_NAME, Component.translatable("item.examplemod.sealed_field_study"));
-    loot.add(find);
+    loot.add(SpecimenTip.sample(random.nextLong(), 1, crust, pose));
     return loot;
   }
 

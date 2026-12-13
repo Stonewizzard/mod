@@ -19,13 +19,7 @@ public final class SpecimenTip {
   private SpecimenTip() {}
 
   public static ItemStack sample(long seed, int rarity, Crust crust, Pose pose) {
-    String orientation =
-        switch (pose) {
-          case FLAT -> "Flat";
-          case UPRIGHT -> "Upright";
-          case DIAGONAL -> "Diagonal";
-          case CORE -> throw new IllegalArgumentException("A pickaxe tip needs a tip pose");
-        };
+    if (pose == Pose.CORE) throw new IllegalArgumentException("A pickaxe tip needs a tip pose");
     var profile = new ArtifactProfile(seed, Math.clamp(rarity, 0, 5), ArtifactProfile.Matrix.SANDSTONE, PICKAXE_LEFT);
     var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
     profile.write(stack);
@@ -36,10 +30,6 @@ public final class SpecimenTip {
     var pool = ArtifactModifierCatalog.pool(PICKAXE_LEFT, profile.rarity());
     root.put(ArtifactModifiers.KEY, ArtifactModifiers.record(profile, 100, pool));
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-    stack.set(
-        DataComponents.ITEM_NAME,
-        Component.translatable(
-            "item.examplemod.tip_specimen", orientation, crust == Crust.BADLANDS ? "Broad" : "Compact"));
     return stack;
   }
 

@@ -9,7 +9,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One physical study. The table's 28 by 12 records and its reward logic are independent. */
 public final class SpecimenBlockEntity extends BlockEntity {
-  private static final String KEY = "examplemod:excavation_volume";
+  static final String KEY = "examplemod:excavation_volume";
   private ItemStack sample = ItemStack.EMPTY;
   private SpecimenVolume volume = new SpecimenVolume();
   private VoxelShape shape;
@@ -71,26 +70,17 @@ public final class SpecimenBlockEntity extends BlockEntity {
   public static ItemStack hardenedSample() {
     var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
     write(stack, new SpecimenVolume(new byte[0], 0, true));
-    stack.set(
-        DataComponents.ITEM_NAME, Component.translatable("item.examplemod.hardened_specimen"));
     return stack;
   }
 
   public static ItemStack badlandsSample() {
     var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
     write(stack, new SpecimenVolume(new byte[0], 0, false, Crust.BADLANDS));
-    stack.set(DataComponents.ITEM_NAME, Component.translatable("item.examplemod.badlands_specimen"));
     return stack;
   }
 
   void crack() {
     if (!volume.hardened()) return;
-    sample.set(
-        DataComponents.ITEM_NAME,
-        Component.translatable(
-            volume.crust() == Crust.BADLANDS
-                ? "item.examplemod.badlands_specimen"
-                : "block.examplemod.excavation_specimen"));
     update(new SpecimenVolume(volume.cuts(), 100 - volume.condition(), false, volume.crust(),
         volume.pose(), volume.deposit(), !volume.braided()));
   }
@@ -150,6 +140,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
     root.put(KEY, data);
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+    GeodeShell.of(volume).display(stack);
   }
 
   // World saves always keep the display geometry, even after the final brush stroke.
@@ -169,7 +160,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   void place(ItemStack stack) {
-    sample = stack.copyWithCount(1);
+    sample = GeodeShell.placed(stack, level.getRandom());
     if (!ArtifactProfile.sealed(sample))
       new ArtifactProfile(
               level.getRandom().nextLong(),
