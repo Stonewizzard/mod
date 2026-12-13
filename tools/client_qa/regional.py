@@ -68,6 +68,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     command('regional_gallery')
     clean('worked')
     command('regional_place')
+    # Allow the new iron ingot's recipe and advancement toasts to clear first.
+    time.sleep(7)
+    process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     shells = ['excavation_specimen', 'hardened_geode', 'banded_geode',
               'spired_geode', 'rippled_geode', 'mossy_geode']
     names = []

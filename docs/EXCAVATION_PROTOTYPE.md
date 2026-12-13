@@ -1,6 +1,19 @@
 # Placeable artifact playtest
 
-Use Creative search for **Excavation Prototype** in Ancient Discoveries. For the ordinary sample, you can also run `/give @s examplemod:excavation_specimen`. Put it on a single block at waist height with room to walk around it. There is no need to get underneath.
+Search Creative for **Ancient Geode**. Start with a **Sandstone Ancient Geode** or use `/give @s examplemod:excavation_specimen`. Place it at waist height with room to walk around it. You can reach everything from the sides or top.
+
+| Physical shell | What to look for |
+| --- | --- |
+| Sandstone Ancient Geode | Pale brown stone with a small crystalline seam. Try the hammer across a broad face. |
+| Hardened Ancient Geode | Dark stone plates with a narrow split. Lead an adult Cruncher alongside it. |
+| Banded Ancient Geode | Layers of rust and ochre clay. The drill slows in the dense outer bands. |
+| Spired Ancient Geode | Twin red peaks. Aim the drill along a pale seam between hard pillars. |
+| Rippled Ancient Geode | Golden ridges. Sweep off the loose sand with a brush. |
+| Mossy Ancient Geode | Green runners across the red clay. Brush the roots and bring a Rootsnout. |
+
+[See all six in the Minecraft hotbar](visuals/sites/geodes.png). The first six slots follow the order above. The [client recording and screenshots](https://github.com/Stonewizzard/mod/actions/runs/49143316241) show each model in hand.
+
+The dark obsidian **Ancient Geode** from an Ominous Vault is a separate block. A Cruncher opens it for an Archaeology Table artifact.
 
 Use **right-click** directly on the specimen. The small outline marks one pixel. With the hammer it frames just the face you will strike. The colored patch previews the tool's reach.
 
@@ -13,17 +26,17 @@ Use **right-click** directly on the specimen. The small outline marks one pixel.
 
 **Move an unfinished specimen** by sneaking and right-clicking with both hands empty. Mining it in Survival also returns the saved sample. Replacing it preserves every cut, its condition and the original orientation.
 
-Try the **Badlands Artifact** from Creative alongside an ordinary sample. Aim the drill at the center of a vertical face. It chips just the outer pixel of each dense clay column. The ordinary sample loses three layers there. Switch to a hammer for broad cuts through the rust and ochre bands. When the hammer preview turns bright red, use the drill to finish the edge safely. It bores at full depth through the softer stone inside. Brush the same pale sand around the core. The thicker shell adds 300 removable pixels. This Badlands sample still contains a Resonant Core.
+Try the **Banded Ancient Geode** from Creative alongside an ordinary sample. Aim the drill at the center of a vertical face. It chips just the outer pixel of each dense clay column. The ordinary sample loses three layers there. Switch to a hammer for broad cuts through the rust and ochre bands. When the hammer preview turns bright red, use the drill to finish the edge safely. It bores at full depth through the softer stone inside. Brush the same pale sand around the core. Older Badlands samples with a Resonant Core keep it.
 
-For the optional **Hardened Artifact**, place it on the ground or on a one-block pedestal near an adult Cruncher. Give it room to stand three blocks from the center with a clear path for its jaws. It looks within eight blocks horizontally and two vertically. Watch from the side as it draws back and bites four times over two seconds. The last bite unlocks the specimen in place. As with geodes, mob griefing must be enabled.
+For the **Hardened Ancient Geode**, place it on the ground or on a one-block pedestal near an adult Cruncher. Give it room to stand three blocks from the center with a clear path for its jaws. It looks within eight blocks horizontally and two vertically. Watch from the side as it draws back and bites four times over two seconds. The last bite unlocks the specimen in place. Mob griefing must be enabled.
 
 **On the original samples, collect the Resonant Core** after clearing all the stone and sand. Sneak and right-click with both hands empty or mine the display in Survival. Either gives one standard crafting component and ends the excavation. Leave it in place to keep it on display. Regular artifacts and existing Archaeology Table studies keep their current behavior.
 
 ## Pickaxe field finds
 
-Search Creative for **Pickaxe Find**. Try the flat, upright and diagonal left tips in both compact sandstone and broad banded clay. Start from above on the flat tip and compare the side profiles on the others. Take a sample home halfway through. After the last grain, crouch and use with empty hands, or mine the display in Survival.
+Place a **Banded**, **Spired**, **Rippled** or **Mossy Ancient Geode** from Creative. Each fresh placement rolls the find once. The same inventory entry can bury a left tip flat, upright or diagonally. Packing it and placing it again preserves its pose and modifier rolls. The Sandstone and Hardened Creative samples still demonstrate the original Resonant Core.
 
-In this trial a desert pyramid chest has a 10% chance of an additional **Sealed Field Study**. The grade of the artifact is Uncommon. Each chest rolls independently. The buried find is always a left tip for now. Table artifacts, Sniffer digs, geodes and the contents of existing studies are unchanged.
+In Survival, loot generation seals the find. A desert pyramid chest has a 10% chance of an extra Sandstone or Banded Ancient Geode with an Uncommon left tip. Each chest rolls independently. The buried part and pose stay hidden when you collect the geode. A Survey Chart can also lead to a Badlands station.
 
 The recovered part fits the left slot of the Reconstruction Table. It keeps its original modifier rolls and any hidden offers, name, condition, pose, native bronze finish and number of successful strokes. A worn physical tip can be restored even at zero quality. The ordinary table's salvage rules still apply to table studies.
 

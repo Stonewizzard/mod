@@ -1,6 +1,6 @@
 # Building a pickaxe around one discovery
 
-Start with an [Ancient Anvil](ANCIENT_ANVIL.md), an Iron Forge Hammer and a **recovered left tip, bridge or right tip**. The basic anvil works without a foundation. A Sniffer dig can supply an artifact for the Archaeology Table. A [Sealed Field Study](EXCAVATION_PROTOTYPE.md#pickaxe-field-finds) from a desert pyramid gives a left tip. To try the field route in Creative, search for **Pickaxe Find**.
+Start with an [Ancient Anvil](ANCIENT_ANVIL.md), an Iron Forge Hammer and a **recovered left tip, bridge or right tip**. The basic anvil works without a foundation. A Sniffer dig can supply an artifact for the Archaeology Table. A [Sandstone or Banded Ancient Geode](EXCAVATION_PROTOTYPE.md#pickaxe-field-finds) from a desert pyramid gives a left tip. To try the field route in Creative, search for **Banded Ancient Geode**.
 
 For a first tool with four plain fittings, bring **four iron ingots, four copper ingots and 12 XP points**. The anvil spends stored XP before carried XP. Counts below assume a plain hammer and no runes.
 
