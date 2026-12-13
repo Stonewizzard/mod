@@ -33,7 +33,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -55,6 +54,7 @@ public final class Rootsnout extends PathfinderMob {
 
   private Order order;
   private int approachTicks;
+  private int wakingTicks;
 
   public Rootsnout(EntityType<? extends Rootsnout> type, Level level) {
     super(type, level);
@@ -91,7 +91,7 @@ public final class Rootsnout extends PathfinderMob {
 
       @Override
       public boolean canUse() {
-        return order != null;
+        return order != null || wakingTicks > 0;
       }
     });
     goalSelector.addGoal(2, new TemptGoal(this, 1, s -> s.is(Items.HANGING_ROOTS), false));
@@ -113,7 +113,9 @@ public final class Rootsnout extends PathfinderMob {
     event.setCanceled(true);
     if (!(level instanceof ServerLevel server) || !(event.getEntity() instanceof ServerPlayer player))
       return;
-    if (!canWork(server, player, study) || !visible(server, player, study, event.getHitVec())) return;
+    var hit = event.getHitVec();
+    if (!canWork(server, player, study) || study.target(hit) == SpecimenVolume.OUTSIDE
+        || !visible(server, player, study.getBlockPos(), hit.getLocation())) return;
     AnvilWork.message(player, request(server, player, event.getHand(), study));
   }
 
@@ -126,19 +128,16 @@ public final class Rootsnout extends PathfinderMob {
         && level.getBlockEntity(pos) == study && level.mayInteract(player, pos);
   }
 
-  private static boolean visible(ServerLevel level, ServerPlayer player,
-      SpecimenBlockEntity study, BlockHitResult hit) {
+  static boolean visible(ServerLevel level, ServerPlayer player, BlockPos pos, Vec3 point) {
     var eye = player.getEyePosition();
-    var point = hit.getLocation();
     double reach = player.blockInteractionRange() + .25;
-    if (!(eye.distanceToSqr(point) <= reach * reach)
-        || study.target(hit) == SpecimenVolume.OUTSIDE) return false;
+    if (!(eye.distanceToSqr(point) <= reach * reach)) return false;
     var end = point.lerp(eye, -.001);
     for (var cell : BlockPos.betweenClosed(BlockPos.containing(eye), BlockPos.containing(end)))
       if (!level.hasChunkAt(cell)) return false;
     var first = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE,
         ClipContext.Fluid.NONE, player));
-    return first.getType() == HitResult.Type.BLOCK && first.getBlockPos().equals(study.getBlockPos())
+    return first.getType() == HitResult.Type.BLOCK && first.getBlockPos().equals(pos)
         && first.getLocation().distanceToSqr(point) < 1e-6;
   }
 
@@ -225,9 +224,14 @@ public final class Rootsnout extends PathfinderMob {
     return true;
   }
 
+  void wakeOnMoss() {
+    wakingTicks = 60;
+  }
+
   @Override
   public void aiStep() {
     super.aiStep();
+    if (wakingTicks > 0) wakingTicks--;
     if (order != null && level() instanceof ServerLevel level) advance(level);
   }
 
