@@ -26,6 +26,10 @@ public final class SpecimenCacheLootModifier extends LootModifier {
 
   @Override
   protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
+    var origin = context.getOptional(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN);
+    if (origin != null && loot.size() < 26 && QuarryCacheLoot.chartAt(
+        context.getLevel().getSeed(), net.minecraft.core.BlockPos.containing(origin)))
+      loot.add(new ItemStack(SurveyContent.CHART.get()));
     var random = context.getRandom();
     if (random.nextInt(10) != 0) return loot;
     var pose = switch (random.nextInt(3)) {

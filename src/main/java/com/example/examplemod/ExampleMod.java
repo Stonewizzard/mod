@@ -151,6 +151,7 @@ public class ExampleMod {
                 FieldGuideContent.finalists().forEach(book->output.accept(book.get()));
                 output.accept(SNIFFER_SKULL_ITEM.get()); // Our placeable block also appears in this mod tab.
                 ArchaeologyContent.artifacts().forEach(output::accept);
+                output.accept(SurveyContent.CHART.get());
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
                 output.accept(SpecimenBlockEntity.badlandsSample());
@@ -235,6 +236,9 @@ public class ExampleMod {
         modEventBus.addListener(this::commonSetup);
         if (Boolean.getBoolean("examplemod.dropRegressionTests")) {
             modEventBus.addListener(SnifferHeadDropTests::register);
+            modEventBus.addListener(SurveyStationTests::register);
+            modEventBus.addListener(SurveyChartTests::register);
+            modEventBus.addListener(QuarryCacheTests::register);
             modEventBus.addListener(SnifferDebrisTests::register);
             modEventBus.addListener(CruncherTests::register);
             modEventBus.addListener(SkulkParasiteTests::register);
@@ -291,6 +295,7 @@ public class ExampleMod {
         MENUS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
+        SurveyContent.register();
         LOOT_MODIFIERS.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.

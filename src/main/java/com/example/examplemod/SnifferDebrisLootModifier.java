@@ -54,6 +54,7 @@ public class SnifferDebrisLootModifier extends LootModifier {
         if (context.getRandom().nextFloat() < CRUNCHER_EGG_CHANCE) {
             generatedLoot.add(new ItemStack(ExampleMod.CRUNCHER_EGG_ITEM.get()));
         }
+        QuarryCacheLoot.extraDig(generatedLoot, context.getRandom(), Config.EXTRA_DIG_STUDIES.get());
         return generatedLoot;
     }
 
