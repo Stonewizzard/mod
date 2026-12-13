@@ -45,6 +45,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     else:
         capture('station-missing')
         raise AssertionError('No intact marked station with sealed barrel ' + fix)
+    print('STATION_TERRAIN', s['stationMarker'], s['stationBiome'], s['stationClear'], s['stationSupported'], flush=True)
     view('vista')
     time.sleep(3)
     clean('vista')
@@ -81,6 +82,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     s = expect(fieldHeld='empty', fieldCuts=0, fieldCondition=100, fieldLock=False, stationFix=fix)
     view('exhibit')
     clean('study')
+    assert s['stationClear'] == 30 and s['stationSupported'] > 0, s
     result = {k: v for k, v in s.items() if k.startswith('station') or k.startswith('field')}
     result.update(scope='station', passed=True, rareStudy=True, reopenedWithoutRefill=True)
     (qa / 'result.json').write_text(json.dumps(result, indent=2))

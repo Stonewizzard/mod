@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -29,7 +29,7 @@ final class StationVisualQa {
   private static volatile Direction east;
   private static volatile String biome;
   private static volatile long seed;
-  private static volatile int attempts;
+  private static volatile int attempts, landings, footings;
 
   private static void prepare(ServerPlayer player) {
     var level = player.level();
@@ -51,7 +51,8 @@ final class StationVisualQa {
       player.inventoryMenu.broadcastChanges();
       break;
     }
-    RegionalVisualQa.look(player, new Vec3(.5, 150, .5), new Vec3(5, 147, 8));
+    var start = new Vec3(.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0) + 5, .5);
+    RegionalVisualQa.look(player, start, start.add(4, -3, 7));
   }
 
   private static Vec3 at(double x, double y, double z) {
@@ -84,6 +85,20 @@ final class StationVisualQa {
           cache = pos;
           biome = level.getBiome(pos).unwrapKey().orElseThrow().identifier().toString();
           marker = found;
+          // Record ground contact and headroom without excavating, repairing or placing a site.
+          int floors = 0, clear = 0;
+          for (int z = 0; z <= 9; z++) {
+            int floor = Math.clamp(6 - z, 0, 3);
+            for (int x = 5; x <= 7; x++) {
+              var base = BlockPos.containing(at(x + .5, -.5, z + .5));
+              if (!level.getBlockState(base).isAir() && level.getFluidState(base).isEmpty()) floors++;
+              var step = base.above(floor + 1);
+              if (!level.getBlockState(step).isAir() && level.getBlockState(step.above()).isAir()
+                  && level.getBlockState(step.above(2)).isAir()) clear++;
+            }
+          }
+          landings = clear;
+          footings = floors;
           break;
         }
       }
@@ -96,13 +111,11 @@ final class StationVisualQa {
       case "station_stairs" -> RegionalVisualQa.look(player, at(6.5, 5.62, 2.5), at(6.5, 2, 6.5));
       case "station_cache" -> RegionalVisualQa.look(player, at(7.4, 2.6, 8.5), Vec3.atCenterOf(cache));
       case "station_home" -> {
-        home = marker.above(14);
-        level.setBlock(home.below(), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+        home = BlockPos.containing(at(6.5, 1.5, 8.5));
         RegionalVisualQa.current = home;
-        var foot = Vec3.atBottomCenterOf(home);
-        RegionalVisualQa.look(player, foot.add(.02, 2.14, -2.25), foot.add(0, -.1, 0));
+        RegionalVisualQa.look(player, at(7.5, 2.65, 9.45), at(6.5, .96, 8.5));
       }
-      case "station_exhibit" -> RegionalVisualQa.look(player, at(3.1, 21.7, 2.16), Vec3.atCenterOf(home));
+      case "station_exhibit" -> RegionalVisualQa.look(player, at(7.64, 2.68, 9.62), Vec3.atCenterOf(home));
     }
   }
 
@@ -120,6 +133,8 @@ final class StationVisualQa {
     state.addProperty("stationMarker", marker.toShortString());
     state.addProperty("stationEast", east.getName());
     state.addProperty("stationBiome", biome);
+    state.addProperty("stationClear", landings);
+    state.addProperty("stationSupported", footings);
     state.addProperty("stationAim", mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(cache));
     state.addProperty("stationTaken", inv.getItem(1).is(ExampleMod.SPECIMEN_ITEM.get()));
     var menu = mc.player.containerMenu;
