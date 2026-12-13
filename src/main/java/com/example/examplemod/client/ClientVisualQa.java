@@ -117,6 +117,12 @@ public final class ClientVisualQa {
                                 player.inventoryMenu.broadcastChanges();
                             });
                         }
+                        case "casting_fixture","casting_close","casting_angle","casting_wide","casting_water","casting_hand"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->CastingVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "alloy_inventory"->{var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);player.getInventory().clearContent();player.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(com.example.examplemod.AncientAnvilContent.SCRAP_ITEM.get()));player.getInventory().setItem(1,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));player.getInventory().setItem(2,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT,2));player.getInventory().setItem(3,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FLINT_AND_STEEL));player.inventoryMenu.broadcastChanges();});}
                         case "tier6_preview_prongs","tier6_preview_collars","tier6_preview_entrances","tier6_preview_reset","tier6_preview_detail"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
@@ -412,6 +418,7 @@ public final class ClientVisualQa {
                 if(restored instanceof com.example.examplemod.AncientAnvilBlockEntity be){state.addProperty("patternXp",be.storedExperience());state.addProperty("patternDiamond",be.input(com.example.examplemod.AnvilSlot.CENTER).is(net.minecraft.world.item.Items.DIAMOND));}
             }
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
+            CastingVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
