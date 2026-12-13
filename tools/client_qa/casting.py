@@ -64,7 +64,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     use(9, 'empty')
     expect(castStage='QUENCHING', castWater=2, castLava=True)
     key('F1')
-    phase('QUENCHING', 18)
+    phase('QUENCHING', 24)
     capture('casting-steam', .04)
     phase('READY')
     capture('casting-ready', .25)

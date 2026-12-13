@@ -124,7 +124,7 @@ public final class CastingBenchBlockEntity extends BlockEntity {
       case POURING -> AnvilWork.message(player, "Pouring • Wait for the mold to fill");
       case CAST -> {
         if (!held.isEmpty()) {
-          AnvilWork.message(player, "Empty hand • Slide the mold into water");
+          AnvilWork.message(player, "Empty hand • Slide the mold to quench");
           return;
         }
         var water = worldPosition.relative(left().getOpposite());
@@ -187,9 +187,9 @@ public final class CastingBenchBlockEntity extends BlockEntity {
       else setChanged();
       if (stage == Stage.HEATING && ticks % 12 == 0)
         plume(server, 11.25, 14.2, 1);
-      if (stage == Stage.QUENCHING && ticks % 4 == 0) {
+      if (stage == Stage.QUENCHING && ticks >= 16 && ticks % 5 == 0) {
         double slide = Math.min(1, progress(0) / .3);
-        plume(server, 5.75 - 2 * slide * slide * (3 - 2 * slide), 8.25, 3 - ticks / 24);
+        plume(server, 5.75 - 2 * slide * slide * (3 - 2 * slide), 8.25, ticks < 40 ? 2 : 1);
       }
       return;
     }

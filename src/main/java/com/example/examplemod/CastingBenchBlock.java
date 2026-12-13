@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class CastingBenchBlock extends BaseEntityBlock {
   public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
   private static final Map<Direction, VoxelShape> SHAPES =
-      WorkshopShapes.rotations(new double[][] {{0, 0, 0, 16, 9, 16}, {8, 9, 3, 15, 15, 13}});
+      WorkshopShapes.rotations(new double[][] {{0, 0, 0, 16, 9, 16}, {0, 9, 6.5, 3, 12.25, 9.5}, {8, 9, 3, 15, 15, 13}});
 
   public CastingBenchBlock(BlockBehaviour.Properties properties) {
     super(properties);

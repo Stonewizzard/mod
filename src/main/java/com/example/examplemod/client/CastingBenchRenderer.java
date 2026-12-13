@@ -89,6 +89,7 @@ public final class CastingBenchRenderer
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       mold(p, v, light, tray, batch.stage, pour, cool);
       metal(p, v, light, batch, tilt, pour);
+      inlet(p, v, light, cool);
       boolean up = batch.stage == Stage.MOLTEN || batch.stage == Stage.CAST || batch.stage == Stage.READY;
       float y = up ? 9.5F : 7.5F;
       box(p, v, light, 7.6F, 7, 1, 8.4F, y, 2, 0x553935);
@@ -205,6 +206,37 @@ public final class CastingBenchRenderer
       float f = Math.clamp(fill*1.4F - Math.abs(i)*.2F, 0F, 1F);
       if (f > 0)
         box(p, v, cool < .65F ? HOT : light, x+r-2*r*f, 7.99F, z-d, x+r, 8.21F, z+d, color);
+    }
+  }
+
+  // The bath feeds the mold through the right wall. Stay inside the owned cell even
+  // if the player removes the cauldron after paying for a quench.
+  private static void inlet(PoseStack.Pose p, VertexConsumer v, int light, float cool) {
+    box(p, v, light, 0, 6, 6.5F, .42F, 12.2F, 9.5F, 0x513b32);
+    box(p, v, light, .42F, 10, 6.5F, .85F, 12.2F, 9.5F, 0xb47447);
+    box(p, v, light, .85F, 10.35F, 7.1F, 1.65F, 11.85F, 8.9F, 0x6e5346);
+    box(p, v, light, 1.65F, 10, 7, 2.9F, 12, 9, 0xb87c4d);
+    box(p, v, light, 1.65F, 12, 7, 2.9F, 12.24F, 9, 0xe1ae6d);
+    box(p, v, light, 1.78F, 9.75F, 7.25F, 2.77F, 10, 8.75F, 0x39665e);
+    if (cool <= .1F || cool >= .94F) return;
+    float start = ease((cool - .1F) / .12F);
+    float stop = ease((cool - .69F) / .1F);
+    float low = 9.75F - 1.54F * start, high = 9.75F - 1.54F * stop;
+    if (high > low) {
+      box(p, v, light, 1.85F, low, 7.41F, 2.7F, high, 8.59F, 0x357ad2);
+      float wave = (cool * 9) % 1;
+      float ripple = high - (high - low) * wave;
+      box(p, v, light, 1.93F, Math.max(low, ripple - .34F), 7.36F,
+          2.41F, ripple, 7.41F, 0x95eaff);
+    }
+    float spread = ease((cool - .21F) / .18F) * (1 - ease((cool - .69F) / .25F));
+    if (spread > 0) {
+      // Surface runnels follow the hot shoulders, leaving the seam visible.
+      for (float z : new float[] {6.7F, 8.7F}) {
+        box(p, v, light, 2.25F - spread, 8.21F, z, 2.25F + 3.85F * spread, 8.31F, z + .6F, 0x4a9ee6);
+        float crest = 2.25F + (cool * 12 % 3.25F) * spread;
+        box(p, v, light, crest, 8.31F, z, crest + .48F * spread, 8.38F, z + .4F, 0x9ee6f5);
+      }
     }
   }
 
