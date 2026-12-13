@@ -99,6 +99,9 @@ public class ExampleMod {
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SnifferDebrisLootModifier>> SNIFFER_DEBRIS_LOOT =
             LOOT_MODIFIERS.register("sniffer_debris", () -> SnifferDebrisLootModifier.CODEC);
 
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SpecimenCacheLootModifier>> SPECIMEN_CACHE_LOOT =
+            LOOT_MODIFIERS.register("specimen_cache", () -> SpecimenCacheLootModifier.CODEC);
+
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<OminousGeodeLootModifier>> OMINOUS_GEODE_LOOT =
             LOOT_MODIFIERS.register("ominous_geode", () -> OminousGeodeLootModifier.CODEC);
 
@@ -151,6 +154,11 @@ public class ExampleMod {
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
                 output.accept(SpecimenBlockEntity.badlandsSample());
+                for (var pose : SpecimenVolume.Pose.values()) {
+                    if (pose == SpecimenVolume.Pose.CORE) continue;
+                    for (var crust : SpecimenVolume.Crust.values())
+                        output.accept(SpecimenTip.sample(0x51deL, 2, crust, pose));
+                }
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());

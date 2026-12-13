@@ -84,6 +84,17 @@ public final class SpecimenRenderer
     int x = x(i), y = y(i), z = z(i);
     int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
     if (volume.hardened()) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    if (volume.pose() != Pose.CORE && m.relic()) {
+      // Match the recovered left tip's polished edge and oxidized inset in every pose.
+      return switch (m) {
+        case STEEL -> 0xfff3ce;
+        case GOLD -> 0xe7a94e;
+        case BRONZE -> 0x874929;
+        case PATINA -> 0x25433f;
+        case VERDIGRIS -> 0x37a69c;
+        default -> 0;
+      };
+    }
     if (volume.compacted(i))
       return switch (band) {
         case 0, 1, 7, 13 -> 0x883e36;
@@ -263,12 +274,20 @@ public final class SpecimenRenderer
             (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
             (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / 16,
             (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
+    // A second border keeps danger legible against rusty clay, even without color.
+    boolean risk = thin > 0 && be.volume().preview(i, d, Tool.HAMMER).damage() > 0;
+    var inset = risk ? target.bounds().deflate(
+        d.getAxis() == Direction.Axis.X ? 0 : .2 / 16,
+        d.getAxis() == Direction.Axis.Y ? 0 : .2 / 16,
+        d.getAxis() == Direction.Axis.Z ? 0 : .2 / 16) : null;
     event.addCustomRenderer(
         (renderState, collector, poses, levelState) -> {
           var camera = levelState.cameraRenderState.pos;
           poses.pushPose();
           poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
           collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
+          if (inset != null)
+            collector.submitShapeOutline(poses, Shapes.create(inset), RenderTypes.lines(), 0xffffffff, 2f, false);
           poses.popPose();
           return true;
         });

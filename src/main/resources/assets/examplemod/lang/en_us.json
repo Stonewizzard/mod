@@ -10,6 +10,8 @@
   "examplemod.configuration.magicNumberIntroduction": "Magic Number Text",
   "examplemod.configuration.magicNumber": "Magic Number",
   "block.examplemod.excavation_specimen": "Ancient Artifact (Excavation Prototype)",
+  "item.examplemod.tip_specimen": "Pickaxe Find \u00b7 %s \u00b7 %s",
+  "item.examplemod.sealed_field_study": "Sealed Field Study",
   "item.examplemod.badlands_specimen": "Badlands Artifact (Excavation Prototype)",
   "item.examplemod.hardened_specimen": "Hardened Artifact (Excavation Prototype)",
   "item.examplemod.ancient_artifact": "Ancient Artifact",
