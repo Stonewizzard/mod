@@ -99,6 +99,8 @@ public final class SpecimenRenderer
         default -> 0;
       };
     }
+    if (m == Material.ROCK && volume.deposit().challenge != null)
+      return volume.deposit().challenge.color(volume, i);
     if (m == Material.BRAID)
       return switch (KNOT[11 - y].charAt(x - 5)) {
         case 'X' -> 0xffe191;

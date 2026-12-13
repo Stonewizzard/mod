@@ -111,12 +111,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       case "DIAGONAL" -> Pose.DIAGONAL;
       default -> Pose.CORE;
     };
-    var deposit = switch (data.getStringOr("Deposit", "")) {
-      case "ERODED" -> Deposit.ERODED;
-      case "DESERT" -> Deposit.DESERT;
-      case "WOODED" -> Deposit.WOODED;
-      default -> Deposit.PLAIN;
-    };
+    var deposit = Deposit.fromName(data.getStringOr("Deposit", ""));
     return new SpecimenVolume(
         data.getByteArray("Removed").orElseGet(() -> new byte[0]),
         data.getIntOr("Damage", 0),
@@ -194,6 +189,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   String hint() {
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return findName() + " exposed • Sneak + use with empty hands to collect";
+    if (volume.deposit().challenge != null) return volume.deposit().challenge.hint(volume);
     if (volume.braided()) return volume.pullReady()
         ? "Use a brush or empty hand to call a nearby Rootsnout"
         : "Brush any roots to prepare a Rootsnout pull";
@@ -247,6 +243,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
       if (server.removeBlock(worldPosition, false)) player.setItemInHand(hand, saved);
       return;
     }
+    var challenge = volume.deposit().challenge;
+    // Until the creatures land, Creative can stand in for one prepared animal interaction.
+    if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
+        && player.getOffhandItem().isEmpty() && challenge.ready(volume)) {
+      update(challenge.release(volume));
+      server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.BLOCKS, 1F, .65F);
+      AnvilWork.message(p, hint());
+      return;
+    }
     if (volume.hardened() || volume.complete() || tool == Tool.NONE) {
       AnvilWork.message(p, hint());
       return;
@@ -261,7 +267,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
             case ROOT -> "Loose roots • Brush the mat away";
             case BRAID -> hint();
             case DRIFT -> "Ripple sand • Brush to reach the sandstone ribs";
-            case ROCK -> "Stone • Use the drill if the hammer preview turns red";
+            case ROCK -> challenge != null ? hint() : "Stone • Use the drill if the hammer preview turns red";
             case DUST -> "Loose sand • Brush to protect the find";
             default -> findNoun() + " exposed here • Clear the remaining stone and sand";
           });
@@ -312,7 +318,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
       server.playSound(
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
       AnvilWork.message(p, hint());
-    } else if (exposedKnot) AnvilWork.message(p, hint());
+    } else if (challenge != null && !challenge.hint(previous).equals(hint()))
+      AnvilWork.message(p, hint());
+    else if (exposedKnot) AnvilWork.message(p, hint());
     else if (damage)
       AnvilWork.message(
           p,

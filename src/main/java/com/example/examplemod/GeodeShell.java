@@ -17,7 +17,22 @@ public enum GeodeShell {
   BANDED("banded_geode", "item.examplemod.badlands_specimen"),
   SPIRED("spired_geode", "item.examplemod.spired_geode"),
   RIPPLED("rippled_geode", "item.examplemod.rippled_geode"),
-  MOSSY("mossy_geode", "item.examplemod.mossy_geode");
+  MOSSY("mossy_geode", "item.examplemod.mossy_geode"),
+  SALT("salt_geode", "item.examplemod.salt_geode"),
+  SHALE("shale_geode", "item.examplemod.shale_geode"),
+  MICA("mica_geode", "item.examplemod.mica_geode"),
+  FAULTED("faulted_geode", "item.examplemod.faulted_geode"),
+  FROSTBOUND("frostbound_geode", "item.examplemod.frostbound_geode"),
+  RIVERBED("riverbed_geode", "item.examplemod.riverbed_geode"),
+  AMBER("amber_geode", "item.examplemod.amber_geode"),
+  BASALT("basalt_geode", "item.examplemod.basalt_geode"),
+  CINDER("cinder_geode", "item.examplemod.cinder_geode"),
+  WHISPERING("whispering_geode", "item.examplemod.whispering_geode"),
+  BROOD("brood_geode", "item.examplemod.brood_geode"),
+  MIRROR("mirror_geode", "item.examplemod.mirror_geode"),
+  ORBIT("orbit_geode", "item.examplemod.orbit_geode"),
+  VOID("void_geode", "item.examplemod.void_geode"),
+  STARFALL("starfall_geode", "item.examplemod.starfall_geode");
 
   private static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;
@@ -39,6 +54,21 @@ public enum GeodeShell {
       case ERODED -> SPIRED;
       case DESERT -> RIPPLED;
       case WOODED -> MOSSY;
+      case SALT -> SALT;
+      case SHALE -> SHALE;
+      case MICA -> MICA;
+      case FAULTED -> FAULTED;
+      case FROSTBOUND -> FROSTBOUND;
+      case RIVERBED -> RIVERBED;
+      case AMBER -> AMBER;
+      case BASALT -> BASALT;
+      case CINDER -> CINDER;
+      case WHISPERING -> WHISPERING;
+      case BROOD -> BROOD;
+      case MIRROR -> MIRROR;
+      case ORBIT -> ORBIT;
+      case VOID -> VOID;
+      case STARFALL -> STARFALL;
     };
   }
 

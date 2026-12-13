@@ -18,7 +18,37 @@ public final class SpecimenVolume {
     PLAIN,
     ERODED,
     DESERT,
-    WOODED
+    WOODED,
+    SALT(RegionalChallenge.SALT),
+    SHALE(RegionalChallenge.SHALE),
+    MICA(RegionalChallenge.MICA),
+    FAULTED(RegionalChallenge.FAULTED),
+    FROSTBOUND(RegionalChallenge.FROSTBOUND),
+    RIVERBED(RegionalChallenge.RIVERBED),
+    AMBER(RegionalChallenge.AMBER),
+    BASALT(RegionalChallenge.BASALT),
+    CINDER(RegionalChallenge.CINDER),
+    WHISPERING(RegionalChallenge.WHISPERING),
+    BROOD(RegionalChallenge.BROOD),
+    MIRROR(RegionalChallenge.MIRROR),
+    ORBIT(RegionalChallenge.ORBIT),
+    VOID(RegionalChallenge.VOID),
+    STARFALL(RegionalChallenge.STARFALL);
+
+    public final RegionalChallenge challenge;
+
+    Deposit() {
+      this(null);
+    }
+
+    Deposit(RegionalChallenge challenge) {
+      this.challenge = challenge;
+    }
+
+    static Deposit fromName(String name) {
+      for (var deposit : values()) if (deposit.name().equals(name)) return deposit;
+      return PLAIN;
+    }
   }
 
   public enum Pose {
@@ -324,6 +354,7 @@ public final class SpecimenVolume {
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
     if (crust != Crust.BADLANDS || material(i) != Material.ROCK) return false;
+    if (deposit.challenge != null) return false;
     if (deposit == Deposit.DESERT) return false;
     if (deposit == Deposit.ERODED) return !RegionalCover.lane(x(i), z(i));
     if (deposit == Deposit.WOODED && (y(i) == 5 || y(i) == 11)) return true;
@@ -351,6 +382,15 @@ public final class SpecimenVolume {
   public Stroke preview(int hit, Direction face, Tool tool) {
     var cuts = new BitSet(CELLS);
     if (hardened || !exposed(hit, face)) return new Stroke(cuts, 0);
+    var challenge = deposit.challenge;
+    if (challenge != null && material(hit) == Material.ROCK)
+      return challenge.preview(this, hit, face, tool);
+    return ordinary(hit, face, tool);
+  }
+
+  // Called once for each point of contact, including paired faces of End deposits.
+  Stroke ordinary(int hit, Direction face, Tool tool) {
+    var cuts = new BitSet(CELLS);
     var at = material(hit);
     boolean drill = tool == Tool.DRILL;
     boolean risk = false;
