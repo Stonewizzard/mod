@@ -446,7 +446,8 @@
     "links": [
       "archaeology_table",
       "tool_tiers",
-      "scaling_and_quality"
+      "scaling_and_quality",
+      "read_the_edge"
     ],
     "keywords": "drill brush hammer lens magnifying glass tools damage condition",
     "recipes": [
@@ -489,6 +490,39 @@
         "title": "Tool recipes",
         "paragraphs": [
           "An ordinary Minecraft brush is the basic brush. The custom drill, hammer and lens recipes are listed on the following pages."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "read_the_edge",
+    "category": "EXCAVATION",
+    "title": "Read the Edge",
+    "icon": "examplemod:archaeology_hammer",
+    "links": [
+      "excavation_tools",
+      "archaeology_table"
+    ],
+    "keywords": "hammer corner red white damage aim pixel face safe stroke condition",
+    "sections": [
+      {
+        "title": "Cutaway",
+        "paragraphs": [
+          "Overhead view. White marks the face. Only the front blow reaches pale sand."
+        ]
+      },
+      {
+        "title": "Why red?",
+        "paragraphs": [
+          "A hammer blow spreads across the face you strike. At an edge, turning the corner changes which exposed sand or relic lies within reach.",
+          "A red preview warns of four points of condition loss. Move until the outline changes faces. Check the preview again before swinging."
+        ]
+      },
+      {
+        "title": "Try it",
+        "paragraphs": [
+          "On a placed specimen, hold the hammer over a corner where two faces meet. If the preview turns red, keep the same stone in sight and step sideways.",
+          "Strike the safe face to earn Read the Edge. If neither face is safe, drill the stone or brush the sand."
         ]
       }
     ]

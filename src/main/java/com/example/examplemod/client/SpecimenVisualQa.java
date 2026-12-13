@@ -20,6 +20,8 @@ final class SpecimenVisualQa {
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
+  private static volatile boolean awarded;
+  private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
 
   static void command(ServerPlayer p, String action) {
@@ -48,6 +50,13 @@ final class SpecimenVisualQa {
     aim = OUTSIDE;
     switch (action) {
       case "specimen_fixture", "specimen_floor" -> view(p, .53, 1.15, -1.35, .53, 0, .5);
+      case "edge_start" -> view(p, 8.5 / 16, 5.5 / 16, -1.1, 8.5 / 16, 5.5 / 16, .5);
+      case "edge_front" -> view(p, 5.5 / 16, 8.5 / 16, -.9, 5.5 / 16, 8.5 / 16, 2. / 16);
+      case "edge_side" -> view(p, 1.4, 8.5 / 16, -.65, 6. / 16, 8.5 / 16, 2.5 / 16);
+      case "edge_check" -> {
+        awarded = HammerLesson.earned(p);
+        edgeChecks++;
+      }
       case "specimen_detail" -> view(p, 1.42, 1.36, -.94, .5, .47, .5);
       case "specimen_pickup" -> {
         p.getAbilities().flying = false;
@@ -115,6 +124,8 @@ final class SpecimenVisualQa {
 
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null) return;
+    state.addProperty("edgeChecks", edgeChecks);
+    state.addProperty("edgeAwarded", awarded);
     var held = mc.player.getMainHandItem();
     state.addProperty(
         "coreHeld",
@@ -140,6 +151,10 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        if (i != OUTSIDE && held.is(ExampleMod.ARCHAEOLOGY_HAMMER.get())) {
+          state.addProperty("edgeFace", hit.getDirection().name());
+          state.addProperty("edgeDamage", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());
+        }
         state.addProperty("sampleMaterial", be.volume().material(i).name());
         if (i != OUTSIDE && i == aim && hit.getDirection() == side)
           state.addProperty("sampleSlot", slot);

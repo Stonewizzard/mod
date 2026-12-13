@@ -176,7 +176,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
     if (player.getCooldowns().isOnCooldown(held)) return;
-    var next = volume.work(i, hit.getDirection(), tool);
+    var previous = volume;
+    var next = previous.work(i, hit.getDirection(), tool);
     if (next == volume) {
       AnvilWork.message(
           p,
@@ -192,6 +193,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     boolean damage = next.condition() < volume.condition();
     boolean sand = volume.material(i) != Material.ROCK;
     update(next);
+    HammerLesson.award(p, previous, next, i, hit.getDirection(), tool);
     player
         .getCooldowns()
         .addCooldown(

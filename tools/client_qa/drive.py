@@ -120,6 +120,47 @@ def toggle_anvil_guide():
         process('xdotool','mouseup','3','keyup','Shift_L')
     expect(screen='InGame')
 
+def read_the_edge():
+    search_text('read the edge')
+    click('row:0')
+    expect(selected='read_the_edge',section=0)
+    for scale in (3,2):
+        command('gui_scale',value=scale)
+        expect(guiScale=scale,selected='read_the_edge',section=0)
+        capture('edge-guide-'+str(scale))
+    click('section:1')
+    expect(section=1)
+    capture('edge-why')
+    command('gui_scale',value=3)
+    process('xdotool','key','Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    command('specimen_fixture')
+    process('xdotool','key','1')
+    expect(sampleHeld=True,sampleFloor=True)
+    process('xdotool','click','3')
+    expect(sampleCleared=0,sampleHeld=False)
+    command('edge_start')
+    process('xdotool','key','4')
+    expect(sampleRole=3,sampleHit=88,sampleReady=True,edgeFace='NORTH',edgeDamage=0)
+    process('xdotool','click','3')
+    expect(sampleCleared=189,sampleCondition=100)
+    command('edge_front')
+    expect(sampleHit=645,edgeFace='NORTH',edgeDamage=4,sampleReady=True)
+    capture('edge-front')
+    command('edge_side')
+    expect(sampleHit=645,edgeFace='EAST',edgeDamage=0,sampleCleared=189)
+    capture('edge-side')
+    command('edge_check')
+    expect(edgeChecks=1,edgeAwarded=False)
+    process('xdotool','click','3')
+    expect(sampleCleared=193,sampleCondition=100)
+    command('edge_check')
+    expect(edgeChecks=2,edgeAwarded=True)
+    capture('edge-awarded',.4)
+    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'hammer-edge','condition':100,'cell':645}))
+    log('EDGE_NATIVE_PASS')
+
 def check_specimen_frames():
     # Inspect a small grid in the center of each native window capture. A successful
     # world-state assertion alone would miss an invisible renderer or missing texture.
@@ -267,6 +308,8 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE')=='hammer-edge':
+        return read_the_edge()
     if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
         return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':

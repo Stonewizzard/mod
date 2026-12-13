@@ -28,6 +28,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class SpecimenTests extends GameTestInstance {
   public static void register(RegisterGameTestsEvent event) {
+    HammerLessonTests.register(event);
     var env = event.registerEnvironment(Identifier.parse("examplemod:specimen_environment"));
     event.registerTest(
         Identifier.parse("examplemod:placeable_excavation"),
