@@ -120,6 +120,31 @@ def toggle_anvil_guide():
         process('xdotool','mouseup','3','keyup','Shift_L')
     expect(screen='InGame')
 
+def check_specimen_frames():
+    # Inspect a small grid in the center of each native window capture. A successful
+    # world-state assertion alone would miss an invisible renderer or missing texture.
+    def colors(stage):
+        path=CAPTURES/('specimen-'+stage+'.png')
+        pixels=subprocess.check_output(['convert',str(path),'-gravity','center','-crop','384x384+0+0',
+                                        '+repage','-resize','48x48!','-depth','8','rgb:-'])
+        assert len(pixels)==48*48*3
+        cells=[]
+        for red,green,blue in zip(pixels[::3],pixels[1::3],pixels[2::3]):
+            if red>145 and blue>145 and green<50:cells.append('!')
+            elif min(green,blue)>max(40,red*1.5) and min(green,blue)>.65*max(green,blue):cells.append('C')
+            elif red>green*1.14 and green>blue*1.12 and red>40:cells.append('S')
+            else:cells.append('.')
+        print('SPECIMEN_COLOR_CHECK',stage,'warm',cells.count('S'),'turquoise',cells.count('C'),
+              'missing',cells.count('!'),flush=True)
+        assert cells.count('!')<20,'Missing texture colors on the specimen'
+        return cells
+    whole=colors('01-whole')
+    partial=colors('06-partial')
+    core=colors('08-core')
+    assert whole.count('S')>300,'The intact matrix should be visible'
+    assert core.count('C')>whole.count('C')+60,'The turquoise core should become visible'
+    assert whole.count('S')>partial.count('S')>core.count('S'),'Stone should visibly recede during work'
+
 def excavate_specimen():
     def key(number, role):
         process('xdotool','key',str(number))
@@ -196,6 +221,7 @@ def excavate_specimen():
     else:raise AssertionError('Could not expose the whole core')
     key(1,0)
     detail('08-core')
+    check_specimen_frames()
     print('SPECIMEN_NATIVE_PASS: placed, inspected, drilled, brushed, packed, replaced and completely excavated',cleared,'pixels',flush=True)
     (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
 

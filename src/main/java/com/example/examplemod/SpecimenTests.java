@@ -61,6 +61,23 @@ public final class SpecimenTests extends GameTestInstance {
   public void run(GameTestHelper h) {
     var raw = new SpecimenVolume();
     checkRays(h, raw);
+    var lip = new BlockHitResult(new Vec3(14 / 16d, 1, 8.5 / 16), Direction.UP, BlockPos.ZERO, false);
+    check(h, SpecimenShape.target(raw, lip) == cell(13, 15, 8), "Bevel seam selects the solid edge");
+    var miss = new BlockHitResult(new Vec3(14.01 / 16, 1, 8.5 / 16), Direction.UP, BlockPos.ZERO, false);
+    check(h, SpecimenShape.target(raw, miss) == OUTSIDE, "Never snap across open air");
+    var front = cell(8, 12, 6);
+    var back = cell(8, 12, 9);
+    var cuts = new java.util.BitSet(CELLS);
+    cuts.set(0, CELLS);
+    cuts.clear(front);
+    cuts.clear(back);
+    var last = new SpecimenVolume(cuts.toByteArray(), 0, false);
+    var swept = last.work(front, Direction.NORTH, Tool.BRUSH);
+    check(
+        h,
+        last.finishing() && last.remaining() == 2 && swept.remaining() == 1
+            && swept.material(back) == Material.DUST && swept.work(back, Direction.SOUTH, Tool.BRUSH).complete(),
+        "The last grains on opposite sides of the tip must be brushed independently");
     var opened = raw.work(cell(8, 15, 8), Direction.UP, Tool.HAMMER);
     checkRays(h, opened);
     check(h, opened.work(cell(8, 15, 8), Direction.UP, Tool.HAMMER) == opened, "Reject stale cuts");

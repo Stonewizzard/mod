@@ -58,10 +58,7 @@ final class SpecimenVisualQa {
         for (var d : Direction.values())
           if (d != Direction.DOWN)
             for (int i = 0; i < CELLS; i++) {
-              if (!s.exposed(i, d) || s.material(i).relic()) continue;
-              int j = step(i, d);
-              while (j != OUTSIDE && s.material(j) == Material.AIR) j = step(j, d);
-              if (j != OUTSIDE) continue;
+              if (s.material(i).relic() || !s.visibleFrom(i, d)) continue;
               boolean brush = s.material(i) == Material.DUST;
               int count = s.preview(i, d, brush ? Tool.BRUSH : Tool.HAMMER).cells().cardinality();
               if (count > best) {

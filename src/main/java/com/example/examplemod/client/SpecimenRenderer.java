@@ -137,6 +137,16 @@ public final class SpecimenRenderer
     var tool = Tool.of(role);
     if (tool == Tool.NONE) return;
     if (tool == Tool.LENS) {
+      if (volume.finishing()) {
+        // At the end, help the player locate the remaining grains on every visible side.
+        state.preview = new BitSet(CELLS);
+        for (int cell = 0; cell < CELLS; cell++) {
+          var m = volume.material(cell);
+          if (m == Material.ROCK || m == Material.DUST) state.preview.set(cell);
+        }
+        state.tint = 0xff5379;
+        return;
+      }
       // Project the find onto the actual uneven surface, viewed along the selected normal.
       state.preview = new BitSet(CELLS);
       for (var face : state.mesh.rock())

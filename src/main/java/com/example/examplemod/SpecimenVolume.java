@@ -140,8 +140,16 @@ public final class SpecimenVolume {
     return 100 * cleared() / COVER.cardinality();
   }
 
+  public int remaining() {
+    return COVER.cardinality() - cleared();
+  }
+
+  public boolean finishing() {
+    return !complete() && percent() >= 95;
+  }
+
   public boolean complete() {
-    return cleared() == COVER.cardinality();
+    return remaining() == 0;
   }
 
   public boolean hardened() {
@@ -217,14 +225,19 @@ public final class SpecimenVolume {
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
             int i = cell(x(hit) + dx, y(hit) + dy, z(hit) + dz);
             if (material(i) != Material.DUST) continue;
-            for (var d : SIDES)
-              if (exposed(i, d)) {
-                cuts.set(i);
-                break;
-              }
+            // Limit the sweep to the picked side. The tip is only two pixels wide, so a
+            // distance check alone would also brush the hidden back of the crystal.
+            if (i == hit || visibleFrom(i, face)) cuts.set(i);
           }
     }
     return new Stroke(cuts, tool == Tool.HAMMER && at == Material.DUST && !cuts.isEmpty() ? 4 : 0);
+  }
+
+  public boolean visibleFrom(int i, Direction face) {
+    if (!exposed(i, face)) return false;
+    for (int j = step(i, face); j != OUTSIDE; j = step(j, face))
+      if (material(j) != Material.AIR) return false;
+    return true;
   }
 
   public SpecimenVolume work(int hit, Direction face, Tool tool) {

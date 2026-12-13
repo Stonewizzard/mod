@@ -46,11 +46,26 @@ final class SpecimenShape extends VoxelShape {
   static int target(SpecimenVolume volume, BlockHitResult hit) {
     var p = hit.getLocation().subtract(Vec3.atLowerCornerOf(hit.getBlockPos()));
     var d = hit.getDirection();
-    int i =
-        cell(
-            coordinate(p.x, d.getStepX()),
-            coordinate(p.y, d.getStepY()),
-            coordinate(p.z, d.getStepZ()));
-    return volume.exposed(i, d) ? i : OUTSIDE;
+    int x = coordinate(p.x, d.getStepX());
+    int y = coordinate(p.y, d.getStepY());
+    int z = coordinate(p.z, d.getStepZ());
+    int i = cell(x, y, z);
+    if (i == OUTSIDE || volume.exposed(i, d)) return i;
+    // At an exact seam the upper cell can be empty even though the native picker hit
+    // the lip of the lower one. Only consider cells that actually touch this point.
+    int dx = seam(p.x, x, d.getStepX());
+    int dy = seam(p.y, y, d.getStepY());
+    int dz = seam(p.z, z, d.getStepZ());
+    for (int a = 0; a <= dx; a++)
+      for (int b = 0; b <= dy; b++)
+        for (int c = 0; c <= dz; c++) {
+          int candidate = cell(x - a, y - b, z - c);
+          if (volume.exposed(candidate, d)) return candidate;
+        }
+    return OUTSIDE;
+  }
+
+  private static int seam(double point, int cell, int normal) {
+    return normal == 0 && cell > 0 && Math.abs(point * SIZE - cell) < .00001 ? 1 : 0;
   }
 }

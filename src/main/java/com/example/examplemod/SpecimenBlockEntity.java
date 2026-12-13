@@ -126,7 +126,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   private String inspect(int i, BlockHitResult hit) {
-    if (volume.hardened() || volume.complete()) return hint();
+    if (volume.hardened()) return hint();
+    if (volume.complete()) return "Resonant Core • " + volume.condition() + "% condition";
+    if (volume.finishing())
+      return volume.remaining() + " px left • Check the highlighted stone and sand on every side";
     int depth = volume.depth(i, hit.getDirection());
     String clue =
         depth < 0 ? "No trace here" : depth == 0 ? "Core exposed" : "Core depth: " + depth + " px";
@@ -181,6 +184,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
 
+    int removed = next.cleared() - volume.cleared();
     boolean damage = next.condition() < volume.condition();
     boolean sand = volume.material(i) != Material.ROCK;
     update(next);
@@ -220,7 +224,12 @@ public final class SpecimenBlockEntity extends BlockEntity {
       AnvilWork.message(p, hint());
     } else if (damage)
       AnvilWork.message(p, "Core chipped • " + next.condition() + "% condition • Brush pale sand");
-    else AnvilWork.message(p, next.percent() + "% cleared");
+    else if (next.finishing())
+      AnvilWork.message(p, next.remaining() + " px left • Use the magnifying glass to highlight them");
+    else {
+      String percent = next.percent() == 0 ? "<1" : Integer.toString(next.percent());
+      AnvilWork.message(p, removed + " px removed • " + percent + "% cleared");
+    }
   }
 
   @Override
