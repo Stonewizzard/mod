@@ -36,7 +36,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   static final String KEY = "examplemod:excavation_volume";
   private ItemStack sample = ItemStack.EMPTY;
   private SpecimenVolume volume = new SpecimenVolume();
-  private VoxelShape shape;
+  private VoxelShape[] shapes;
   private int strokes;
 
   int strokes() {
@@ -59,13 +59,36 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return volume;
   }
 
+  public int span() {
+    return GeodeFootprint.span(getBlockState());
+  }
+
+  BlockPos contact(Direction side) {
+    int last = span() - 1;
+    int x = side.getStepX(), z = side.getStepZ();
+    return worldPosition.offset((x + 1) * last / 2, 0, (z + 1) * last / 2);
+  }
+
+  boolean accessible(ServerLevel server, Player player) {
+    return span() == 1 ? player == null || server.mayInteract(player, worldPosition)
+        : GeodeFootprint.accessible(server, worldPosition, span(), player);
+  }
+
   public int target(BlockHitResult hit) {
-    return worldPosition.equals(hit.getBlockPos()) ? SpecimenShape.target(volume, hit) : OUTSIDE;
+    if (GeodeFootprint.index(worldPosition, hit.getBlockPos(), span()) < 0) return OUTSIDE;
+    return SpecimenShape.target(volume, hit, worldPosition, span());
   }
 
   VoxelShape shape() {
-    if (shape == null) shape = new SpecimenShape(volume);
-    return shape;
+    return shape(worldPosition);
+  }
+
+  VoxelShape shape(BlockPos pos) {
+    int n = span();
+    int i = GeodeFootprint.index(worldPosition, pos, n);
+    if (shapes == null) shapes = new VoxelShape[n * n * n];
+    if (shapes[i] == null) shapes[i] = new SpecimenShape(volume, n, i);
+    return shapes[i];
   }
 
   public static ItemStack hardenedSample() {
@@ -111,12 +134,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       case "DIAGONAL" -> Pose.DIAGONAL;
       default -> Pose.CORE;
     };
-    var deposit = switch (data.getStringOr("Deposit", "")) {
-      case "ERODED" -> Deposit.ERODED;
-      case "DESERT" -> Deposit.DESERT;
-      case "WOODED" -> Deposit.WOODED;
-      default -> Deposit.PLAIN;
-    };
+    var deposit = Deposit.fromName(data.getStringOr("Deposit", ""));
     return new SpecimenVolume(
         data.getByteArray("Removed").orElseGet(() -> new byte[0]),
         data.getIntOr("Damage", 0),
@@ -179,14 +197,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   private void readStudy() {
     volume = read(sample);
-    shape = null;
+    shapes = null;
     var data = sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     strokes = data.getCompoundOrEmpty(KEY).getIntOr("Strokes", 0);
   }
 
   private void update(SpecimenVolume next) {
     volume = next;
-    shape = null;
+    shapes = null;
     setChanged();
     level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
   }
@@ -194,6 +212,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   String hint() {
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return findName() + " exposed • Sneak + use with empty hands to collect";
+    if (volume.deposit().challenge != null) return volume.deposit().challenge.hint(volume);
     if (volume.braided()) return volume.pullReady()
         ? "Use a brush or empty hand to call a nearby Rootsnout"
         : "Brush any roots to prepare a Rootsnout pull";
@@ -222,7 +241,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         || server.getBlockEntity(worldPosition) != this
         || !player.isAlive()
         || player.isSpectator()
-        || !server.mayInteract(player, worldPosition)) return;
+        || !accessible(server, player)) return;
     var held = player.getItemInHand(hand);
     var tool = Tool.of(ArchaeologyContent.role(held));
     int i = target(hit);
@@ -235,7 +254,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         server.clip(
             new ClipContext(eye, into, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     if (first.getType() != HitResult.Type.BLOCK
-        || !first.getBlockPos().equals(worldPosition)
+        || !first.getBlockPos().equals(hit.getBlockPos())
         || first.getLocation().distanceToSqr(hit.getLocation()) > 1e-6) return;
     if (tool == Tool.LENS) {
       AnvilWork.message(p, inspect(i, hit));
@@ -245,6 +264,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (held.isEmpty() && player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
       var saved = pickup();
       if (server.removeBlock(worldPosition, false)) player.setItemInHand(hand, saved);
+      return;
+    }
+    var challenge = volume.deposit().challenge;
+    // Until the creatures land, Creative can stand in for one prepared animal interaction.
+    if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
+        && player.getOffhandItem().isEmpty() && challenge.ready(volume)) {
+      update(challenge.release(volume));
+      server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.BLOCKS, 1F, .65F);
+      AnvilWork.message(p, hint());
       return;
     }
     if (volume.hardened() || volume.complete() || tool == Tool.NONE) {
@@ -261,7 +290,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
             case ROOT -> "Loose roots • Brush the mat away";
             case BRAID -> hint();
             case DRIFT -> "Ripple sand • Brush to reach the sandstone ribs";
-            case ROCK -> "Stone • Use the drill if the hammer preview turns red";
+            case ROCK -> challenge != null ? hint() : "Stone • Use the drill if the hammer preview turns red";
             case DUST -> "Loose sand • Brush to protect the find";
             default -> findNoun() + " exposed here • Clear the remaining stone and sand";
           });
@@ -299,7 +328,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         .025);
     server.playSound(
         null,
-        worldPosition,
+        hit.getBlockPos(),
         switch (tool) {
           case BRUSH -> SoundEvents.SAND_HIT;
           case DRILL -> SoundEvents.STONE_HIT;
@@ -308,11 +337,20 @@ public final class SpecimenBlockEntity extends BlockEntity {
         SoundSource.BLOCKS,
         .65F,
         tool == Tool.DRILL ? 1.5F : .95F);
+    if (challenge == RegionalChallenge.WHISPERING && y(i) >= 13)
+      server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.BLOCKS, 1F, switch ((x(i) - 2) / 4) {
+            case 0 -> .75F;
+            case 1 -> 1F;
+            default -> 1.5F;
+          });
     if (next.complete()) {
       server.playSound(
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
       AnvilWork.message(p, hint());
-    } else if (exposedKnot) AnvilWork.message(p, hint());
+    } else if (challenge != null && !challenge.hint(previous).equals(hint()))
+      AnvilWork.message(p, hint());
+    else if (exposedKnot) AnvilWork.message(p, hint());
     else if (damage)
       AnvilWork.message(
           p,

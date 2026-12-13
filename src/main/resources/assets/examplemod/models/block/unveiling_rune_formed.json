@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/unveiling_rune",
+  "textures": {
+    "glyph": "examplemod:block/unveiling_rune_formed"
+  }
+}

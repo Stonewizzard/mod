@@ -17,7 +17,32 @@ public enum GeodeShell {
   BANDED("banded_geode", "item.examplemod.badlands_specimen"),
   SPIRED("spired_geode", "item.examplemod.spired_geode"),
   RIPPLED("rippled_geode", "item.examplemod.rippled_geode"),
-  MOSSY("mossy_geode", "item.examplemod.mossy_geode");
+  MOSSY("mossy_geode", "item.examplemod.mossy_geode"),
+  SALT("salt_geode", "item.examplemod.salt_geode"),
+  SHALE("shale_geode", "item.examplemod.shale_geode"),
+  MICA("mica_geode", "item.examplemod.mica_geode"),
+  FAULTED("faulted_geode", "item.examplemod.faulted_geode"),
+  FROSTBOUND("frostbound_geode", "item.examplemod.frostbound_geode"),
+  RIVERBED("riverbed_geode", "item.examplemod.riverbed_geode"),
+  AMBER("amber_geode", "item.examplemod.amber_geode"),
+  BASALT("basalt_geode", "item.examplemod.basalt_geode"),
+  CINDER("cinder_geode", "item.examplemod.cinder_geode"),
+  WHISPERING("whispering_geode", "item.examplemod.whispering_geode"),
+  BROOD("brood_geode", "item.examplemod.brood_geode"),
+  MIRROR("mirror_geode", "item.examplemod.mirror_geode"),
+  ORBIT("orbit_geode", "item.examplemod.orbit_geode"),
+  VOID("void_geode", "item.examplemod.void_geode"),
+  STARFALL("starfall_geode", "item.examplemod.starfall_geode"),
+  REEDED("reeded_geode", "item.examplemod.reeded_geode"),
+  CORAL("coral_geode", "item.examplemod.coral_geode"),
+  HONEYCOMB("honeycomb_geode", "item.examplemod.honeycomb_geode"),
+  TUFA("tufa_geode", "item.examplemod.tufa_geode"),
+  DRIPSTONE("dripstone_geode", "item.examplemod.dripstone_geode"),
+  BOG("bog_geode", "item.examplemod.bog_geode"),
+  PETRIFIED("petrified_geode", "item.examplemod.petrified_geode"),
+  FULGURITE("fulgurite_geode", "item.examplemod.fulgurite_geode"),
+  LODESTONE("lodestone_geode", "item.examplemod.lodestone_geode"),
+  MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode");
 
   private static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;
@@ -39,6 +64,31 @@ public enum GeodeShell {
       case ERODED -> SPIRED;
       case DESERT -> RIPPLED;
       case WOODED -> MOSSY;
+      case SALT -> SALT;
+      case SHALE -> SHALE;
+      case MICA -> MICA;
+      case FAULTED -> FAULTED;
+      case FROSTBOUND -> FROSTBOUND;
+      case RIVERBED -> RIVERBED;
+      case AMBER -> AMBER;
+      case BASALT -> BASALT;
+      case CINDER -> CINDER;
+      case WHISPERING -> WHISPERING;
+      case BROOD -> BROOD;
+      case MIRROR -> MIRROR;
+      case ORBIT -> ORBIT;
+      case VOID -> VOID;
+      case STARFALL -> STARFALL;
+      case REEDED -> REEDED;
+      case CORAL -> CORAL;
+      case HONEYCOMB -> HONEYCOMB;
+      case TUFA -> TUFA;
+      case DRIPSTONE -> DRIPSTONE;
+      case BOG -> BOG;
+      case PETRIFIED -> PETRIFIED;
+      case FULGURITE -> FULGURITE;
+      case LODESTONE -> LODESTONE;
+      case MYCELIAL -> MYCELIAL;
     };
   }
 

@@ -50,13 +50,14 @@ public final class ClientVisualQa {
                         case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         }
-                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower"->{
+                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower","regional_batch","regional_trio","regional_left","regional_center","regional_right","regional_top","regional_stalk"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
                             server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
-                        case "specimen_flat","specimen_upright","specimen_diagonal","tip_detail","tip_oblique","tip_pickup","specimen_rim" ->
+                        case "sizes_setup","sizes_small","sizes_big","sizes_massive","sizes_face","sizes_gallery",
+                             "specimen_flat","specimen_upright","specimen_diagonal","tip_detail","tip_oblique","tip_pickup","specimen_rim" ->
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         case "runeglass_gallery","runeglass_lens","runeglass_pulse","rune_xp_fixture","pattern_fixture","pattern_lava_fixture","pattern_overview","rune_gallery","rune_detail","rune_workshop","rune_overview","rune_batch_fixture"->{var action=command.get("action").getAsString();var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->ForgeRuneVisualQa.command(server.getPlayerList().getPlayer(uuid),action));}
                         case "open_book"->{navigation=new FieldGuideNavigation();minecraft.gui.setScreen(new FieldGuideScreen(navigation,command.has("design")?GuideDesign.valueOf(command.get("design").getAsString()):GuideDesign.MANUAL));}
@@ -328,6 +329,14 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
+                             "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
+                             "shop_transfer","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->WorkshopVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "vise_fixture","vise_target","vise_cup","vise_collar","vise_near","vise_far"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -501,6 +510,7 @@ public final class ClientVisualQa {
             ThreadVisualQa.observe(minecraft,state);
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
+            WorkshopVisualQa.observe(minecraft,state);
             ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
             VaultVisualQa.observe(minecraft,state);

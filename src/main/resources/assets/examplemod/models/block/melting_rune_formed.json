@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/melting_rune",
+  "textures": {
+    "glyph": "examplemod:block/melting_rune_formed"
+  }
+}

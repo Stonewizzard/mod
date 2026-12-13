@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    " C ",
+    " I "
+  ],
+  "key": {
+    "C": "minecraft:iron_chain",
+    "R": "examplemod:runestone",
+    "I": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "examplemod:runic_valve",
+    "count": 1
+  }
+}

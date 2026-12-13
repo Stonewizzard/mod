@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/cleansing_rune",
+  "textures": {
+    "glyph": "examplemod:block/cleansing_rune_formed"
+  }
+}

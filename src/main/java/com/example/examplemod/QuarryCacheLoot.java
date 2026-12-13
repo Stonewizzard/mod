@@ -60,8 +60,11 @@ public final class QuarryCacheLoot extends LootModifier {
   }
 
   static ItemStack study(RandomSource random, SpecimenVolume.Deposit deposit) {
-    return deposit == SpecimenVolume.Deposit.PLAIN ? banded(random, 2)
+    var stack = deposit == SpecimenVolume.Deposit.PLAIN ? banded(random, 2)
         : RegionalStudies.sample(random.nextLong(), deposit, 2);
+    // Size uses existing seed bits, leaving the cache rate and every subsequent RNG draw intact.
+    int roll = (int) (ArtifactProfile.read(stack).seed() >>> 59);
+    return roll >= 5 ? stack : GeodeItem.sized(stack, roll == 0 ? 3 : 2);
   }
 
   static ItemStack banded(RandomSource random, int rarity) {

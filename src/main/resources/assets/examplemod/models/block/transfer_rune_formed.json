@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/transfer_rune",
+  "textures": {
+    "glyph": "examplemod:block/transfer_rune_formed"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "examplemod:block/runic_sluice"
+    },
+    "axis=z": {
+      "model": "examplemod:block/runic_sluice",
+      "y": 90
+    }
+  }
+}

@@ -18,7 +18,47 @@ public final class SpecimenVolume {
     PLAIN,
     ERODED,
     DESERT,
-    WOODED
+    WOODED,
+    SALT(RegionalChallenge.SALT),
+    SHALE(RegionalChallenge.SHALE),
+    MICA(RegionalChallenge.MICA),
+    FAULTED(RegionalChallenge.FAULTED),
+    FROSTBOUND(RegionalChallenge.FROSTBOUND),
+    RIVERBED(RegionalChallenge.RIVERBED),
+    AMBER(RegionalChallenge.AMBER),
+    BASALT(RegionalChallenge.BASALT),
+    CINDER(RegionalChallenge.CINDER),
+    WHISPERING(RegionalChallenge.WHISPERING),
+    BROOD(RegionalChallenge.BROOD),
+    MIRROR(RegionalChallenge.MIRROR),
+    ORBIT(RegionalChallenge.ORBIT),
+    VOID(RegionalChallenge.VOID),
+    STARFALL(RegionalChallenge.STARFALL),
+    REEDED(RegionalChallenge.REEDED),
+    CORAL(RegionalChallenge.CORAL),
+    HONEYCOMB(RegionalChallenge.HONEYCOMB),
+    TUFA(RegionalChallenge.TUFA),
+    DRIPSTONE(RegionalChallenge.DRIPSTONE),
+    BOG(RegionalChallenge.BOG),
+    PETRIFIED(RegionalChallenge.PETRIFIED),
+    FULGURITE(RegionalChallenge.FULGURITE),
+    LODESTONE(RegionalChallenge.LODESTONE),
+    MYCELIAL(RegionalChallenge.MYCELIAL);
+
+    public final RegionalChallenge challenge;
+
+    Deposit() {
+      this(null);
+    }
+
+    Deposit(RegionalChallenge challenge) {
+      this.challenge = challenge;
+    }
+
+    static Deposit fromName(String name) {
+      for (var deposit : values()) if (deposit.name().equals(name)) return deposit;
+      return PLAIN;
+    }
   }
 
   public enum Pose {
@@ -324,6 +364,7 @@ public final class SpecimenVolume {
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
     if (crust != Crust.BADLANDS || material(i) != Material.ROCK) return false;
+    if (deposit.challenge != null) return false;
     if (deposit == Deposit.DESERT) return false;
     if (deposit == Deposit.ERODED) return !RegionalCover.lane(x(i), z(i));
     if (deposit == Deposit.WOODED && (y(i) == 5 || y(i) == 11)) return true;
@@ -349,8 +390,16 @@ public final class SpecimenVolume {
   }
 
   public Stroke preview(int hit, Direction face, Tool tool) {
+    if (hardened || !exposed(hit, face)) return new Stroke(new BitSet(), 0);
+    var challenge = deposit.challenge;
+    if (challenge != null && material(hit) == Material.ROCK)
+      return challenge.preview(this, hit, face, tool);
+    return ordinary(hit, face, tool);
+  }
+
+  // Called once for each point of contact, including paired faces of End deposits.
+  Stroke ordinary(int hit, Direction face, Tool tool) {
     var cuts = new BitSet(CELLS);
-    if (hardened || !exposed(hit, face)) return new Stroke(cuts, 0);
     var at = material(hit);
     boolean drill = tool == Tool.DRILL;
     boolean risk = false;
@@ -385,6 +434,9 @@ public final class SpecimenVolume {
           for (int n = 0;
               n < depth && material(i) == Material.ROCK;
               n++, i = step(i, face.getOpposite())) {
+            // A patch that needs brushing stops this column, including side columns
+            // of a wider stroke. Never bore through it to the dark rock behind.
+            if (deposit.challenge != null && deposit.challenge.brushOnly(i)) break;
             // Chip only the surface of a compacted column. A bore from soft stone
             // stops at the far crust, so the player can see when to switch tools.
             if (drill && compacted(i)) {

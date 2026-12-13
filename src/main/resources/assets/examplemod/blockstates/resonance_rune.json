@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,formed=false": {
+      "model": "examplemod:block/resonance_rune"
+    },
+    "facing=north,formed=true": {
+      "model": "examplemod:block/resonance_rune_formed"
+    },
+    "facing=east,formed=false": {
+      "model": "examplemod:block/resonance_rune",
+      "y": 90
+    },
+    "facing=east,formed=true": {
+      "model": "examplemod:block/resonance_rune_formed",
+      "y": 90
+    },
+    "facing=south,formed=false": {
+      "model": "examplemod:block/resonance_rune",
+      "y": 180
+    },
+    "facing=south,formed=true": {
+      "model": "examplemod:block/resonance_rune_formed",
+      "y": 180
+    },
+    "facing=west,formed=false": {
+      "model": "examplemod:block/resonance_rune",
+      "y": 270
+    },
+    "facing=west,formed=true": {
+      "model": "examplemod:block/resonance_rune_formed",
+      "y": 270
+    }
+  }
+}

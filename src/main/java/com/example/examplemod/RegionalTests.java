@@ -50,7 +50,8 @@ public final class RegionalTests extends GameTestInstance {
     SpecimenBlockEntity.write(roundTrip, plain);
     check(h, ItemStack.matches(legacy, roundTrip), "No extra fields on earlier studies");
 
-    for (var deposit : new Deposit[]{Deposit.ERODED, Deposit.DESERT, Deposit.WOODED}) {
+    for (var deposit : Deposit.values()) {
+      if (deposit == Deposit.PLAIN) continue;
       for (int index = 0; index < 3; index++) {
         long seed = index - 3L;
         var sample = RegionalStudies.sample(seed, deposit);
@@ -58,12 +59,81 @@ public final class RegionalTests extends GameTestInstance {
         check(h, raw.deposit() == deposit && raw.pose() == Pose.values()[index + 1]
             && ItemStack.matches(sample, RegionalStudies.sample(seed, deposit, 2)),
             "Seed must seal the same pose and offers every time");
-        verifyOpening(h, raw);
+        if (deposit.challenge == null) verifyOpening(h, raw);
+        else verifyChallenge(h, raw);
         finish(h, raw, sample);
       }
     }
+    verifyPreparedNest(h);
     verifyTreatment(h);
     h.succeed();
+  }
+
+  private static void verifyChallenge(GameTestHelper h, SpecimenVolume v) {
+    var up = Direction.UP;
+    var drill = Tool.DRILL;
+    var hammer = Tool.HAMMER;
+    var brush = Tool.BRUSH;
+    int center = cell(8, v.deposit().challenge.height(8, 8), 8);
+    check(h, v.deposit().challenge.release(v) == v, "Cannot skip preparation");
+    boolean cue = switch (v.deposit()) {
+      case SALT -> v.work(FRONT, NORTH, drill) == v && v.work(FRONT, NORTH, brush).cleared() > 100
+          && v.preview(cell(8, 14, 3), Direction.SOUTH, brush).cells().get(cell(8, 14, 3));
+      case SHALE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(2, 12, 5)) == Material.AIR;
+      case MICA -> v.work(center, up, brush) == v && v.work(cell(14, 12, 8), up, brush).cleared() > 50;
+      case FAULTED -> v.work(center, up, hammer) == v && v.work(cell(4, 15, 4), up, hammer).cleared() > 100;
+      case FROSTBOUND -> v.work(center, up, drill) == v && v.work(FRONT, NORTH, drill).cleared() > 50;
+      case RIVERBED -> v.work(center, up, brush) == v && v.work(cell(2, 12, 1), up, brush).cleared() > 40;
+      case AMBER -> v.work(center, up, brush) == v && v.work(cell(4, 15, 8), up, brush).cleared() > 25;
+      case BASALT -> {
+        var cap = cell(4, 15, 4);
+        var cool = v.work(cap, up, drill);
+        yield v.work(cap, up, hammer) == v && cool != v && cool.work(cell(4, 13, 4), up, hammer) != cool;
+      }
+      case CINDER -> v.work(center, up, drill) == v
+          && v.work(cell(12, 15, 8), up, hammer).work(center, up, drill).cleared() > 180;
+      case WHISPERING -> v.work(cell(11, 15, 8), up, hammer) == v
+          && v.work(cell(3, 13, 8), up, hammer).cleared() > 0;
+      case BROOD -> v.work(center, up, hammer) == v && v.deposit().challenge.ready(v.work(center, up, drill));
+      case MIRROR -> v.work(FRONT, NORTH, drill).material(cell(8, 9, 15)) == Material.AIR;
+      case ORBIT -> v.work(cell(1, 15, 8), up, hammer).material(cell(14, 15, 7)) == Material.AIR;
+      case VOID -> {
+        var bore = v.work(cell(5, 9, 0), NORTH, drill);
+        yield v.work(FRONT, NORTH, drill) == v && v.work(FRONT, NORTH, brush).cleared() > 0
+            && bore.material(cell(5, 9, 3)) == Material.AIR
+            && bore.material(cell(5, 9, 4)) == Material.ROCK
+            && bore.material(cell(5, 9, 8)) == v.material(cell(5, 9, 8));
+      }
+      case STARFALL -> v.work(center, up, hammer) == v && v.work(cell(8, 15, 4), up, hammer).cleared() > 0;
+      case REEDED -> v.work(cell(5, 13, 5), up, drill).cleared() > 120;
+      case CORAL -> v.work(cell(3, 13, 0), NORTH, drill) == v
+          && v.work(cell(3, 13, 0), NORTH, brush).cleared() > 40;
+      case HONEYCOMB -> v.work(cell(2, 13, 2), up, drill) == v
+          && v.work(cell(2, 13, 2), up, brush).material(cell(2, 6, 2)) == Material.AIR;
+      case TUFA -> v.work(cell(7, 7, 0), NORTH, drill).material(cell(1, 7, 1)) == Material.AIR;
+      case DRIPSTONE -> v.work(cell(3, 15, 3), up, hammer) == v
+          && v.work(cell(3, 13, 3), NORTH, hammer).cleared() > 80;
+      case BOG -> v.work(FRONT, NORTH, drill) == v
+          && v.work(cell(8, 2, 0), NORTH, drill).work(center, up, brush).cleared() > 80;
+      case PETRIFIED -> v.work(cell(1, 11, 0), NORTH, drill).material(cell(1, 11, 15)) == Material.AIR;
+      case FULGURITE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(11, 0, 0)) == Material.AIR;
+      case LODESTONE -> {
+        var turned = v.work(FRONT, NORTH, drill);
+        yield turned.material(cell(15, 9, 2)) == Material.AIR
+            && turned.material(cell(8, 9, 3)) == Material.AIR;
+      }
+      case MYCELIAL -> v.work(cell(4, 9, 0), NORTH, brush).material(cell(4, 15, 4)) == Material.AIR;
+      default -> false;
+    };
+    if (v.deposit() == Deposit.ORBIT && v.pose() == Pose.FLAT) {
+      var chipped = v.work(cell(3, 13, 6), up, hammer)
+          .work(cell(10, 11, 1), up, hammer).work(cell(7, 6, 12), up, hammer);
+      int edge = cell(6, 6, 0);
+      check(h, chipped.ordinary(edge, up, hammer).damage() == 0
+          && chipped.preview(edge, up, hammer).damage() == 4,
+          "A remote shock at risk turns the entire Orbit hammer preview red");
+    }
+    check(h, cue, "Expected distinct opening cue for " + v.deposit());
   }
 
   private static void verifyOpening(GameTestHelper h, SpecimenVolume raw) {
@@ -116,22 +186,39 @@ public final class RegionalTests extends GameTestInstance {
     var v = raw.braided() ? raw.work(FRONT, NORTH, Tool.BRUSH).loosen() : raw;
     int strokes = raw.braided() ? 1 : 0, brushes = strokes, cursor = FRONT;
     while (!v.complete() && strokes < 400) {
+      var challenge = v.deposit().challenge;
+      if (challenge != null && challenge.ready(v)) {
+        var packed = sample.copy();
+        SpecimenBlockEntity.write(packed, v);
+        var before = SpecimenBlockEntity.read(packed);
+        v = challenge.release(before);
+        check(h, challenge.ready(before) && v.cleared() > before.cleared() + 400
+            && challenge.release(v) == v, "Prepared, reloadable, one-shot animal action");
+        for (int i = 0; i < CELLS; i++)
+          if (before.material(i) != Material.ROCK)
+            check(h, v.material(i) == before.material(i), "Protect dust, old cuts and relic");
+        continue;
+      }
       int hit = OUTSIDE;
+      var tool = Tool.NONE;
       Direction face = NORTH;
       search: for (int n = 0; n < CELLS; n++) {
         int i = (cursor + n) % CELLS;
         if (v.material(i).relic() || v.material(i) == Material.AIR) continue;
         for (var d : Direction.values()) {
           if (d == Direction.DOWN || !v.visibleFrom(i, d)) continue;
-          hit = i;
-          face = d;
-          break search;
+          for (var candidate : new Tool[] {Tool.HAMMER, Tool.DRILL, Tool.BRUSH}) {
+            var shot = v.preview(i, d, candidate);
+            if (!shot.changes() || shot.damage() != 0) continue;
+            hit = i;
+            face = d;
+            tool = candidate;
+            break search;
+          }
         }
       }
       check(h, hit != OUTSIDE, "A remaining cut requires the underside");
       cursor = (hit + 1459) % CELLS; // Vary the starting column between strokes.
-      var tool = v.material(hit) == Material.ROCK ? Tool.HAMMER : Tool.BRUSH;
-      if (tool == Tool.HAMMER && v.preview(hit, face, tool).damage() > 0) tool = Tool.DRILL;
       if (tool == Tool.BRUSH) brushes++;
       var preview = v.preview(hit, face, tool);
       var next = v.work(hit, face, tool);
@@ -147,6 +234,31 @@ public final class RegionalTests extends GameTestInstance {
     check(h, reward.is(ReconstructionContent.LEFT.get()) && ArtifactQuality.score(reward) == 100
         && ArtifactModifiers.read(reward).equals(ArtifactModifiers.read(sample)),
         "The final display returns the original sealed tip and rolls");
+  }
+
+  private static void verifyPreparedNest(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 3, 4));
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(pos.getX() + 8.5 / 16, pos.getY() + 9.5 / 16 - player.getEyeHeight(), pos.getZ() - 2);
+    var sample = RegionalStudies.sample(42, Deposit.BROOD);
+    var open = SpecimenBlockEntity.read(sample).work(cell(8, 12, 8), Direction.UP, Tool.DRILL);
+    SpecimenBlockEntity.write(sample, open);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var eye = player.getEyePosition();
+    var hit = level.clip(new ClipContext(eye, eye.add(0, 0, 4), ClipContext.Block.OUTLINE,
+        ClipContext.Fluid.NONE, player));
+    be.interact(player, MAIN_HAND, hit);
+    check(h, be.volume().cleared() == open.cleared() && RegionalChallenge.BROOD.ready(be.volume()),
+        "Survival cannot stand in for the missing creature");
+    player.setGameMode(GameType.CREATIVE);
+    be.interact(player, MAIN_HAND, hit);
+    check(h, be.volume().cleared() == RegionalChallenge.BROOD.release(open).cleared()
+        && !RegionalChallenge.BROOD.ready(be.volume()), "Creative can test the prepared interaction");
+    level.removeBlock(pos, false);
   }
 
   private static void verifyTreatment(GameTestHelper h) {

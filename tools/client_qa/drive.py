@@ -371,6 +371,9 @@ def run():
             click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE')=='large_geodes':
+        import large_geodes
+        return large_geodes.run(QA, process, native_chat_command, command, expect, capture)
     if os.environ.get('CLIENT_QA_SCOPE')=='survey-stand':
         import survey
         return survey.run(QA, process, native_chat_command, command, expect, capture)
@@ -564,6 +567,9 @@ def run():
         toggle_anvil_guide();expect(anvilGuide=False);command('anvil_auto_overview');capture('ancient-anvil-auto-tier4-complete');command('anvil_lowered_height_view');capture('ancient-anvil-lowered-ring-and-bases')
         print('ANVIL_ALL_GUIDES_NATIVE_PASS: Tier 2 frame and manual fluids, synced Tier 3/4 ghosts, sequential inventory construction, release stops, exact costs and untouched filled buckets',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-all-guides'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='workshops':
+        import workshops
+        return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='strength-vise':
         import vise
         return vise.run(QA, process, native_chat_command, command, expect, capture, wait_for, WINDOW)
