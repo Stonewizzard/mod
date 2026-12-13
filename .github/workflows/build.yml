@@ -44,11 +44,6 @@ jobs:
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Minecraft GameTests — $scope" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check field group in isolation before the full suite
-        env:
-          ANCIENT_GAME_TESTS: field
-        run: ./gradlew runGameTestServer
-
       - name: Verify Minecraft gameplay regressions
         timeout-minutes: 10
         env:
