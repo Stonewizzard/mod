@@ -154,6 +154,9 @@ public class ExampleMod {
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
                 output.accept(SpecimenBlockEntity.badlandsSample());
+                for (var deposit : SpecimenVolume.Deposit.values())
+                    if (deposit != SpecimenVolume.Deposit.PLAIN)
+                        output.accept(RegionalStudies.sample(0x7ea4L, deposit));
                 for (var pose : SpecimenVolume.Pose.values()) {
                     if (pose == SpecimenVolume.Pose.CORE) continue;
                     for (var crust : SpecimenVolume.Crust.values())
@@ -237,6 +240,7 @@ public class ExampleMod {
             modEventBus.addListener(SkulkParasiteTests::register);
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
+            modEventBus.addListener(RegionalTests::register);
             modEventBus.addListener(SpecimenTests::register);
             modEventBus.addListener(ReconstructionTests::register);
             modEventBus.addListener(AncientForgeTests::register);

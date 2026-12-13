@@ -377,6 +377,9 @@ def run():
         command('runestone_canopy');process('xdotool','key','F1');capture('ancient-anvil-runestone-sootstone-canopy');process('xdotool','key','F1')
         print('RUNESTONE_SOOTSTONE_NATIVE_PASS: selected texture on actual Runestone, tiled wall beside vanilla masonry, held block/item, completed Tier6 structure and canopy; no carrier overrides',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'runestone-art','material':'sootstone'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='regional':
+        import regional
+        return regional.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-tier6-repair':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('tier6_fixture');command('tier6_ready_fixture');expect(anvilTier=6,guideTier=6,guideMissing=0,energyBeams=24)
         for action,working in (('tier6_break_canopy',4),('tier6_break_outer_cap',3),('tier6_break_foundation',0)):
