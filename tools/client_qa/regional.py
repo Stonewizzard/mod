@@ -90,6 +90,10 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         ('amber', 'basalt', 'cinder'),
         ('whispering', 'brood', 'mirror'),
         ('orbit', 'void', 'starfall'),
+        ('reeded', 'coral', 'honeycomb'),
+        ('tufa', 'dripstone', 'bog'),
+        ('petrified', 'fulgurite', 'lodestone'),
+        ('mycelial',),
     ]
     for group, trio in enumerate(groups, 1):
         command('regional_batch')
@@ -100,11 +104,12 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             names.append(held['fieldName'])
             use()
             expect(fieldVariant=name.upper(), fieldCuts=0, fieldCondition=100)
-        command('regional_trio')
+        command('regional_trio' if len(trio) == 3 else 'regional_view')
         clean('trio-' + str(group))
         key(1)
         expect(fieldModel='examplemod:' + trio[0] + '_geode')
-        capture('regional-held-' + str(group))
+        if group in (1, 3, 6):
+            capture('regional-held-' + str(group))
         if group == 2:
             command('regional_center')
             command('regional_face')
@@ -132,7 +137,21 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
                      and t.get('fieldCondition') == 100, 'Creative Cindercoil stand-in')
             clean('brood-open')
-    assert len(set(names)) == 21 and all(name.endswith('Ancient Geode') for name in names), names
+        if group == 5:
+            command('regional_left')
+            command('regional_top')
+            clean('orbit-top')
+        if group == 6:
+            command('regional_left')
+            command('regional_stalk')
+            key(4)
+            s = expect(fieldRole=1, fieldVariant='REEDED', fieldReady=True, fieldRisk=0)
+            assert s['fieldPreview'] > 120, s
+            use()
+            counts['reeded'] = s['fieldPreview']
+            expect(fieldCuts=counts['reeded'], fieldCondition=100)
+            clean('reeded-open')
+    assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,

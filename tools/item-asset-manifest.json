@@ -686,5 +686,75 @@
     "allowed_holes": [],
     "separate_fragments": false,
     "model": true
+  },
+  "reeded_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "coral_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "honeycomb_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "tufa_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "dripstone_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "bog_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "petrified_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "fulgurite_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "lodestone_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "mycelial_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
   }
 }

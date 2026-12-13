@@ -13,7 +13,8 @@ public final class RegionalCover {
       case ERODED -> y <= spires(x, z) ? Material.ROCK : Material.AIR;
       case DESERT -> dune(x, y, z);
       case WOODED -> thicket(x, y, z);
-      default -> y > deposit.challenge.height(x, z) ? Material.AIR : Material.ROCK;
+      default -> y > deposit.challenge.height(x, z) || deposit.challenge.hollow(x, y, z)
+          ? Material.AIR : Material.ROCK;
     };
   }
 

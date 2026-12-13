@@ -22,13 +22,13 @@ public enum RegionalChallenge {
   FROSTBOUND(0x215399, 0x458adb, 0x8ce1ff, 0xf3ffff,
       "Drill white bubbles on the four sides to vent the ice"),
   RIVERBED(0x364e54, 0x627575, 0xa49175, 0x9be8da,
-      "Brush the turquoise bank • Follow the current up the steps"),
+      "Brush the turquoise ends • Switch banks as the river turns"),
   AMBER(0x753928, 0xb6541a, 0xf39a20, 0xffed81,
       "Brush both gold bands to expose the resin for a Sapwing"),
   BASALT(0x25253a, 0x48455d, 0x8c8999, 0xff8245,
       "Drill each hot pillar from above • Hammer its exposed silver collar"),
   CINDER(0x4a1e2a, 0x892732, 0xe64a1c, 0xffcc42,
-      "Hammer the bright crater rim • Drill into the exposed furnace"),
+      "Hammer each rim half • Drill its glowing floor"),
   WHISPERING(0x38283a, 0x695766, 0xd7bda0, 0x75fff3,
       "Hammer the singing pipes from shortest to tallest • Follow the blue note"),
   BROOD(0x321529, 0x731941, 0xd74862, 0xffbc74,
@@ -40,7 +40,27 @@ public enum RegionalChallenge {
   VOID(0x211535, 0x402457, 0x78c8b8, 0xb9ffdf,
       "Brush the mint islands • Drill the dark void between them"),
   STARFALL(0x21213f, 0x3b3c79, 0x7952bb, 0xffea95,
-      "Hammer all three fallen stars to wake the Orbit ray");
+      "Hammer all three fallen stars to wake the Orbit ray"),
+  REEDED(0x393f25, 0x69762c, 0xabc338, 0xfff58e,
+      "Drill down a yellow tube to hollow the whole stalk • Hammer across it"),
+  CORAL(0x3e4774, 0x5565a9, 0xcb4779, 0xffa18f,
+      "Brush pink branch tips on opposite faces • Drill the blue channels"),
+  HONEYCOMB(0x7c3819, 0xc16711, 0xffae22, 0xffff8b,
+      "Brush high pockets to drain the honey below • Bore through dark wax"),
+  TUFA(0x3e6860, 0x739579, 0xa4c491, 0xe6ff97,
+      "Drill a dark pore to open crossing tunnels"),
+  DRIPSTONE(0x73483e, 0xa9674e, 0xe2a37c, 0xffefba,
+      "Hammer the pale narrow necks from the side to topple all four teeth"),
+  BOG(0x2c3835, 0x5d5d39, 0x938850, 0x5ff2db,
+      "Drill the low turquoise outlet to drain the bog"),
+  PETRIFIED(0x421d20, 0x773924, 0xb06736, 0xfbc372,
+      "Drill the pale end grain from the side • The grain changes direction every layer"),
+  FULGURITE(0x343147, 0x524b71, 0x807e99, 0xfff886,
+      "Hammer a lightning vein • The flash follows its branches down to the foot"),
+  LODESTONE(0x292639, 0x565574, 0xa87f78, 0xf89178,
+      "Drill forks toward red poles • Bore through red for a straight cut"),
+  MYCELIAL(0x40293f, 0x744558, 0xb86b87, 0xf3f7e2,
+      "Brush white spores on the walls • Each patch pulls out its connected cap");
 
   private final int shadow, stone, ridge, signal;
   private final String guide;
@@ -73,6 +93,16 @@ public enum RegionalChallenge {
   int height(int x, int z) {
     int r = radius(x, z);
     return switch (this) {
+      case REEDED -> reed(x, z) ? 13 : 15;
+      case CORAL -> radius(z) == 7 ? 14 : 13;
+      case HONEYCOMB -> comb(x, z) ? 13 : 15;
+      case TUFA -> 13 + (x / 3 + z / 3) % 3;
+      case DRIPSTONE -> pillar(x, z) <= 2 ? 15 : 12;
+      case BOG -> 12 + radius(x, z) / 2;
+      case PETRIFIED -> 15 - Math.min(radius(x), radius(z)) / 3;
+      case FULGURITE -> Math.max(12, 15 - Math.min(radius(x), radius(z)));
+      case LODESTONE -> radius(x) >= 5 ? 15 : 12;
+      case MYCELIAL -> pillar(x, z) == 3 ? 12 : pillar(x, z) == 2 ? 14 : 15;
       case SALT -> 13 + ((x / 4 + z / 4) % 3);
       case SHALE -> 15 - x / 5;
       case MICA -> 15 - r / 2;
@@ -83,12 +113,69 @@ public enum RegionalChallenge {
       case BASALT -> 15 - (pillar(x, z) >= 3 ? 2 : 0);
       case CINDER -> r == 4 || r == 5 ? 15 : 12;
       case WHISPERING -> pipe(x, z) ? 13 + x / 6 : 12;
-      case BROOD -> r < 2 ? 12 : r < 4 ? 15 : 13;
+      case BROOD -> r < 2 || z < 7 && radius(x) < 2 ? 12 : r < 4 ? 15 : 13;
       case MIRROR -> 15 - radius(x) / 2;
       case ORBIT -> r % 3 == 0 ? 15 : 13;
       case VOID -> 12 + (x / 4 + z / 4 * 3) % 4;
-      case STARFALL -> star(x, z) >= 0 ? 15 : 12;
+      case STARFALL -> star(x, z) < 0 ? 12 : x == 8 || z == 11 || z == 4 ? 15 : 13;
     };
+  }
+
+  // Overhanging teeth have recessed horizontal necks, not a stack of solid columns.
+  boolean hollow(int x, int y, int z) {
+    return this == DRIPSTONE && y == 13
+        && (radius(x % 8 + 4) > 1 || radius(z % 8 + 4) > 0);
+  }
+
+  private static boolean reed(int x, int z) {
+    return x % 4 >= 1 && x % 4 <= 2 && z % 4 >= 1 && z % 4 <= 2;
+  }
+
+  private static boolean comb(int x, int z) {
+    int left = (x + 3 * (z / 6 % 2)) % 6;
+    int depth = z % 6;
+    return left >= 1 && left <= 4 && depth >= 1 && depth <= 4
+        && (left == 2 || left == 3 || depth == 2 || depth == 3);
+  }
+
+  private static boolean nectar(int i) {
+    return comb(x(i), z(i)) && y(i) / 3 % 2 == 0;
+  }
+
+  private static boolean branch(int i) {
+    int x = x(i), y = y(i);
+    if (radius(z(i)) < 7 || y < 2) return false;
+    int fork = y < 6 ? 0 : Math.min(4, (y - 4) / 2);
+    return Math.abs(radius(x) - fork) <= 1 || y >= 8 && y <= 12 && radius(x) == 0;
+  }
+
+  private static boolean pore(int i) {
+    int a = x(i) % 5, b = y(i) % 5, c = z(i) % 5;
+    return (a == 2 || a == 3 ? 1 : 0) + (b == 2 || b == 3 ? 1 : 0)
+        + (c == 2 || c == 3 ? 1 : 0) >= 2;
+  }
+
+  private static boolean outlet(int i) {
+    return z(i) == 0 && radius(x(i)) < 2 && y(i) >= 1 && y(i) <= 3;
+  }
+
+  private static boolean grainX(int i) {
+    return y(i) / 3 % 2 == 0;
+  }
+
+  private static boolean lightning(int i) {
+    int fork = Math.abs(3 - y(i) % 7);
+    return (radius(x(i)) == fork || y(i) % 7 == 3 && radius(x(i)) <= 3)
+        && (radius(z(i)) == 7 || radius(z(i)) == 0);
+  }
+
+  private static boolean stem(int i) {
+    return y(i) >= 3 && pillar(x(i), z(i)) == 0 || spores(i);
+  }
+
+  private static boolean spores(int i) {
+    return radius(x(i), z(i)) == 7 && Math.min(radius(x(i)), radius(z(i))) >= 2
+        && Math.min(radius(x(i)), radius(z(i))) <= 4 && y(i) >= 8 && y(i) <= 10;
   }
 
   private static boolean band(int x) {
@@ -100,10 +187,19 @@ public enum RegionalChallenge {
   }
 
   private static int star(int x, int z) {
-    if (Math.abs(x - 8) + Math.abs(z - 4) <= 2) return 0;
-    if (Math.abs(x - 4) + Math.abs(z - 11) <= 2) return 1;
-    if (Math.abs(x - 11) + Math.abs(z - 11) <= 2) return 2;
+    if (spark(x - 8, z - 4)) return 0;
+    if (spark(x - 4, z - 11)) return 1;
+    if (spark(x - 11, z - 11)) return 2;
     return -1;
+  }
+
+  private static boolean spark(int dx, int dz) {
+    return Math.abs(dx) + Math.abs(dz) <= 2 || (dx == 0 && Math.abs(dz) == 3)
+        || (dz == 0 && Math.abs(dx) == 3);
+  }
+
+  private static boolean bankTip(int x, int z) {
+    return z / 4 % 2 == 0 ? x <= 2 : x >= 13;
   }
 
   private static boolean salt(int i) {
@@ -120,6 +216,10 @@ public enum RegionalChallenge {
 
   private static int vent(int x, int z) {
     return radius(x) > radius(z) ? (x < 8 ? 0 : 1) : (z < 8 ? 2 : 3);
+  }
+
+  private static boolean fault(int x, int y, int z) {
+    return radius(x, z) >= 6 && Math.min(radius(x), radius(z)) == 2 + y / 3 % 3;
   }
 
   private static boolean bubble(int i) {
@@ -149,13 +249,15 @@ public enum RegionalChallenge {
   // rather than a second, independently saved progress counter.
   private boolean capped(SpecimenVolume v) {
     return switch (this) {
-      case FAULTED, BASALT -> rock(v, 4, 12, 4) || rock(v, 11, 12, 4)
+      case BOG -> rock(v, 8, 2, 0);
+      case FAULTED, BASALT, DRIPSTONE, MYCELIAL -> rock(v, 4, 12, 4) || rock(v, 11, 12, 4)
           || rock(v, 4, 12, 11) || rock(v, 11, 12, 11);
       case FROSTBOUND -> rock(v, 0, 9, 8) || rock(v, 15, 9, 8)
           || rock(v, 8, 9, 0) || rock(v, 8, 9, 15);
       case RIVERBED -> rock(v, 8, 12, 13);
       case BROOD -> rock(v, 4, 12, 4);
-      case MICA, AMBER, WHISPERING, STARFALL, CINDER -> rock(v, 8, 12, 8);
+      case CINDER -> rock(v, 4, 12, 8) || rock(v, 11, 12, 8);
+      case MICA, AMBER, WHISPERING, STARFALL -> rock(v, 8, 12, 8);
       default -> false;
     };
   }
@@ -194,9 +296,11 @@ public enum RegionalChallenge {
       return helper + " needed • Creative test: use with empty hands";
     }
     return switch (this) {
-      case SALT, SHALE, MIRROR, ORBIT, VOID -> guide;
+      case SALT, SHALE, MIRROR, ORBIT, VOID, REEDED, CORAL, HONEYCOMB, TUFA,
+          PETRIFIED, FULGURITE, LODESTONE -> guide;
+      case BOG -> capped(v) ? guide : "Brush the drained mud from above • Drill the dry bed";
       default -> !capped(v) ? "Seal open • Drill the stone • Brush pale sand"
-          : this == CINDER && !rock(v, 12, 14, 8) ? "Drill the glowing crater floor" : guide;
+          : guide;
     };
   }
 
@@ -208,17 +312,33 @@ public enum RegionalChallenge {
       default -> stone;
     };
     return switch (this) {
+      case REEDED -> reed(x, z) ? signal : y % 4 == 0 ? shadow : x % 4 == 0 ? ridge : stone;
+      case CORAL -> branch(i) ? y >= 11 ? signal : ridge : y % 3 == 0 ? shadow : stone;
+      case HONEYCOMB -> nectar(i) ? signal : comb(x, z) ? shadow : y % 3 == 0 ? ridge : stone;
+      case TUFA -> pore(i) ? shadow : y % 5 == 1 ? signal : ridge;
+      case DRIPSTONE -> y == 13 ? signal : y > 13 ? ridge : base;
+      case BOG -> outlet(i) ? signal : y >= 12 ? capped(v) ? shadow : ridge : base;
+      case PETRIFIED -> {
+        int a = grainX(i) ? x : z;
+        int b = grainX(i) ? z : x;
+        yield radius(a) % 4 == 3 ? (b + y) % 3 == 0 ? ridge : signal
+            : (b + a / 6 + y) % 4 == 0 ? shadow : stone;
+      }
+      case FULGURITE -> lightning(i) ? signal : base;
+      case LODESTONE -> radius(x) >= 5 ? y % 3 == 0 ? ridge : signal : y % 4 == 0 ? shadow : stone;
+      case MYCELIAL -> stem(i) ? signal : y >= 12 ? ridge : base;
       case SALT -> salt(i) ? (x + y / 2 + z) % 4 == 0 ? ridge : signal : base;
       case SHALE -> sheet(i) % 3 == 0 ? signal : sheet(i) % 3 == 1 ? shadow : stone;
       case MICA -> y < 12 ? base : r / 2 == petal(v) ? signal : r % 2 == 0 ? ridge : stone;
-      case FAULTED -> y < 12 ? base : pillar(x, z) <= 1 ? signal : pillar(x, z) == 3 ? shadow : ridge;
+      case FAULTED -> y < 12 ? fault(x, y, z) ? shadow : base
+          : pillar(x, z) <= 1 ? signal : pillar(x, z) == 3 ? shadow : ridge;
       case FROSTBOUND -> bubble(i) ? signal : y > 10 ? ridge : base;
-      case RIVERBED -> y < 12 ? base : z / 4 == bank(v) ? signal : (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
-      case AMBER -> y >= 14 ? signal : band(x) ? ridge : base;
-      case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? ridge : base;
-      case CINDER -> y >= 13 || y == 12 && !rock(v, 12, 14, 8) ? signal : y == 12 ? shadow : base;
+      case RIVERBED -> y < 12 ? base : z / 4 == bank(v) && bankTip(x, z) ? signal : (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
+      case AMBER -> y >= 14 || ready(v) && y == 13 && r <= 2 ? signal : band(x) ? ridge : base;
+      case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? 0xe6f3ff : base;
+      case CINDER -> y >= 13 || y == 12 && !rock(v, x < 8 ? 3 : 12, 14, 8) ? signal : y == 12 ? shadow : base;
       case WHISPERING -> y <= 12 ? base : (x - 2) / 4 == note(v) ? signal : ridge;
-      case BROOD -> y == 12 && r < 2 ? signal : y >= 14 ? ridge : base;
+      case BROOD -> y == 12 && (r < 2 || z < 7 && radius(x) == 1) ? signal : y >= 14 ? ridge : base;
       case MIRROR -> radius(x) <= 1 || y == 7 || y == 8 ? signal : radius(z) % 2 == 0 ? stone : ridge;
       case ORBIT -> r % 3 == 0 ? (y % 4 == 0 ? signal : ridge) : base;
       case VOID -> island(i) ? y % 4 == 3 ? signal : ridge : x % 4 == 0 ? shadow : stone;
@@ -227,15 +347,43 @@ public enum RegionalChallenge {
   }
 
   boolean brushOnly(int i) {
-    return this == SALT && salt(i) || this == VOID && island(i);
+    return switch (this) {
+      case SALT -> salt(i);
+      case VOID -> island(i);
+      case CORAL -> branch(i);
+      case HONEYCOMB -> nectar(i);
+      case BOG -> y(i) >= 12;
+      default -> false;
+    };
   }
 
   Stroke preview(SpecimenVolume v, int hit, Direction face, Tool tool) {
     if (tool == Tool.NONE || tool == Tool.LENS) return new Stroke(new BitSet(), 0);
     if (capped(v)) return open(v, hit, face, tool);
+    if (this == CORAL && branch(hit)) {
+      return select(v, tool == Tool.BRUSH && y(hit) >= 11, i -> branch(i) && z(i) == z(hit));
+    }
+    if (this == HONEYCOMB && nectar(hit)) {
+      // A comb pocket is staggered half a pocket on alternate rows.
+      return select(v, tool == Tool.BRUSH, i -> nectar(i) && y(i) / 3 <= y(hit) / 3
+          && z(i) / 6 == z(hit) / 6
+          && (x(i) + 3 * (z(i) / 6 % 2)) / 6 == (x(hit) + 3 * (z(hit) / 6 % 2)) / 6);
+    }
+    if (this == BOG && y(hit) >= 12)
+      return select(v, tool == Tool.BRUSH, i -> y(i) == y(hit));
+    if (this == FULGURITE && lightning(hit) && tool == Tool.HAMMER)
+      return select(v, true, i -> y(i) <= y(hit) && (lightning(i)
+          || lightning(cell(x(i), y(i), Math.min(15, z(i) + 1)))));
+    if (this == REEDED && face == Direction.UP && tool == Tool.DRILL && reed(x(hit), z(hit)))
+      return bundles(v, hit, face);
+    if (this == PETRIFIED && tool == Tool.DRILL
+        && face.getAxis() == (grainX(hit) ? Direction.Axis.X : Direction.Axis.Z))
+      return bundles(v, hit, face);
+    if (this == LODESTONE && tool == Tool.DRILL && face.getAxis() != Direction.Axis.X)
+      return bend(v, hit, face);
     if (this == SALT && salt(hit)) {
       // Dissolve one visible wet face at a time. No reaching through to the far side.
-      return select(v, tool == Tool.BRUSH, i -> salt(i) && v.visibleFrom(i, face));
+      return select(v, tool == Tool.BRUSH, i -> i == hit || salt(i) && v.visibleFrom(i, face));
     }
     if (this == VOID && island(hit)) {
       return select(v, tool == Tool.BRUSH, i -> x(i) / 4 == x(hit) / 4
@@ -246,7 +394,11 @@ public enum RegionalChallenge {
     }
 
     var stroke = v.ordinary(hit, face, tool);
-    if (this == MIRROR && tool == Tool.DRILL) {
+    if (this == TUFA && tool == Tool.DRILL && pore(hit)) {
+      int hub = step(hit, face.getOpposite());
+      if (v.material(hub) == Material.ROCK)
+        for (var d : Direction.values()) bore(v, stroke.cells(), hub, d, SIZE);
+    } else if (this == MIRROR && tool == Tool.DRILL) {
       int other = switch (face.getAxis()) {
         case X -> cell(15 - x(hit), y(hit), z(hit));
         case Y -> cell(x(hit), 15 - y(hit), z(hit));
@@ -261,6 +413,51 @@ public enum RegionalChallenge {
       }
     }
     return stroke;
+  }
+
+  private static void bore(SpecimenVolume v, BitSet cuts, int i, Direction direction, int limit) {
+    for (int n = 0; n < limit && v.material(i) == Material.ROCK; n++, i = step(i, direction))
+      cuts.set(i);
+  }
+
+  private Stroke bundles(SpecimenVolume v, int hit, Direction face) {
+    var cuts = new BitSet();
+    for (int a = 0; a < 4; a++) {
+      for (int b = 0; b < (this == REEDED ? 4 : 3); b++) {
+        int start = switch (face.getAxis()) {
+          case Y -> cell(x(hit) / 4 * 4 + a, y(hit), z(hit) / 4 * 4 + b);
+          case Z -> cell(x(hit) / 4 * 4 + a, y(hit) / 3 * 3 + b, z(hit));
+          case X -> cell(x(hit), y(hit) / 3 * 3 + b, z(hit) / 4 * 4 + a);
+        };
+        if (this == REEDED && y(hit) == 13)
+          while (v.material(step(start, face)) == Material.ROCK) start = step(start, face);
+        if (start == hit || v.visibleFrom(start, face))
+          bore(v, cuts, start, face.getOpposite(), SIZE);
+      }
+    }
+    return new Stroke(cuts, 0);
+  }
+
+  // The magnetic field forks after three cells. Drilling into a pole stays straight.
+  private static Stroke bend(SpecimenVolume v, int hit, Direction face) {
+    var cuts = v.ordinary(hit, face, Tool.DRILL).cells();
+    var inward = face.getOpposite();
+    var turn = x(hit) < 8 ? Direction.WEST : Direction.EAST;
+    for (int a = -1; a <= 1; a++)
+      for (int b = -1; b <= 1; b++) {
+        int start = switch (face.getAxis()) {
+          case Y -> cell(x(hit) + a, y(hit), z(hit) + b);
+          case Z -> cell(x(hit) + a, y(hit) + b, z(hit));
+          case X -> cell(x(hit), y(hit) + b, z(hit) + a);
+        };
+        if (start != hit && !v.visibleFrom(start, face)) continue;
+        int i = start;
+        for (int n = 0; n < 3 && v.material(i) == Material.ROCK; n++) {
+          if (n < 2) i = step(i, inward);
+          else bore(v, cuts, i, turn, SIZE);
+        }
+      }
+    return new Stroke(cuts, 0);
   }
 
   private static Stroke echo(SpecimenVolume v, Stroke stroke, int other, Direction face, Tool tool) {
@@ -287,18 +484,24 @@ public enum RegionalChallenge {
     boolean brush = tool == Tool.BRUSH;
     int quadrant = plate(x, z);
     return switch (this) {
+      case DRIPSTONE -> select(v, hammer && y == 13 && face.getAxis() != Direction.Axis.Y,
+          i -> y(i) >= 12 && plate(x(i), z(i)) == quadrant);
+      case BOG -> select(v, drill && outlet(hit), i -> outlet(i)
+          || z(i) == 0 && radius(x(i)) <= 1 && y(i) >= 4);
+      case MYCELIAL -> select(v, brush && spores(hit), i ->
+          (stem(i) || y(i) >= 12) && plate(x(i), z(i)) == quadrant);
       case MICA -> {
         int n = petal(v);
         yield select(v, brush && y >= 12 && radius(x, z) / 2 == n,
             i -> y(i) >= 12 && radius(x(i), z(i)) / 2 == n);
       }
       case FAULTED -> select(v, hammer && y >= 12 && pillar(x, z) <= 1,
-          i -> y(i) >= 12 && plate(x(i), z(i)) == quadrant);
+          i -> (y(i) >= 12 || fault(x(i), y(i), z(i))) && plate(x(i), z(i)) == quadrant);
       case FROSTBOUND -> select(v, drill && bubble(hit) && face.getAxis() != Direction.Axis.Y,
           i -> (y(i) >= 12 || bubble(i)) && vent(x(i), z(i)) == vent(x, z));
       case RIVERBED -> {
         int n = bank(v);
-        yield select(v, brush && y >= 12 && z / 4 == n, i -> y(i) >= 12 && z(i) / 4 == n);
+        yield select(v, brush && y >= 12 && z / 4 == n && bankTip(x, z), i -> y(i) >= 12 && z(i) / 4 == n);
       }
       case AMBER -> select(v, brush && y >= 14, i -> y(i) >= 14 && x(i) / 8 == x / 8);
       case BASALT -> {
@@ -308,9 +511,9 @@ public enum RegionalChallenge {
             i -> y(i) >= (hot ? 14 : 12) && plate(x(i), z(i)) == quadrant);
       }
       case CINDER -> {
-        boolean rim = rock(v, 12, 14, 8);
+        boolean rim = rock(v, x < 8 ? 3 : 12, 14, 8);
         yield select(v, rim ? hammer && y >= 13 : drill && y == 12,
-            i -> y(i) >= (rim ? 13 : 12));
+            i -> y(i) >= (rim ? 13 : 12) && x(i) / 8 == x / 8);
       }
       case WHISPERING -> {
         int next = note(v);

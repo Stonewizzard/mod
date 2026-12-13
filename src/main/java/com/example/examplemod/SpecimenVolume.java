@@ -33,7 +33,17 @@ public final class SpecimenVolume {
     MIRROR(RegionalChallenge.MIRROR),
     ORBIT(RegionalChallenge.ORBIT),
     VOID(RegionalChallenge.VOID),
-    STARFALL(RegionalChallenge.STARFALL);
+    STARFALL(RegionalChallenge.STARFALL),
+    REEDED(RegionalChallenge.REEDED),
+    CORAL(RegionalChallenge.CORAL),
+    HONEYCOMB(RegionalChallenge.HONEYCOMB),
+    TUFA(RegionalChallenge.TUFA),
+    DRIPSTONE(RegionalChallenge.DRIPSTONE),
+    BOG(RegionalChallenge.BOG),
+    PETRIFIED(RegionalChallenge.PETRIFIED),
+    FULGURITE(RegionalChallenge.FULGURITE),
+    LODESTONE(RegionalChallenge.LODESTONE),
+    MYCELIAL(RegionalChallenge.MYCELIAL);
 
     public final RegionalChallenge challenge;
 

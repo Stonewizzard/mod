@@ -77,12 +77,13 @@ public final class RegionalTests extends GameTestInstance {
     int center = cell(8, v.deposit().challenge.height(8, 8), 8);
     check(h, v.deposit().challenge.release(v) == v, "Cannot skip preparation");
     boolean cue = switch (v.deposit()) {
-      case SALT -> v.work(FRONT, NORTH, drill) == v && v.work(FRONT, NORTH, brush).cleared() > 100;
+      case SALT -> v.work(FRONT, NORTH, drill) == v && v.work(FRONT, NORTH, brush).cleared() > 100
+          && v.preview(cell(8, 14, 3), Direction.SOUTH, brush).cells().get(cell(8, 14, 3));
       case SHALE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(2, 12, 5)) == Material.AIR;
       case MICA -> v.work(center, up, brush) == v && v.work(cell(14, 12, 8), up, brush).cleared() > 50;
       case FAULTED -> v.work(center, up, hammer) == v && v.work(cell(4, 15, 4), up, hammer).cleared() > 100;
       case FROSTBOUND -> v.work(center, up, drill) == v && v.work(FRONT, NORTH, drill).cleared() > 50;
-      case RIVERBED -> v.work(center, up, brush) == v && v.work(cell(8, 12, 1), up, brush).cleared() > 40;
+      case RIVERBED -> v.work(center, up, brush) == v && v.work(cell(2, 12, 1), up, brush).cleared() > 40;
       case AMBER -> v.work(center, up, brush) == v && v.work(cell(4, 15, 8), up, brush).cleared() > 25;
       case BASALT -> {
         var cap = cell(4, 15, 4);
@@ -90,7 +91,7 @@ public final class RegionalTests extends GameTestInstance {
         yield v.work(cap, up, hammer) == v && cool != v && cool.work(cell(4, 13, 4), up, hammer) != cool;
       }
       case CINDER -> v.work(center, up, drill) == v
-          && v.work(cell(12, 15, 8), up, hammer).work(center, up, drill).cleared() > 300;
+          && v.work(cell(12, 15, 8), up, hammer).work(center, up, drill).cleared() > 180;
       case WHISPERING -> v.work(cell(11, 15, 8), up, hammer) == v
           && v.work(cell(3, 13, 8), up, hammer).cleared() > 0;
       case BROOD -> v.work(center, up, hammer) == v && v.deposit().challenge.ready(v.work(center, up, drill));
@@ -104,8 +105,34 @@ public final class RegionalTests extends GameTestInstance {
             && bore.material(cell(5, 9, 8)) == v.material(cell(5, 9, 8));
       }
       case STARFALL -> v.work(center, up, hammer) == v && v.work(cell(8, 15, 4), up, hammer).cleared() > 0;
+      case REEDED -> v.work(cell(5, 13, 5), up, drill).cleared() > 120;
+      case CORAL -> v.work(cell(3, 13, 0), NORTH, drill) == v
+          && v.work(cell(3, 13, 0), NORTH, brush).cleared() > 40;
+      case HONEYCOMB -> v.work(cell(2, 13, 2), up, drill) == v
+          && v.work(cell(2, 13, 2), up, brush).material(cell(2, 6, 2)) == Material.AIR;
+      case TUFA -> v.work(cell(7, 7, 0), NORTH, drill).material(cell(1, 7, 1)) == Material.AIR;
+      case DRIPSTONE -> v.work(cell(3, 15, 3), up, hammer) == v
+          && v.work(cell(3, 13, 3), NORTH, hammer).cleared() > 80;
+      case BOG -> v.work(FRONT, NORTH, drill) == v
+          && v.work(cell(8, 2, 0), NORTH, drill).work(center, up, brush).cleared() > 80;
+      case PETRIFIED -> v.work(cell(1, 11, 0), NORTH, drill).material(cell(1, 11, 15)) == Material.AIR;
+      case FULGURITE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(11, 0, 0)) == Material.AIR;
+      case LODESTONE -> {
+        var turned = v.work(FRONT, NORTH, drill);
+        yield turned.material(cell(15, 9, 2)) == Material.AIR
+            && turned.material(cell(8, 9, 3)) == Material.AIR;
+      }
+      case MYCELIAL -> v.work(cell(4, 9, 0), NORTH, brush).material(cell(4, 15, 4)) == Material.AIR;
       default -> false;
     };
+    if (v.deposit() == Deposit.ORBIT && v.pose() == Pose.FLAT) {
+      var chipped = v.work(cell(3, 13, 6), up, hammer)
+          .work(cell(10, 11, 1), up, hammer).work(cell(7, 6, 12), up, hammer);
+      int edge = cell(6, 6, 0);
+      check(h, chipped.ordinary(edge, up, hammer).damage() == 0
+          && chipped.preview(edge, up, hammer).damage() == 4,
+          "A remote shock at risk turns the entire Orbit hammer preview red");
+    }
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
   }
 

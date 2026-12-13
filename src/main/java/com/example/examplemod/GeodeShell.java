@@ -32,7 +32,17 @@ public enum GeodeShell {
   MIRROR("mirror_geode", "item.examplemod.mirror_geode"),
   ORBIT("orbit_geode", "item.examplemod.orbit_geode"),
   VOID("void_geode", "item.examplemod.void_geode"),
-  STARFALL("starfall_geode", "item.examplemod.starfall_geode");
+  STARFALL("starfall_geode", "item.examplemod.starfall_geode"),
+  REEDED("reeded_geode", "item.examplemod.reeded_geode"),
+  CORAL("coral_geode", "item.examplemod.coral_geode"),
+  HONEYCOMB("honeycomb_geode", "item.examplemod.honeycomb_geode"),
+  TUFA("tufa_geode", "item.examplemod.tufa_geode"),
+  DRIPSTONE("dripstone_geode", "item.examplemod.dripstone_geode"),
+  BOG("bog_geode", "item.examplemod.bog_geode"),
+  PETRIFIED("petrified_geode", "item.examplemod.petrified_geode"),
+  FULGURITE("fulgurite_geode", "item.examplemod.fulgurite_geode"),
+  LODESTONE("lodestone_geode", "item.examplemod.lodestone_geode"),
+  MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode");
 
   private static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;
@@ -69,6 +79,16 @@ public enum GeodeShell {
       case ORBIT -> ORBIT;
       case VOID -> VOID;
       case STARFALL -> STARFALL;
+      case REEDED -> REEDED;
+      case CORAL -> CORAL;
+      case HONEYCOMB -> HONEYCOMB;
+      case TUFA -> TUFA;
+      case DRIPSTONE -> DRIPSTONE;
+      case BOG -> BOG;
+      case PETRIFIED -> PETRIFIED;
+      case FULGURITE -> FULGURITE;
+      case LODESTONE -> LODESTONE;
+      case MYCELIAL -> MYCELIAL;
     };
   }
 

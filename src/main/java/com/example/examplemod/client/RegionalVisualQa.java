@@ -36,14 +36,15 @@ final class RegionalVisualQa {
       var pos = origin.east(2 - n * 2);
       player.level().removeBlock(pos, false);
       player.level().setBlock(pos.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
-      inv.setItem(n, GeodeShell.unopened(CHALLENGES[batch * 3 + n]));
+      if (batch * 3 + n < CHALLENGES.length)
+        inv.setItem(n, GeodeShell.unopened(CHALLENGES[batch * 3 + n]));
     }
     inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
     inv.setItem(4, new ItemStack(Items.BRUSH));
     inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
     inv.setItem(7, new ItemStack(Items.IRON_INGOT));
     player.inventoryMenu.broadcastChanges();
-    batch = (batch + 1) % (CHALLENGES.length / 3);
+    batch = (batch + 1) % ((CHALLENGES.length + 2) / 3);
   }
 
   static void prepare(ServerPlayer player) {
@@ -123,6 +124,7 @@ final class RegionalVisualQa {
     switch (action) {
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
+      case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
