@@ -245,6 +245,7 @@ public class ExampleMod {
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
             modEventBus.addListener(RunicLinkTests::register);
+            modEventBus.addListener(OrbCollectionTests::register);
             modEventBus.addListener(LapisMillTests::register);
             modEventBus.addListener(ForgeRuneAuditTests::register);
             modEventBus.addListener(RuneglassTests::register);
