@@ -27,10 +27,16 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     expect(fieldHeld='empty', snoutFossils=0, snoutCount=0)
     view('sprout')
     key('F1')
-    for label, age in [('fronds', .15), ('emerging', .48), ('standing', .82)]:
-        wait_for(lambda s: age <= s.get('snoutGrowth', -1) < age + .15, label)
+    planted = time.monotonic()
+    for label, age in [('fronds', .035), ('sprouting', .21), ('runner', .42),
+                       ('spreading', .60), ('torso', .88), ('standing', .987)]:
+        wait_for(lambda s: age <= s.get('snoutGrowth', -1) < age + .08, label, timeout=110)
         capture('rootsnout-' + label, .06)
+        if label == 'torso':
+            view('rise')
     expect(snoutDirt=True, snoutCount=1)
+    elapsed = time.monotonic() - planted
+    assert elapsed >= 295, f'Grew too soon after {elapsed} seconds'
     key('F1')
     view('helper')
     helper = expect(snoutAligned=False, snoutTick=0, snoutCount=1)['snoutId']
@@ -112,6 +118,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         }
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'rootsnout', 'pass': True, 'fossilsSpent': 1, 'revivedHelper': helper,
-        'groundWalk': True, 'pedestalPositionedForCamera': True, 'pulls': results
+        'growthSeconds': round(elapsed, 1), 'groundWalk': True, 'pedestalPositionedForCamera': True, 'pulls': results
     }, indent=2))
     print('ROOTSNOUT_NATIVE_PASS', results, flush=True)

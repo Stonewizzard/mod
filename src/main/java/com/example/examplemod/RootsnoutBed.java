@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** A planted fossil is an inventory of one until a living animal takes its place. */
 public final class RootsnoutBed extends BlockEntity {
-  static final int DURATION = 240;
+  // Five loaded minutes. Reserve the final nine seconds for unfolding and standing.
+  static final int DURATION = 5 * 60 * 20;
   private ItemStack fossil = ItemStack.EMPTY;
   private boolean refundable;
   private int age;

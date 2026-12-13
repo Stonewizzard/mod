@@ -188,7 +188,7 @@ public final class ClientVisualQa {
                                 else player.connection.teleport(anvilPosition.getX()-23,anvilPosition.getY()+12,anvilPosition.getZ()-26,-42,8);
                             });
                         }
-                        case "rootsnout_sprout","rootsnout_walk","rootsnout_fixture","rootsnout_ground","rootsnout_pedestal","rootsnout_face","rootsnout_moss","rootsnout_helper","rootsnout_offer","rootsnout_side","rootsnout_overhead","rootsnout_open"->{
+                        case "rootsnout_rise","rootsnout_sprout","rootsnout_walk","rootsnout_fixture","rootsnout_ground","rootsnout_pedestal","rootsnout_face","rootsnout_moss","rootsnout_helper","rootsnout_offer","rootsnout_side","rootsnout_overhead","rootsnout_open"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

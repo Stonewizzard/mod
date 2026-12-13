@@ -21,9 +21,10 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
   public static final class State extends LivingEntityRenderState {
     float time, travel, weight;
     boolean raised;
+    float crop = -1;
   }
 
-  private final ModelPart body, tail, tailTip, neck, head, trunk, wrist, fork;
+  private final ModelPart body, mantle, tail, tailTip, neck, head, trunk, wrist, fork;
   private final ModelPart[] fronds = new ModelPart[6];
   private final ModelPart[] ears = new ModelPart[2], lips = new ModelPart[2];
   private final ModelPart[] thigh = new ModelPart[4], shin = new ModelPart[4], foot = new ModelPart[4];
@@ -31,6 +32,7 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
   public RootsnoutModel(ModelPart root) {
     super(root);
     body = root.getChild("body");
+    mantle = body.getChild("mantle");
     tail = body.getChild("tail");
     tailTip = tail.getChild("tip");
     neck = root.getChild("neck");
@@ -54,7 +56,8 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
     var mesh = new MeshDefinition();
     var root = mesh.getRoot();
     var body = root.addOrReplaceChild("body", CubeListBuilder.create()
-        .texOffs(0, 0).addBox(-6, -5, -9, 12, 11, 18)
+        .texOffs(0, 0).addBox(-6, -5, -9, 12, 11, 18), PartPose.ZERO);
+    body.addOrReplaceChild("mantle", CubeListBuilder.create()
         .texOffs(0, 30).addBox(-6, -6, -8, 12, 3, 16, new CubeDeformation(.2F)), PartPose.ZERO);
     for (int i = 0; i < 6; i++) {
       var leaf = CubeListBuilder.create().texOffs(64, 54).addBox(-.5F, -8, -.5F, 1, 8, 1)
@@ -188,6 +191,62 @@ public final class RootsnoutModel extends EntityModel<RootsnoutModel.State> {
     float open = .14F * idle + .36F * ease((t - 12) / 7) * (1 - ease((t - 19) / 5));
     lips[0].xRot = -open;
     lips[1].xRot = open;
+    if (s.crop >= 0) grow(s.crop, high);
+  }
+
+  /** The block IS the torso. Keep all four soles on the soil as it rises out of the bed. */
+  private void grow(float age, float standingHeight) {
+    float last = Math.max(0, (age - .97F) / .03F);
+    float lift = ease((last - .08F) / .9F);
+    float wake = ease((last - .15F) / .55F);
+    float stems = ease(age / .55F);
+    float height = -7.25F + (standingHeight + 7.25F) * lift;
+    position(body, 0, height);
+    body.xScale = 1 + (16.08F / 12 - 1) * (1 - lift);
+    body.yScale = 1 + (16.08F / 11 - 1) * (1 - lift);
+    body.zScale = 1 + (16.08F / 18 - 1) * (1 - lift);
+    // The green ridge swells from the same skin that the roots uncover.
+    float ridge = ease((age - .26F) / .37F);
+    mantle.y = 1.26F * (1 - ridge);
+    mantle.xScale = .96F + .04F * lift;
+    for (int i = 0; i < fronds.length; i++) {
+      var leaf = fronds[i];
+      float start = switch (i / 2) { case 1 -> 0; case 0 -> .11F; default -> .24F; };
+      float sprout = ease((age - start) / .36F);
+      leaf.visible = age >= start;
+      leaf.x *= .35F + .65F * stems;
+      leaf.z *= .42F + .58F * stems;
+      leaf.y -= ridge * (1 - lift);
+      leaf.xScale = leaf.zScale = .48F + .52F * sprout;
+      leaf.yScale *= (.15F + .85F * sprout) / body.yScale;
+      leaf.zRot *= .36F + .64F * sprout;
+    }
+
+    tail.visible = last > .1F;
+    tail.zScale = .08F + .92F * ease((last - .1F) / .5F);
+    neck.visible = head.visible = trunk.visible = wrist.visible = fork.visible = wake > 0;
+    float skull = 2 + 9 * wake;
+    float brow = height + 2 * wake;
+    position(head, skull, brow);
+    head.xRot += .34F * (1 - wake);
+    link(neck, 1 + 3 * wake, height, skull - 1, brow, 7);
+    float elbow = 3 + 13.7F * wake;
+    float elbowH = height - 5.4F * wake;
+    float tip = 2 + 11 * wake;
+    float tipH = height - 10 * wake;
+    link(trunk, skull + 2, brow - 1, elbow, elbowH, 6);
+    link(wrist, elbow, elbowH, tip, tipH, 6);
+    position(fork, tip, tipH);
+
+    float extend = ease((height - 5) / 15);
+    for (int i = 0; i < 4; i++) {
+      thigh[i].visible = shin[i].visible = foot[i].visible = height > 4;
+      float hip = i < 2 ? 5.2F : -5.2F;
+      float knee = hip - 1.25F + (i < 2 ? 2 : -2) * (1 - extend);
+      float kneeH = 2.7F + 5.6F * extend;
+      leg(thigh[i], hip, height - .5F, knee, kneeH, 8);
+      leg(shin[i], knee, kneeH, hip, 2, 6);
+    }
   }
 
   private static float ease(float t) {
