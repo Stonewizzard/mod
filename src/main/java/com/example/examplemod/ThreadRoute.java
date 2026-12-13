@@ -92,7 +92,8 @@ final class ThreadRoute {
     if (dx != 0 && dz != 0)
       return from == to && surface(level, a.offset(dx, 0, 0)) == from
           && surface(level, a.offset(0, 0, dz)) == from;
-    if (Math.abs(to - from) <= .6) return true;
+    // Even a half-step raises the player while part of their body is still in the lower cell.
+    if (to == from) return true;
     var lower = to > from ? a : b;
     int clearance = (int) Math.floor(Math.max(from, to) + 1.8) - lower.getY();
     return clear(level, lower.above(clearance));

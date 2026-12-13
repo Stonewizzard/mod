@@ -154,6 +154,15 @@ public final class ThreadSpoolTests extends GameTestInstance {
     level.setBlockAndUpdate(tread, Blocks.STONE_SLAB.defaultBlockState());
     check(h, ThreadRoute.surface(level, tread) == tread.getY() + .5,
         "Stitches rise above bottom slabs");
+    var approach = path.get(1);
+    var stride = new ThreadRoute();
+    stride.sample(level, approach);
+    stride.sample(level, tread);
+    check(h, stride.steps() == 1, "A dry half-step joins the walk");
+    level.setBlockAndUpdate(approach.above(2), Blocks.STONE.defaultBlockState());
+    check(h, stride.reverse(level, tread).size() == 1,
+        "A low overhang beside a slab stops a returning player");
+    level.setBlockAndUpdate(approach.above(2), Blocks.AIR.defaultBlockState());
     level.setBlockAndUpdate(tread.above(2), Blocks.STONE.defaultBlockState());
     check(h, !ThreadRoute.walkable(level, tread), "A slab needs room above the player's head");
     level.setBlockAndUpdate(tread.above(2), Blocks.AIR.defaultBlockState());
