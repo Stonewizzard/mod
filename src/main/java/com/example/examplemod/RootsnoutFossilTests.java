@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -81,7 +82,8 @@ public final class RootsnoutFossilTests extends GameTestInstance {
     check(h, fossil.getCount() == 1 && level.getEntitiesOfClass(Rootsnout.class, area).isEmpty(),
         "Wrong ground, low ceiling and missing permission retain the fossil");
 
-    check(h, !fossil.has(DataComponents.LORE), "The fossil has no lore tooltip");
+    check(h, fossil.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().isEmpty(),
+        "The fossil has no lore tooltip");
     // Stand close and put a wall inside the old 3 by 5 test, outside the actual body.
     player.snapTo(moss.getX() + 2, moss.getY() + 1, moss.getZ() + .5);
     level.setBlockAndUpdate(moss.north(2).above(), Blocks.STONE.defaultBlockState());

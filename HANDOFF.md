@@ -2,6 +2,10 @@
 
 ## Pick up here
 
+**Rootsnout and geode playtest · 13 December.** Check [#103](https://github.com/Stonewizzard/mod/pull/103) and [#104](https://github.com/Stonewizzard/mod/pull/104) against the current branch before using these names. The player wants variation hidden inside a small set of recognizable geode shells. Keep one Creative entry per shell. Seal Survival rewards and poses at generation. Roll a fresh regional Creative sample on first placement. Preserve existing seals, names, tool rolls, condition and cuts when moving a find. The three existing tip poses still share a left tip. New pieces and poses should reuse the same shells. Preserve the ordinary Resonant Core, legacy table artifacts and the separate vault geode.
+
+[Rootsnout playtest](docs/workflows/site-review.md#pulling-the-braid) replaces the original #97 procedure. Plant a fossil on moss. Let the fronds and animal grow out over 12 seconds, leaving rooted dirt. Moss can replace hanging roots for crafting and leading. Brush a root on the Wooded find (Mossy Ancient Geode in #104), then use a brush or empty hand on any face. The helper can approach any side on level ground, including a find one block up. No payment or continued holding is required. Preserve the actual sand layer, reward and condition when the helper tears away the root web and a wedge of clay. Keep the current drill and hammer balance while timing the remaining excavation.
+
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
 ### What to revisit after playtesting
@@ -50,11 +54,11 @@ Branch names, draft status and test counts below describe the original trials. C
 
 ## What to try in game
 
-In Creative, search **Excavation Prototype** in Ancient Discoveries. For the ordinary sample use `/give @s examplemod:excavation_specimen`. See the [playtest guide](docs/EXCAVATION_PROTOTYPE.md).
+In Creative, search **Ancient Geode** with #104 or **Excavation Prototype** on the earlier build. For the ordinary sample use `/give @s examplemod:excavation_specimen`. See the [playtest guide](docs/EXCAVATION_PROTOTYPE.md).
 
 1. Place the artifact and work around it. Hammer broad areas. The white outline marks the struck face. Hitting a different face of the same rock pixel can change which exposed sand or relic the blow reaches. Red warns of a four-point condition loss. Drill a 3×3 bore up to ten pixels deep near fragile edges. Brush pale sand. The lens shows depth and highlights the last 5%.
 2. Sneak and right-click with both hands empty. An unfinished specimen keeps its cuts, identity and condition when moved. A finished display gives **one existing Resonant Core** and ends the study. Survival mining follows the same rule. Condition does not change this prototype's output.
-3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. It lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. The first three bites spread vanilla mining cracks across the crust. A deeper fourth crunch opens it without cutting the sample or affecting condition. Interrupted bites clear the temporary overlay. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
+3. Place a **Hardened Ancient Geode** (formerly **Hardened Artifact**) on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. It lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. The first three bites spread vanilla mining cracks across the crust. A deeper fourth crunch opens it without cutting the sample or affecting condition. Interrupted bites clear the temporary overlay. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
 
 [Watch with game audio](docs/visuals/cruncher-bites.mp4) · [Silent loop](docs/visuals/cruncher-bites.gif) · [Pedestal](docs/visuals/cruncher-pedestal.png) · [Ground](docs/visuals/cruncher-ground.png)
 
