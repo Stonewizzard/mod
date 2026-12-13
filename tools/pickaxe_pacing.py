@@ -68,6 +68,16 @@ def cache(rng, limit):
             return n
 
 
+def matching_donors(rng, families, limit):
+    """What-if only. All three donors can occupy the same slot."""
+    matches = 0
+    for n in range(1, limit + 1):
+        if rng.randrange(families) == 0:
+            matches += 1
+            if matches == 3:
+                return n
+
+
 def summary(samples, limit):
     # Failed searches rank after every success. Keep them in the denominator.
     successes = sorted(n for n in samples if n is not None)
@@ -91,7 +101,11 @@ def main():
     parser.add_argument("--seed", type=int, default=20261213)
     parser.add_argument("--runs", type=int, default=20000)
     parser.add_argument("--limit", type=int, default=100, help="maximum digs or chest rolls per hunt")
+    parser.add_argument("--finish-pool", type=int, action="append", default=[],
+                        help="optional hypothetical uniform pool of eligible finishes, repeatable")
     args = parser.parse_args()
+    if any(families < 1 for families in args.finish_pool):
+        parser.error("positive finish pool size required")
     if args.runs < 1 or args.limit < 8:
         parser.error("need positive runs and a limit of at least 8 for the by-8 column")
     # Separate streams for each hunt so shortening the cap preserves every trial prefix.
@@ -109,6 +123,13 @@ def main():
            [fresh_debris(h.head) if h.head else None for h in hunts], args.limit)
     report("Head and ancient connector / digs", [h.head_and_connector() for h in hunts], args.limit)
     report("Pyramid left tip / chests", caches, args.limit)
+    if args.finish_pool:
+        print("Cosmetic scenarios only, per eligible recovered part. No live finish drops.")
+        for families in args.finish_pool:
+            sims = random.Random(args.seed ^ families)
+            counts = [matching_donors(random.Random(sims.getrandbits(64)), families, args.limit)
+                      for _ in range(args.runs)]
+            report(f"Three matching donors / pool of {families}", counts, args.limit)
     print(f"New anvil: {ANVIL_INGOTS} ancient ingots, {BATCHES} firings, "
           f"{BATCHES} scrap, {BATCHES} gold, {2 * BATCHES} iron.")
     print("Four forged fittings + assembly: 4 copper, 4 iron, 12 XP. One swap: 2 XP.")

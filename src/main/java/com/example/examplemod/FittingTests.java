@@ -61,6 +61,7 @@ public final class FittingTests extends GameTestInstance {
 
   @Override
   public void run(GameTestHelper h) {
+    checkSourceRates(h);
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 2, 3));
     var player = h.makeMockServerPlayerInLevel();
@@ -189,6 +190,29 @@ public final class FittingTests extends GameTestInstance {
         "Legacy table assemblies remain usable without inventing missing source stacks");
     checkRolls(h, legacy, parts);
     h.succeed();
+  }
+
+  /** Compare the simulation's assumptions with the same generator the Sniffer calls on a dig. */
+  private static void checkSourceRates(GameTestHelper h) {
+    var random = net.minecraft.util.RandomSource.create(20261213L);
+    int heads = 0, connectors = 0, handles = 0;
+    for (int n = 0; n < 20_000; n++) {
+      var find = ArtifactProfile.read(ArchaeologyContent.specimen(random, false)).find();
+      switch (find) {
+        case PICKAXE_LEFT, PICKAXE_BRIDGE, PICKAXE_RIGHT -> heads++;
+        case TOOL_CONNECTOR -> connectors++;
+        case TOOL_HANDLE -> handles++;
+        default -> {}
+      }
+    }
+    ExampleMod.LOGGER.info("Pickaxe pacing over 20000 Sniffer rolls: {} heads, {} connectors, {} handles",
+        heads, connectors, handles);
+    // Fixed seed. A changed distribution is a reason to revisit the estimates and their tests.
+    double expectedPerPart = 20_000 * .60 / 11;
+    check(h, Math.abs(heads - 3 * expectedPerPart) < 250
+            && Math.abs(connectors - expectedPerPart) < 160
+            && Math.abs(handles - expectedPerPart) < 160,
+        "Check the current Sniffer probabilities against the pickaxe pacing simulation");
   }
 
   private static void checkWearLimit(GameTestHelper h, ItemStack original) {

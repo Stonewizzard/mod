@@ -34,6 +34,23 @@ class PickaxePacingTests(unittest.TestCase):
         self.assertEqual(split["result"]["count"], pacing.SPLIT_SCRAP)
         self.assertEqual([pacing.fresh_debris(n) for n in (0, 1, 7, 8, 9)], [1, 2, 8, 8, 9])
 
+    def test_all_five_plain_fittings(self):
+        pieces = ["left_tip", "bridge", "right_tip", "connector", "handle"]
+        marks = ["west_inner", "north_inner", "east_inner", "south_inner", "south_outer"]
+        for part, mark in zip(pieces, marks):
+            recipe_id = "forged_" + part
+            path = RECIPES.parent / "anvil_recipes" / (recipe_id + ".json")
+            data = json.loads(path.read_text())
+            self.assertEqual(data["ingredients"], {"center": {"item": "minecraft:iron_ingot"},
+                                                   mark: {"item": "minecraft:copper_ingot"}})
+            self.assertEqual(data["result"], {"id": "examplemod:" + recipe_id, "count": 1})
+            self.assertEqual((data["anvil_tier"], data["hammer_tier"], data["work"],
+                              data["xp_per_hit"], data.get("allow_bonus", False)), (0, 1, 2, 1, False))
+
+    def test_finish_model_counts_repeats_and_misses(self):
+        self.assertEqual(pacing.matching_donors(random.Random(1), 1, 3), 3)
+        self.assertIsNone(pacing.matching_donors(random.Random(1), 1, 2))
+
     def test_duplicate_heads_do_not_complete_the_set(self):
         finds = [None, pacing.CONNECTOR, "PICKAXE_LEFT", "PICKAXE_LEFT",
                  "PICKAXE_BRIDGE", "TOOL_HANDLE", "PICKAXE_RIGHT"]
