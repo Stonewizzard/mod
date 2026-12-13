@@ -19,6 +19,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     key('Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
+    process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     command('regional_fixture')
     expect(fieldHeld='find')
     tests = [('desert', 5, 2), ('eroded', 4, 1), ('wooded', 5, 2)]
@@ -44,6 +45,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             use()
             expect(fieldCuts=9, fieldCondition=100)
             counts['tower'] = 9
+            time.sleep(3.4)  # Clear the previous stroke feedback before sighting the lane.
         command('regional_face')
         key(slot)
         s = expect(fieldRole=role, fieldVariant=name.upper(), fieldReady=True, fieldRisk=0)

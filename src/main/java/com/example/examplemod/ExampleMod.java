@@ -155,7 +155,10 @@ public class ExampleMod {
                 output.accept(SpecimenBlockEntity.hardenedSample());
                 output.accept(SpecimenBlockEntity.badlandsSample());
                 for (var deposit : SpecimenVolume.Deposit.values())
-                    if (deposit != SpecimenVolume.Deposit.PLAIN)
+                    if (deposit != SpecimenVolume.Deposit.PLAIN
+                            && (deposit != SpecimenVolume.Deposit.WOODED
+                            || net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(
+                                    net.minecraft.resources.Identifier.parse("examplemod:rootsnout"))))
                         output.accept(RegionalStudies.sample(0x7ea4L, deposit));
                 for (var pose : SpecimenVolume.Pose.values()) {
                     if (pose == SpecimenVolume.Pose.CORE) continue;
