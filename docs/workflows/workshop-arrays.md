@@ -1,10 +1,10 @@
-# Resonance Rune arrays
+# Rune of Resonance arrays
 
 Build a Gleaning Circle to collect loose XP from your workshop floor. Rearrange the same blocks into a Whetstone Cross to spend banked points on excavation tools. Both arrays run on demand. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
 
 ## Build the floor
 
-Use ten Runestone blocks, four clear Runeglass blocks, a Resonance Rune and one chain valve. Face the rune and the valve toward you. Read the following floor plans from above, with the front edge at the bottom. Each `#` is Runestone, `g` is clear Runeglass, and `@` is the Resonance Rune. Leave the dots free of additional pattern stones.
+Use ten Runestone blocks, four clear Runeglass blocks, a Rune of Resonance and one Runic Valve. Face the rune and the valve toward you. Read the following floor plans from above, with the front edge at the bottom. Each `#` is Runestone, `g` is clear Runeglass, and `@` is the Rune of Resonance. Leave the dots free of additional pattern stones.
 
 ```text
 Gleaning Circle      Whetstone Cross
@@ -27,13 +27,13 @@ Using the center with the rod shows the current action. Pulling starts a short r
 
 ## Gleaning Circle
 
-Bring loose experience orbs over the array and pull with the selected rod. Green sparks travel toward the center. Each pull deposits the nearest orb within the five-by-five square centered on the Resonance Rune, from its base to one block above its top.
+Bring loose experience orbs over the array and pull with the selected rod. Green sparks travel toward the center. Each pull deposits the nearest orb within the five-by-five square centered on the Rune of Resonance, from its base to one block above its top.
 
 A merged orb goes into the bank in full. For example, a pair of three-point pickups needs room for six XP. If the nearest orb exceeds the available capacity or the anvil’s current transfer allowance, the whole orb stays on the floor for normal pickup. Moving out of range, losing access or pulling without a selected bank also leaves it alone.
 
 ## Whetstone Cross
 
-1. Place one worn field drill, brush or archaeology hammer on the Resonance Rune. Precision and Resonant tools work too.
+1. Place one worn field drill, brush or archaeology hammer on the Rune of Resonance. Precision and Resonant tools work too.
 2. Read the quote. Each point repairs up to four durability. One pull repairs up to 16 durability, so a tool missing 21 takes two pulls costing four XP and two XP.
 3. Pull the chain with the selected rod. When the pulse fades, pull again or take the tool from the center with an empty hand.
 

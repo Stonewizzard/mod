@@ -15,6 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Rearrange a real structure and spend precisely what the first layout gathered. */
 public final class WorkshopArrayTests {
@@ -39,6 +41,13 @@ public final class WorkshopArrayTests {
     pull(ring, player);
     check(h, pair.isAlive() && bank.storedExperience() == 0, "Unbound rod cannot collect");
     link.write(rod);
+    var gate = at.west(2);
+    var glass = level.getBlockState(gate);
+    level.removeBlock(gate, false);
+    pull(ring, player);
+    check(h, pair.isAlive() && bank.storedExperience() == 0,
+        "A missing pane invalidates the valve before the next structure tick");
+    level.setBlockAndUpdate(gate, glass);
     bank.insertExperience(bank.experienceCapacity() - 5, false);
     pull(ring, player);
     check(h, pair.isAlive() && bank.storedExperience() == bank.experienceCapacity() - 5,
@@ -93,7 +102,9 @@ public final class WorkshopArrayTests {
   }
 
   private static void pull(WorkshopBlockEntity be, ServerPlayer player) {
-    WorkshopArray.use(be, player, MAIN_HAND, WorkshopPort.PULL);
+    var valve = be.getBlockPos().north().east().above();
+    var hit = new BlockHitResult(Vec3.atCenterOf(valve), Direction.NORTH, valve, false);
+    player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
   }
 
   private static void finish(WorkshopBlockEntity be, ServerLevel level) {
