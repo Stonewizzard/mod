@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 final class FittingVisualQa {
   private static final long LEFT_SEED = 64071L, RIGHT_SEED = 82133L;
   private static volatile BlockPos core;
+  private static volatile boolean fromExcavation;
 
   private static ItemStack leftTip() {
     var crust = SpecimenVolume.Crust.BADLANDS;
@@ -68,8 +69,12 @@ final class FittingVisualQa {
       ((AncientAnvilBlockEntity) level.getBlockEntity(core)).insertExperience(17, false);
       player.setGameMode(GameType.SURVIVAL);
       var inventory = player.getInventory();
+      fromExcavation = slot == AnvilSlot.WEST_INNER;
+      var recovered = fromExcavation ? player.getMainHandItem() : leftTip();
+      if (!recovered.is(ReconstructionContent.LEFT.get()) || recovered.getCount() != 1)
+        throw new IllegalStateException("No recovered tip in hand");
       inventory.clearContent();
-      inventory.setItem(0, leftTip());
+      inventory.setItem(0, recovered);
       inventory.setItem(2, new ItemStack(Items.COPPER_INGOT, 4));
       inventory.setItem(5, new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get()));
       inventory.setItem(6, new ItemStack(ForgedFittings.item(0)));
@@ -171,7 +176,10 @@ final class FittingVisualQa {
         for (boolean forged : model.flags()) flags.append(forged ? '1' : '0');
         state.addProperty("fitFlags", flags.toString());
       }
-      state.addProperty("fitFieldTip", parts.getCompoundOrEmpty(ids.get(0)).getLongOr("Seed", -1) == LEFT_SEED);
+      var original = parts.getCompoundOrEmpty(ids.get(0));
+      state.addProperty("fitFieldTip", original.getLongOr("Seed", -1) == (fromExcavation ? 0x51deL : LEFT_SEED));
+      state.addProperty("fitFieldStrokes", original.getIntOr("Strokes", -1));
+      state.addProperty("fitFieldQuality", original.getIntOr("Score", -1));
       state.addProperty("fitTableTip", parts.getCompoundOrEmpty(ids.get(2)).getLongOr("Seed", -1) == RIGHT_SEED);
     }
   }

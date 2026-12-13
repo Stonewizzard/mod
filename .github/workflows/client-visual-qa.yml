@@ -213,6 +213,9 @@ jobs:
                   with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={route}\n')
                   break
           PYTHON
+      - name: Carry the same field tip through the anvil on the disposable snapshot
+        if: github.head_ref == 'codex/overnight-check'
+        run: echo 'CLIENT_QA_SCOPE=excavate-and-fit' >> "$GITHUB_ENV"
       - name: Select vault review on its feature branch
         if: github.head_ref == 'codex/vault-trial'
         run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"

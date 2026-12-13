@@ -3,7 +3,7 @@ import json
 import time
 
 
-def run(qa, process, native_chat_command, command, expect, capture):
+def run(qa, process, native_chat_command, command, expect, capture, recovered_strokes=None):
     capture_time = 0.0
 
     def shot(*args, **kwargs):
@@ -67,6 +67,8 @@ def run(qa, process, native_chat_command, command, expect, capture):
         hold(key, 'pickaxe')
         expect(fitFieldTip=True, fitTableTip=refitted, fitIron=True,
                fitFlags='01011' if refitted else '01111')
+        if recovered_strokes is not None:
+            expect(fitFieldStrokes=recovered_strokes, fitFieldQuality=100)
         if refitted:
             expect(**earned)
         else:
@@ -87,10 +89,14 @@ def run(qa, process, native_chat_command, command, expect, capture):
             time.sleep(.4)
         return key
 
-    process('xdotool', 'key', 'Escape')
-    expect(screen='InGame')
-    native_chat_command('time set noon')
-    command('fitting_fixture')
+    if recovered_strokes is None:
+        process('xdotool', 'key', 'Escape')
+        expect(screen='InGame')
+        native_chat_command('time set noon')
+        command('fitting_fixture')
+    else:
+        expect(screen='InGame', tipHeld=True)
+        command('fitting_fixture', slot='west_inner')
     expect(fitIron=True, fitTier=0, fitExpanded=True, fitInputs=0, fitWear=0, fitBank=17)
     start, capture_time = time.monotonic(), 0.0
     times = {}

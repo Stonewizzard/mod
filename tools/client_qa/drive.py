@@ -277,6 +277,7 @@ def excavate_specimen():
 
     tips={}
     for pose in ('flat','upright','diagonal'):
+        start_tip = time.monotonic()
         command('specimen_'+pose)
         key(9,0)
         expect(sampleFloor=True,sampleHeld=True)
@@ -291,6 +292,16 @@ def excavate_specimen():
         pickup(tipHeld=True)
         capture('specimen-'+pose+'-collected')
         tips[pose]={'cleared':pixels,'strokes':strokes}
+        if os.environ.get('CLIENT_QA_SCOPE') == 'excavate-and-fit':
+            import fitting
+            duration = round(time.monotonic() - start_tip, 2)
+            fitting.run(QA, process, native_chat_command, command, expect, capture, strokes)
+            report = QA / 'result.json'
+            data = json.loads(report.read_text())
+            data.update(scope='excavate-and-fit', ordinaryCoreCleared=cleared, tips=tips,
+                        tipSecondsIncludingCaptures=duration)
+            report.write_text(json.dumps(data, indent=2))
+            return
         print('TIP_NATIVE_PASS',pose,tips[pose],flush=True)
 
     # Same strike as the ordinary specimen, against intact compacted clay.
@@ -374,7 +385,7 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='survey-stand':
         import survey
         return survey.run(QA, process, native_chat_command, command, expect, capture)
-    if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
+    if os.environ.get('CLIENT_QA_SCOPE') in ('excavation-specimen', 'excavate-and-fit'):
         return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('runeglass_gallery');expect(runeTier=6,runeglassLens=True,runeglassColor=0x3ab3da);time.sleep(4)
