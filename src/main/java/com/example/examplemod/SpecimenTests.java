@@ -19,6 +19,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -32,7 +33,7 @@ public final class SpecimenTests extends GameTestInstance {
                 env,
                 Level.OVERWORLD,
                 Identifier.parse("examplemod:empty_drop_test"),
-                100,
+                400,
                 0,
                 true,
                 Rotation.NONE,
@@ -61,9 +62,12 @@ public final class SpecimenTests extends GameTestInstance {
   public void run(GameTestHelper h) {
     var raw = new SpecimenVolume();
     checkRays(h, raw);
-    var lip = new BlockHitResult(new Vec3(14 / 16d, 1, 8.5 / 16), Direction.UP, BlockPos.ZERO, false);
-    check(h, SpecimenShape.target(raw, lip) == cell(13, 15, 8), "Bevel seam selects the solid edge");
-    var miss = new BlockHitResult(new Vec3(14.01 / 16, 1, 8.5 / 16), Direction.UP, BlockPos.ZERO, false);
+    var lip =
+        new BlockHitResult(new Vec3(14 / 16d, 1, 8.5 / 16), Direction.UP, BlockPos.ZERO, false);
+    check(
+        h, SpecimenShape.target(raw, lip) == cell(13, 15, 8), "Bevel seam selects the solid edge");
+    var miss =
+        new BlockHitResult(new Vec3(14.01 / 16, 1, 8.5 / 16), Direction.UP, BlockPos.ZERO, false);
     check(h, SpecimenShape.target(raw, miss) == OUTSIDE, "Never snap across open air");
     var front = cell(8, 12, 6);
     var back = cell(8, 12, 9);
@@ -75,9 +79,38 @@ public final class SpecimenTests extends GameTestInstance {
     var swept = last.work(front, Direction.NORTH, Tool.BRUSH);
     check(
         h,
-        last.finishing() && last.remaining() == 2 && swept.remaining() == 1
-            && swept.material(back) == Material.DUST && swept.work(back, Direction.SOUTH, Tool.BRUSH).complete(),
+        last.finishing()
+            && last.remaining() == 2
+            && swept.remaining() == 1
+            && swept.material(back) == Material.DUST
+            && swept.work(back, Direction.SOUTH, Tool.BRUSH).complete(),
         "The last grains on opposite sides of the tip must be brushed independently");
+    int frontRock = cell(8, 8, 0);
+    var bore = raw.work(frontRock, Direction.NORTH, Tool.DRILL);
+    check(
+        h,
+        bore.cleared() == 27
+            && bore.exposed(cell(8, 8, 3), Direction.NORTH)
+            && bore.material(cell(6, 8, 0)) == Material.ROCK,
+        "Three by three bore stops on sand");
+    var edge = cell(6, 8, 1);
+    // Work a ledge beside the sand, shallow enough for hammer shock to reach it.
+    var ledgeCuts = java.util.BitSet.valueOf(bore.cuts());
+    ledgeCuts.set(cell(6, 8, 0));
+    var ledge = new SpecimenVolume(ledgeCuts.toByteArray(), 0, false);
+    check(
+        h,
+        ledge.preview(edge, Direction.NORTH, Tool.HAMMER).damage() == 4
+            && ledge.work(edge, Direction.NORTH, Tool.HAMMER).condition() == 96
+            && ledge.work(edge, Direction.NORTH, Tool.DRILL).condition() == 100,
+        "An exposed edge warns of hammer shock while a drill stays safe");
+    var deep = raw.work(cell(2, 8, 0), Direction.NORTH, Tool.DRILL);
+    check(
+        h,
+        deep.exposed(cell(2, 8, 10), Direction.NORTH)
+            && raw.work(frontRock, Direction.NORTH, Tool.HAMMER).cleared() > bore.cleared(),
+        "Drill reaches deep stone while the hammer clears bulk");
+    checkRays(h, deep);
     var opened = raw.work(cell(8, 15, 8), Direction.UP, Tool.HAMMER);
     checkRays(h, opened);
     check(h, opened.work(cell(8, 15, 8), Direction.UP, Tool.HAMMER) == opened, "Reject stale cuts");
@@ -101,7 +134,6 @@ public final class SpecimenTests extends GameTestInstance {
     checkRays(h, clean);
     clearFromSides(h, raw);
     verifyWorld(h);
-    h.succeed();
   }
 
   // Compare Minecraft's actual picker with a straight walk along every row of the volume.
@@ -151,6 +183,7 @@ public final class SpecimenTests extends GameTestInstance {
           }
       check(h, chosen != OUTSIDE, "A grain cannot require breaking the supporting block");
       var tool = s.material(chosen) == Material.ROCK ? Tool.HAMMER : Tool.BRUSH;
+      if (tool == Tool.HAMMER && s.preview(chosen, face, tool).damage() > 0) tool = Tool.DRILL;
       var preview = s.preview(chosen, face, tool);
       var next = s.work(chosen, face, tool);
       check(
@@ -161,9 +194,7 @@ public final class SpecimenTests extends GameTestInstance {
       s = next;
     }
     check(
-        h,
-        s.complete() && s.percent() == 100 && s.condition() == 100,
-        "Reach a pristine display without rewards");
+        h, s.complete() && s.percent() == 100 && s.condition() == 100, "Reach a pristine display");
     checkRays(h, s);
     var raw = new SpecimenVolume();
     for (int i = 0; i < CELLS; i++)
@@ -175,7 +206,9 @@ public final class SpecimenTests extends GameTestInstance {
 
   private static void verifyWorld(GameTestHelper h) {
     var level = h.getLevel();
-    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    for (int x = 0; x < 8; x++)
+      for (int z = 0; z < 8; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    var pos = h.absolutePos(new BlockPos(5, 2, 4));
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(pos.getX() + 8.5 / 16, pos.getY() + 1.2, pos.getZ() + 8.5 / 16);
@@ -207,18 +240,48 @@ public final class SpecimenTests extends GameTestInstance {
         level.getBlockState(pos).isAir()
             && player.getMainHandItem().is(ExampleMod.SPECIMEN_ITEM.get()),
         "Pack in hand");
-    var mob = h.spawn(ExampleMod.CRUNCHER.get(), new BlockPos(6, 1, 6));
-    mob.setNoAi(true);
+    var mob = h.spawn(ExampleMod.CRUNCHER.get(), new BlockPos(1, 1, 4));
     mob.mobInteract(player, MAIN_HAND);
     check(
         h,
-        mob.isCrunching()
-            && !SpecimenBlockEntity.read(player.getMainHandItem()).hardened()
-            && original.equals(ArtifactProfile.read(player.getMainHandItem())),
-        "Crack the same specimen, without scrap");
-    mob.discard();
+        !mob.isCrunching() && SpecimenBlockEntity.read(player.getMainHandItem()).hardened(),
+        "Hand feeding cannot unlock a specimen");
     use(player, floor);
-    be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    var placed = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    check(h, placed != null && placed.volume().hardened(), "Still locked after moving");
+    var eyeStand = player.position();
+    player.snapTo(pos.getX() + 2, pos.getY(), pos.getZ() + 2);
+    var rules = level.getGameRules();
+    boolean griefing = rules.get(GameRules.MOB_GRIEFING);
+    rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
+    h.runAfterDelay(
+        300,
+        () -> {
+          rules.set(GameRules.MOB_GRIEFING, griefing, level.getServer());
+          mob.discard();
+          check(
+              h,
+              level.getBlockEntity(pos) == placed
+                  && !placed.volume().hardened()
+                  && original.equals(ArtifactProfile.read(placed.packed()))
+                  && Component.literal("Field sample")
+                      .equals(placed.packed().get(DataComponents.CUSTOM_NAME)),
+              "Adult must walk over and crack the same named sample on its pedestal");
+          player.snapTo(eyeStand.x, eyeStand.y, eyeStand.z);
+          excavate(h, player, placed, floor, top);
+          h.succeed();
+        });
+  }
+
+  private static void excavate(
+      GameTestHelper h,
+      ServerPlayer player,
+      SpecimenBlockEntity be,
+      BlockHitResult floor,
+      BlockHitResult top) {
+    var pos = be.getBlockPos();
+    var level = h.getLevel();
+    var original = ArtifactProfile.read(be.packed());
     player.setItemInHand(MAIN_HAND, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
     use(player, top);
     check(h, be.volume().cleared() == 0, "Inspection cannot dig");
@@ -226,8 +289,8 @@ public final class SpecimenTests extends GameTestInstance {
     use(player, top);
     check(
         h,
-        be.volume().cleared() == 2 && player.getMainHandItem().getDamageValue() == 1,
-        "Drill a single column until dust");
+        be.volume().cleared() == 24 && player.getMainHandItem().getDamageValue() == 1,
+        "Drill to the uneven sand surface");
     var recessed = ray(player);
     check(
         h,
@@ -235,7 +298,7 @@ public final class SpecimenTests extends GameTestInstance {
         "Native ray enters hole. Old hit rejected");
     player.setItemInHand(MAIN_HAND, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
     use(player, top);
-    check(h, be.volume().cleared() == 2, "Another swing at stale geometry does nothing");
+    check(h, be.volume().cleared() == 24, "Another swing at stale geometry does nothing");
     use(player, recessed);
     check(
         h,

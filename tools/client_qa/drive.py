@@ -153,6 +153,20 @@ def excavate_specimen():
     def use():
         process('xdotool','click','3')
 
+    def pickup(**result):
+        command('specimen_pickup')
+        time.sleep(.7)
+        process('xdotool','keydown','Shift_L')
+        try:
+            expect(sampleSneak=True)
+            time.sleep(.3)
+            use()
+            expect(**result)
+        finally:
+            process('xdotool','keyup','Shift_L')
+        expect(sampleSneak=False)
+        time.sleep(.5)
+
     def detail(name):
         command('specimen_detail')
         time.sleep(.7)
@@ -176,7 +190,7 @@ def excavate_specimen():
     capture('specimen-02-inspection')
     key(3,1)
     use()
-    expect(sampleCleared=3,sampleMaterial='DUST')
+    expect(sampleCleared=27,sampleMaterial='DUST')
     capture('specimen-03-bore')
     key(4,3)
     capture('specimen-04-risk')
@@ -185,18 +199,7 @@ def excavate_specimen():
     state=expect(sampleMaterial='CRYSTAL',sampleCondition=100)
     cleared=state['sampleCleared']
     key(1,0)
-    command('specimen_pickup')
-    time.sleep(.7)
-    process('xdotool','keydown','Shift_L')
-    try:
-        expect(sampleSneak=True)
-        time.sleep(.3)
-        use()
-        expect(sampleHeld=True)
-    finally:
-        process('xdotool','keyup','Shift_L')
-    expect(sampleSneak=False)
-    time.sleep(.5)
+    pickup(sampleHeld=True)
     command('specimen_floor')
     expect(sampleFloor=True)
     use()
@@ -206,7 +209,7 @@ def excavate_specimen():
     for count in range(100):
         command('specimen_next')
         slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
-        key(slot,3 if slot==4 else 2)
+        key(slot,{3:1,4:3,5:2}[slot])
         expect(sampleReady=True,sampleSlot=slot)
         time.sleep(.15)
         use()
@@ -222,7 +225,19 @@ def excavate_specimen():
     key(1,0)
     detail('08-core')
     check_specimen_frames()
-    print('SPECIMEN_NATIVE_PASS: placed, inspected, drilled, brushed, packed, replaced and completely excavated',cleared,'pixels',flush=True)
+    pickup(coreHeld=True)
+    capture('specimen-09-collected')
+    key(6,0)
+    command('specimen_floor')
+    expect(sampleFloor=True,sampleHeld=True)
+    use()
+    expect(sampleHardened=True,sampleHeld=False)
+    command('specimen_cruncher')
+    expect(sampleCrunching=True,sampleHardened=True)
+    capture('specimen-10-crunch')
+    expect(sampleHardened=False)
+    capture('specimen-11-cracked')
+    print('SPECIMEN_NATIVE_PASS: excavated',cleared,'pixels, collected one core and observed a Cruncher opening a placed sample',flush=True)
     (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
 
 

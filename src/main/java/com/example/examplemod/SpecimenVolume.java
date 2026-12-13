@@ -182,15 +182,14 @@ public final class SpecimenVolume {
     var cuts = new BitSet(CELLS);
     if (hardened || !exposed(hit, face)) return new Stroke(cuts, 0);
     var at = material(hit);
-    if (tool == Tool.DRILL && at == Material.ROCK) {
-      int i = hit;
-      for (int n = 0; n < 4 && material(i) == Material.ROCK; n++, i = step(i, face.getOpposite()))
-        cuts.set(i);
-    } else if (tool == Tool.HAMMER && at == Material.ROCK) {
-      // A shallow, rounded bite. Start on each exposed column, never jump an air gap,
-      // cut behind another ledge, or break through the last protective layer.
-      for (int u = -4; u <= 4; u++)
-        for (int v = -4; v <= 4; v++) {
+    boolean drill = tool == Tool.DRILL;
+    boolean risk = false;
+    if ((drill || tool == Tool.HAMMER) && at == Material.ROCK) {
+      // The bit bores a narrow square. The hammer spreads over the face, transmitting
+      // shock to nearby exposed sand or relic, but never through intact cover.
+      int radius = drill ? 1 : 4;
+      for (int u = -radius; u <= radius; u++)
+        for (int v = -radius; v <= radius; v++) {
           int d = u * u + v * v;
           if (d > 20) continue;
           int i =
@@ -200,7 +199,7 @@ public final class SpecimenVolume {
                 case Z -> cell(x(hit) + u, y(hit) + v, z(hit));
               };
           if (i == OUTSIDE) continue;
-          int reach = d <= 5 ? 4 : d <= 13 ? 3 : 2;
+          int reach = drill ? 2 : d <= 5 ? 4 : d <= 13 ? 3 : 2;
           // Account for the uneven silhouette left by earlier strokes.
           if (u != 0 || v != 0) while (step(i, face) != OUTSIDE) i = step(i, face);
           while (i != OUTSIDE && material(i) == Material.AIR) i = step(i, face.getOpposite());
@@ -210,7 +209,8 @@ public final class SpecimenVolume {
                   + (y(hit) - y(i)) * face.getStepY()
                   + (z(hit) - z(i)) * face.getStepZ();
           if (Math.abs(gap) > reach) continue;
-          int depth = reach + 1;
+          if (!drill && d <= 9 && Math.abs(gap) <= 2 && material(i) != Material.ROCK) risk = true;
+          int depth = drill ? 10 : reach;
           for (int n = 0;
               n < depth && material(i) == Material.ROCK;
               n++, i = step(i, face.getOpposite())) cuts.set(i);
@@ -218,6 +218,7 @@ public final class SpecimenVolume {
     } else if ((tool == Tool.BRUSH && (at == Material.DUST || at.relic()))
         || (tool == Tool.HAMMER && at == Material.DUST)) {
       // Follow exposed grains around a curved edge. Never sweep through solid stone.
+      risk = tool == Tool.HAMMER;
       int radius = tool == Tool.BRUSH ? 4 : 1;
       for (int dx = -radius; dx <= radius; dx++)
         for (int dy = -radius; dy <= radius; dy++)
@@ -230,7 +231,7 @@ public final class SpecimenVolume {
             if (i == hit || visibleFrom(i, face)) cuts.set(i);
           }
     }
-    return new Stroke(cuts, tool == Tool.HAMMER && at == Material.DUST && !cuts.isEmpty() ? 4 : 0);
+    return new Stroke(cuts, risk && !cuts.isEmpty() ? 4 : 0);
   }
 
   public boolean visibleFrom(int i, Direction face) {

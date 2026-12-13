@@ -61,11 +61,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return stack;
   }
 
-  static void crack(ItemStack stack) {
-    var old = read(stack);
-    write(stack, new SpecimenVolume(old.cuts(), 100 - old.condition(), false));
-    stack.set(
+  void crack() {
+    if (!volume.hardened()) return;
+    sample.set(
         DataComponents.ITEM_NAME, Component.translatable("block.examplemod.excavation_specimen"));
+    update(new SpecimenVolume(volume.cuts(), 100 - volume.condition(), false));
   }
 
   static SpecimenVolume read(ItemStack stack) {
@@ -90,6 +90,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     data.putBoolean("Hardened", volume.hardened());
     root.put(KEY, data);
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+  }
+
+  // World saves always keep the display geometry, even after the final brush stroke.
+  ItemStack pickup() {
+    return volume.complete() ? new ItemStack(ArchaeologyContent.CORE.get()) : packed();
   }
 
   ItemStack packed() {
@@ -119,10 +124,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   String hint() {
-    if (volume.hardened())
-      return "Hardened • Sneak with empty hands to pick up, then use on an adult Cruncher";
-    if (volume.complete()) return "Resonant Core exposed • Sneak + empty-hand use to pick up";
-    return "Hammer or drill the stone • Brush pale sand • Inspect with a magnifying glass";
+    if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
+    if (volume.complete()) return "Resonant Core exposed • Sneak + use with empty hands to collect";
+    return "Hammer broad areas • Drill near the core • Brush pale sand";
   }
 
   private String inspect(int i, BlockHitResult hit) {
@@ -163,7 +167,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
     if (!player.getAbilities().mayBuild) return;
     if (held.isEmpty() && player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
-      var saved = packed();
+      var saved = pickup();
       if (server.removeBlock(worldPosition, false)) player.setItemInHand(hand, saved);
       return;
     }
@@ -177,7 +181,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       AnvilWork.message(
           p,
           switch (volume.material(i)) {
-            case ROCK -> "Solid stone • Use the drill or hammer";
+            case ROCK -> "Stone • Use the drill if the hammer preview turns red";
             case DUST -> "Loose sand • Brush to protect the core";
             default -> "Core exposed here • Clear the remaining stone and sand";
           });
@@ -223,9 +227,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
       AnvilWork.message(p, hint());
     } else if (damage)
-      AnvilWork.message(p, "Core chipped • " + next.condition() + "% condition • Brush pale sand");
+      AnvilWork.message(
+          p,
+          "Core chipped • "
+              + next.condition()
+              + "% condition • Drill stone near the core, brush sand");
     else if (next.finishing())
-      AnvilWork.message(p, next.remaining() + " px left • Use the magnifying glass to highlight them");
+      AnvilWork.message(
+          p, next.remaining() + " px left • Use the magnifying glass to highlight them");
     else {
       String percent = next.percent() == 0 ? "<1" : Integer.toString(next.percent());
       AnvilWork.message(p, removed + " px removed • " + percent + "% cleared");
