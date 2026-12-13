@@ -130,15 +130,15 @@ FULL=0xffffff
 materials={
     K:('polished_blackstone',0xb3b3bd), D:('polished_deepslate',0xffffff),
     I:('smooth_stone',0xa19ea2), S:('iron_block',0xeaeaea),
-    B:('stripped_dark_oak_log',0xffe6d0), C:('copper_block',0xfff3d9),
-    G:('gold_block',0xe5b27c), Y:('smooth_sandstone',FULL),
+    B:('dark_oak_planks',0xfff0d8), C:('copper_block',0xfff3d9),
+    G:('gold_block',0xe5b27c), Y:('sandstone_top',FULL),
     T:('oxidized_copper',0x88b8ba), V:('oxidized_copper',FULL),
     M:('weathered_copper',FULL), R:('bricks',FULL),
-    W:('smooth_sandstone',0xfff8e4), P:('tuff_bricks',FULL)
+    W:('sandstone_top',0xfff8e4), P:('tuff_bricks',FULL)
 }
 enamel = {**materials, D:('tuff_bricks',FULL), I:('polished_tuff',FULL),
           B:('bricks',0xffdfd2), T:('dark_prismarine',FULL),
-          C:('terracotta',0xffe3ce), G:('smooth_sandstone',FULL)}
+          C:('terracotta',0xffe3ce), G:('sandstone_top',FULL)}
 def save(group="frame"):
     for op,c,*a in parts:
         tex,tint=(enamel if style==3 else materials).get(c,("metal",c)) if style else ("metal",c)
@@ -185,6 +185,9 @@ def foundry():
     # Heavy front supports, a full-length load rail and a single continuous bed.
     box(K,0,0,-7,194,3,56)
     box(D,0,3,-7,192,3,54)
+    for z in [-10,-29]:
+        box(K,3,6,z,49,1.5,4)
+        box(I,3,7.5,z,49,1,2)
     for x in [-89,89]:
         s=1 if x<0 else -1
         if voxel:
@@ -209,7 +212,7 @@ def foundry():
     box(T if pale else B,0,88,-20,192,10,10)
     box(I,0,98,-20,198,4,15)
     if voxel:
-        for x in [-88,-56,-24,8,40,72,88]:
+        for x in [-88,-64,-32,0,32,64,88]:
             box(trim,x,87,-20,5,12,14)
             box(K,x,90,-28,4,4,2)
     else:
@@ -275,19 +278,21 @@ def foundry():
     # The bogie runs on the top flange and carries a tipping yoke.
     box(K,0,77,-21,35,8,18)
     box(T,0,80,-29,31,9,9)
+    save("trolley")
     for s in [-1,1]:
         if voxel:
             stepdisk(K,11*s,90,-34,8,8)
             stepdisk(C,11*s,90,-36,6,2)
             box(I,s*11,88,-37,4,4,2)
         else:gear(11*s,90,-33,7,G)
+        save("truck1" if s<0 else "truck2")
     badge(0,86,-37,L,['...#...','..#.#..','.#...#.','#..+..#','.#...#.','..#.#..','...#...'])
     save("trolley")
     for s in [-1,1]:
         rope(s*11,-21,53,80)
         line(I,s*11,53,-21,0,47,-36,2.8)
         line(I,s*11,53,-21,0,47,-6,2.8)
-        box(D,0,23,-21+s*15,3,25,3)
+        box(I,0,23,-21+s*15,2,25,2)
         disk(G,0,23,-22+s*16,3,3)
     save("hoist")
     # Keep the top open so the liquid can rise in the ladle.
@@ -328,7 +333,7 @@ def still():
     box(K,0,16,0,16,1,16)
     box(V,0,17,0,11,1,11)
     box(K,0,18,0,8,1,8)
-    box(T,0,30,0,15,5,15)
+    box(T,0,30,0,16,5,15)
     box(G,0,29,0,11,2,11)
     box(K,0,27,0,7,2,7)
     for x,h in [(-16,82),(16,63)]:
@@ -338,6 +343,7 @@ def still():
             box(T,x,31,0,13,5,14)
             box(V,x,h-5,0,12,5,12)
             box(K,x,16,0,10,15,10)
+            box(I,x,20,0,11,3,11)
         else:
             shaft(x,16,14,61,T,6)
             shaft(x,16,0,18,I,5)
@@ -368,9 +374,10 @@ def still():
     badge(0,8,-9,-0x75efa2,glyph)
     box(stone,16,32,-10,9,6,20)
     if voxel:
-        stepdisk(K,16,37,-20,7,4)
-        stepdisk(C,16,37,-21,5,2)
-        box(T,16,35,-23,4,4,3)
+        stepdisk(K,16,37,-20,8,4)
+        stepdisk(C,16,37,-21,6,2)
+        box(K,16,33,-22,8,8,2)
+        box(G,16,35,-24,4,4,3)
     else:gear(16,38,-21,7,G)
     rope(16,-19,20,31)
     box(G,16,17,-19,7,4,4)
@@ -400,13 +407,13 @@ def still():
         box(T,64,32,0,18,3,16)
         box(T,64,61,0,16,4,16)
         for x in [47,81]:
-            box(stone,x,4,1,8,14,18)
+            box(stone,x,3.8,1,8,15,20)
             box(T,x,18,1,8,4,18)
         # Squared worm tube, a full step at each corner.
         for i in range(3):
             y=35+9*i
             for x,z,w,d,dy in [(0,-6,15,3,0),(6,0,3,14,2),(0,6,15,3,4),(-6,0,3,14,6)]:
-                box(C,64+x,y+dy,z,w,4,d)
+                box(C,64+x,y+dy,z,w,3.1,d)
     else:
         for x in [47,81]:
             stack(x,4,1,(B,7,11),(C,6,5),(G,5,1))
@@ -436,7 +443,7 @@ def review(qa,process,native_chat_command,command,expect,capture):
     def shoot(design,version,phase,label,delay=.89):
         nonlocal count
         count+=1
-        camera=[-3.9,6.15,10.15,0,3.15,.55] if design==foundry else [-.7,4.22,8.25,1.96,2.98,0]
+        camera=[2.9,5.65,10.95,0,3.12,.64] if design==foundry else [-.7,4.38,8.8,1.96,2.9,0]
         command("foundry_study",number=count,camera=camera,phase=phase,parts=scene(design,version))
         expect(study=count)
         capture("workshop-"+label,delay)
@@ -449,4 +456,3 @@ def review(qa,process,native_chat_command,command,expect,capture):
         shoot(foundry,i,-1,"roll-"+str(i),.2)
         time.sleep(11.25)
     (qa/"result.json").write_text(json.dumps({"pass":True,"scope":"kiln bridge","shots":count}))
-

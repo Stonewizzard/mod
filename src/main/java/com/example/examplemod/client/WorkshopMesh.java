@@ -125,6 +125,8 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     if (tile) {
       // One vanilla texel per model pixel, with a new patch after every block.
       float w = u.length(), h = v.length();
+      // The drum endcaps are radial wedges. Preserve their actual fourth corner.
+      var bend = c.sub(b).sub(v);
       var ux = u.unit();
       var vy = v.unit();
       for (float x = 0; x < w; x += 16) for (float y = 0; y < h; y += 16) {
@@ -132,10 +134,10 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
         float u0 = (float)Math.floor((16-width)/2)/16, v0 = (float)Math.floor((16-height)/2)/16;
         var start = a.add(ux.scale(x)).add(vy.scale(y));
         var end = start.add(vy.scale(height));
-        vertex(start,normal,value,tint,u0,v0);
-        vertex(end,normal,value,tint,u0,v0+height/16);
-        vertex(end.add(ux.scale(width)),normal,value,tint,u0+width/16,v0+height/16);
-        vertex(start.add(ux.scale(width)),normal,value,tint,u0+width/16,v0);
+        vertex(start.add(bend.scale(x*y/(w*h))),normal,value,tint,u0,v0);
+        vertex(end.add(bend.scale(x*(y+height)/(w*h))),normal,value,tint,u0,v0+height/16);
+        vertex(end.add(ux.scale(width)).add(bend.scale((x+width)*(y+height)/(w*h))),normal,value,tint,u0+width/16,v0+height/16);
+        vertex(start.add(ux.scale(width)).add(bend.scale((x+width)*y/(w*h))),normal,value,tint,u0+width/16,v0);
       }
       return;
     }

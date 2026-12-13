@@ -106,7 +106,7 @@ record FoundryStudio(int number, List<Layer> layers, float phase, long start) {
     float tilt = 42*(ease(t,6.3F,7.3F)-ease(t,8.1F,8.95F));
     float speed = ease(t,2.8F,3.5F)-ease(t,5.8F,6.4F)+ease(t,8.9F,9.4F)-ease(t,10.45F,11);
     float x = -26 + 63*move;
-    float y = 23 + 10*speed + 9*move;
+    float y = 23 + 9*speed + 18*move;
     float fill = ease(t,.7F,2.8F)-ease(t,6.8F,8.15F);
     for (var layer : layers) {
       poses.pushPose();
@@ -117,6 +117,10 @@ record FoundryStudio(int number, List<Layer> layers, float phase, long start) {
         case "left" -> spin(poses,-73,25,-t*1080/11);
         case "right" -> spin(poses,-33,25,-t*1080/11);
         case "trolley" -> poses.translate(-x,0,0);
+        case "truck1","truck2" -> {
+          poses.translate(-x,0,0);
+          spin(poses,layer.group.equals("truck1")?-11:11,90,move*500);
+        }
         case "hoist" -> {
           poses.translate(-x,80,0);
           poses.scale(1,(80-y)/57,1);
@@ -125,13 +129,18 @@ record FoundryStudio(int number, List<Layer> layers, float phase, long start) {
         case "bucket","charge" -> {
           poses.translate(-x,y,0);
           poses.rotateDegrees(Axis.ZP,tilt);
-          if (layer.group.equals("charge")) poses.translate(0,-10*(1-fill),0);
+          if (layer.group.equals("charge")) {
+            if (fill<.02F) {poses.popPose(); continue;}
+            poses.translate(0,-10*(1-fill),0);
+          }
         }
         case "feed" -> {
           if (t<.55F || t>2.95F) {poses.popPose(); continue;}
         }
         case "cast" -> {
           if (t<7 || t>8.33F) {poses.popPose(); continue;}
+          poses.translate(-x,y,0);
+          poses.rotateDegrees(Axis.ZP,tilt);
         }
       }
       collector.submitCustomGeometry(poses,RenderTypes.entitySolid(texture),(p,v)->{
@@ -143,13 +152,22 @@ record FoundryStudio(int number, List<Layer> layers, float phase, long start) {
     }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p,v)->{
       var m=new WorkshopMesh(p,v,0xf00090);
-      if(t>=0) {
-        stream(m,t,-26,40,26+5*fill,.55F,2.95F);
+      if(t>=0 && t<11) {
+        stream(m,t,-26,40,19+11*fill,.55F,2.95F);
         if (tilt>0) {
           double a=Math.toRadians(tilt);
           float lipX=x+(float)(16*Math.cos(a)+8*Math.sin(a));
           float lipY=y+(float)(8*Math.cos(a)-16*Math.sin(a));
           stream(m,t,lipX,lipY,18,7,8.33F);
+        }
+        if(t>=7.08F && t<11) {
+          // The mould fills under the stream. The cooling bar drops into the collection slot.
+          float cast = ease(t,7.08F,8.25F), out = ease(t,9.18F,10.22F);
+          float z = -21 - 24*out, base = 18 - 10*ease(t,9.87F,10.43F);
+          int body = t<8.4F ? 0xff7908 : t<8.74F ? 0xbd5231 : t<9.08F ? 0x986153 : 0xa5a4a5;
+          int rim = t<8.4F ? 0xffdb50 : t<8.74F ? 0xe9904a : t<9.08F ? 0xc58b6c : 0xe6dbc4;
+          m.box(body,48,base,z-4,60,base+3*cast,z+4);
+          m.box(rim,49,base+3*cast,z-3,59,base+4*cast,z+3);
         }
         if(t>=7.12F && t<10) {
           for(int k=0;k<14;k++){
