@@ -75,14 +75,19 @@ public final class SurveyStandRenderer
     int light = state.lightCoords;
     float age = state.age;
     var reading = state.reading;
+    // Under a workshop roof the brass and teal tips otherwise vanish into the wood.
+    // Raise only block light on engaged caps, preserving full daylight and local lighting.
+    int skyLight = (light >>> 20) & 15;
+    int blockLight = (light >>> 4) & 15;
+    int capLight = reading.active() && skyLight < 12 && blockLight < 10
+        ? (light & ~0xf0) | (10 << 4) : light;
     poses.pushPose();
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, state.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
     poses.translate(-8, 0, -8);
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (pose, vertices) -> {
-      // Hinges and pins project into the two-pixel-deep recess. A raised brass tip
-      // means a reading of zero on soft rock. Idle tips sit below, in dark copper.
+      // Brass marks clay, turquoise marks zero. Idle tips sit below in dark copper.
       box(pose, vertices, light, 0, 4.1F, .5F, 2, 5.9F, 2, 0x685352);
       box(pose, vertices, light, 14, 4.1F, .5F, 16, 5.9F, 2, 0x685352);
       for (int i = 0; i < 16; i++) {
@@ -91,7 +96,7 @@ public final class SurveyStandRenderer
         if (y > 6)
           box(pose, vertices, light, i+.27F, 5.95F, 1, i+.73F, y, 1.85F, 0xd58a49);
         int brass = !reading.active() ? 0x80503d : reading.pin(i) == 0 ? 0x67ebcd : 0xffd074;
-        box(pose, vertices, light, i+.08F, y, .5F, i+.92F, y+.91F, 1.9F, brass);
+        box(pose, vertices, capLight, i+.08F, y, .5F, i+.92F, y+.91F, 1.9F, brass);
       }
     });
 
