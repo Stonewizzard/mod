@@ -6,5 +6,29 @@
       "examplemod:entity/cruncher/bite2",
       "examplemod:entity/cruncher/bite3"
     ]
+  },
+  "entity.vault.intake": {
+    "subtitle": "subtitles.examplemod.vault.intake",
+    "sounds": [
+      "examplemod:entity/vault/intake"
+    ]
+  },
+  "entity.vault.groan": {
+    "subtitle": "subtitles.examplemod.vault.groan",
+    "sounds": [
+      "examplemod:entity/vault/groan"
+    ]
+  },
+  "entity.vault.impact": {
+    "subtitle": "subtitles.examplemod.vault.impact",
+    "sounds": [
+      "examplemod:entity/vault/impact"
+    ]
+  },
+  "entity.vault.release": {
+    "subtitle": "subtitles.examplemod.vault.release",
+    "sounds": [
+      "examplemod:entity/vault/release"
+    ]
   }
 }
