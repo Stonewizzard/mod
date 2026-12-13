@@ -135,6 +135,7 @@ def read_the_edge():
     process('xdotool','key','Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
+    process('xdotool','keydown','F3','key','d','keyup','F3')
     command('specimen_fixture')
     process('xdotool','key','1')
     expect(sampleHeld=True,sampleFloor=True)
@@ -157,7 +158,8 @@ def read_the_edge():
     expect(sampleCleared=193,sampleCondition=100)
     command('edge_check')
     expect(edgeChecks=2,edgeAwarded=True)
-    capture('edge-awarded',.4)
+    process('xdotool','key','9')
+    capture('edge-awarded',1.0)
     (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'hammer-edge','condition':100,'cell':645}))
     log('EDGE_NATIVE_PASS')
 
