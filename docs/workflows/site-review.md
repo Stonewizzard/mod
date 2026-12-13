@@ -58,9 +58,9 @@ The following strokes use the north face. Try them in Creative with the same too
 
 ### Grow a Rootsnout
 
-[The planted fossil trial](https://github.com/Stonewizzard/mod/pull/103) revises [the first grazer](https://github.com/Stonewizzard/mod/pull/97). Craft a fossil with Ancient Scrap in the center, bone blocks to either side and moss blocks above and below. Hanging roots still work in the moss slots. Use the fossil on top of a moss block. Its fronds appear first. The moss gives way to rooted dirt as the animal stands up.
+[The planted fossil trial](https://github.com/Stonewizzard/mod/pull/103) revises [the first grazer](https://github.com/Stonewizzard/mod/pull/97). Craft a fossil with Ancient Scrap in the center, bone blocks to either side and moss blocks above and below. Hanging roots still work in the moss slots. Use the fossil on top of a moss block. The first shoots become the grazer’s fern crown. Watch the green ridge grow across the top, then the hide spread down the sides. The block becomes its torso. The head and tail unfold as its legs lift the body off the rooted dirt.
 
-Growth takes about twelve seconds in a loaded area. If the grazer cannot stand, clear the space above it and step away. It retries once a second. Breaking the planted moss before birth returns a fossil paid for in Survival. A name applied to the fossil carries over to the animal.
+Growth takes five minutes while the area is ticking. The animal stands up in the final nine seconds. If the grazer cannot stand, clear the space above it and step away. It retries once a second. Breaking the planted moss before birth returns a fossil paid for in Survival. A name applied to the fossil carries over to the animal.
 
 ### Get help with a Mossy Ancient Geode
 
@@ -70,17 +70,19 @@ Growth takes about twelve seconds in a loaded area. If the grazer cannot stand, 
 
 ### Minecraft captures
 
-[Watch planting, walking and the first pull](../visuals/sites/sprouting.mp4) · [Full native QA run](https://github.com/Stonewizzard/mod/actions/runs/49143739564)
+[Watch the crop spread, stand up and walk to the find](../visuals/sites/sprouting.mp4) · [Full Minecraft run](https://github.com/Stonewizzard/mod/actions/runs/49144641859) · [73 server tests](https://github.com/Stonewizzard/mod/actions/runs/49144641832)
 
-| Emerging | Standing | Walking |
-| --- | --- | --- |
-| ![Fern crown and head](../visuals/sites/growth-emerging.png) | ![Legs unfold](../visuals/sites/growth-standing.png) | ![Walk to the geode](../visuals/sites/growth-ground-stride.png) |
+| Sprouts | Spreading hide | Torso | Standing up |
+| --- | --- | --- | --- |
+| ![Sprouts at one minute](../visuals/sites/growth-emerging.png) | ![Growth down the side](../visuals/sites/growth-spreading.png) | ![Ferns on the torso](../visuals/sites/growth-torso.png) | ![Standing up](../visuals/sites/growth-standing.png) |
 
-| Contact | Release | Remaining clay |
-| --- | --- | --- |
-| ![Muzzle on the braid](../visuals/sites/growth-ground-contact.png) | ![Clay and roots tear free](../visuals/sites/growth-ground-release.png) | ![Opening in the crust](../visuals/sites/growth-ground-unlocked.png) |
+The Survival client on `491153d` measured **299.7 seconds** from the planting check to the live animal. The silent video speeds up the crop phase by 28×. Planting, standing up, walking and pulling play at normal speed. The same grazer walked from the moss for the first pull and was positioned by the second sample for the pedestal test. Each brush cleared 35 pixels and each pull cleared another 1,103. Both samples kept 100% condition, their original pose, protective sand and buried part. The footage uses the names from before the separate [geode item changes](https://github.com/Stonewizzard/mod/pull/104).
 
-In the Survival client on `7d7a647`, the first pull followed a real walk from the planted moss. For the pedestal test the same grazer was positioned beside the second sample. Each brush cleared 35 pixels and each pull cleared another 1,103. Both samples kept 100% condition, their original pose, protective sand and buried part. The video is a silent excerpt of the Minecraft window. The footage predates the separate geode naming and item artwork in [#104](https://github.com/Stonewizzard/mod/pull/104).
+These daylight close-ups from [the earlier approach test](https://github.com/Stonewizzard/mod/actions/runs/49143739564) show the same walk and pull before the crop timing changed.
+
+| Walking | Contact | Release | Remaining clay |
+| --- | --- | --- | --- |
+| ![Walk to the geode](../visuals/sites/growth-ground-stride.png) | ![Muzzle on the braid](../visuals/sites/growth-ground-contact.png) | ![Clay and roots tear free](../visuals/sites/growth-ground-release.png) | ![Opening in the crust](../visuals/sites/growth-ground-unlocked.png) |
 
 ## Checks and integration
 
