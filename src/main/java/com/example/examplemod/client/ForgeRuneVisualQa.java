@@ -10,15 +10,23 @@ import net.minecraft.world.level.block.Blocks;
 public final class ForgeRuneVisualQa {
   private static BlockPos core, gallery;
   public static BlockPos batchPos, patternCore;
+  public static net.minecraft.world.phys.Vec3 patternStart;
 
   public static void command(ServerPlayer player, String action) {
     var level = player.level();
     player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
     player.getAbilities().flying = true;
     player.onUpdateAbilities();
-    if (action.equals("pattern_fixture")) {
+    if (action.equals("pattern_fixture") || action.equals("pattern_lava_fixture")) {
       command(player, "rune_gallery");
       patternCore = core;
+      for (var side : AnvilBasins.Side.values())
+        for (var at : AnvilBasins.pool(core, Direction.NORTH, side))
+          level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+      for (var side : AnvilBasins.Side.values())
+        for (var at : AnvilBasins.pool(core, Direction.NORTH, side))
+          level.setBlock(at, Blocks.LAVA.defaultBlockState(), 2);
+      AncientAnvilBlockEntity.refresh(level, core, level.getBlockState(core));
       var concrete =
           net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
               net.minecraft.resources.Identifier.parse("minecraft:white_concrete"));
@@ -40,7 +48,28 @@ public final class ForgeRuneVisualQa {
       player.getAbilities().flying = true;
       player.onUpdateAbilities();
       player.containerMenu.broadcastChanges();
-      player.connection.teleport(core.getX() + .5, core.getY() + 1.5, core.getZ() + .5, 0, 90);
+      if (action.equals("pattern_lava_fixture")) {
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        player.getAbilities().mayfly = true;
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+        player.setHealth(20);
+        player.clearFire();
+        var pool = AnvilBasins.pool(core, Direction.NORTH, AnvilBasins.Side.BACK).get(1);
+        patternStart =
+            new net.minecraft.world.phys.Vec3(pool.getX() + .5, core.getY() + .1, pool.getZ() + .5);
+      } else
+        patternStart =
+            new net.minecraft.world.phys.Vec3(
+                core.getX() + .5, core.getY() + 1.5, core.getZ() + .5);
+      double dx = core.getX() + .5 - patternStart.x, dz = core.getZ() + .5 - patternStart.z;
+      double down = patternStart.y + player.getEyeHeight() - (core.getY() - 1);
+      player.connection.teleport(
+          patternStart.x,
+          patternStart.y,
+          patternStart.z,
+          (float) Math.toDegrees(Math.atan2(-dx, dz)),
+          (float) Math.toDegrees(Math.atan2(down, Math.sqrt(dx * dx + dz * dz))));
     } else if (action.equals("pattern_overview")) {
       player.connection.teleport(core.getX() - 9, core.getY() + 6, core.getZ() - 10, -42, 25);
     } else if (action.equals("rune_gallery")) {

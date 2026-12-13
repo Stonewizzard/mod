@@ -180,6 +180,19 @@ public final class GrandPatternItem extends Item {
       plan.put(at, desired);
     }
     if (plan.isEmpty()) return InteractionResult.FAIL;
+    var safety = new GrandPatternSafety(level, plan, origin, root.getListOrEmpty("Crystals"));
+    if (safety.blocksOthers(player)) {
+      AnvilWork.message(
+          player, "A player or creature is in the way. Clear the restore area first.");
+      return InteractionResult.FAIL;
+    }
+    boolean movePlayer = safety.affected(player);
+    var landing = movePlayer ? safety.landing(player) : null;
+    if (movePlayer && landing == null) {
+      AnvilWork.message(
+          player, "No safe dry footing nearby. Step clear of the workshop before restoring.");
+      return InteractionResult.FAIL;
+    }
     for (var entry : plan.entrySet()) {
       var at = entry.getKey();
       if (level.getBlockState(at).equals(entry.getValue())) continue;
@@ -194,6 +207,21 @@ public final class GrandPatternItem extends Item {
       for (var snapshot : snapshots) snapshot.restore(2);
       AnvilWork.message(player, "Restoration was blocked by world protection");
       return InteractionResult.FAIL;
+    }
+    if (movePlayer) {
+      // Protection callbacks may have changed the destination. Recheck before moving anyone.
+      var committedSafety =
+          new GrandPatternSafety(level, Map.of(), origin, root.getListOrEmpty("Crystals"));
+      if (!committedSafety.safeLanding(player, landing)) landing = committedSafety.landing(player);
+      if (landing == null) {
+        for (var snapshot : snapshots) snapshot.restore(2);
+        AnvilWork.message(player, "Safe footing became obstructed. The workshop is still packed.");
+        return InteractionResult.FAIL;
+      }
+      player.connection.teleport(
+          landing.x, landing.y, landing.z, player.getYRot(), player.getXRot());
+      player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+      player.fallDistance = 0;
     }
     for (int i = 0; i < cells.size(); i++) {
       var cell = cells.getCompoundOrEmpty(i);
