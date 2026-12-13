@@ -34,6 +34,10 @@ public final class ThreadTrailRenderer {
                        List<Vec3> points, long start, int lifetime) {}
   private static Trail trail;
 
+  static boolean showing() {
+    return trail != null;
+  }
+
   public static void receive(Player player, List<Vec3> points, int lifetime) {
     if (player != Minecraft.getInstance().player) return;
     trail = points.size() < 2 || points.size() > 13 || lifetime <= 0 ? null

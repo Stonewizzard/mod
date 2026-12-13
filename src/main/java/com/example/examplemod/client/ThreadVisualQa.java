@@ -108,6 +108,7 @@ final class ThreadVisualQa {
     state.addProperty("threadSteps", snapshot.steps());
     state.addProperty("threadTurns", snapshot.turns());
     state.addProperty("threadRemaining", snapshot.remaining());
+    state.addProperty("threadOverlay", ThreadTrailRenderer.showing());
     state.addProperty("threadStitches", snapshot.stitches());
   }
 

@@ -103,11 +103,13 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     capture('thread-fork', .95)
     capture('thread-stitches', .65)
     w.key('F1')
+    expect(threadOverlay=True)
     counts = visible_stitches(qa)
     w.use()
     expect(linkedXP=0, runeWallet=6)
     wait_for(lambda s: s.get('threadRemaining') == 0, '20 second trail expiry', timeout=40)
     capture('thread-expired', 1.6)
+    expect(threadOverlay=False)
 
     # Clear the rod in air, then use it again with the same spool in the offhand.
     view('air')
@@ -127,6 +129,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         'bankStitchesAtCheck': paid['threadStitches'],
         'carriedStitchesAtCheck': carried['threadStitches'],
         'particles': 'MINIMAL', 'newTurquoisePixelsAt480px': counts,
-        'expiryObserved': True, 'secondClientObserved': False,
+        'overlayObserved': True, 'expiryObserved': True, 'secondClientObserved': False,
     }, indent=2))
     print('THREAD_SPOOL_NATIVE_PASS', flush=True)

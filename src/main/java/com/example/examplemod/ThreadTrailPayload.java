@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** A short private window onto already validated footsteps. No request or client-authored route. */
 public record ThreadTrailPayload(Identifier dimension, List<Vec3> points, int lifetime)
     implements CustomPacketPayload {
-  private static final Type<ThreadTrailPayload> TYPE =
+  static final Type<ThreadTrailPayload> TYPE =
       new Type<>(Identifier.fromNamespaceAndPath(ExampleMod.MODID, "thread_trail"));
   static final int MAX_POINTS = 13;
 
@@ -48,7 +48,7 @@ public record ThreadTrailPayload(Identifier dimension, List<Vec3> points, int li
   }
 
   static void register(RegisterPayloadHandlersEvent event) {
-    event.registrar("1").playToClient(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
+    event.registrar("1").optional().playToClient(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
       var player = context.player();
       if (player.level().dimension().identifier().equals(payload.dimension))
         com.example.examplemod.client.ThreadTrailRenderer.receive(player, payload.points, payload.lifetime);

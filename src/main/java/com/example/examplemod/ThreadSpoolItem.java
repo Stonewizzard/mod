@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceKey;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** The link travels with the spool. Footsteps are private, ephemeral and never serialized. */
 public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
+  private static final DustParticleOptions DUST = new DustParticleOptions(0x57ffdb, .85F);
   private static final int DURATION = 20 * 20;
   private static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
 
@@ -153,6 +155,15 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
       points.add(point);
     }
     if (points.size() < 2) return;
+    // A recipient without the optional overlay channel can still follow a private vanilla trail.
+    // This includes connections with no network negotiation, such as native GameTest players.
+    if (!player.connection.hasChannel(ThreadTrailPayload.TYPE)) {
+      for (var point : points) {
+        if (level.sendParticles(player, DUST, true, true, point.x, point.y + .15, point.z,
+            1, 0, 0, 0, 0)) session.stitches++;
+      }
+      return;
+    }
     // Send one short strip exclusively to the payer. Never broadcast to chunk watchers.
     var payload = new ThreadTrailPayload(session.dimension.identifier(), points, Math.min(7, session.remaining));
     player.connection.send(new ClientboundCustomPayloadPacket(payload));
