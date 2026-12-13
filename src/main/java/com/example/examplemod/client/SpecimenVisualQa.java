@@ -40,6 +40,7 @@ final class SpecimenVisualQa {
       p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
       p.getInventory().setItem(5, SpecimenBlockEntity.hardenedSample());
       p.getInventory().setItem(6, SpecimenBlockEntity.hardenedSample());
+      p.getInventory().setItem(7, SpecimenBlockEntity.badlandsSample());
       p.containerMenu.broadcastChanges();
     }
     p.getAbilities().mayfly = true;

@@ -4,10 +4,15 @@ import java.util.BitSet;
 import net.minecraft.core.Direction;
 
 /**
- * One Minecraft texture pixel is one cell on each axis. The layout is fixed for this sample, so
- * saving the removed cells (at most 512 bytes) is enough to restore every cut.
+ * One Minecraft texture pixel is one cell on each axis. Rebuild the shape from the saved crust
+ * and the removed cells (at most 512 bytes).
  */
 public final class SpecimenVolume {
+  public enum Crust {
+    STANDARD,
+    BADLANDS
+  }
+
   public enum Material {
     AIR,
     ROCK,
@@ -42,8 +47,12 @@ public final class SpecimenVolume {
   public static final int SIZE = 16, CELLS = SIZE * SIZE * SIZE;
   public static final int OUTSIDE = -1;
   private static final Direction[] SIDES = Direction.values();
-  private static final Material[] LAYOUT = new Material[CELLS];
-  private static final BitSet COVER = new BitSet(CELLS);
+
+  // Each immutable layout shares the same coordinate system and relic geometry.
+  private record Layout(Material[] cells, BitSet cover) {}
+
+  private static final Layout STANDARD_LAYOUT = layout(Crust.STANDARD);
+  private static final Layout BADLANDS_LAYOUT = layout(Crust.BADLANDS);
 
   public static int cell(int x, int y, int z) {
     if (x < 0 || x >= SIZE || y < 0 || y >= SIZE || z < 0 || z >= SIZE) return OUTSIDE;
@@ -68,24 +77,27 @@ public final class SpecimenVolume {
         : cell(x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
   }
 
-  static {
-    for (int i = 0; i < CELLS; i++) LAYOUT[i] = sample(x(i), y(i), z(i));
+  private static Layout layout(Crust crust) {
+    var cells = new Material[CELLS];
+    var cover = new BitSet(CELLS);
+    for (int i = 0; i < CELLS; i++) cells[i] = sample(x(i), y(i), z(i), crust);
     for (int i = 0; i < CELLS; i++)
-      if (LAYOUT[i] == Material.ROCK) {
-        COVER.set(i);
+      if (cells[i] == Material.ROCK) {
+        cover.set(i);
         for (var d : SIDES) {
           int neighbor = step(i, d);
-          if (neighbor != OUTSIDE && LAYOUT[neighbor].relic()) {
-            LAYOUT[i] = Material.DUST;
+          if (neighbor != OUTSIDE && cells[neighbor].relic()) {
+            cells[i] = Material.DUST;
             break;
           }
         }
       }
+    return new Layout(cells, cover);
   }
 
   // A freestanding resonant core in a stepped socket. Keep the foot on the ground, including
   // when the last grain is brushed away. Horizontal slices can be cleared without digging below.
-  private static Material sample(int x, int y, int z) {
+  private static Material sample(int x, int y, int z, Crust crust) {
     int a = Math.max(7 - x, x - 8), b = Math.max(7 - z, z - 8);
     int r = Math.max(a, b), diagonal = a + b;
     if (y <= 1 && r <= 4 && diagonal <= 6) return y == 0 ? Material.BRONZE : Material.GOLD;
@@ -104,11 +116,18 @@ public final class SpecimenVolume {
         return Material.CRYSTAL;
       }
     }
+    if (crust == Crust.BADLANDS) {
+      // Broad shoulders and a full foot. Preserve a small chamfer on the upper rim.
+      int bevel = y == 15 ? 1 : 0;
+      return r > 7 - bevel || diagonal > 13 - bevel * 2 ? Material.AIR : Material.ROCK;
+    }
     int bevel = Math.max(0, y - 13) + (y == 0 ? 1 : 0);
     if (r > 7 - bevel || diagonal > 12 - bevel * 2) return Material.AIR;
     return Material.ROCK;
   }
 
+  private final Crust crust;
+  private final Layout layout;
   private final BitSet removed;
   private final int damage;
   private final boolean hardened;
@@ -118,8 +137,17 @@ public final class SpecimenVolume {
   }
 
   public SpecimenVolume(byte[] cuts, int damage, boolean hardened) {
+    this(cuts, damage, hardened, Crust.STANDARD);
+  }
+
+  public SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust) {
+    this.crust = crust;
+    this.layout = switch (crust) {
+      case STANDARD -> STANDARD_LAYOUT;
+      case BADLANDS -> BADLANDS_LAYOUT;
+    };
     this.removed = cuts.length <= CELLS / 8 ? BitSet.valueOf(cuts) : new BitSet();
-    removed.and(COVER);
+    removed.and(layout.cover());
     this.damage = Math.clamp(damage, 0, 100);
     this.hardened = hardened;
   }
@@ -137,11 +165,11 @@ public final class SpecimenVolume {
   }
 
   public int percent() {
-    return 100 * cleared() / COVER.cardinality();
+    return 100 * cleared() / layout.cover().cardinality();
   }
 
   public int remaining() {
-    return COVER.cardinality() - cleared();
+    return layout.cover().cardinality() - cleared();
   }
 
   public boolean finishing() {
@@ -157,7 +185,17 @@ public final class SpecimenVolume {
   }
 
   public Material material(int i) {
-    return i < 0 || i >= CELLS || removed.get(i) ? Material.AIR : LAYOUT[i];
+    return i < 0 || i >= CELLS || removed.get(i) ? Material.AIR : layout.cells()[i];
+  }
+
+  public Crust crust() {
+    return crust;
+  }
+
+  /** The drill, renderer and particles all follow this same boundary. */
+  public boolean compacted(int i) {
+    return crust == Crust.BADLANDS && material(i) == Material.ROCK
+        && (x(i) < 3 || x(i) >= 13 || z(i) < 3 || z(i) >= 13 || y(i) >= 14);
   }
 
   public boolean exposed(int i, Direction face) {
@@ -213,7 +251,15 @@ public final class SpecimenVolume {
           int depth = drill ? 10 : reach;
           for (int n = 0;
               n < depth && material(i) == Material.ROCK;
-              n++, i = step(i, face.getOpposite())) cuts.set(i);
+              n++, i = step(i, face.getOpposite())) {
+            // Chip only the surface of a compacted column. A bore from soft stone
+            // stops at the far crust, so the player can see when to switch tools.
+            if (drill && compacted(i)) {
+              if (n == 0) cuts.set(i);
+              break;
+            }
+            cuts.set(i);
+          }
         }
     } else if ((tool == Tool.BRUSH && (at == Material.DUST || at.relic()))
         || (tool == Tool.HAMMER && at == Material.DUST)) {
@@ -246,6 +292,6 @@ public final class SpecimenVolume {
     if (!stroke.changes()) return this;
     var next = (BitSet) removed.clone();
     next.or(stroke.cells());
-    return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), false);
+    return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), false, crust);
   }
 }

@@ -143,6 +143,7 @@ public final class SpecimenTests extends GameTestInstance {
         "Gentle finish exposes crystal");
     checkRays(h, clean);
     clearFromSides(h, raw);
+    verifyBadlands(h);
     verifyWorld(h);
   }
 
@@ -174,7 +175,7 @@ public final class SpecimenTests extends GameTestInstance {
         }
   }
 
-  private static void clearFromSides(GameTestHelper h, SpecimenVolume s) {
+  private static SpecimenVolume clearFromSides(GameTestHelper h, SpecimenVolume s) {
     var rng = new Random(61);
     for (int count = 0; count < 150 && !s.complete(); count++) {
       // Reservoir sampling over reachable columns, without using the underside.
@@ -212,6 +213,74 @@ public final class SpecimenTests extends GameTestInstance {
           h,
           s.material(i) == (raw.material(i).relic() ? raw.material(i) : Material.AIR),
           "No relic pixel is removed, no matrix pixel remains");
+    return s;
+  }
+
+  private static void verifyBadlands(GameTestHelper h) {
+    var item = SpecimenBlockEntity.badlandsSample();
+    var clay = SpecimenBlockEntity.read(item);
+    var standard = new SpecimenVolume();
+    int front = cell(8, 8, 0);
+    var chipped = clay.work(front, Direction.NORTH, Tool.DRILL);
+    var struck = clay.work(front, Direction.NORTH, Tool.HAMMER);
+    check(
+        h,
+        standard.remaining() == 3044 && clay.remaining() == 3344
+            && clay.compacted(front) && !standard.compacted(front)
+            && chipped.cleared() == 9 && chipped.exposed(cell(8, 8, 1), Direction.NORTH)
+            && struck.cleared() == standard.work(front, Direction.NORTH, Tool.HAMMER).cleared()
+            && struck.cleared() > 150 && struck.condition() == 100,
+        "Dense clay has more cover, a shallow drill cut and the normal hammer footprint");
+    checkRays(h, clay);
+    checkRays(h, struck);
+    var bore = clay;
+    for (int z = 0; z < 3; z++) bore = bore.work(cell(8, 12, z), Direction.NORTH, Tool.DRILL);
+    int soft = cell(8, 12, 3);
+    check(
+        h,
+        bore.cleared() == 27 && !bore.compacted(soft)
+            && bore.work(soft, Direction.NORTH, Tool.DRILL).cleared() > bore.cleared() + 9,
+        "Drill recovers its deep bore under the three dense outer layers");
+
+    var level = h.getLevel();
+    var at = h.absolutePos(new BlockPos(2, 1, 3));
+    level.setBlock(at, ExampleMod.SPECIMEN.get().defaultBlockState(), 3);
+    var be = (SpecimenBlockEntity) level.getBlockEntity(at);
+    var opened = clay.work(cell(8, 15, 8), Direction.UP, Tool.HAMMER);
+    var damaged = opened.work(cell(8, 13, 8), Direction.UP, Tool.HAMMER);
+    SpecimenBlockEntity.write(item, damaged);
+    be.place(item);
+    var packed = be.pickup();
+    var restored =
+        (SpecimenBlockEntity)
+            BlockEntity.loadStatic(
+                at, be.getBlockState(), be.saveWithFullMetadata(level.registryAccess()),
+                level.registryAccess());
+    check(
+        h,
+        restored != null && restored.volume().crust() == Crust.BADLANDS
+            && restored.volume().condition() == 96
+            && Arrays.equals(damaged.cuts(), restored.volume().cuts())
+            && ArtifactProfile.sealed(packed) && ItemStack.matches(packed, restored.pickup()),
+        "Badlands origin, damage and cuts survive saving and pickup");
+
+    level.destroyBlock(at, false);
+    var moved = at.east();
+    level.setBlock(moved, ExampleMod.SPECIMEN.get().defaultBlockState(), 3);
+    var placed = (SpecimenBlockEntity) level.getBlockEntity(moved);
+    placed.place(packed);
+    check(h, ItemStack.matches(packed, placed.packed()), "Replant the exact Badlands artifact");
+
+    var finished = SpecimenBlockEntity.badlandsSample();
+    SpecimenBlockEntity.write(finished, clearFromSides(h, clay));
+    placed.place(finished);
+    var drops = Block.getDrops(placed.getBlockState(), level, moved, placed);
+    check(
+        h,
+        drops.size() == 1 && drops.getFirst().getCount() == 1
+            && drops.getFirst().is(ArchaeologyContent.CORE.get()),
+        "Finished Badlands display gives one core");
+    level.destroyBlock(moved, false);
   }
 
   private static void verifyWorld(GameTestHelper h) {

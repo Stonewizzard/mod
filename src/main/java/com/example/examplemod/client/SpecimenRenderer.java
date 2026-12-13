@@ -66,7 +66,7 @@ public final class SpecimenRenderer
       if (material == Material.AIR) continue;
       for (var d : SIDES)
         if (volume.exposed(i, d)) {
-          int color = color(material, i, volume.hardened());
+          int color = color(material, i, volume);
           int outside = step(i, d);
           int walls = 0;
           if (outside != OUTSIDE)
@@ -80,10 +80,17 @@ public final class SpecimenRenderer
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
   }
 
-  private static int color(Material m, int i, boolean hardened) {
+  private static int color(Material m, int i, SpecimenVolume volume) {
     int x = x(i), y = y(i), z = z(i);
     int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
-    if (hardened) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    if (volume.hardened()) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    if (volume.compacted(i))
+      return switch (band) {
+        case 0, 1, 7, 13 -> 0x883e36;
+        case 4, 8, 9, 14 -> 0xe48740;
+        case 5, 11, 15 -> 0xd96139;
+        default -> 0xb54631;
+      };
     return switch (m) {
       case ROCK ->
           switch (band) {
