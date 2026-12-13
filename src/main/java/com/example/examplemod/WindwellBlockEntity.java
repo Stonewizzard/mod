@@ -108,7 +108,11 @@ public final class WindwellBlockEntity extends BlockEntity implements RunicLink.
       ticks = 0;
       sync();
       level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .8F, .65F);
-      AnvilWork.message(player, "Up " + height() + " blocks • " + price + " XP • Step off to cancel");
+      var side = floor.getX() > worldPosition.getX() ? "east"
+          : floor.getX() < worldPosition.getX() ? "west"
+          : floor.getZ() > worldPosition.getZ() ? "south" : "north";
+      AnvilWork.message(player, "Up " + height() + " • " + side + " ledge • "
+          + price + " XP • Step off to cancel");
     }
   }
 

@@ -112,6 +112,13 @@ public final class WindwellRenderer
   }
 
   private static void updraft(PoseStack.Pose p, VertexConsumer out, float age, int rise) {
+    // Show the locked exit underfoot while the rider is looking down at the center.
+    // The far marker on the balcony cannot be seen from the bottom of a deep shaft.
+    float lead = 7 + smooth(age / 8) * 5;
+    tile(p, out, -1, 2, 1, lead, .34F, 0xe755e2e1);
+    for (int i = 0; i < 4; i++) {
+      tile(p, out, -4 + i, lead + i, 4 - i, lead + i + 1, .4F, 0xffffe399);
+    }
     float top = rise * smooth((age - 3) / 22);
     if (top <= 0) return;
     // Interleaved tapered streamers. Keep the center open and both edges inside one shaft.

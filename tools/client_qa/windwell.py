@@ -88,9 +88,24 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     expect(windLanded=True, windGrounded=True, windActive=False,
            linkedXP=0, otherXP=0, runeWallet=0, runeLapis=1)
     capture('windwell-11-spent', .2)
+    # Independently pay through Survival's normal empty-hand deposit.
+    native_chat_command('xp add @s 4 points')
+    w.view('bank')
+    expect(runeWallet=4, runeAim='first', runeHeld='empty')
+    w.use()
+    expect(runeWallet=0, linkedXP=4, otherXP=0)
+    capture('windwell-12-deposit')
+    board(4)
+    w.use()
+    expect(windActive=True, windBoarded=True, linkedXP=4)
+    wait_for(lambda s: 10 <= s.get('windTicks', 0) < 40, 'direction marker')
+    capture('windwell-13-direction', .01)
+    expect(windLanded=True, windGrounded=True, windActive=False,
+           linkedXP=0, otherXP=0, runeWallet=0, runeLapis=1)
+    capture('windwell-14-manual', .2)
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'windwell', 'pass': True, 'emptyRefused': True,
-        'lapisUsed': 2 - final['runeLapis'], 'credited': 8, 'perLift': 8 - final['linkedXP'], 'lifts': 2, 'finalBalance': 0,
+        'lapisUsed': 2 - final['runeLapis'], 'credited': 8, 'perLift': 8 - final['linkedXP'], 'millLifts': 2, 'manualDeposit': 4, 'manualLifts': 1, 'finalBalance': 0,
         'otherBank': final['otherXP'], 'wallet': final['runeWallet'],
         'updraftTicks': [opening, crest], 'rise': final['windRise'], 'landing': 'east'
     }, indent=2))
