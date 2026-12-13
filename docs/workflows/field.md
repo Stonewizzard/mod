@@ -24,6 +24,18 @@ These are work orders. Use the [existing playtest](../EXCAVATION_PROTOTYPE.md) a
 
 **Integration and judge.** Own material behavior, the saved layout version and the shared preview and stroke rules. Coordinate interior clearance with 04. Capture ordinary and Badlands samples side by side, then the transition into soft rock. Compare safe hammer and drill routes over the same band. The hammer must clear it in fewer strokes. Reject preview mismatches, unreachable cover, forced damage or changes to ordinary samples.
 
+### First field trial
+
+[Draft #82](https://github.com/Stonewizzard/mod/pull/82) at `e4d6bdd` passed [49 server tests](https://github.com/Stonewizzard/mod/actions/runs/49083181429) and [native gameplay](https://github.com/Stonewizzard/mod/actions/runs/49083181413). The Badlands crust adds 300 cover cells. At front center the drill removes nine cells and a following hammer stroke removes another 180 at full condition. A first hammer strike on the intact specimen reaches the same 189. The original sample still gives one core after 3,044 cleared cells.
+
+| Intact in Minecraft | After drill and hammer |
+| --- | --- |
+| ![Banded clay on pedestal](../visuals/specimen-badlands-whole.png) | ![Pale sand exposed inside the clay](../visuals/specimen-badlands-open.png) |
+
+[Shallow bore](../visuals/specimen-badlands-bore.png) · [Safe hammer preview](../visuals/specimen-badlands-hammer.png) · [Next strike would damage the find](../visuals/specimen-badlands-warning.png)
+
+Independent visual review accepted the Creative trial. Before expanding it, retest a risky edge against the darker rust band after particles settle. Color alone may be hard to read. Trial an additional shape cue if needed. Keep this distinct from verification of world generation or other rewards.
+
 ### Regional catalog
 
 Try these 24 regional designs in batches. Reuse rules across related deposits. Each visible cue must teach a response. The biome describes the source, so moving a specimen home preserves the challenge.
