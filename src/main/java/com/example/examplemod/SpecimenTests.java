@@ -145,6 +145,7 @@ public final class SpecimenTests extends GameTestInstance {
         "Gentle finish exposes crystal");
     checkRays(h, clean);
     clearFromSides(h, raw);
+    verifyFieldPreparation(h);
     verifyTips(h);
     verifyBadlands(h);
     verifyWorld(h);
@@ -217,6 +218,42 @@ public final class SpecimenTests extends GameTestInstance {
           s.material(i) == (raw.material(i).relic() ? raw.material(i) : Material.AIR),
           "No relic pixel is removed, no matrix pixel remains");
     return s;
+  }
+
+  private static void verifyFieldPreparation(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 1, 3));
+    var state = ExampleMod.ARCHAEOLOGY_TABLE.get().defaultBlockState();
+    var right = ArchaeologyTableBlock.partnerPos(pos, state);
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(right.getX() + .5, right.getY() + 1.2, right.getZ() + .5);
+    level.setBlock(pos, state, 3);
+    ExampleMod.ARCHAEOLOGY_TABLE.get().setPlacedBy(level, pos, state, player,
+        new ItemStack(ExampleMod.ARCHAEOLOGY_TABLE_ITEM.get()));
+
+    var artifact = ArchaeologyContent.specimen(0, 1);
+    for (int seed = 1; seed < 1000 && ArtifactProfile.read(artifact).find()
+        != ArtifactProfile.Find.PICKAXE_LEFT; seed++) {
+      check(h, SpecimenTip.prepare(artifact).isEmpty(), "Never substitute a different find");
+      artifact = ArchaeologyContent.specimen(seed, 1);
+    }
+    var profile = ArtifactProfile.read(artifact);
+    var expected = SpecimenTip.prepare(artifact);
+    check(h, !expected.isEmpty(), "The seeded left tip must have a field route");
+    var started = artifact.copy();
+    ExcavationStudy.read(started).write(started);
+    check(h, SpecimenTip.prepare(started).isEmpty(), "A table save cannot reset as a fresh tip");
+    player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
+        new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
+    player.setItemInHand(MAIN_HAND, artifact);
+    use(player, ray(player));
+    check(h, ItemStack.matches(expected, player.getMainHandItem())
+            && ArtifactProfile.read(expected).equals(profile)
+            && ArchaeologyTableBlock.inventory(level, pos).isEmpty(),
+        "The offhand lens prepares the same sealed tip on the right half of an empty table");
+    player.discard();
+    level.destroyBlock(pos, false);
   }
 
   private static void verifyTips(GameTestHelper h) {

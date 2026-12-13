@@ -49,6 +49,39 @@ final class SpecimenVisualQa {
     aim = OUTSIDE;
     switch (action) {
       case "specimen_fixture", "specimen_floor" -> view(p, .53, 1.15, -1.35, .53, 0, .5);
+      case "specimen_flat", "specimen_upright", "specimen_diagonal" -> {
+        var pose = switch (action) {
+          case "specimen_flat" -> Pose.FLAT;
+          case "specimen_upright" -> Pose.UPRIGHT;
+          default -> Pose.DIAGONAL;
+        };
+        var crust = pose == Pose.UPRIGHT ? Crust.BADLANDS : Crust.STANDARD;
+        p.getInventory().setItem(8, SpecimenTip.sample(0x51deL, 2, crust, pose));
+        p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
+        p.containerMenu.broadcastChanges();
+        view(p, .53, 1.15, -1.35, .53, 0, .5);
+      }
+      case "tip_detail", "tip_oblique" -> {
+        var pose = ((SpecimenBlockEntity) level.getBlockEntity(at)).volume().pose();
+        double height = pose == Pose.UPRIGHT ? .34 : .18;
+        double pitch = Math.toRadians(pose == Pose.FLAT ? 65 : pose == Pose.UPRIGHT ? 14 : 22);
+        double angle = Math.toRadians((pose == Pose.DIAGONAL ? 32 : 0) + (action.equals("tip_oblique") ? -32 : 0));
+        double radius = Math.cos(pitch) * 1.42;
+        view(p, .5 + radius * Math.sin(angle), height + 1.42 * Math.sin(pitch),
+            .5 + radius * Math.cos(angle), .5, height, .5);
+      }
+      case "tip_pickup" -> {
+        // Stand on the actual highest remaining surface, looking straight down while sneaking.
+        var s = ((SpecimenBlockEntity) level.getBlockEntity(at)).volume();
+        int top = OUTSIDE;
+        for (int i = 0; i < CELLS; i++)
+          if (s.material(i).relic() && (top == OUTSIDE || y(i) > y(top))) top = i;
+        if (top == OUTSIDE) throw new IllegalStateException("No tip for collection");
+        double x = (x(top) + .5) / 16, z = (z(top) + .5) / 16;
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        view(p, x, (y(top) + 1) / 16.0 + p.getEyeHeight(), z, x, 0, z);
+      }
       case "specimen_detail" -> view(p, 1.42, 1.36, -.94, .5, .47, .5);
       case "specimen_pickup" -> {
         p.getAbilities().flying = false;
@@ -122,6 +155,8 @@ final class SpecimenVisualQa {
         held.is(ArchaeologyContent.CORE.get())
             && held.getCount() == 1
             && mc.level.getBlockState(at).isAir());
+    state.addProperty("tipHeld", held.is(ReconstructionContent.LEFT.get()) && held.getCount() == 1
+        && ArtifactQuality.score(held) == 100 && mc.level.getBlockState(at).isAir());
     if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity study)
       state.addProperty("sampleHardened", study.volume().hardened());
     if (mc.level.getEntity(cruncherId) instanceof Cruncher mob) {

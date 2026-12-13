@@ -154,7 +154,7 @@ def excavate_specimen():
         process('xdotool','click','3')
 
     def pickup(**result):
-        command('specimen_pickup')
+        command('tip_pickup' if result.get('tipHeld') else 'specimen_pickup')
         time.sleep(.7)
         process('xdotool','keydown','Shift_L')
         try:
@@ -167,8 +167,8 @@ def excavate_specimen():
         expect(sampleSneak=False)
         time.sleep(.5)
 
-    def detail(name):
-        command('specimen_detail')
+    def detail(name,view='specimen_detail'):
+        command(view)
         time.sleep(.7)
         process('xdotool','key','F1')
         capture('specimen-'+name)
@@ -205,28 +205,48 @@ def excavate_specimen():
     use()
     expect(sampleCleared=cleared,sampleHeld=False)
     stages=[(10,'05-first-cuts'),(65,'06-partial'),(94,'07-brushing')]
-    # Aim at reachable pixels. Only physical use clicks advance the real survival study.
-    for count in range(100):
-        command('specimen_next')
-        slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
-        key(slot,{3:1,4:3,5:2}[slot])
-        expect(sampleReady=True,sampleSlot=slot)
-        time.sleep(.15)
-        use()
-        state=wait_for(lambda s:s.get('sampleCleared',0)>cleared,'a successful native stroke')
-        cleared=state['sampleCleared']
-        assert state['sampleCondition']==100
-        if stages and state['sampleProgress']>=stages[0][0]:
-            if len(stages)==2:capture('specimen-aim')
-            key(1,0)
-            detail(stages.pop(0)[1])
-        if state['sampleProgress']==100:break
-    else:raise AssertionError('Could not expose the whole core')
+    def clear(cleared,stages,tip=False):
+        # Aim at reachable pixels. Only physical use clicks advance the real survival study.
+        for count in range(100):
+            command('specimen_next')
+            slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
+            key(slot,{3:1,4:3,5:2}[slot])
+            expect(sampleReady=True,sampleSlot=slot)
+            time.sleep(.15)
+            use()
+            state=wait_for(lambda s:s.get('sampleCleared',0)>cleared,'a successful native stroke')
+            cleared=state['sampleCleared']
+            assert state['sampleCondition']==100
+            if stages and state['sampleProgress']>=stages[0][0]:
+                if not tip and len(stages)==2:capture('specimen-aim')
+                key(9 if tip else 1,0)
+                detail(stages.pop(0)[1], 'tip_detail' if tip else 'specimen_detail')
+            if state['sampleProgress']==100:break
+        else:raise AssertionError('Could not expose the whole find')
+        return cleared,count+1
+
+    cleared,count=clear(cleared,stages)
     key(1,0)
     detail('08-core')
     check_specimen_frames()
     pickup(coreHeld=True)
     capture('specimen-09-collected')
+
+    tips={}
+    for pose in ('flat','upright','diagonal'):
+        command('specimen_'+pose)
+        key(9,0)
+        expect(sampleFloor=True,sampleHeld=True)
+        use()
+        expect(sampleCleared=0,sampleHeld=False)
+        pixels,strokes=clear(0,[(50,pose+'-half'),(90,pose+'-edge')],tip=True)
+        key(9,0)
+        detail(pose+'-complete','tip_detail')
+        detail(pose+'-oblique','tip_oblique')
+        pickup(tipHeld=True)
+        capture('specimen-'+pose+'-collected')
+        tips[pose]={'cleared':pixels,'strokes':strokes}
+        print('TIP_NATIVE_PASS',pose,tips[pose],flush=True)
 
     # Same strike as the ordinary specimen, against intact compacted clay.
     key(8,0)
@@ -247,7 +267,7 @@ def excavate_specimen():
     use()
     opened=wait_for(lambda s:s.get('sampleCleared',0)>9,'hammer opens the compacted band')
     assert opened['sampleCleared']>150 and opened['sampleCondition']==100,opened
-    capture('specimen-badlands-warning')
+    capture('specimen-badlands-warning',delay=1.25)
     key(8,0)
     detail('badlands-open')
     pickup(sampleHeld=True)
@@ -270,7 +290,7 @@ def excavate_specimen():
         process('xdotool','key','F1')
         if slot==6:pickup(sampleHeld=True)
     print('SPECIMEN_NATIVE_PASS: excavated',cleared,'pixels, collected one core and observed a Cruncher opening a placed sample',flush=True)
-    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
+    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+2,'tips':tips},indent=2))
 
 
 def run():

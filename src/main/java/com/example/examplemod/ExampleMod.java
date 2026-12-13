@@ -151,6 +151,11 @@ public class ExampleMod {
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
                 output.accept(SpecimenBlockEntity.badlandsSample());
+                for (var pose : SpecimenVolume.Pose.values()) {
+                    if (pose == SpecimenVolume.Pose.CORE) continue;
+                    for (var crust : SpecimenVolume.Crust.values())
+                        output.accept(SpecimenTip.sample(0x51deL, 2, crust, pose));
+                }
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
