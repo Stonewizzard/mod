@@ -243,8 +243,11 @@ def excavate_specimen():
     capture('specimen-badlands-bore')
     key(4,3)
     expect(sampleReady=True)
+    capture('specimen-badlands-hammer')
     use()
-    wait_for(lambda s:s.get('sampleCleared',0)>9,'hammer opens the compacted band')
+    opened=wait_for(lambda s:s.get('sampleCleared',0)>9,'hammer opens the compacted band')
+    assert opened['sampleCleared']>150 and opened['sampleCondition']==100,opened
+    capture('specimen-badlands-warning')
     key(8,0)
     detail('badlands-open')
     pickup(sampleHeld=True)
