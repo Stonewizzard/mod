@@ -218,6 +218,7 @@ public class ExampleMod {
         modEventBus.addListener(AnvilStrikePayload::register);
         modEventBus.addListener(ForgeRuneAutomation::register);
         modEventBus.addListener(AnvilFoundationPayload::register);
+        modEventBus.addListener(ThreadTrailPayload::register);
         modEventBus.addListener(AnvilGuidePayload::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(AnvilRecipes::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(AnvilStages::register);
