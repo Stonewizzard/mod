@@ -239,7 +239,9 @@ def excavate_specimen():
         expect(sampleFloor=True,sampleHeld=True)
         use()
         expect(sampleCleared=0,sampleHeld=False)
-        pixels,strokes=clear(0,[(50,pose+'-half'),(90,pose+'-edge')],tip=True)
+        # Dense upright cover still hides the entire profile until the first large brush stroke.
+        edge={'flat':89,'upright':91,'diagonal':85}[pose]
+        pixels,strokes=clear(0,[(50,pose+'-half'),(edge,pose+'-edge')],tip=True)
         key(9,0)
         detail(pose+'-complete','tip_detail')
         detail(pose+'-oblique','tip_oblique')
@@ -268,6 +270,9 @@ def excavate_specimen():
     opened=wait_for(lambda s:s.get('sampleCleared',0)>9,'hammer opens the compacted band')
     assert opened['sampleCleared']>150 and opened['sampleCondition']==100,opened
     capture('specimen-badlands-warning',delay=1.25)
+    command('specimen_rim')
+    expect(sampleHit=636,sampleCompacted=True,hammerRisk=4,sampleCondition=100)
+    capture('specimen-badlands-rim')
     key(8,0)
     detail('badlands-open')
     pickup(sampleHeld=True)

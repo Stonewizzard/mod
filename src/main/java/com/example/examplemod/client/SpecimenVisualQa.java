@@ -96,6 +96,8 @@ final class SpecimenVisualQa {
         view(p, .53, feet + p.getEyeHeight(), -1.3, .53, .94, .5);
       }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
+      // Dark red band at the right rim of the same bore. Center the actual hammer preview on clay.
+      case "specimen_rim" -> view(p, 12.5 / 16, 7.5 / 16, -.92, 12.5 / 16, 7.5 / 16, .5);
       case "specimen_cruncher", "specimen_ground" -> {
         boolean ground = action.equals("specimen_ground");
         if (level.getEntity(cruncherId) instanceof Cruncher previous) previous.discard();
@@ -183,6 +185,10 @@ final class SpecimenVisualQa {
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
         state.addProperty("sampleMaterial", be.volume().material(i).name());
+        if (i != OUTSIDE && ArchaeologyContent.role(held) == 3) {
+          state.addProperty("sampleCompacted", be.volume().compacted(i));
+          state.addProperty("hammerRisk", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());
+        }
         if (i != OUTSIDE && i == aim && hit.getDirection() == side)
           state.addProperty("sampleSlot", slot);
       }
