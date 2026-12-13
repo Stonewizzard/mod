@@ -38,11 +38,12 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     w.key('Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
+    process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     command('collar_fixture')
     w.key(1)
     expect(collarTier=6, collarHeld=True, collarMarked=False, collarXP=0, collarOutput=0)
     w.key('F1')
-    capture('collar-workshop')
+    capture('collar-workshop', 2.2)
     w.key('F1')
 
     stand('chest', 'chest')
@@ -101,6 +102,17 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     capture('collar-delivered')
     w.key('Escape')
     expect(screen='InGame')
+    stand('face', 'collar')
+    w.key(2)
+    expect(collarEmpty=False)
+    process('xdotool', 'mousedown', '1')
+    try:
+        expect(collarRemoved=True)
+    finally:
+        process('xdotool', 'mouseup', '1')
+    stand('rune', 'rune')
+    audit('removed', 8, 0, 3)
+    capture('collar-removed')
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'collar', 'pass': True, 'checks': checks,
         'fixtureBankDeposit': 40, 'bankCost': 32, 'chestSlotIron': 3}, indent=2))

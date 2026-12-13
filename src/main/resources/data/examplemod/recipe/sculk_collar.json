@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CEC",
+    "S S",
+    "CCC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "S": "minecraft:sculk_sensor",
+    "E": "minecraft:echo_shard"
+  },
+  "result": {
+    "id": "examplemod:sculk_collar",
+    "count": 1
+  }
+}

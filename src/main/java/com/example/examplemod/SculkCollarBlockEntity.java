@@ -143,13 +143,13 @@ public final class SculkCollarBlockEntity extends BlockEntity {
   }
 
   static String offer(ItemStack output, BlockPos to) {
-    // Display the entire contract before any variable-width label. Never append custom control text.
-    String text = COST + " XP • Sneak-use to send ×" + output.getCount() + " • "
-        + to.getX() + "," + to.getY() + "," + to.getZ();
+    // Reserve space for price, action, quantity and destination before adding a bounded name.
+    String prefix = COST + " XP • Sneak-use • " + output.getCount() + "×";
+    String route = " → " + to.getX() + "," + to.getY() + "," + to.getZ();
     String label = output.getHoverName().getString();
-    int room = Math.min(12, 48 - text.length());
-    if (room < 4 || !label.matches("[a-zA-Z0-9 ]+")) return text;
-    return text + " " + (label.length() > room ? label.substring(0, room - 1) + "…" : label);
+    int room = Math.min(12, 47 - prefix.length() - route.length());
+    if (room < 4 || !label.matches("[a-zA-Z0-9 ]+")) return prefix + route;
+    return prefix + " " + (label.length() > room ? label.substring(0, room - 1) + "…" : label) + route;
   }
 
   private String reject(String reason) {

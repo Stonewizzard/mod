@@ -86,8 +86,10 @@ public final class SculkCollarTests extends GameTestInstance {
     var named = goods.copy();
     named.set(DataComponents.CUSTOM_NAME, Component.literal("Ancient".repeat(80)));
     String quote = SculkCollarBlockEntity.offer(named, new BlockPos(-29999999, -2048, 29999999));
-    check(h, quote.startsWith("32 XP • Sneak-use to send ×3") && quote.endsWith("-29999999,-2048,29999999")
+    check(h, quote.startsWith("32 XP • Sneak-use • 3×") && quote.endsWith("-29999999,-2048,29999999")
         && quote.length() < 60, "A custom name cannot displace the price or destination");
+    check(h, SculkCollarBlockEntity.offer(new ItemStack(Items.IRON_INGOT, 3), new BlockPos(-1, -52, -8))
+        .equals("32 XP • Sneak-use • 3× Iron Ingot → -1,-52,-8"), "Keep short names intact");
     bank.queueOutput(goods.copy());
     bank.queueOutput(new ItemStack(Items.EMERALD));
     owner.giveExperiencePoints(120);
