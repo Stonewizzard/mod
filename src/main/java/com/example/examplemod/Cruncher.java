@@ -65,20 +65,35 @@ public class Cruncher extends Animal {
     @Override
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         var artifact=player.getItemInHand(hand);
+        if(artifact.is(ExampleMod.SPECIMEN_ITEM.get())) {
+            if(!isAlive() || isBaby() || isCrunching() || !SpecimenBlockEntity.read(artifact).hardened())
+                return net.minecraft.world.InteractionResult.PASS;
+            if(level() instanceof ServerLevel) {
+                SpecimenBlockEntity.crack(artifact);
+                player.containerMenu.broadcastChanges();
+                beginChewing();
+                AnvilWork.message(player, "Crust cracked. Place the specimen to excavate it.");
+            }
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
         if(artifact.is(ArchaeologyTableMenu.ARTIFACTS)) {
             if(!isAlive()||isBaby()||isCrunching())return net.minecraft.world.InteractionResult.PASS;
             if(level() instanceof ServerLevel server) {
                 if(!player.getAbilities().instabuild)artifact.shrink(1);
                 var scrap=new ItemStack(AncientAnvilContent.SCRAP_ITEM.get());
                 if(!player.addItem(scrap)&&!scrap.isEmpty())server.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(server,player.getX(),player.getY()+.5,player.getZ(),scrap));
-                artifactChewTicks=CRUNCH_TICKS;
-                entityData.set(CRUNCHING,true);
-                getNavigation().stop();
-                playSound(SoundEvents.GENERIC_EAT.value(),.8F,.7F);
+                beginChewing();
             }
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
         return super.mobInteract(player,hand);
+    }
+
+    private void beginChewing() {
+        artifactChewTicks=CRUNCH_TICKS;
+        entityData.set(CRUNCHING,true);
+        getNavigation().stop();
+        playSound(SoundEvents.GENERIC_EAT.value(),.8F,.7F);
     }
 
     @Override

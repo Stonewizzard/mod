@@ -1,0 +1,247 @@
+package com.example.examplemod.client;
+
+import static com.example.examplemod.SpecimenVolume.*;
+
+import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.SpecimenBlockEntity;
+import com.example.examplemod.SpecimenVolume;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+
+/** Only exposed faces are drawn. A study is immutable between cuts, even across render frames. */
+public final class SpecimenRenderer
+    implements BlockEntityRenderer<SpecimenBlockEntity, SpecimenRenderer.State> {
+  private static final Identifier STONE =
+      Identifier.withDefaultNamespace("textures/block/sandstone.png");
+  private static final Identifier WHITE =
+      Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/effect/anvil_energy.png");
+  private static final Direction[] SIDES = Direction.values();
+
+  // xyz offsets in winding order, encoded as three bits (x=1, y=2, z=4).
+  private record Face(int cell, Direction side, int color) {}
+
+  private record Mesh(Face[] rock, Face[] detail) {}
+
+  private final Map<SpecimenVolume, Mesh> meshes = new WeakHashMap<>();
+
+  public static final class State extends BlockEntityRenderState {
+    private Mesh mesh;
+    private BitSet preview;
+    private int tint;
+  }
+
+  public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
+
+  @Override
+  public State createRenderState() {
+    return new State();
+  }
+
+  private static Mesh build(SpecimenVolume volume) {
+    var rock = new ArrayList<Face>();
+    var detail = new ArrayList<Face>();
+    for (int i = 0; i < CELLS; i++) {
+      var material = volume.material(i);
+      if (material == Material.AIR) continue;
+      for (var d : SIDES)
+        if (volume.exposed(i, d)) {
+          int color = color(material, i, volume.hardened());
+          int outside = step(i, d);
+          int walls = 0;
+          if (outside != OUTSIDE)
+            for (var neighbor : SIDES)
+              if (neighbor.getAxis() != d.getAxis()
+                  && volume.material(step(outside, neighbor)) != Material.AIR) walls++;
+          if (walls > 0) color = mix(color, 0x321e21, Math.min(55, walls * 15));
+          (material == Material.ROCK ? rock : detail).add(new Face(i, d, color));
+        }
+    }
+    return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
+  }
+
+  private static int color(Material m, int i, boolean hardened) {
+    int x = x(i), y = y(i), z = z(i);
+    int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
+    if (hardened) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    return switch (m) {
+      case ROCK ->
+          switch (band) {
+            case 0, 1, 6, 12 -> 0xb47759;
+            case 2, 7, 13 -> 0xeab485;
+            case 3, 4, 5 -> 0xc58b66;
+            default -> 0xd99f76;
+          };
+      case DUST -> (i * 31 + z * 7 + y * 3) % 5 < 2 ? 0xffdf98 : 0xf4c778;
+      case GOLD -> (x + z) % 5 == 0 ? 0xffe594 : 0xffb53e;
+      case BRONZE -> y == 0 ? 0x61362a : 0x995633;
+      case CRYSTAL -> {
+        int a = Math.abs(2 * x - 15), b = Math.abs(2 * z - 15);
+        if (y == 12 || (Math.min(a, b) == 1 && y == 8)) yield 0xccffff;
+        if (y >= 10 || (Math.min(a, b) == 1 && y >= 6)) yield 0x60f9ed;
+        if (a + b >= 8 || y <= 5) yield 0x047a83;
+        yield 0x13cfc7;
+      }
+      default -> 0;
+    };
+  }
+
+  private static int mix(int a, int b, int percent) {
+    int result = 0;
+    for (int shift = 0; shift <= 16; shift += 8)
+      result |=
+          (((a >> shift & 255) * (100 - percent) + (b >> shift & 255) * percent) / 100) << shift;
+    return result;
+  }
+
+  @Override
+  public void extractRenderState(
+      SpecimenBlockEntity be,
+      State state,
+      float partial,
+      Vec3 camera,
+      ModelFeatureRenderer.CrumblingOverlay breaking) {
+    BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
+    var volume = be.volume();
+    state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
+    state.preview = null;
+    var mc = Minecraft.getInstance();
+    if (mc.player == null
+        || volume.hardened()
+        || volume.complete()
+        || !(mc.hitResult instanceof BlockHitResult hit)) return;
+    int i = be.target(hit);
+    if (i == OUTSIDE) return;
+    int role = ArchaeologyContent.role(mc.player.getMainHandItem());
+    if (role == 0 && mc.player.getMainHandItem().isEmpty())
+      role = ArchaeologyContent.role(mc.player.getOffhandItem());
+    var tool = Tool.of(role);
+    if (tool == Tool.NONE) return;
+    if (tool == Tool.LENS) {
+      if (volume.finishing()) {
+        // At the end, help the player locate the remaining grains on every visible side.
+        state.preview = new BitSet(CELLS);
+        for (int cell = 0; cell < CELLS; cell++) {
+          var m = volume.material(cell);
+          if (m == Material.ROCK || m == Material.DUST) state.preview.set(cell);
+        }
+        state.tint = 0xff5379;
+        return;
+      }
+      // Project the find onto the actual uneven surface, viewed along the selected normal.
+      state.preview = new BitSet(CELLS);
+      for (var face : state.mesh.rock())
+        if (face.side() == hit.getDirection() && volume.depth(face.cell(), face.side()) > 0)
+          state.preview.set(face.cell());
+      state.tint = 0x17ede3;
+    } else {
+      var stroke = volume.preview(i, hit.getDirection(), tool);
+      state.preview = stroke.cells();
+      state.tint = stroke.damage() > 0 ? 0xff2626 : tool == Tool.BRUSH ? 0x74fff2 : 0xffd66a;
+    }
+  }
+
+  @Override
+  public void submit(
+      State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    var mesh = state.mesh;
+    int light = state.lightCoords, tint = state.tint;
+    var preview = state.preview;
+    if (mesh.rock().length > 0)
+      collector.submitCustomGeometry(
+          poses,
+          RenderTypes.entitySolid(STONE),
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices));
+    if (mesh.detail().length > 0)
+      collector.submitCustomGeometry(
+          poses,
+          RenderTypes.entitySolid(WHITE),
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices));
+  }
+
+  private static void draw(
+      Face[] faces,
+      BitSet preview,
+      int tint,
+      int light,
+      PoseStack.Pose pose,
+      VertexConsumer vertices) {
+    for (var f : faces) {
+      int i = f.cell();
+      int color =
+          0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
+      var d = f.side();
+      // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
+      int corners =
+          switch (d) {
+            case UP -> 0x2673;
+            case DOWN -> 0x0154;
+            case EAST -> 0x1375;
+            case WEST -> 0x0462;
+            case NORTH -> 0x0231;
+            case SOUTH -> 0x4576;
+          };
+      float u = (d.getAxis() == Direction.Axis.X ? z(i) : x(i)) + .5f;
+      float v = (d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i)) + .5f;
+      for (int shift = 12; shift >= 0; shift -= 4) {
+        int corner = corners >> shift;
+        float x = (x(i) + (corner & 1)) / 16f,
+            y = (y(i) + (corner >> 1 & 1)) / 16f,
+            z = (z(i) + (corner >> 2 & 1)) / 16f;
+        vertices
+            .addVertex(pose, x, y, z)
+            .setColor(color)
+            .setUv(u / 16f, v / 16f)
+            .setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(light)
+            .setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
+      }
+    }
+  }
+
+  /** Replace the visually noisy outline of hundreds of cut edges with just the picked pixel. */
+  public static void outline(ExtractBlockOutlineRenderStateEvent event) {
+    var pos = event.getBlockPos().immutable();
+    if (!event.getBlockState().is(ExampleMod.SPECIMEN.get())
+        || !(event.getLevel().getBlockEntity(pos) instanceof SpecimenBlockEntity be)
+        || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
+    int i = be.target(hit);
+    if (i == OUTSIDE) return;
+    var target =
+        Shapes.box(
+            x(i) / 16d,
+            y(i) / 16d,
+            z(i) / 16d,
+            (x(i) + 1) / 16d,
+            (y(i) + 1) / 16d,
+            (z(i) + 1) / 16d);
+    event.addCustomRenderer(
+        (renderState, collector, poses, levelState) -> {
+          var camera = levelState.cameraRenderState.pos;
+          poses.pushPose();
+          poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+          collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
+          poses.popPose();
+          return true;
+        });
+  }
+}
