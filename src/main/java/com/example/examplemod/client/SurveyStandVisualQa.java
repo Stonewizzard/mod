@@ -41,7 +41,7 @@ final class SurveyStandVisualQa {
       case "survey_east" -> view(player, 2.25, .6, .5, .5, .56, .5);
       case "survey_overview" -> view(player, 1.65, 1.6, -1.78, .5, 1, .5);
       case "survey_drill" -> view(player, 8.5/16, 1+8.5/16, -1.4, 8.5/16, 1+8.5/16, .5);
-      case "survey_pickup" -> view(player, .53, player.getEyeHeight()-2, -1.55, .53, 1.9, .5);
+      case "survey_pickup" -> view(player, .53, player.getEyeHeight()-2, -1.55, .53, 2.2, .5);
     }
   }
 
