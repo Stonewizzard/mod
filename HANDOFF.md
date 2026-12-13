@@ -1,10 +1,10 @@
 # Ancient Discoveries · development handoff
 
-**Checkpoint · 13 December 2026** · [PR #78](https://github.com/Stonewizzard/mod/pull/78) merged into `main` at `e9d3df5`. Check newer commits and open PRs before starting. This file is the short entry point. Follow only the links relevant to the current task.
+**Checkpoint · 13 December 2026** · [PR #78](https://github.com/Stonewizzard/mod/pull/78) merged into `main` at `e9d3df5`. [PR #80](https://github.com/Stonewizzard/mod/pull/80) follows it with Cruncher and hammer feedback. Check merge status before starting. This file is the short entry point. Follow only the links relevant to the current task.
 
 ## Pick up here
 
-**Playtest physical excavation first.** One placeable prototype works alongside the existing Archaeology Table. The latest pass gave the drill a precision role and moved Hardened treatment into the world. Wait for player feedback before changing the balance again. Leave the magnifying glass alone for now. A scanner could be a later upgrade.
+**Keep the current hammer and drill balance.** The player considers this first excavation design close. The placeable prototype still runs alongside the Archaeology Table. Next, check whether the Cruncher looks like it bites the crust and whether players can tell why an edge turns red. Leave the magnifying glass alone for now. A scanner could be a later upgrade.
 
 **Keep existing gameplay and saves intact.** The regular artifacts, both tables, equipment, modifiers, component workshops, geodes and creature interactions are still in use. The broader reward loop is on hold. Collecting the prototype's one standard Resonant Core is the agreed exception.
 
@@ -14,11 +14,11 @@
 
 In Creative, search **Excavation Prototype** in Ancient Discoveries. For the ordinary sample use `/give @s examplemod:excavation_specimen`. See the [playtest guide](docs/EXCAVATION_PROTOTYPE.md).
 
-1. Place the artifact and work around it. Hammer broad areas. A red preview warns of a four-point condition loss. Drill a 3×3 bore up to ten pixels deep near fragile edges. Brush pale sand. The lens shows depth and highlights the last 5%.
+1. Place the artifact and work around it. Hammer broad areas. In #80 the white outline marks the struck face. Hitting a different face of the same rock pixel can change which exposed sand or relic the blow reaches. Red warns of a four-point condition loss. Drill a 3×3 bore up to ten pixels deep near fragile edges. Brush pale sand. The lens shows depth and highlights the last 5%.
 2. Sneak and right-click with both hands empty. An unfinished specimen keeps its cuts, identity and condition when moved. A finished display gives **one existing Resonant Core** and ends the study. Survival mining follows the same rule. Condition does not change this prototype's output.
-3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. It walks up and cracks the crust in place. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
+3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. In #80 it lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. Watch the teeth from the side on both heights. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
 
-Watch for clicks that miss recessed pixels, awkward last grains, unclear damage warnings and whether switching tools feels worthwhile. The single 16³ sample has 3,044 removable pixels. [All 49 required server tests passed](https://github.com/Stonewizzard/mod/actions/runs/49069740646) and a [real client run](https://github.com/Stonewizzard/mod/actions/runs/49069740751) verified full excavation, pickup and a pedestal visit on the PR head. Those checks establish behavior. The feel is still open.
+[Watch the in-game bites](docs/visuals/cruncher-bites.gif) or compare [pedestal wind-up](docs/visuals/cruncher-pedestal.png) and [ground contact](docs/visuals/cruncher-ground.png). On #80 at `43503fa`, [all 49 required server tests passed](https://github.com/Stonewizzard/mod/actions/runs/49072497137). The [real client run](https://github.com/Stonewizzard/mod/actions/runs/49072497159) cleared all 3,044 pixels, collected one core and opened both placements. The server test also checks a four-point front blow and a safe side blow on one pixel. If a warning still changes on the **same face** without a cut, record the held tool, face and surrounding cuts before changing balance.
 
 ## Where the mod is going
 
