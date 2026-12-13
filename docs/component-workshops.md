@@ -1,5 +1,7 @@
 # Component workshops
 
+> This describes the existing implementation. The [artifact and runic progression redesign](ARTIFACTS_AND_RUNIC_PROGRESSION.md) is a planning proposal; current systems remain intact.
+
 These are seven **prototype blocks**, available in the mod's Creative tab and Functional Blocks. They deliberately have **no recipes or processing costs** and use plain vanilla-textured cubes. Their operations are separated from their blocks so later rituals and multiblocks can reuse the same rules.
 
 Every station has one input slot and the normal player inventory. Place a **recovered component** in the slot, click the desired action, and take the same component back out. Shift-click works both ways. Unexcavated artifacts, fragments, finished pickaxes, other completed equipment, and unrelated items are rejected. Block inventories save normally; breaking a station returns its block and input once.

@@ -1,5 +1,7 @@
 # Reconstruction Table
 
+> This describes the existing implementation. The [artifact and runic progression redesign](ARTIFACTS_AND_RUNIC_PROGRESSION.md) is a planning proposal; current systems remain intact.
+
 A starter archaeologist's workbench for piecing together the work of ancient master smiths. This is the first reconstruction tier; a more elaborate ancient forge and equipment modifiers are future work.
 
 ## Craft and place

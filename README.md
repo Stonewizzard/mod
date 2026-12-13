@@ -1,5 +1,7 @@
 # Minecraft: Sniffer Head
 
+Development planning: [current mod direction](docs/MOD_DIRECTION.md) and [artifact/runic progression reference](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md). These proposals preserve existing gameplay while the redesign is discussed.
+
 A NeoForge mod for Minecraft 26.3 using Java 25. **Sniffer Head** is a placeable
 sniffer head with a red head, floppy ears, and yellow snout. Find it in the
 Building Blocks creative tab or Example Mod Tab. Side placements sit flush against the wall and face outward from the clicked block face;
