@@ -68,15 +68,28 @@ final class ThreadRoute {
     return route;
   }
 
-  /** Stop at the first interruption, both at purchase and while the strand is visible. */
+  /** At purchase validate the entire path, including the starting tread. */
   static void clip(ServerLevel level, List<BlockPos> route) {
-    int length = 0;
-    for (var here : route) {
-      if (length == 0 ? !walkable(level, here)
-          : !connected(level, route.get(length - 1), here)) break;
-      length++;
+    clip(level, route, route.size());
+  }
+
+  /** Forget walked ground before testing it. A door closing behind the player
+   * cannot sever the trail ahead. Check each new segment before showing it. */
+  static void advance(ServerLevel level, List<BlockPos> route, BlockPos feet, int window) {
+    int reached = route.indexOf(feet);
+    if (reached > 0) route.subList(0, reached).clear();
+    clip(level, route, window);
+  }
+
+  private static void clip(ServerLevel level, List<BlockPos> route, int window) {
+    int end = Math.min(route.size(), window);
+    for (int i = 0; i < end; i++) {
+      var here = route.get(i);
+      if (i == 0 ? !walkable(level, here) : !connected(level, route.get(i - 1), here)) {
+        route.subList(i, route.size()).clear();
+        return;
+      }
     }
-    route.subList(length, route.size()).clear();
   }
 
   private static boolean connected(ServerLevel level, BlockPos a, BlockPos b) {

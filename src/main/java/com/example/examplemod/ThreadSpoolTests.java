@@ -138,6 +138,17 @@ public final class ThreadSpoolTests extends GameTestInstance {
     for (var p : path) route.sample(level, p);
     var reversed = route.reverse(level, path.getLast());
     check(h, reversed.equals(path.reversed()), "Retrace the actual branch in reverse");
+    var moving = route.reverse(level, path.getLast());
+    level.setBlockAndUpdate(path.getLast().below(), Blocks.AIR.defaultBlockState());
+    ThreadRoute.advance(level, moving, path.get(3), 3);
+    check(h, moving.equals(path.reversed().subList(1, 5)), "Lost ground behind cannot cut the trail ahead");
+    level.setBlockAndUpdate(path.getLast().below(), Blocks.STONE.defaultBlockState());
+    level.setBlockAndUpdate(path.getFirst().below(), Blocks.AIR.defaultBlockState());
+    ThreadRoute.advance(level, moving, path.get(3), 3);
+    check(h, moving.size() == 4, "Leave the unseen tail for the next visible window");
+    ThreadRoute.advance(level, moving, path.get(2), 3);
+    check(h, moving.equals(List.of(path.get(2), path.get(1))), "Stop before newly visible missing ground");
+    level.setBlockAndUpdate(path.getFirst().below(), Blocks.STONE.defaultBlockState());
     var floor = path.get(2).below();
     level.setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
     ThreadRoute.clip(level, reversed);

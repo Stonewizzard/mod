@@ -304,6 +304,8 @@ public class ExampleMod {
             modEventBus.addListener(LapisMillTests::register);
             modEventBus.addListener(ForgeRuneAuditTests::register);
             modEventBus.addListener(VaultTests::register);
+            modEventBus.addListener(FieldRouteTests::register);
+            modEventBus.addListener(WorkshopJourneyTests::register);
             modEventBus.addListener(RuneglassTests::register);
             modEventBus.addListener(GrandPatternSafetyTests::register);
             modEventBus.addListener(ForgeRuneIntegrationTests::register);

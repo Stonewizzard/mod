@@ -142,11 +142,10 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
   private static void display(ServerPlayer player, Session session) {
     var level = (ServerLevel) player.level();
     var trail = session.trail;
-    ThreadRoute.clip(level, trail);
-    int reached = trail.indexOf(player.blockPosition());
-    if (reached > 0) trail.subList(0, reached).clear();
     int age = DURATION - session.remaining;
-    int visible = Math.min(trail.size(), Math.min(ThreadTrailPayload.MAX_POINTS, 3 + age / 2));
+    int window = Math.min(ThreadTrailPayload.MAX_POINTS, 3 + age / 2);
+    ThreadRoute.advance(level, trail, player.blockPosition(), window);
+    int visible = Math.min(trail.size(), window);
     var points = new ArrayList<Vec3>(visible);
     for (int i = 0; i < visible; i++) {
       var at = trail.get(i);

@@ -50,6 +50,7 @@ final class CastingVisualQa {
     double x = 0, z = -1.53, eye = 2.02, aim = .55;
     switch (action) {
       case "casting_fixture" -> aim = 0;
+      case "casting_lip" -> { x = -.49; z = -1.12; eye = 2.32; aim = .61; }
       case "casting_angle" -> { x = -.77; z = -1.21; eye = 1.77; }
       case "casting_wide" -> { x = 1.42; z = -3.6; eye = 2.3; }
       case "casting_hand" -> { z = -2.15; eye = 1.65; aim = .9; }
