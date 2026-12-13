@@ -100,10 +100,11 @@ public final class SnifferDebrisTests {
                     // Both runs are synchronous on the server thread. Never save the test setting.
                     boolean configured = Config.EXTRA_DIG_STUDIES.get();
                     try {
-                        for (boolean enabled : new boolean[]{false, true}) {
-                            Config.EXTRA_DIG_STUDIES.set(enabled);
-                            verifyEggChance(helper, sniffer);
-                        }
+                        Config.EXTRA_DIG_STUDIES.set(false);
+                        var original = verifyEggChance(helper, sniffer);
+                        Config.EXTRA_DIG_STUDIES.set(true);
+                        require(helper, original.equals(verifyEggChance(helper, sniffer)),
+                                "The optional study changed a seeded artifact or egg roll");
                     } finally {
                         Config.EXTRA_DIG_STUDIES.set(configured);
                     }
@@ -137,7 +138,8 @@ public final class SnifferDebrisTests {
     }
 
     /** Fixed random stream exercises both outcomes through the real loaded digging table. */
-    private static void verifyEggChance(GameTestHelper helper, Sniffer sniffer) {
+    private static java.util.List<Dig> verifyEggChance(GameTestHelper helper, Sniffer sniffer) {
+        var rewards = new java.util.ArrayList<Dig>();
         var key = ResourceKey.create(Registries.LOOT_TABLE,
                 Identifier.parse("minecraft:gameplay/sniffer_digging"));
         var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(key);
@@ -158,6 +160,8 @@ public final class SnifferDebrisTests {
             require(helper, loot.stream().filter(s -> s.is(AncientAnvilContent.SCRAP_ITEM.get())).mapToInt(s -> s.getCount()).sum() == 1
                             && loot.stream().filter(s -> s.is(ArchaeologyTableMenu.ARTIFACTS)&&ArtifactProfile.sealed(s)).mapToInt(s -> s.getCount()).sum() == 1,
                     "Reducing egg odds must preserve the guaranteed scrap and artifact");
+            var artifact = loot.stream().filter(s -> s.is(ArchaeologyTableMenu.ARTIFACTS)).findFirst().orElseThrow();
+            rewards.add(new Dig(ArtifactProfile.read(artifact), count));
             int bonus = studies(helper, loot);
             finds += bonus;
             require(helper, loot.stream().mapToInt(s -> s.getCount()).sum() == 2 + count + bonus,
@@ -169,7 +173,10 @@ public final class SnifferDebrisTests {
         require(helper, Config.EXTRA_DIG_STUDIES.get() ? finds >= 12 && finds <= 55 : finds == 0,
                 "Checking the extra study setting across 600 digs, got " + finds);
         ExampleMod.LOGGER.info("Loot balance regression: {} Cruncher Eggs and {} desert studies from 600 seeded debris digs", eggs, finds);
+        return rewards;
     }
+
+    private record Dig(ArtifactProfile profile, int eggs) {}
 
     private static java.util.List<ItemEntity> items(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class,

@@ -84,8 +84,9 @@ public final class QuarryCacheLoot extends LootModifier {
     return RandomSource.create(roll ^ (roll >>> 32)).nextInt(8) == 0;
   }
 
-  static void extraDig(ObjectArrayList<ItemStack> loot, RandomSource random, boolean enabled) {
-    if (enabled && random.nextInt(20) == 0)
+  static void extraDig(ObjectArrayList<ItemStack> loot, long artifactSeed) {
+    var random = RandomSource.create(artifactSeed ^ 0x526970706c65L);
+    if (random.nextInt(20) == 0)
       loot.add(RegionalStudies.sample(random.nextLong(), SpecimenVolume.Deposit.DESERT, 1));
   }
 

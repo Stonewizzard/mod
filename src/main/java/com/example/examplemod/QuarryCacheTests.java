@@ -99,13 +99,10 @@ public final class QuarryCacheTests extends GameTestInstance {
         "Independent pyramid rolls " + charts + "/" + direct + "/" + coexist);
 
     var control = RandomSource.create(42);
-    var untouched = RandomSource.create(42);
     var extra = new ObjectArrayList<ItemStack>();
     extra.add(new ItemStack(AncientAnvilContent.SCRAP_ITEM.get()));
     extra.add(new ItemStack(ExampleMod.CRUNCHER_EGG_ITEM.get()));
-    QuarryCacheLoot.extraDig(extra, control, false);
-    check(h, control.nextLong() == untouched.nextLong() && extra.size() == 2, "Disabled option is inert");
-    for (int i = 0; i < 1000; i++) QuarryCacheLoot.extraDig(extra, control, true);
+    for (int i = 0; i < 1000; i++) QuarryCacheLoot.extraDig(extra, control.nextLong());
     check(h, extra.size() > 24 && extra.size() < 78 && extra.get(1).is(ExampleMod.CRUNCHER_EGG_ITEM.get())
         && extra.subList(2, extra.size()).stream().allMatch(s -> ArtifactProfile.sealed(s)
             && SpecimenBlockEntity.read(s).deposit() == SpecimenVolume.Deposit.DESERT),
