@@ -1,0 +1,30 @@
+# Placeable artifact playtest
+
+Use Creative search for **Excavation Prototype** in Ancient Discoveries. For the ordinary sample, you can also run `/give @s examplemod:excavation_specimen`. Put it on a single block at waist height with room to walk around it. There is no need to get underneath.
+
+Use **right-click** directly on the specimen. The small outline marks one pixel. With the hammer it frames just the face you will strike. The colored patch previews the tool's reach.
+
+| Tool | Try this |
+|---|---|
+| Magnifying Glass | Hold it over a face to see the turquoise projection. Right-click to check depth along that face, progress and condition. At 95% cleared the lens highlights remaining material in pink. |
+| Archaeology Hammer | Use broad, shallow blows to remove outer stone. A red preview means the blow will chip 4 points off condition. Try aiming at the top and side of a ledge. The same pixel can be safe from one direction if the impact misses nearby exposed sand or core. |
+| Archaeology Drill | Bore a 3×3 channel up to ten pixels deep. Each column stops at sand, the core or a gap. Use it on tight edges when the hammer preview turns red. |
+| Brush | Use the vanilla Brush on pale sand to uncover the core safely. You can also sweep nearby sand by targeting exposed crystal. |
+
+**Move an unfinished specimen** by sneaking and right-clicking with both hands empty. Mining it in Survival also returns the saved sample. Replacing it preserves every cut, its condition and the original orientation.
+
+For the optional **Hardened Artifact**, place it on the ground or on a one-block pedestal near an adult Cruncher. Give it room to stand three blocks from the center with a clear path for its jaws. It looks within eight blocks horizontally and two vertically. Watch from the side as it draws back and bites four times over two seconds. The last bite unlocks the specimen in place. As with geodes, mob griefing must be enabled.
+
+**Collect the Resonant Core** after clearing all the stone and sand. Sneak and right-click with both hands empty or mine the display in Survival. Either gives one standard crafting component and ends the excavation. Leave it in place to keep it on display. Regular artifacts and existing Archaeology Table studies keep their current behavior.
+
+## Feedback to look for
+
+- Does the highlighted pixel stay under the crosshair at corners, along ledges and inside a drill hole?
+- Can you tell when to put the hammer away without hitting the core first?
+- Are the last grains easy to locate by circling the specimen with the lens?
+
+## Implementation notes
+
+`SpecimenVolume` defines the version 1 shape and tool footprints. Both preview and server use the same stroke calculation. A bit mask stores cuts in block-local coordinates with X changing fastest, then Y, then Z. Only cover can be removed. If the layout changes, preserve version 1 for existing samples or provide a migration.
+
+`SpecimenShape` supplies the native picking and collision grid. `SpecimenRenderer` caches just the exposed faces for each immutable volume. The game server checks geometry, saving and real item interactions in `SpecimenTests`. The native client route places, excavates, moves and finishes a sample with real input, then checks core collection and Cruncher visits at both heights. Its screenshots and video are in the **Real Minecraft visual QA** workflow artifacts.

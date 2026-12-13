@@ -37,5 +37,14 @@ public class CruncherRenderer extends MobRenderer<Cruncher, CruncherRenderState,
     public void extractRenderState(Cruncher entity, CruncherRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.crunching = entity.isCrunching();
+        state.biteTime = entity.biteTime(partialTick);
+        if (state.bitingSpecimen()) {
+            var target = entity.biteTarget();
+            var pos = entity.getPosition(partialTick);
+            double dx = Math.abs(target.getX() + 0.5 - pos.x);
+            double dz = Math.abs(target.getZ() + 0.5 - pos.z);
+            state.faceDistance = (float) ((Math.max(dx, dz) - 0.5) * 16);
+            state.pedestal = target.getY() - pos.y > 0.5;
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Archaeology: excavation and recovery
 
-> This describes the existing implementation. The [artifact and runic progression redesign](ARTIFACTS_AND_RUNIC_PROGRESSION.md) is a planning proposal; current systems remain intact.
+> The [design reference](ARTIFACTS_AND_RUNIC_PROGRESSION.md) covers future options. The [placeable excavation prototype](EXCAVATION_PROTOTYPE.md) runs alongside existing tables and workshops.
 
 This is a reviewable first progression pass for a recurring feature, rather than final gear balance.
 

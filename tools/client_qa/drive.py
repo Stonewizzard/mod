@@ -58,9 +58,9 @@ def slot_click(x,y,shift=False):
     if shift:process('xdotool','keyup','Shift_L')
     time.sleep(.4)
 
-def capture(name):
+def capture(name,delay=.6):
     # Capture the X11 client window, after presentation. No drawing-plan reconstruction.
-    time.sleep(.6);path=CAPTURES/(name+'.png')
+    time.sleep(delay);path=CAPTURES/(name+'.png')
     process('import','-window',WINDOW or 'root','-depth','8',str(path))
     (CAPTURES/(name+'.json')).write_text(json.dumps(observe(),indent=2));log('screenshot '+name)
 
@@ -120,6 +120,134 @@ def toggle_anvil_guide():
         process('xdotool','mouseup','3','keyup','Shift_L')
     expect(screen='InGame')
 
+def check_specimen_frames():
+    # Inspect a small grid in the center of each native window capture. A successful
+    # world-state assertion alone would miss an invisible renderer or missing texture.
+    def colors(stage):
+        path=CAPTURES/('specimen-'+stage+'.png')
+        pixels=subprocess.check_output(['convert',str(path),'-gravity','center','-crop','384x384+0+0',
+                                        '+repage','-resize','48x48!','-depth','8','rgb:-'])
+        assert len(pixels)==48*48*3
+        cells=[]
+        for red,green,blue in zip(pixels[::3],pixels[1::3],pixels[2::3]):
+            if red>145 and blue>145 and green<50:cells.append('!')
+            elif min(green,blue)>max(40,red*1.5) and min(green,blue)>.65*max(green,blue):cells.append('C')
+            elif red>green*1.14 and green>blue*1.12 and red>40:cells.append('S')
+            else:cells.append('.')
+        print('SPECIMEN_COLOR_CHECK',stage,'warm',cells.count('S'),'turquoise',cells.count('C'),
+              'missing',cells.count('!'),flush=True)
+        assert cells.count('!')<20,'Missing texture colors on the specimen'
+        return cells
+    whole=colors('01-whole')
+    partial=colors('06-partial')
+    core=colors('08-core')
+    assert whole.count('S')>300,'The intact matrix should be visible'
+    assert core.count('C')>whole.count('C')+60,'The turquoise core should become visible'
+    assert whole.count('S')>partial.count('S')>core.count('S'),'Stone should visibly recede during work'
+
+def excavate_specimen():
+    def key(number, role):
+        process('xdotool','key',str(number))
+        expect(sampleRole=role)
+
+    def use():
+        process('xdotool','click','3')
+
+    def pickup(**result):
+        command('specimen_pickup')
+        time.sleep(.7)
+        process('xdotool','keydown','Shift_L')
+        try:
+            expect(sampleSneak=True)
+            time.sleep(.3)
+            use()
+            expect(**result)
+        finally:
+            process('xdotool','keyup','Shift_L')
+        expect(sampleSneak=False)
+        time.sleep(.5)
+
+    def detail(name):
+        command('specimen_detail')
+        time.sleep(.7)
+        process('xdotool','key','F1')
+        capture('specimen-'+name)
+        process('xdotool','key','F1')
+
+    process('xdotool','key','Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    command('specimen_fixture')
+    process('xdotool','key','1')
+    expect(sampleHeld=True,sampleFloor=True)
+    use()
+    expect(sampleCleared=0,sampleHeld=False)
+    detail('01-whole')
+    command('specimen_face')
+    key(2,4)
+    expect(sampleMaterial='ROCK',sampleHit=136)
+    use()
+    capture('specimen-02-inspection')
+    key(3,1)
+    use()
+    expect(sampleCleared=27,sampleMaterial='DUST')
+    capture('specimen-03-bore')
+    key(4,3)
+    capture('specimen-04-risk')
+    key(5,2)
+    use()
+    state=expect(sampleMaterial='CRYSTAL',sampleCondition=100)
+    cleared=state['sampleCleared']
+    key(1,0)
+    pickup(sampleHeld=True)
+    command('specimen_floor')
+    expect(sampleFloor=True)
+    use()
+    expect(sampleCleared=cleared,sampleHeld=False)
+    stages=[(10,'05-first-cuts'),(65,'06-partial'),(94,'07-brushing')]
+    # Aim at reachable pixels. Only physical use clicks advance the real survival study.
+    for count in range(100):
+        command('specimen_next')
+        slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
+        key(slot,{3:1,4:3,5:2}[slot])
+        expect(sampleReady=True,sampleSlot=slot)
+        time.sleep(.15)
+        use()
+        state=wait_for(lambda s:s.get('sampleCleared',0)>cleared,'a successful native stroke')
+        cleared=state['sampleCleared']
+        assert state['sampleCondition']==100
+        if stages and state['sampleProgress']>=stages[0][0]:
+            if len(stages)==2:capture('specimen-aim')
+            key(1,0)
+            detail(stages.pop(0)[1])
+        if state['sampleProgress']==100:break
+    else:raise AssertionError('Could not expose the whole core')
+    key(1,0)
+    detail('08-core')
+    check_specimen_frames()
+    pickup(coreHeld=True)
+    capture('specimen-09-collected')
+    for slot,action,label in [(6,'specimen_cruncher','pedestal'),(7,'specimen_ground','ground')]:
+        key(slot,0)
+        command('specimen_floor')
+        expect(sampleFloor=True,sampleHeld=True)
+        use()
+        expect(sampleHardened=True,sampleHeld=False)
+        process('xdotool','key','F1')
+        command(action)
+        expect(sampleCrunching=True,sampleHardened=True)
+        # Capture the moving jaws across several phases of real, uninterrupted play.
+        for frame in range(8):
+            capture(f'specimen-10-{label}-{frame}',delay=.09)
+            if not observe().get('sampleCrunching'):break
+        expect(sampleHardened=False)
+        capture('specimen-11-'+label+'-cracked')
+        process('xdotool','key','F1')
+        if slot==6:pickup(sampleHeld=True)
+    print('SPECIMEN_NATIVE_PASS: excavated',cleared,'pixels, collected one core and observed a Cruncher opening a placed sample',flush=True)
+    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
+
+
 def run():
     global WINDOW
     wait_for(lambda s:s.get('screen')=='TitleScreen' and s.get('frames',0)>12,'the native title screen',timeout=360)
@@ -139,6 +267,8 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
+        return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('runeglass_gallery');expect(runeTier=6,runeglassLens=True,runeglassColor=0x3ab3da);time.sleep(4)
         process('xdotool','key','F1');capture('runeglass-and-sky-gallery');process('xdotool','key','F1')

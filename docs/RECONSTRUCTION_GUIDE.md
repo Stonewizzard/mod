@@ -1,6 +1,6 @@
 # Reconstruction Table
 
-> This describes the existing implementation. The [artifact and runic progression redesign](ARTIFACTS_AND_RUNIC_PROGRESSION.md) is a planning proposal; current systems remain intact.
+> The [design reference](ARTIFACTS_AND_RUNIC_PROGRESSION.md) covers future options. The [placeable excavation prototype](EXCAVATION_PROTOTYPE.md) runs alongside existing tables and workshops.
 
 A starter archaeologist's workbench for piecing together the work of ancient master smiths. This is the first reconstruction tier; a more elaborate ancient forge and equipment modifiers are future work.
 

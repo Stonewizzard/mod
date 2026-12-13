@@ -1,24 +1,27 @@
-# Minecraft: Sniffer Head
+# Ancient Discoveries
 
-Development planning: [current mod direction](docs/MOD_DIRECTION.md) and [artifact/runic progression reference](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md). These proposals preserve existing gameplay while the redesign is discussed.
+**Minecraft 26.3 · NeoForge 26.3.0.77 · JDK 25**
 
-A NeoForge mod for Minecraft 26.3 using Java 25. **Sniffer Head** is a placeable
-sniffer head with a red head, floppy ears, and yellow snout. Find it in the
-Building Blocks creative tab or Example Mod Tab. Side placements sit flush against the wall and face outward from the clicked block face;
-top placements face the player in 16 steps of 22.5 degrees, including diagonals.
+Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a book with one paper for the [Workshop Manual](docs/FIELD_GUIDE.md), or follow the [setup guide](START_HERE.md) to run the mod from source.
 
-Sniffers drop one Sniffer Head on death when mob loot is enabled. It has no
-random drop chance or Looting bonus, and does not require a player kill.
+- **Playtest** the [placeable excavation prototype](docs/EXCAVATION_PROTOTYPE.md) in Creative. Search for `Excavation Prototype` in the Ancient Discoveries tab. Existing artifacts still use the [Archaeology Table](#archaeology-table).
+- **Build** the [Ruined Ancient Forge](docs/RUINED_ANCIENT_FORGE.md) and [Ancient Anvil](docs/ANCIENT_ANVIL.md), then explore [forge runes](docs/FORGE_RUNES_IMPLEMENTATION.md).
+- **Continue development** with the [project handoff](HANDOFF.md) and [repository workflow](AGENTS.md). The [roadmap](docs/MOD_DIRECTION.md) and [detailed design notes](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md) cover future options.
 
-Start with [the beginner guide](START_HERE.md) for setup, run commands, and an
-explanation of the Java and JSON files. Open this repository folder directly
-in IntelliJ as a Gradle project; the original template ZIP is kept for reference.
+[![A Cruncher opening a Hardened Artifact on a pedestal and on the ground](docs/visuals/cruncher-bites.gif)](docs/visuals/cruncher-bites.mp4)
+
+[Watch the Minecraft recording with sound](docs/visuals/cruncher-bites.mp4)
+
+## Sniffer Head
+
+Find the **Sniffer Head** in the Building Blocks or Ancient Discoveries creative tab.
+Place it against a wall to face outward, or on top of a block to face you in one of 16 directions.
+
+Sniffers drop one Sniffer Head on death when mob loot is enabled. Looting and the cause of death have no effect on the drop.
 
 Existing Example Blocks turn into Sniffer Heads: the saved block and item ID
 remains `examplemod:example_block`. The model references the vanilla sniffer
 texture, so no copy of Minecraft's texture is bundled in this repository.
-
-The template's example food item, configuration, and logging remain in place.
 
 ## Sniffing ancient debris
 
@@ -313,15 +316,15 @@ the mob's UUID, name, health, equipment, variants and other attribute modifiers.
 
 
 
-## Ancient Field Guide and tool information
+## Workshop Manual and tool information
 
-Craft a normal book and one paper together to get the **Ancient Field Guide**. Right-click for an illustrated contents page, browse categories and modifier topics, or search every entry. Read articles across a two-page spread with direct related links and Home/Back controls. The guide includes all 120 modifier definitions. The guide includes getting started, creatures, artifacts, excavation, reconstruction, progression and component stations. Articles have related links, Back navigation and paged text.
+Right-click the **Workshop Manual** to browse illustrated categories, search entries and inspect modifier details. Follow related articles and use Back to return. The manual remembers your place during the session.
 
 Rolled modifier values, grades, tiers and quality remain on recovered-component tooltips. Reconstructed tools show their effective bonuses; hold Shift and scroll to browse every modifier page. Nether and End influence use animated name colors while icons retain their normal appearance.
 
 The Appraisal Table and its remaining compatibility registrations have been removed. The portable guide has its own teal-and-brass pixel-art book icon.
 
-See [the field guide](docs/FIELD_GUIDE.md), [all 120 modifiers](docs/PICKAXE_MODIFIERS.md) and [the reward review](docs/MODIFIER_REWARD_REVIEW.md).
+See [the Workshop Manual](docs/FIELD_GUIDE.md), [all 120 modifiers](docs/PICKAXE_MODIFIERS.md) and [the reward review](docs/MODIFIER_REWARD_REVIEW.md).
 
 
 ## Testing the actual Minecraft interface
