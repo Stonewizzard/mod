@@ -55,6 +55,7 @@ public final class QuarryCacheTests extends GameTestInstance {
         .create(LootContextParamSets.CHEST);
     var random = RandomSource.create(0x5ea1L);
     var poses = new HashSet<SpecimenVolume.Pose>();
+    var expected = QuarryCacheLoot.cover(level.getBiome(at), QuarryCacheLoot.canRevive(level));
     for (int i = 0; i < 48; i++) {
       var loot = quarry.getRandomItems(params, random);
       var finds = loot.stream().filter(s -> s.is(ExampleMod.SPECIMEN_ITEM.get())).toList();
@@ -64,7 +65,8 @@ public final class QuarryCacheTests extends GameTestInstance {
       var v = SpecimenBlockEntity.read(study);
       poses.add(v.pose());
       check(h, study.getCount() == 1 && v.crust() == SpecimenVolume.Crust.BADLANDS
-              && v.cleared() == 0 && !v.braided() && v.pose() != SpecimenVolume.Pose.CORE
+              && v.cleared() == 0 && v.pose() != SpecimenVolume.Pose.CORE
+              && v.deposit() == expected && v.braided() == (expected == SpecimenVolume.Deposit.WOODED)
               && ArtifactProfile.sealed(study) && ArtifactProfile.read(study).rarity() == 2
               && !ArtifactModifiers.read(study).isEmpty(), "Seal a Rare, openable tip at origin");
     }
