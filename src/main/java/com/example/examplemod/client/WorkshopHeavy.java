@@ -262,5 +262,19 @@ final class WorkshopHeavy {
     m.drum(TEAL, 0, 0, 88, 91, 3.8F);
     m.drum(BRONZE, 0, 0, 91, 92, 3);
     m.drum(IRON, 0, 0, 92, 95, 1.8F);
+
+    // A spring relief on the left return and a gauge on the high-pressure shoulder.
+    m.drum(UMBER, -16, 0, 80, 83, 4.4F);
+    m.drum(BRONZE, -16, 0, 83, 84, 4.8F);
+    m.drum(IRON, -16, 0, 84, 90, 2.1F);
+    for (int y : new int[] {85, 87, 89}) m.drum(GOLD, -16, 0, y, y + .75F, 3);
+    m.drum(TEAL, -16, 0, 90, 92, 3.6F);
+    m.beam(BRONZE, 4, 83, 0, 16, 86, 0, 3.5F);
+    m.wheel(TEAL, 16, 87, -2, 3, 6.3F);
+    m.wheel(GOLD, 16, 87, -3, -2, 5.9F);
+    m.wheel(SOOT, 16, 87, -3.5F, -3, 4.9F);
+    m.wheel(IVORY, 16, 87, -3.85F, -3.5F, 4.2F);
+    m.beam(UMBER, 16, 87, -4.3F, 17.5F, 90, -4.3F, .8F);
+    m.wheel(TEAL, 16, 87, -5, -4, 1);
   }
 }
