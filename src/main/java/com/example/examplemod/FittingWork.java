@@ -61,7 +61,7 @@ final class FittingWork {
     var registries = be.getLevel().registryAccess();
     if (refit) {
       if (!PickaxeRefit.refittable(center))
-        return refuse("Only a pickaxe assembled on this anvil can be refitted");
+        return refuse("Refitting needs a pickaxe built on an Ancient Anvil");
       var incoming = be.input(NORTH_INNER);
       if (be.inputCount() != 2 || incoming.isEmpty())
         return refuse("Put one replacement on the inner mark opposite the handle");

@@ -25,7 +25,7 @@ public final class AnvilWork {
         var core=core(level,clicked);if(core==null)return InteractionResult.PASS;
         if(level.isClientSide())return InteractionResult.SUCCESS;
         if(!(level.getBlockEntity(core) instanceof AncientAnvilBlockEntity be)||player.isSpectator())return InteractionResult.SUCCESS;
-        if (!player.isAlive() || !level.mayInteract(player, core)) return InteractionResult.SUCCESS;
+        if (!(level instanceof ServerLevel server) || !player.isAlive() || !server.mayInteract(player, core)) return InteractionResult.SUCCESS;
         var state=level.getBlockState(core);var slot=AnvilSlot.nearest(core,state.getValue(AncientAnvilBlock.FACING),hit.getLocation());
         var held=player.getItemInHand(hand);
         if(player.isShiftKeyDown())return InteractionResult.SUCCESS; // Reserved for the client foundation guide.

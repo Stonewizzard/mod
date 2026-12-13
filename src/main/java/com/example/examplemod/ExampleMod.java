@@ -239,7 +239,6 @@ public class ExampleMod {
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
             modEventBus.addListener(SpecimenTests::register);
-            modEventBus.addListener(FittingTests::register);
             modEventBus.addListener(ReconstructionTests::register);
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
@@ -250,6 +249,7 @@ public class ExampleMod {
             modEventBus.addListener(AnvilCanopyTests::register);
             modEventBus.addListener(AnvilTierSixTests::register);
             modEventBus.addListener(AnvilSidePlacementTests::register);
+            modEventBus.addListener(FittingTests::register);
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
             modEventBus.addListener(ForgeRuneAuditTests::register);
