@@ -1,0 +1,10 @@
+{
+  "entity.cruncher.bite": {
+    "subtitle": "subtitles.examplemod.cruncher.bite",
+    "sounds": [
+      "examplemod:entity/cruncher/bite1",
+      "examplemod:entity/cruncher/bite2",
+      "examplemod:entity/cruncher/bite3"
+    ]
+  }
+}

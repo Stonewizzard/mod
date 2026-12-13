@@ -48,6 +48,7 @@ public final class SpecimenRenderer
     private Mesh mesh;
     private BitSet preview;
     private int tint;
+    private int crackStage;
   }
 
   public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
@@ -124,6 +125,7 @@ public final class SpecimenRenderer
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
+    state.crackStage = breaking == null ? -1 : breaking.progress();
     var mc = Minecraft.getInstance();
     if (mc.player == null
         || volume.hardened()
@@ -167,12 +169,24 @@ public final class SpecimenRenderer
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(STONE),
-          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices));
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(WHITE),
-          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices));
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices, false));
+    // A custom mesh has no baked block faces for vanilla's mining overlay. Project one
+    // destroy texture across each side using the same cell coordinates as the stone.
+    if (state.crackStage >= 0) {
+      var cracks = Identifier.withDefaultNamespace("textures/block/destroy_stage_" + state.crackStage + ".png");
+      collector.submitCustomGeometry(
+          poses,
+          RenderTypes.crumbling(cracks),
+          (pose, vertices) -> {
+            draw(mesh.rock(), null, 0, light, pose, vertices, true);
+            draw(mesh.detail(), null, 0, light, pose, vertices, true);
+          });
+    }
   }
 
   private static void draw(
@@ -181,11 +195,12 @@ public final class SpecimenRenderer
       int tint,
       int light,
       PoseStack.Pose pose,
-      VertexConsumer vertices) {
+      VertexConsumer vertices,
+      boolean cracks) {
     for (var f : faces) {
       int i = f.cell();
       int color =
-          0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
+          cracks ? 0xffffffff : 0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
       var d = f.side();
       // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
       int corners =

@@ -272,6 +272,9 @@ public class Cruncher extends Animal {
         }
 
         private void interruptBite() {
+            if (specimen != null && progress >= BITE_TICKS) {
+                level().destroyBlockProgress(getId(), target, -1);
+            }
             progress = 0;
             entityData.set(CRUNCHING, false);
             entityData.set(BITE_START, -1L);
@@ -329,8 +332,17 @@ public class Cruncher extends Animal {
             yHeadRot = yaw;
             entityData.set(CRUNCHING, true);
             if (++progress % BITE_TICKS == 0) {
-                playSound(SoundEvents.STONE_BREAK, 0.7F, 0.65F);
-                if (specimen != null && level() instanceof ServerLevel server) {
+                if (specimen == null) {
+                    playSound(SoundEvents.STONE_BREAK, 0.7F, 0.65F);
+                } else if (level() instanceof ServerLevel server) {
+                    // Use the mob's own breaker id so player mining retains its separate progress.
+                    boolean last = progress == CRUNCH_TICKS;
+                    int stage = last ? -1 : progress * 10 / (CRUNCH_TICKS - BITE_TICKS) - 1;
+                    server.destroyBlockProgress(getId(), target, stage);
+                    if (!isSilent()) {
+                        server.playSound(null, target, ExampleMod.CRUNCHER_BITE.get(), getSoundSource(),
+                                last ? 1.0F : 0.8F, last ? 0.78F : 0.96F + getRandom().nextFloat() * 0.1F);
+                    }
                     // Eject chips just outside the working face, at the tooth line.
                     double offset = 0.54 / SPECIMEN_DISTANCE;
                     var bite = center.add((stand.getX() - target.getX()) * offset,

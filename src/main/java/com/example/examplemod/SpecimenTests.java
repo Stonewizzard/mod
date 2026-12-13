@@ -6,6 +6,7 @@ import static net.minecraft.world.InteractionHand.MAIN_HAND;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
 import java.util.Random;
+import java.util.function.Consumer;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.*;
@@ -21,6 +22,8 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class SpecimenTests extends GameTestInstance {
@@ -261,6 +264,15 @@ public final class SpecimenTests extends GameTestInstance {
     var rules = level.getGameRules();
     boolean griefing = rules.get(GameRules.MOB_GRIEFING);
     rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
+    int[] bites = {0};
+    Consumer<PlayLevelSoundEvent> listen = event -> {
+      if (event.getLevel() == level && event.getSound() != null
+          && event.getSound().value() == ExampleMod.CRUNCHER_BITE.get()) {
+        check(h, event.getNewVolume() > 0 && mob.isCrunching(), "Sound must land during a bite");
+        bites[0]++;
+      }
+    };
+    NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listen);
     boolean[] sawBite = {false};
     h.onEachTick(
         () -> {
@@ -276,6 +288,7 @@ public final class SpecimenTests extends GameTestInstance {
     h.runAfterDelay(
         300,
         () -> {
+          NeoForge.EVENT_BUS.unregister(listen);
           rules.set(GameRules.MOB_GRIEFING, griefing, level.getServer());
           mob.discard();
           check(
@@ -288,6 +301,7 @@ public final class SpecimenTests extends GameTestInstance {
               "Adult must walk over and crack the same named sample on its pedestal. Position "
                   + mob.position() + ", target " + pos + ", observed bite " + sawBite[0]
                   + ", hardened " + placed.volume().hardened());
+          check(h, bites[0] == 4, "Expected four audible impacts, heard " + bites[0]);
           player.snapTo(eyeStand.x, eyeStand.y, eyeStand.z);
           excavate(h, player, placed, floor, top);
           h.succeed();
