@@ -133,6 +133,7 @@ public final class LargeGeodeTests extends GameTestInstance {
     item.use(level, creative, MAIN_HAND);
     check(h, GeodeItem.span(shell) == 2 && !ArtifactProfile.sealed(shell)
         && shell.getHoverName().getString().startsWith("Big "), "Cycle size without selecting a find");
+    for (int tick = 0; tick < 7; tick++) creative.getCooldowns().tick();
     creative.setShiftKeyDown(false);
     use(creative, floor);
     var other = origin.offset(1, 1, 1);
