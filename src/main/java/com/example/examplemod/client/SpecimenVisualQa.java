@@ -20,9 +20,17 @@ final class SpecimenVisualQa {
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
+  private static volatile boolean awarded;
+  private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
 
-  static void command(ServerPlayer p, String action) {
+  static void dispatch(Minecraft mc, String action) {
+    var server = mc.getSingleplayerServer();
+    var uuid = mc.player.getUUID();
+    server.execute(() -> command(server.getPlayerList().getPlayer(uuid), action));
+  }
+
+  private static void command(ServerPlayer p, String action) {
     var level = p.level();
     if (action.equals("specimen_fixture")) {
       at = p.blockPosition().above(4);
@@ -40,6 +48,7 @@ final class SpecimenVisualQa {
       p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
       p.getInventory().setItem(5, SpecimenBlockEntity.hardenedSample());
       p.getInventory().setItem(6, SpecimenBlockEntity.hardenedSample());
+      p.getInventory().setItem(7, SpecimenBlockEntity.badlandsSample());
       p.containerMenu.broadcastChanges();
     }
     p.getAbilities().mayfly = true;
@@ -48,6 +57,39 @@ final class SpecimenVisualQa {
     aim = OUTSIDE;
     switch (action) {
       case "specimen_fixture", "specimen_floor" -> view(p, .53, 1.15, -1.35, .53, 0, .5);
+      case "specimen_flat", "specimen_upright", "specimen_diagonal" -> {
+        var pose = switch (action) {
+          case "specimen_flat" -> Pose.FLAT;
+          case "specimen_upright" -> Pose.UPRIGHT;
+          default -> Pose.DIAGONAL;
+        };
+        var crust = pose == Pose.UPRIGHT ? Crust.BADLANDS : Crust.STANDARD;
+        p.getInventory().setItem(8, SpecimenTip.sample(0x51deL, 2, crust, pose));
+        p.getInventory().setItem(4, new ItemStack(Items.BRUSH));
+        p.containerMenu.broadcastChanges();
+        view(p, .53, 1.15, -1.35, .53, 0, .5);
+      }
+      case "tip_detail", "tip_oblique" -> {
+        var pose = ((SpecimenBlockEntity) level.getBlockEntity(at)).volume().pose();
+        double height = pose == Pose.UPRIGHT ? .34 : .18;
+        double pitch = Math.toRadians(pose == Pose.FLAT ? 65 : pose == Pose.UPRIGHT ? 14 : 22);
+        double angle = Math.toRadians((pose == Pose.DIAGONAL ? 32 : 0) + (action.equals("tip_oblique") ? -32 : 0));
+        double radius = Math.cos(pitch) * 1.42;
+        view(p, .5 + radius * Math.sin(angle), height + 1.42 * Math.sin(pitch),
+            .5 + radius * Math.cos(angle), .5, height, .5);
+      }
+      case "tip_pickup" -> {
+        // Stand on the actual highest remaining surface, looking straight down while sneaking.
+        var s = ((SpecimenBlockEntity) level.getBlockEntity(at)).volume();
+        int top = OUTSIDE;
+        for (int i = 0; i < CELLS; i++)
+          if (s.material(i).relic() && (top == OUTSIDE || y(i) > y(top))) top = i;
+        if (top == OUTSIDE) throw new IllegalStateException("No tip for collection");
+        double x = (x(top) + .5) / 16, z = (z(top) + .5) / 16;
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        view(p, x, (y(top) + 1) / 16.0 + p.getEyeHeight(), z, x, 0, z);
+      }
       case "specimen_detail" -> view(p, 1.42, 1.36, -.94, .5, .47, .5);
       case "specimen_pickup" -> {
         p.getAbilities().flying = false;
@@ -55,7 +97,16 @@ final class SpecimenVisualQa {
         int feet = cruncherId < 0 ? -2 : -1;
         view(p, .53, feet + p.getEyeHeight(), -1.3, .53, .94, .5);
       }
+      case "edge_start" -> view(p, 8.5 / 16, 5.5 / 16, -1.1, 8.5 / 16, 5.5 / 16, .5);
+      case "edge_front" -> view(p, 5.5 / 16, 8.5 / 16, -.9, 5.5 / 16, 8.5 / 16, 2. / 16);
+      case "edge_side" -> view(p, 1.4, 8.5 / 16, -.65, 6. / 16, 8.5 / 16, 2.5 / 16);
+      case "edge_check" -> {
+        awarded = HammerLesson.earned(p);
+        edgeChecks++;
+      }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
+      // Dark red band at the right rim of the same bore. Center the actual hammer preview on clay.
+      case "specimen_rim" -> view(p, 12.5 / 16, 7.5 / 16, -.92, 12.5 / 16, 7.5 / 16, .5);
       case "specimen_cruncher", "specimen_ground" -> {
         boolean ground = action.equals("specimen_ground");
         if (level.getEntity(cruncherId) instanceof Cruncher previous) previous.discard();
@@ -102,6 +153,12 @@ final class SpecimenVisualQa {
     }
   }
 
+  static void edge(Minecraft mc, String action) {
+    var server = mc.getSingleplayerServer();
+    var uuid = mc.player.getUUID();
+    server.execute(() -> command(server.getPlayerList().getPlayer(uuid), action));
+  }
+
   private static void view(
       ServerPlayer p, double x, double y, double z, double tx, double ty, double tz) {
     p.setDeltaMovement(Vec3.ZERO);
@@ -115,12 +172,16 @@ final class SpecimenVisualQa {
 
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null) return;
+    state.addProperty("edgeChecks", edgeChecks);
+    state.addProperty("edgeAwarded", awarded);
     var held = mc.player.getMainHandItem();
     state.addProperty(
         "coreHeld",
         held.is(ArchaeologyContent.CORE.get())
             && held.getCount() == 1
             && mc.level.getBlockState(at).isAir());
+    state.addProperty("tipHeld", held.is(ReconstructionContent.LEFT.get()) && held.getCount() == 1
+        && ArtifactQuality.score(held) == 100 && mc.level.getBlockState(at).isAir());
     if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity study)
       state.addProperty("sampleHardened", study.volume().hardened());
     if (mc.level.getEntity(cruncherId) instanceof Cruncher mob) {
@@ -140,7 +201,15 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        if (i != OUTSIDE && held.is(ExampleMod.ARCHAEOLOGY_HAMMER.get())) {
+          state.addProperty("edgeFace", hit.getDirection().name());
+          state.addProperty("edgeDamage", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());
+        }
         state.addProperty("sampleMaterial", be.volume().material(i).name());
+        if (i != OUTSIDE && ArchaeologyContent.role(held) == 3) {
+          state.addProperty("sampleCompacted", be.volume().compacted(i));
+          state.addProperty("hammerRisk", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());
+        }
         if (i != OUTSIDE && i == aim && hit.getDirection() == side)
           state.addProperty("sampleSlot", slot);
       }

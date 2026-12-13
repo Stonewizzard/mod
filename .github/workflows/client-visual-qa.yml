@@ -4,20 +4,44 @@ on:
   pull_request:
     paths:
       - '.github/workflows/client-visual-qa.yml'
+      - 'src/main/java/com/example/examplemod/**/Runic*.java'
+      - 'src/main/java/com/example/examplemod/**/Dispatch*.java'
+      - 'src/main/resources/assets/examplemod/**/dispatch_stylus*'
+      - 'src/main/java/com/example/examplemod/**/LinkingRod*.java'
+      - 'src/main/java/com/example/examplemod/**/LapisMill*.java'
+      - 'src/main/java/com/example/examplemod/**/GrindingStone*.java'
+      - 'src/main/java/com/example/examplemod/**/InwardRunes*.java'
+      - 'src/main/resources/assets/examplemod/**/lapis_mill*'
+      - 'src/main/resources/assets/examplemod/**/grinding_stone*'
+      - 'src/main/resources/assets/examplemod/**/linking_rod*'
       - 'build.gradle'
       - 'gradle.properties'
       - 'src/main/java/com/example/examplemod/ExampleModClient.java'
+      - 'src/main/java/com/example/examplemod/SurveyStand*.java'
+      - 'src/main/java/com/example/examplemod/client/SurveyStand*.java'
+      - 'src/main/resources/assets/examplemod/**/survey_stand.json'
       - 'src/main/java/com/example/examplemod/Specimen*.java'
       - 'src/main/java/com/example/examplemod/client/Specimen*.java'
       - 'src/main/resources/assets/examplemod/**/excavation_specimen.json'
       - 'tools/client_qa/**'
       - 'src/main/java/com/example/examplemod/client/ClientVisualQa.java'
       - 'src/main/java/com/example/examplemod/client/FieldGuide*.java'
+      - 'src/main/java/com/example/examplemod/StrengthVise*.java'
+      - 'src/main/java/com/example/examplemod/client/Vise*.java'
+      - 'src/main/resources/assets/examplemod/**/strength_vise*'
       - 'src/main/java/com/example/examplemod/client/GuideBook*.java'
       - 'src/main/java/com/example/examplemod/GuideDesign.java'
       - 'src/main/java/com/example/examplemod/FieldGuide*.java'
       - 'src/main/resources/assets/examplemod/**/ancient_field_guide*'
+      - 'src/main/java/com/example/examplemod/FittingWork.java'
+      - 'src/main/java/com/example/examplemod/ForgedFittings.java'
+      - 'src/main/java/com/example/examplemod/PickaxeRefit.java'
+      - 'src/main/java/com/example/examplemod/client/FittingVisualQa.java'
+      - 'src/main/resources/assets/examplemod/**/forged_*'
+      - 'src/main/resources/assets/examplemod/**/restored_ancient_pickaxe*'
       - 'tools/field-guide.json'
+      - 'src/main/java/com/example/examplemod/**/Thread*.java'
+      - 'src/main/resources/assets/examplemod/**/thread_spool*'
       - 'tools/finish_item_assets.py'
       - 'tools/generate_workshop_materials.py'
       - 'tools/generate_ancient_anvil.py'
@@ -26,27 +50,50 @@ on:
       - 'tools/expanded_anvil.py'
       - 'tools/generate_anvil_smithing.py'
       - 'tools/generate_smithing_assets.py'
+      - 'src/main/java/com/example/examplemod/**/Wind*.java'
+      - 'src/main/resources/assets/examplemod/**/windwell*'
+      - 'src/main/resources/assets/examplemod/**/wind_vent*'
       - 'tools/generate_runestone_assets.py'
       - 'tools/asset_sources/runestone/**'
       - 'src/main/resources/assets/examplemod/textures/block/runestone.png'
+      - 'src/main/java/com/example/examplemod/**/Regional*.java'
       - 'src/main/resources/data/examplemod/anvil_recipes/**'
       - 'tools/generate_runic_anvil_assets.py'
       - 'tools/asset_sources/runic-anvil/**'
       - 'src/main/resources/assets/examplemod/textures/block/runic_anvil*'
       - 'tools/generate_formed_forge.py'
+      - 'src/main/java/com/example/examplemod/**/Vault*.java'
+      - 'src/main/resources/assets/examplemod/**/vault*'
+      - 'src/main/resources/data/examplemod/structure/smith_vault.nbt'
+      - 'tools/generate_smith_vault.py'
+      - 'tools/generate_vault_sounds.py'
+      - 'src/main/resources/assets/examplemod/sounds/**'
       - 'src/main/resources/assets/examplemod/textures/block/forge_*'
+      - 'src/main/java/com/example/examplemod/**/SculkCollar*.java'
+      - 'src/main/java/com/example/examplemod/client/CollarVisualQa.java'
+      - 'src/main/resources/assets/examplemod/**/sculk_collar*'
       - 'src/main/resources/assets/examplemod/textures/block/anvil_*'
       - 'tools/item-asset-manifest.json'
       - 'src/main/resources/assets/examplemod/textures/item/**'
       - 'src/main/java/com/example/examplemod/*Forge*.java'
       - 'src/main/java/com/example/examplemod/*Anvil*.java'
+      - 'src/main/java/com/example/examplemod/CastingBench*.java'
+      - 'src/main/java/com/example/examplemod/client/Casting*.java'
+      - 'src/main/resources/assets/examplemod/**/casting_bench*'
       - 'src/main/java/com/example/examplemod/AncientAlloy.java'
+      - 'src/main/java/com/example/examplemod/**/Rootsnout*.java'
+      - 'src/main/resources/assets/examplemod/**/rootsnout*'
       - 'src/main/java/com/example/examplemod/Cruncher.java'
       - 'src/main/resources/assets/examplemod/**/ancient_scrap*'
       - 'src/main/java/com/example/examplemod/client/*Anvil*.java'
       - 'src/main/resources/assets/examplemod/**/ancient_anvil*'
       - 'src/main/java/com/example/examplemod/client/*Forge*.java'
       - 'src/main/resources/assets/examplemod/models/block/ruined*'
+      - 'src/main/java/com/example/examplemod/**/SurveyChart*.java'
+      - 'src/main/java/com/example/examplemod/**/SurveyStation*.java'
+      - 'src/main/java/com/example/examplemod/**/QuarryCache*.java'
+      - 'src/main/resources/assets/examplemod/**/survey_chart*'
+      - 'src/main/resources/data/examplemod/structure/survey_station.nbt'
       - 'src/main/resources/data/examplemod/worldgen/**'
 permissions:
   contents: read
@@ -59,6 +106,13 @@ jobs:
     # Keep the native graphics/capture stack stable across ubuntu-latest releases.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The survey PR is the only route using natural terrain. Other clients run once.
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
+    env:
+      SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,6 +126,7 @@ jobs:
         run: |
           chmod +x gradlew
           python3 tools/generate_pickaxe_catalog.py --check
+          python3 tools/generate_smith_vault.py --check
           ./gradlew classes
       - name: Install virtual display and native input/capture tools
         timeout-minutes: 8
@@ -91,12 +146,34 @@ jobs:
         run: |
           python3 - <<'PYTHON'
           import os, subprocess
+          # Pick the child device before the shared mill when a PR is stacked.
+          # A route is available only if its driver is present on this branch.
+          from pathlib import Path
+          def runic_route(paths):
+              return next((script for script in ('dispatch', 'windwell', 'thread_spool', 'mill')
+                           if f'tools/client_qa/{script}.py' in paths and Path(f'tools/client_qa/{script}.py').is_file()), None)
+
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if any('/CastingBench' in p or '/casting_bench' in p or p.endswith(('/CastingVisualQa.java','/casting.py')) for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=casting-bench\n')
+              raise SystemExit(0)
+          if any(p.endswith(('/FittingWork.java','/ForgedFittings.java','/PickaxeRefit.java','/FittingVisualQa.java','/fitting.py')) or '/forged_' in p or '/restored_ancient_pickaxe' in p for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=pickaxe-fitting\n')
+              raise SystemExit(0)
           allowed=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/generate_anvil_smithing.py','tools/generate_smithing_assets.py','tools/client_qa/drive.py','tools/field-guide.json','src/main/resources/assets/examplemod/','docs/','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/AncientAnvilContent.java','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','.github/workflows/client-visual-qa.yml')
+          scope='collar' if 'tools/client_qa/collar.py' in paths else runic_route(paths)
+          if scope:
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={scope}\n')
+              raise SystemExit(0)
           underside=('tools/generate_anvil_smithing.py','tools/field-guide.json','docs/','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/AncientAnvilStructure.java','src/main/java/com/example/examplemod/AncientAnvilTests.java','src/main/java/com/example/examplemod/client/AncientAnvilScreen.java','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','src/main/resources/assets/examplemod/lang/','src/main/resources/assets/examplemod/anvil_expanded_layout.json','tools/generate_runic_anvil_assets.py','tools/expanded_anvil.py','tools/client_qa/drive.py','src/main/java/com/example/examplemod/client/ClientVisualQa.java','.github/workflows/client-visual-qa.yml','src/main/resources/assets/examplemod/models/block/expanded_anvil')
+          if any('/StrengthVise' in p or '/strength_vise' in p or p.endswith(('/ViseVisualQa.java','/vise.py')) for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=strength-vise\n')
+              raise SystemExit(0)
           rear=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/client_qa/drive.py','.github/workflows/client-visual-qa.yml','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/client/ClientVisualQa.java','src/main/resources/assets/examplemod/models/block/expanded_anvil','src/main/resources/assets/examplemod/textures/block/expanded_anvil_surface')
-          if any(p.startswith(('src/main/java/com/example/examplemod/Specimen','src/main/java/com/example/examplemod/client/Specimen')) for p in paths):
+          if any('/SurveyStand' in p or p.endswith(('/survey_stand.json','/survey.py')) for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=survey-stand\n')
+          elif any(p.startswith(('src/main/java/com/example/examplemod/Specimen','src/main/java/com/example/examplemod/client/Specimen')) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=excavation-specimen\n')
           elif 'src/main/java/com/example/examplemod/RuneglassContent.java' in paths:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=rune-audit-glass\n')
@@ -130,10 +207,19 @@ jobs:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=anvil-underside\n')
           elif paths and all(p.startswith(allowed) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=anvil-surfaces\n')
+          # A child field route exercises the inherited excavation mechanics too.
+          for route in ('station', 'rootsnout', 'regional'):
+              if f'tools/client_qa/{route}.py' in paths:
+                  with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={route}\n')
+                  break
           PYTHON
+      - name: Select vault review on its feature branch
+        if: github.head_ref == 'codex/vault-trial'
+        run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"
       - name: Drive the actual Minecraft window
         timeout-minutes: 12
         env:
+          CLIENT_QA_SCOPE: ${{ github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEODRIVER: x11
@@ -146,17 +232,20 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa
+          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
-        if: always()
+        if: always() && matrix.seed == 20261213
         uses: actions/upload-artifact@v4
         with:
           name: anvil-design-previews
           path: |
+            build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png
+            build/client-qa/captures/casting-*.png
             build/client-qa/captures/runeglass-*.png
+            build/client-qa/captures/vise-*.png
             build/client-qa/captures/rune-standing-*.png
             build/client-qa/captures/anvil-smithing-*.png
             build/client-qa/captures/anvil-sample-*.png

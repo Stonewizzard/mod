@@ -22,6 +22,7 @@ The visual direction draws on familiar mod guidebook category browsing, with ori
 - [Rock matrices and hidden finds](#rock-matrices) — Artifacts
 - [The Archaeology Table](#archaeology-table) — Excavation
 - [Choosing excavation tools](#excavation-tools) — Excavation
+- [Read the Edge](#read-the-edge) — Excavation
 - [Field-tool upgrades](#tool-tiers) — Excavation
 - [Quality and scaling grades](#scaling-and-quality) — Equipment
 - [Reconstructing equipment](#reconstruction) — Equipment
@@ -234,6 +235,20 @@ Craft archaeology drill: grid rows .IR / .SI / .S.. A dot means an empty cell. I
 Craft archaeology hammer: grid rows II. / .S. / .S.. A dot means an empty cell. I = iron ingot; S = stick.
 
 Craft magnifying glass: grid rows GI / .S. A dot means an empty cell. G = glass pane; I = iron ingot; S = stick.
+
+<a id="read-the-edge"></a>
+
+## Read the Edge
+
+Overhead view. White marks the face. Only the front blow reaches pale sand.
+
+A hammer blow spreads across the face you strike. At an edge, turning the corner changes which exposed sand or relic lies within reach.
+
+A red preview warns of four points of condition loss. Move until the outline changes faces. Check the preview again before swinging.
+
+On a placed specimen, hold the hammer over a corner where two faces meet. If the preview turns red, keep the same stone in sight and step sideways.
+
+Strike the safe face to earn Read the Edge. If neither face is safe, drill the stone or brush the sand.
 
 <a id="tool-tiers"></a>
 

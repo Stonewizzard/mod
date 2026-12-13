@@ -41,12 +41,23 @@ public final class ClientVisualQa {
                 if(id!=commandId){
                     commandId=id;
                     switch(command.get("action").getAsString()){
-                        case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
+                        case "survey_fixture","survey_top","survey_north","survey_east","survey_drill","survey_pickup","survey_overview","survey_shade"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
-                            server.execute(()->SpecimenVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                            server.execute(()->SurveyStandVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
+                        case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
+                            SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
+                        }
+                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
+                        case "specimen_flat","specimen_upright","specimen_diagonal","tip_detail","tip_oblique","tip_pickup","specimen_rim" ->
+                            SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         case "runeglass_gallery","runeglass_lens","runeglass_pulse","rune_xp_fixture","pattern_fixture","pattern_lava_fixture","pattern_overview","rune_gallery","rune_detail","rune_workshop","rune_overview","rune_batch_fixture"->{var action=command.get("action").getAsString();var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->ForgeRuneVisualQa.command(server.getPlayerList().getPlayer(uuid),action));}
                         case "open_book"->{navigation=new FieldGuideNavigation();minecraft.gui.setScreen(new FieldGuideScreen(navigation,command.has("design")?GuideDesign.valueOf(command.get("design").getAsString()):GuideDesign.MANUAL));}
                         case "seed_books"->{
@@ -69,6 +80,12 @@ public final class ClientVisualQa {
                                 player.connection.teleport(12.5,forgePosition.getY(),6,0,5);
                             });
                         }
+                        case "windwell_fixture","windwell_face","windwell_board","windwell_tilt"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->WindwellVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "forge_view","forge_damage","forge_repair","forge_obstruct","forge_strip_frame","forge_part_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();boolean close=command.has("close")&&command.get("close").getAsBoolean();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var level=player.level();
@@ -86,6 +103,18 @@ public final class ClientVisualQa {
                             var mob=com.example.examplemod.ExampleMod.CRUNCHER.get().create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);mob.snapTo(p.getX()+.5,p.getY(),p.getZ()+.5,180,0);mob.setNoAi(true);l.addFreshEntity(mob);feedCruncherId=mob.getId();
                             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);player.getAbilities().invulnerable=true;player.getInventory().setItem(12,player.getInventory().getItem(0));player.getInventory().setItem(0,com.example.examplemod.ArchaeologyContent.specimen(778899,0));player.inventoryMenu.broadcastChanges();player.connection.teleport(p.getX()+.5,p.getY(),p.getZ()-3,0,8);
                         });}
+                        case "dispatch_fixture","dispatch_north","dispatch_south","dispatch_east","dispatch_west","dispatch_up","dispatch_down","dispatch_front","dispatch_back","dispatch_place","dispatch_pair","dispatch_rim","dispatch_receiver","dispatch_audit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->DispatchVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
+                        case "mill_fixture","mill_bank","mill_face","mill_near","mill_far","mill_filled","mill_second","mill_angle"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->RunicScene.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "crystal_fixture","crystal_art","crystal_offhand","crystal_energized_offhand","crystal_drop_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -118,7 +147,19 @@ public final class ClientVisualQa {
                                 player.inventoryMenu.broadcastChanges();
                             });
                         }
+                        case "casting_fixture","casting_close","casting_angle","casting_wide","casting_water","casting_hand"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->CastingVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "alloy_inventory"->{var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);player.getInventory().clearContent();player.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(com.example.examplemod.AncientAnvilContent.SCRAP_ITEM.get()));player.getInventory().setItem(1,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));player.getInventory().setItem(2,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT,2));player.getInventory().setItem(3,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FLINT_AND_STEEL));player.inventoryMenu.broadcastChanges();});}
+                        case "thread_fixture","thread_bank","thread_air","thread_start","thread_face","thread_fund"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->ThreadVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "tier6_preview_prongs","tier6_preview_collars","tier6_preview_entrances","tier6_preview_reset","tier6_preview_detail"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -146,6 +187,12 @@ public final class ClientVisualQa {
                                 }else if(action.equals("runestone_canopy"))player.connection.teleport(anvilPosition.getX()-12,anvilPosition.getY()+13,anvilPosition.getZ()-20,-32,-5);
                                 else player.connection.teleport(anvilPosition.getX()-23,anvilPosition.getY()+12,anvilPosition.getZ()-26,-42,8);
                             });
+                        }
+                        case "rootsnout_fixture","rootsnout_ground","rootsnout_pedestal","rootsnout_face","rootsnout_moss","rootsnout_helper","rootsnout_offer","rootsnout_side","rootsnout_overhead","rootsnout_open"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->RootsnoutVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
                         case "tier6_fixture","tier6_clear_caps","tier6_view","tier6_crystal_view","tier6_recipe","tier6_blast_view","tier6_lens_red","tier6_lens_mixed","tier6_break_crystal","tier6_break_canopy","tier6_ready_fixture","tier6_break_outer_cap","tier6_break_foundation"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();int index=command.has("index")?command.get("index").getAsInt():0;
@@ -189,6 +236,12 @@ public final class ClientVisualQa {
                                 com.example.examplemod.AncientAnvilBlockEntity.refresh(l,anvilPosition,l.getBlockState(anvilPosition));
                             });
                         }
+                        case "vault_fixture","vault_portrait","vault_seal","vault_front","vault_flank","vault_vent","vault_center","vault_close","vault_far","vault_retreat","vault_side"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->VaultVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "canopy_fixture","canopy_overview","canopy_oblique","canopy_night","canopy_break_node"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();var front=net.minecraft.core.Direction.NORTH;
@@ -211,6 +264,12 @@ public final class ClientVisualQa {
                                     else player.connection.teleport(anvilPosition.getX()-28,anvilPosition.getY()+12,anvilPosition.getZ()-28,-45,0);
                                 }
                             });
+                        }
+                        case "collar_fixture","collar_chest","collar_rune","collar_face","collar_near","collar_wide","collar_queue","collar_fund","collar_audit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->CollarVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
                         case "anvil_auto_fixture","anvil_manual_fluids","anvil_auto_overview","anvil_auto_close","anvil_lowered_height_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
@@ -269,6 +328,12 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "vise_fixture","vise_target","vise_cup","vise_collar","vise_near","vise_far"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->ViseVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "anvil_guide_build_fixture","anvil_clear_obstruction","anvil_metal_foundation","anvil_fixture","anvil_view","anvil_foundation","anvil_expose","anvil_damage"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();boolean close=command.has("close")&&command.get("close").getAsBoolean();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();if(action.equals("anvil_fixture")){
@@ -291,6 +356,13 @@ public final class ClientVisualQa {
                             if(action.equals("anvil_view")){if(close)player.connection.teleport(anvilPosition.getX()+.5,anvilPosition.getY(),anvilPosition.getZ()-2.5,0,17);else player.connection.teleport(anvilPosition.getX()-1.5,anvilPosition.getY(),anvilPosition.getZ()-2.5,-34,16);}
                             });
                         }
+                        case "fitting_fixture","fitting_hand","fitting_aim"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;
+                            server.execute(()->FittingVisualQa.command(server.getPlayerList().getPlayer(uuid),action,slot));
+                        }
                         case "smithing_fixture","smithing_aim","smithing_overview","smithing_storage_aim"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -309,6 +381,12 @@ public final class ClientVisualQa {
                                 }
                                 player.connection.teleport(x,y,z,yaw,pitch);
                             });
+                        }
+                        case "station_fixture","station_region","station_probe","station_vista","station_foot","station_side","station_approach","station_stairs","station_cache","station_home","station_exhibit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->StationVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
                         case "anvil_sample_item"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var design=com.example.examplemod.AncientAnvilDesign.valueOf(command.get("design").getAsString().toUpperCase(java.util.Locale.ROOT));
@@ -375,6 +453,8 @@ public final class ClientVisualQa {
                         }
                         case "forge_probe_worldgen"->probeForgeWorldgen=true;
                         case "forge_generated_view"->{var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var found=generatedForgePosition;server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var front=player.level().getBlockState(found).getValue(com.example.examplemod.RuinedAncientForgeBlock.FACING);var viewer=found.relative(front,6).relative(front.getCounterClockWise(),4);float yaw=(float)Math.toDegrees(Math.atan2(viewer.getX()-found.getX(),found.getZ()-viewer.getZ()));player.connection.teleport(viewer.getX()+.5,forgePosition.getY(),viewer.getZ()+.5,yaw,-6);});}
+                        case "edge_start","edge_front","edge_side","edge_check" ->
+                            SpecimenVisualQa.edge(minecraft, command.get("action").getAsString());
                         case "gui_scale"->{minecraft.options.guiScale().set(command.get("value").getAsInt());minecraft.resizeGui();}
                         case "quit"->minecraft.stop();
                         default->throw new IllegalArgumentException("Unknown visual-QA command");
@@ -389,11 +469,15 @@ public final class ClientVisualQa {
         var minecraft=Minecraft.getInstance();
         if(minecraft.gui.screen()==event.getScreen()){frames++;writeState(minecraft,event.getScreen());}
     }
+    private static boolean worldSetup;
     private static void writeState(Minecraft minecraft,Screen screen){
+        worldSetup=screen!=null && "CreateWorldScreen".equals(screen.getClass().getSimpleName());
         if(System.currentTimeMillis()-lastWrite<150)return;lastWrite=System.currentTimeMillis();
         try{
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
+            FittingVisualQa.observe(minecraft,state);
             SpecimenVisualQa.observe(minecraft,state);
+            SurveyStandVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);
                 state.addProperty("patternPlayerClear",minecraft.level.noCollision(minecraft.player,minecraft.player.getBoundingBox()));
@@ -404,12 +488,22 @@ public final class ClientVisualQa {
                 state.addProperty("patternRestored",restored instanceof com.example.examplemod.AncientAnvilBlockEntity be&&be.getBlockState().getValue(com.example.examplemod.AncientAnvilBlock.TIER)==6);
                 if(restored instanceof com.example.examplemod.AncientAnvilBlockEntity be){state.addProperty("patternXp",be.storedExperience());state.addProperty("patternDiamond",be.input(com.example.examplemod.AnvilSlot.CENTER).is(net.minecraft.world.item.Items.DIAMOND));}
             }
+            WindwellVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
+            CastingVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
+            StationVisualQa.observe(minecraft,state);
+            RegionalVisualQa.observe(minecraft,state);
+            RootsnoutVisualQa.observe(minecraft,state);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
+            DispatchVisualQa.observe(minecraft,state);
+            RunicScene.observe(minecraft,state);
+            ThreadVisualQa.observe(minecraft,state);
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
+            ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
+            VaultVisualQa.observe(minecraft,state);
             if(screen instanceof FieldGuideScreen book){
                 state.addProperty("focus",book.getFocused() instanceof GuideBookButton button?button.control.id():book.getFocused() instanceof net.minecraft.client.gui.components.EditBox?"search":"");
                 navigation=book.navigation();state.addProperty("design",book.design().name());state.addProperty("section",navigation.section());state.addProperty("related",book.related());
@@ -423,6 +517,7 @@ public final class ClientVisualQa {
                 }
                 state.add("controls",controls);state.addProperty("searchX",book.searchX());state.addProperty("searchY",book.searchY());
             }
+            CollarVisualQa.observe(minecraft,state);
             if(forgePosition!=null&&minecraft.level!=null){
                 state.addProperty("forgeY",forgePosition.getY());
                 state.addProperty("forgeDisplayOutput",minecraft.level.getBlockEntity(forgePosition) instanceof com.example.examplemod.ReconstructionTableBlockEntity forge&&!forge.getItem(5).isEmpty());
@@ -484,6 +579,9 @@ public final class ClientVisualQa {
     private static void widgets(GuiEventListener child,JsonArray output){
         if(child instanceof AbstractWidget widget){
             var b=new JsonObject();b.addProperty("label",widget.getMessage().getString());b.addProperty("enabled",widget.active&&widget.visible);
+            if (child instanceof net.minecraft.client.gui.components.EditBox edit
+                    && worldSetup)
+                b.addProperty("editValue",edit.getValue());
             b.addProperty("x",widget.getX());b.addProperty("y",widget.getY());b.addProperty("width",widget.getWidth());b.addProperty("height",widget.getHeight());output.add(b);
         }
         if(child instanceof ContainerEventHandler container)for(var nested:container.children())widgets(nested,output);

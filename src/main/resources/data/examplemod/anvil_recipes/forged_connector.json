@@ -1,0 +1,19 @@
+{
+  "anvil_tier": 0,
+  "hammer_tier": 1,
+  "work": 2,
+  "xp_per_hit": 1,
+  "allow_bonus": false,
+  "ingredients": {
+    "center": {
+      "item": "minecraft:iron_ingot"
+    },
+    "south_inner": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "examplemod:forged_connector",
+    "count": 1
+  }
+}

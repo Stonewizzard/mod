@@ -1,0 +1,20 @@
+package com.example.examplemod;
+
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.SpawnEggItem;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+public final class RootsnoutContent {
+  public static final DeferredHolder<EntityType<?>, EntityType<Rootsnout>> ROOTSNOUT =
+      ExampleMod.ENTITIES.registerEntityType("rootsnout", Rootsnout::new, MobCategory.CREATURE,
+          builder -> builder.sized(1.2F, 2.25F).clientTrackingRange(10));
+  public static final DeferredItem<SpawnEggItem> EGG = ExampleMod.ITEMS.registerItem(
+      "rootsnout_spawn_egg", p -> new SpawnEggItem(p.spawnEgg(ROOTSNOUT.get())));
+  public static final DeferredItem<RootsnoutFossilItem> FOSSIL =
+      ExampleMod.ITEMS.registerItem("rootsnout_fossil", RootsnoutFossilItem::new, p -> p.stacksTo(1));
+
+  static void register() {}
+  private RootsnoutContent() {}
+}

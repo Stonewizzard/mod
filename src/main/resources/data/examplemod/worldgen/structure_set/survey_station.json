@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "examplemod:survey_station",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 8729561,
+    "spacing": 56,
+    "separation": 28
+  }
+}

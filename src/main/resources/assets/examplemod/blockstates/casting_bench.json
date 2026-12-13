@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:block/casting_bench"
+    },
+    "facing=east": {
+      "model": "examplemod:block/casting_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:block/casting_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:block/casting_bench",
+      "y": 270
+    }
+  }
+}

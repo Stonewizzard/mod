@@ -59,7 +59,7 @@ public class ExampleMod {
     // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "examplemod" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     public static final DeferredHolder<SoundEvent, SoundEvent> CRUNCHER_BITE =
             SOUNDS.register("entity.cruncher.bite", id -> SoundEvent.createVariableRangeEvent(id));
 
@@ -99,6 +99,9 @@ public class ExampleMod {
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SnifferDebrisLootModifier>> SNIFFER_DEBRIS_LOOT =
             LOOT_MODIFIERS.register("sniffer_debris", () -> SnifferDebrisLootModifier.CODEC);
 
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SpecimenCacheLootModifier>> SPECIMEN_CACHE_LOOT =
+            LOOT_MODIFIERS.register("specimen_cache", () -> SpecimenCacheLootModifier.CODEC);
+
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<OminousGeodeLootModifier>> OMINOUS_GEODE_LOOT =
             LOOT_MODIFIERS.register("ominous_geode", () -> OminousGeodeLootModifier.CODEC);
 
@@ -110,6 +113,10 @@ public class ExampleMod {
                     .pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()));
     public static final DeferredItem<BlockItem> SPECIMEN_ITEM = ITEMS.registerSimpleBlockItem(
             "excavation_specimen", SPECIMEN, p -> p.stacksTo(1));
+
+    public static final DeferredBlock<SurveyStandBlock> SURVEY_STAND = BLOCKS.registerBlock(
+            "survey_stand", SurveyStandBlock::new, p -> p.strength(2.0F).noOcclusion());
+    public static final DeferredItem<BlockItem> SURVEY_ITEM = ITEMS.registerSimpleBlockItem("survey_stand", SURVEY_STAND);
 
     public static final DeferredBlock<ArchaeologyTableBlock> ARCHAEOLOGY_TABLE=BLOCKS.registerBlock(
             "archaeology_table",ArchaeologyTableBlock::new,p->p.strength(2.0F).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion());
@@ -124,6 +131,10 @@ public class ExampleMod {
                     SpecimenBlockEntity::new, SPECIMEN.get()));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,net.minecraft.world.level.block.entity.BlockEntityType<ArchaeologyTableBlockEntity>> ARCHAEOLOGY_TABLE_ENTITY=
             BLOCK_ENTITIES.register("archaeology_table",()->new net.minecraft.world.level.block.entity.BlockEntityType<>(ArchaeologyTableBlockEntity::new,ARCHAEOLOGY_TABLE.get()));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<SurveyStandBlockEntity>> SURVEY_ENTITY =
+            BLOCK_ENTITIES.register("survey_stand", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(
+                    SurveyStandBlockEntity::new, SURVEY_STAND.get()));
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS=DeferredRegister.create(Registries.MENU,MODID);
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>,net.minecraft.world.inventory.MenuType<ArchaeologyTableMenu>> ARCHAEOLOGY_TABLE_MENU=
             MENUS.register("archaeology_table",()->new net.minecraft.world.inventory.MenuType<>(ArchaeologyTableMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
@@ -148,33 +159,61 @@ public class ExampleMod {
                 FieldGuideContent.finalists().forEach(book->output.accept(book.get()));
                 output.accept(SNIFFER_SKULL_ITEM.get()); // Our placeable block also appears in this mod tab.
                 ArchaeologyContent.artifacts().forEach(output::accept);
+                output.accept(SurveyContent.CHART.get());
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
+                output.accept(SpecimenBlockEntity.badlandsSample());
+                for (var deposit : SpecimenVolume.Deposit.values())
+                    if (deposit != SpecimenVolume.Deposit.PLAIN
+                            && (deposit != SpecimenVolume.Deposit.WOODED
+                            || net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(
+                                    net.minecraft.resources.Identifier.parse("examplemod:rootsnout"))))
+                        output.accept(RegionalStudies.sample(0x7ea4L, deposit));
+                for (var pose : SpecimenVolume.Pose.values()) {
+                    if (pose == SpecimenVolume.Pose.CORE) continue;
+                    for (var crust : SpecimenVolume.Crust.values())
+                        output.accept(SpecimenTip.sample(0x51deL, 2, crust, pose));
+                }
                 output.accept(CRUNCHER_EGG_ITEM.get());
+                output.accept(RootsnoutContent.FOSSIL.get());
+                output.accept(RootsnoutContent.EGG.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
+                output.accept(SculkCollarContent.ITEM.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
+                output.accept(VaultContent.SEAL.get());
                 output.accept(ANCIENT_GEODE_ITEM.get());
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
                 output.accept(ARCHAEOLOGY_HAMMER.get());
                 output.accept(MAGNIFYING_GLASS.get());
+                output.accept(SURVEY_ITEM.get());
                 output.accept(ReconstructionContent.TABLE_ITEM.get());
+                for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
+                output.accept(CastingBenchContent.ITEM.get());
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
                 output.accept(AncientAnvilContent.IRON_FORGE_HAMMER.get());
                 output.accept(AncientAnvilContent.RUNESTONE_ITEM.get());
                 output.accept(AncientAnvilContent.CANOPY_KEYSTONE_ITEM.get());
                 ForgeRunes.ITEMS.values().forEach(i->output.accept(i.get()));
                 RuneglassContent.ITEMS.values().forEach(i->output.accept(i.get()));
+                output.accept(RunicContent.ROD.get());
+                output.accept(ThreadContent.SPOOL.get());
+                output.accept(RunicContent.MILL_ITEM.get());
+                output.accept(RunicContent.STONE_ITEM.get());
                 output.accept(ForgeRunes.CORE.get());output.accept(ForgeRunes.SEAL.get());
+                output.accept(DispatchContent.STYLUS.get());
                 output.accept(AncientAnvilContent.SCRAP_ITEM.get());
                 output.accept(AncientAnvilContent.INGOT.get());
                 output.accept(AncientAnvilContent.CRYSTAL.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL.get());
+                output.accept(WindwellContent.CENTER_ITEM.get());
+                output.accept(WindwellContent.VENT_ITEM.get());
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
+                output.accept(StrengthViseContent.ITEM.get());
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
                 ReconstructionContent.pieces().forEach(output::accept);
@@ -192,7 +231,9 @@ public class ExampleMod {
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public ExampleMod(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(RootsnoutContent.ROOTSNOUT.get(), Rootsnout.createAttributes().build());
             event.put(CRUNCHER.get(), Cruncher.createAttributes().build());
+            event.put(VaultContent.SMITH.get(), VaultSmith.createAttributes().build());
             event.put(ForgeRunes.FORGEMASTER.get(),Forgemaster.attributes().build());
             event.put(SKULK_PARASITE.get(), SkulkParasite.createAttributes().build());
             event.put(SKULK_ZOMBIE.get(), SkulkZombie.createAttributes().build());
@@ -204,8 +245,12 @@ public class ExampleMod {
                         SkulkParasite::checkSpawnRules,
                         net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE));
         ForgeRuneAutomation.FLUIDS.register(modEventBus);ForgeRuneAutomation.TYPES.register(modEventBus);
+        RootsnoutContent.register();
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Rootsnout::offer);
         ENTITIES.register(modEventBus);
+        VaultContent.register();
         SOUNDS.register(modEventBus);
+        SculkCollarContent.register(modEventBus);
         SkulkStatus.register(modEventBus);
         PickaxeEvents.register();
         NeoForge.EVENT_BUS.addListener(ForgeRunes::interact);
@@ -214,6 +259,7 @@ public class ExampleMod {
         modEventBus.addListener(AnvilStrikePayload::register);
         modEventBus.addListener(ForgeRuneAutomation::register);
         modEventBus.addListener(AnvilFoundationPayload::register);
+        modEventBus.addListener(ThreadTrailPayload::register);
         modEventBus.addListener(AnvilGuidePayload::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(AnvilRecipes::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(AnvilStages::register);
@@ -223,25 +269,41 @@ public class ExampleMod {
         modEventBus.addListener(this::commonSetup);
         if (Boolean.getBoolean("examplemod.dropRegressionTests")) {
             modEventBus.addListener(SnifferHeadDropTests::register);
+            modEventBus.addListener(SurveyStationTests::register);
+            modEventBus.addListener(SurveyChartTests::register);
+            modEventBus.addListener(QuarryCacheTests::register);
             modEventBus.addListener(SnifferDebrisTests::register);
+            modEventBus.addListener(RootsnoutTests::register);
+            modEventBus.addListener(RootsnoutFossilTests::register);
             modEventBus.addListener(CruncherTests::register);
             modEventBus.addListener(SkulkParasiteTests::register);
+            modEventBus.addListener(DispatchTests::register);
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
+            modEventBus.addListener(RegionalTests::register);
             modEventBus.addListener(SpecimenTests::register);
+            modEventBus.addListener(SurveyStandTests::register);
             modEventBus.addListener(ReconstructionTests::register);
+            modEventBus.addListener(CastingBenchTests::register);
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
             modEventBus.addListener(AnvilFoundationTests::register);
+            modEventBus.addListener(SculkCollarTests::register);
             modEventBus.addListener(AnvilBasinTests::register);
             modEventBus.addListener(AnvilStageTests::register);
+            modEventBus.addListener(WindwellTests::register);
             modEventBus.addListener(AnvilGuideTests::register);
             modEventBus.addListener(AnvilCanopyTests::register);
             modEventBus.addListener(AnvilTierSixTests::register);
             modEventBus.addListener(AnvilSidePlacementTests::register);
+            modEventBus.addListener(FittingTests::register);
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
+            modEventBus.addListener(RunicLinkTests::register);
+            modEventBus.addListener(OrbCollectionTests::register);
+            modEventBus.addListener(LapisMillTests::register);
             modEventBus.addListener(ForgeRuneAuditTests::register);
+            modEventBus.addListener(VaultTests::register);
             modEventBus.addListener(RuneglassTests::register);
             modEventBus.addListener(GrandPatternSafetyTests::register);
             modEventBus.addListener(ForgeRuneIntegrationTests::register);
@@ -255,22 +317,32 @@ public class ExampleMod {
             modEventBus.addListener(ModifierExpansionTests::register);
             modEventBus.addListener(ModifierRewardTests::register);
             modEventBus.addListener(PickaxeAscensionTests::register);
+            modEventBus.addListener(ThreadSpoolTests::register);
             modEventBus.addListener(PickaxeGrowthTests::register);
             modEventBus.addListener(PickaxeLevelSoundTests::register);
             modEventBus.addListener(ComponentWorkTests::register);
+            modEventBus.addListener(StrengthViseTests::register);
             modEventBus.addListener(ComponentStationTests::register);
         }
 
         // Register the Deferred Register to the mod event bus so blocks get registered
         ArchaeologyContent.register();
+        DispatchContent.register(modEventBus);
         ReconstructionContent.register();
+        CastingBenchContent.register();
         AncientForgeContent.register();
         AncientAnvilContent.register();
+        ForgedFittings.register();
         ForgeRunes.register();
+        WindwellContent.register();
         RuneglassContent.register();
         AscenderContent.register();
+        StrengthViseContent.register();
         ComponentStationContent.register();
+        ThreadContent.register();
+        NeoForge.EVENT_BUS.addListener(ThreadSpoolItem::tick);
         FieldGuideContent.register();
+        RunicContent.register();
         BLOCKS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so items get registered
         ITEMS.register(modEventBus);
@@ -278,6 +350,7 @@ public class ExampleMod {
         MENUS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
+        SurveyContent.register();
         LOOT_MODIFIERS.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.

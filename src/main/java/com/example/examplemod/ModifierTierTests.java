@@ -34,7 +34,9 @@ public final class ModifierTierTests {
             familyWeights(h);
             compatibility(h);
             workshops(h);
-            System.out.println("MODIFIER_TIERS_CHECK: PASS: all rarity tier distributions, uniform within-band values, independent grades, one/nine-tier families, zero-weight gates, large weights, legacy/unknown tier saves, unveiling/scaling/corruption/restoration and assembly provenance");
+            tierTransfer(h);
+            rejectedTransfers(h);
+            System.out.println("MODIFIER_TIERS_CHECK: PASS: all rarity tier distributions, uniform within-band values, independent grades, one/nine-tier families, zero-weight gates, large weights, legacy/unknown tier saves, donor transfer and stale preview guards, unveiling/scaling/corruption/restoration and assembly provenance");
             h.succeed();
         }
     }
@@ -213,6 +215,95 @@ public final class ModifierTierTests {
         String tooltip=PickaxeTooltips.piece(parts.getFirst()).stream().map(Component::getString).reduce("",String::concat);
         check(h,tooltip.contains("T"+ArtifactModifiers.read(parts.getFirst()).getFirst().tierRank()),"Piece tooltips must show the saved rolled tier");
     }
+    private static final ArtifactModifiers.Roll LOW =
+        new ArtifactModifiers.Roll(SPEED.id, .08, .8, ModifierScaling.A, "t6", 6);
+    private static final ArtifactModifiers.Roll HIGH =
+        new ArtifactModifiers.Roll(SPEED.id, .98, .5, ModifierScaling.F, "t1", 1);
+
+    private static ItemStack transferPart(ArtifactProfile.Find find, int rarity, ArtifactModifiers.Roll... rolls) {
+        var part = ComponentWorkTests.component(find, (int)(100 * rolls[0].qualityScale()), rarity, find.ordinal());
+        var root = part.get(DataComponents.CUSTOM_DATA).copyTag();
+        var record = root.getCompoundOrEmpty(ArtifactModifiers.KEY);
+        record.putString("Part", find.name());
+        root.put(ArtifactModifiers.KEY, ArtifactModifiers.writeRolls(record, List.of(rolls)));
+        part.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+        return part;
+    }
+
+    private static void tierTransfer(GameTestHelper h) {
+        var extra = new ArtifactModifiers.Roll(FORTUNE.id, .2, .8, ModifierScaling.B, "t5", 5);
+        var target = transferPart(ArtifactProfile.Find.PICKAXE_LEFT, 1, extra, LOW);
+        var donor = transferPart(ArtifactProfile.Find.PICKAXE_RIGHT, 4, HIGH);
+        var random = RandomSource.create(21);
+        check(h, ComponentWork.apply(ComponentStationKind.LOCKER, target, 0, random)
+            && ComponentWork.apply(ComponentStationKind.RESTORER, target, 0, random), "Prepare restored target");
+        var oldTarget = target.copy();
+        var oldDonor = donor.copy();
+        var plan = TierTransfer.preview(target, donor, SPEED.id).orElseThrow();
+        var competing = TierTransfer.preview(target, donor, SPEED.id).orElseThrow();
+        var expected = HIGH.withScaling(LOW.scaling()).withQuality(LOW.qualityScale());
+        check(h, plan.before().equals(LOW) && plan.after().equals(expected)
+            && ItemStack.matches(target, oldTarget) && ItemStack.matches(donor, oldDonor),
+            "Preview must show the exact inherited strength without altering either input");
+        check(h, plan.commit(target, donor) && donor.isEmpty() && target.getCount() == 1,
+            "A stronger tier must consume exactly one donor");
+        var saved = roundtrip(h, target);
+        check(h, ArtifactModifiers.read(saved).equals(List.of(extra, expected))
+            && ComponentWork.recovered(saved).equals(ComponentWork.recovered(oldTarget))
+            && ArtifactQuality.score(saved) == 90 && ComponentWork.locked(saved).equals(FORTUNE.id)
+            && ComponentWork.state(saved).getIntOr("Actions", 0) == 3,
+            "A strength transfer must preserve grade, restored quality, unrelated lock and original excavation");
+        check(h, !competing.commit(target, oldDonor) && !plan.commit(oldTarget, donor)
+            && ItemStack.matches(target, saved) && oldDonor.getCount() == 1,
+            "Stale previews cannot spend a second donor or reuse a consumed one");
+
+        var stale = TierTransfer.preview(oldTarget, oldDonor, SPEED.id).orElseThrow();
+        ComponentWork.apply(ComponentStationKind.RESTORER, oldDonor, 0, random);
+        var changedDonor = oldDonor.copy();
+        check(h, !stale.commit(oldTarget, oldDonor) && ItemStack.matches(changedDonor, oldDonor)
+            && ArtifactModifiers.read(oldTarget).equals(List.of(extra, LOW)),
+            "Even a valid donor changed since preview must require a fresh decision");
+    }
+
+    private static void rejectedTransfers(GameTestHelper h) {
+        var left = ArtifactProfile.Find.PICKAXE_LEFT;
+        var right = ArtifactProfile.Find.PICKAXE_RIGHT;
+        var target = transferPart(left, 0, LOW);
+        var donor = transferPart(right, 4, HIGH);
+        var hidden = new ArtifactModifiers.Roll(AncientModifiers.ID, 0, .5, ModifierScaling.B);
+        var wrongPart = donor.copy();
+        ArtifactModifiers.transfer(transferPart(left, 4, HIGH), wrongPart);
+        var stacked = donor.copyWithCount(2);
+        for (var bad : List.of(target, stacked, wrongPart, transferPart(right, 4, HIGH, hidden),
+                transferPart(right, 4, new ArtifactModifiers.Roll(FORTUNE.id, 1.2, .5, ModifierScaling.A, "t1", 1)),
+                transferPart(right, 4, HIGH, HIGH), transferPart(right, 4, LOW.withValue(.11)),
+                transferPart(right, 4, HIGH.withValue(.1)), transferPart(ArtifactProfile.Find.TOOL_HANDLE, 4, HIGH),
+                transferPart(right, 4, new ArtifactModifiers.Roll(SPEED.id, .98, .5)),
+                transferPart(right, 4, new ArtifactModifiers.Roll(SPEED.id, .98, .5, ModifierScaling.A, "future", 1)))) {
+            rejectTransfer(h, target, bad);
+        }
+        rejectTransfer(h, donor, target);
+        rejectTransfer(h, transferPart(left, 0, LOW.withValue(.12)),
+            transferPart(right, 4, new ArtifactModifiers.Roll(SPEED.id, .12, .5, ModifierScaling.A, "t5", 5)));
+        for (var operation : List.of(ComponentStationKind.LOCKER, ComponentStationKind.CORRUPTOR)) {
+            var protectedTarget = target.copy();
+            var protectedDonor = donor.copy();
+            var random = RandomSource.create(13);
+            check(h, ComponentWork.apply(operation, protectedTarget, 0, random)
+                && ComponentWork.apply(operation, protectedDonor, 0, random), "Prepare protected transfer inputs");
+            rejectTransfer(h, protectedTarget, donor);
+            rejectTransfer(h, target, protectedDonor);
+        }
+    }
+
+    private static void rejectTransfer(GameTestHelper h, ItemStack target, ItemStack donor) {
+        var left = target.copy();
+        var right = donor.copy();
+        check(h, TierTransfer.preview(target, donor, SPEED.id).isEmpty()
+            && ItemStack.matches(left, target) && ItemStack.matches(right, donor),
+            "Invalid sacrifices must leave both inputs intact");
+    }
+
     private static ItemStack rolled(ArtifactProfile.Find find,int rarity,int score,long seed) {
         var part=ComponentWorkTests.component(find,score,rarity,seed);
         var profile=new ArtifactProfile(seed,rarity,ArtifactProfile.Matrix.SHALE,find);

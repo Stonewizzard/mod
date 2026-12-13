@@ -11,6 +11,8 @@ living creatures. It never replaces neighboring inventories or the foundation. A
 placement requires the whole footprint clear. Breaking any section recovers one anvil
 and all its workpieces once; its foundation remains intact. Design A is the normal item.
 
+For a first pickaxe from one recovered tip or bridge, see [forging and refitting](PICKAXE_REFITTING.md).
+
 ## Progression
 
 | Step | Requirement / result |

@@ -1,0 +1,108 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.AncientAnvilContent;
+import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.RegionalStudies;
+import com.example.examplemod.SpecimenBlockEntity;
+import com.example.examplemod.SpecimenVolume;
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Three carried samples. Only native player clicks place them or remove material. */
+final class RegionalVisualQa {
+  static volatile BlockPos origin, current;
+
+  static void prepare(ServerPlayer player) {
+    var level = player.level();
+    var pos = player.blockPosition().above(6);
+    for (int x = -8; x <= 8; x++) {
+      for (int z = -8; z <= 6; z++)
+        level.setBlock(pos.offset(x, -2, z), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+      for (int y = -1; y <= 4; y++)
+        level.setBlock(pos.offset(x, y, 4), (x % 4 == 0 ? Blocks.CUT_RED_SANDSTONE
+            : y == 1 ? Blocks.CHISELED_SANDSTONE : Blocks.SMOOTH_SANDSTONE).defaultBlockState(), 3);
+    }
+    for (int x : new int[] {-3, 0, 3})
+      level.setBlock(pos.offset(x, -1, 0), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
+    player.setGameMode(GameType.SURVIVAL);
+    var inv = player.getInventory();
+    inv.clearContent();
+    inv.setItem(0, RegionalStudies.sample(120, SpecimenVolume.Deposit.DESERT));
+    inv.setItem(1, RegionalStudies.sample(121, SpecimenVolume.Deposit.ERODED));
+    inv.setItem(2, RegionalStudies.sample(122, SpecimenVolume.Deposit.WOODED));
+    inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+    inv.setItem(4, new ItemStack(Items.BRUSH));
+    inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+    inv.setItem(6, new ItemStack(Items.HANGING_ROOTS, 2));
+    player.inventoryMenu.broadcastChanges();
+    origin = pos;
+    current = pos;
+  }
+
+  static void look(ServerPlayer player, Vec3 eye, Vec3 target) {
+    player.getAbilities().mayfly = true;
+    player.getAbilities().flying = true;
+    player.onUpdateAbilities();
+    player.setDeltaMovement(Vec3.ZERO);
+    var dir = target.subtract(eye);
+    player.connection.teleport(eye.x, eye.y - player.getEyeHeight(), eye.z,
+        (float) Math.toDegrees(Math.atan2(-dir.x, dir.z)),
+        (float) -Math.toDegrees(Math.atan2(dir.y, Math.hypot(dir.x, dir.z))));
+  }
+
+  static void command(ServerPlayer player, String action) {
+    if (player == null) return;
+    if (action.equals("regional_fixture")) prepare(player);
+    if (origin == null) return;
+    switch (action) {
+      case "regional_desert" -> current = origin.east(3);
+      case "regional_eroded" -> current = origin;
+      case "regional_wooded" -> current = origin.west(3);
+    }
+    var foot = Vec3.atBottomCenterOf(current);
+    switch (action) {
+      case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
+          Vec3.atCenterOf(origin).add(0, -.25, 0));
+      case "regional_tower" -> look(player, foot.add(-.28125, .59375, -2.23), foot.add(-.28125, .59375, 0));
+      case "regional_face" -> look(player, foot.add(.03125, .59375, -2.23), foot.add(.03125, .59375, 0));
+      case "regional_view" -> look(player, foot.add(1.2, 1.97, -2.1), foot.add(0, .48, 0));
+      default -> look(player, foot.add(.02, 2.14, -2.25), foot.add(0, -.1, 0));
+    }
+  }
+
+  static void observe(Minecraft mc, JsonObject state) {
+    var at = current;
+    if (at == null || mc.level == null || mc.player == null) return;
+    var held = mc.player.getMainHandItem();
+    state.addProperty("fieldHeld", held.isEmpty() ? "empty" : held.is(ExampleMod.SPECIMEN_ITEM.get())
+        ? "find" : held.is(Items.HANGING_ROOTS) ? "roots" : "tool");
+    state.addProperty("fieldRole", ArchaeologyContent.role(held));
+    state.addProperty("fieldReady", !mc.player.getCooldowns().isOnCooldown(held));
+    var hit = mc.hitResult instanceof BlockHitResult result ? result : null;
+    state.addProperty("fieldFloor", hit != null && hit.getBlockPos().equals(at.below()));
+    if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
+    var v = be.volume();
+    state.addProperty("fieldVariant", v.deposit().name());
+    state.addProperty("fieldCuts", v.cleared());
+    state.addProperty("fieldCondition", v.condition());
+    state.addProperty("fieldLock", v.braided());
+    state.addProperty("fieldPull", v.pullReady());
+    if (hit == null || be.target(hit) < 0) return;
+    int i = be.target(hit);
+    var stroke = v.preview(i, hit.getDirection(), SpecimenVolume.Tool.of(ArchaeologyContent.role(held)));
+    state.addProperty("fieldHit", i);
+    state.addProperty("fieldPreview", stroke.cells().cardinality());
+    state.addProperty("fieldRisk", stroke.damage());
+  }
+
+  private RegionalVisualQa() {}
+}

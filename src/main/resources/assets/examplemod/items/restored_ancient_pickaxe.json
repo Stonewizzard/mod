@@ -1,6 +1,81 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "examplemod:item/restored_ancient_pickaxe"
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "minecraft:custom_model_data",
+    "on_true": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:condition",
+          "property": "minecraft:custom_model_data",
+          "index": 0,
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/forged_left_tip"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/ancient_left_tip"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "minecraft:custom_model_data",
+          "index": 1,
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/forged_bridge"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/ancient_bridge"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "minecraft:custom_model_data",
+          "index": 2,
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/forged_right_tip"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/ancient_right_tip"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "minecraft:custom_model_data",
+          "index": 3,
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/forged_connector"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/ancient_connector"
+          }
+        },
+        {
+          "type": "minecraft:condition",
+          "property": "minecraft:custom_model_data",
+          "index": 4,
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/forged_handle"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "examplemod:item/fittings/ancient_handle"
+          }
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "examplemod:item/restored_ancient_pickaxe"
+    }
   }
 }

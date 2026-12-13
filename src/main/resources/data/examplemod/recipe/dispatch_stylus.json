@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  F",
+    " C ",
+    "R  "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "F": "minecraft:flint",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "examplemod:dispatch_stylus",
+    "count": 1
+  }
+}

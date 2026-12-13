@@ -74,6 +74,14 @@
     "separate_fragments": false,
     "model": true
   },
+  "rootsnout_fossil": {
+    "source": "tools/asset_sources/forge-runes/rootsnout_fossil.png",
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "ancient_scrap": {
     "legacy_artwork": false,
     "min_longest": 20,
@@ -154,6 +162,14 @@
     "separate_fragments": false,
     "model": false
   },
+  "dispatch_stylus": {
+    "legacy_artwork": false,
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "cruncher_egg": {
     "legacy_artwork": true,
     "min_longest": 26,
@@ -185,6 +201,14 @@
       0.8,
       1.25
     ]
+  },
+  "linking_rod": {
+    "legacy_artwork": false,
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
   },
   "magnifying_glass": {
     "legacy_artwork": true,
@@ -246,6 +270,14 @@
     "legacy_artwork": true,
     "min_longest": 26,
     "max_longest": 30,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "thread_spool": {
+    "legacy_artwork": false,
+    "min_longest": 28,
+    "max_longest": 28,
     "allowed_holes": [],
     "separate_fragments": false,
     "model": true
@@ -425,6 +457,22 @@
       0.85
     ]
   },
+  "vault_seal": {
+    "source": "tools/asset_sources/forge-runes/vault_seal.png",
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "vault_imprint": {
+    "source": "tools/asset_sources/forge-runes/vault_imprint.png",
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "forgemaster_core": {
     "source": "tools/asset_sources/forge-runes/forgemaster_core.png",
     "min_longest": 24,
@@ -441,9 +489,52 @@
     "separate_fragments": false,
     "model": true
   },
+  "survey_chart": {
+    "source": "tools/asset_sources/forge-runes/survey_chart.png",
+    "min_longest": 24,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "packed_grand_pattern": {
     "source": "tools/asset_sources/forge-runes/packed_grand_pattern.png",
     "min_longest": 24,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_left_tip": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_bridge": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_right_tip": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_connector": {
+    "min_longest": 22,
+    "max_longest": 24,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_handle": {
+    "min_longest": 26,
     "max_longest": 28,
     "allowed_holes": [],
     "separate_fragments": false,

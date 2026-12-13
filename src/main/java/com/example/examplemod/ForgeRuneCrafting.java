@@ -20,7 +20,7 @@ public final class ForgeRuneCrafting {
   public static void tick(AncientAnvilBlockEntity be) {
     var members = ForgeRunes.members(be);
     var counts = ForgeRunes.counts(be);
-    if (!be.output().isEmpty())
+    if (!be.output().isEmpty() && !be.collarInstalled())
       for (var rune : members)
         if (rune.kind() == ForgeRune.COLLECTION) {
           var stack = be.output();

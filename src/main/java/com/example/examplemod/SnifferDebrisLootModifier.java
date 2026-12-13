@@ -50,10 +50,14 @@ public class SnifferDebrisLootModifier extends LootModifier {
             return generatedLoot;
         }
         generatedLoot.add(new ItemStack(AncientAnvilContent.SCRAP_ITEM.get()));
-        generatedLoot.add(ArchaeologyContent.specimen(context.getRandom(),false));
+        var artifact = ArchaeologyContent.specimen(context.getRandom(), false);
+        generatedLoot.add(artifact);
         if (context.getRandom().nextFloat() < CRUNCHER_EGG_CHANCE) {
             generatedLoot.add(new ItemStack(ExampleMod.CRUNCHER_EGG_ITEM.get()));
         }
+        // Never advance the shared seed stream used by future digs.
+        if (Config.EXTRA_DIG_STUDIES.get())
+            QuarryCacheLoot.extraDig(generatedLoot, ArtifactProfile.read(artifact).seed());
         return generatedLoot;
     }
 
