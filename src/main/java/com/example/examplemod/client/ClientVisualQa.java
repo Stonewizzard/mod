@@ -91,12 +91,6 @@ public final class ClientVisualQa {
                             var mob=com.example.examplemod.ExampleMod.CRUNCHER.get().create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);mob.snapTo(p.getX()+.5,p.getY(),p.getZ()+.5,180,0);mob.setNoAi(true);l.addFreshEntity(mob);feedCruncherId=mob.getId();
                             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);player.getAbilities().invulnerable=true;player.getInventory().setItem(12,player.getInventory().getItem(0));player.getInventory().setItem(0,com.example.examplemod.ArchaeologyContent.specimen(778899,0));player.inventoryMenu.broadcastChanges();player.connection.teleport(p.getX()+.5,p.getY(),p.getZ()-3,0,8);
                         });}
-                        case "station_fixture","station_region","station_probe","station_vista","station_approach","station_stairs","station_cache","station_home","station_exhibit"->{
-                            var action=command.get("action").getAsString();
-                            var server=minecraft.getSingleplayerServer();
-                            var uuid=minecraft.player.getUUID();
-                            server.execute(()->StationVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
-                        }
                         case "crystal_fixture","crystal_art","crystal_offhand","crystal_energized_offhand","crystal_drop_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -320,6 +314,12 @@ public final class ClientVisualQa {
                                 }
                                 player.connection.teleport(x,y,z,yaw,pitch);
                             });
+                        }
+                        case "station_fixture","station_region","station_probe","station_vista","station_approach","station_stairs","station_cache","station_home","station_exhibit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->StationVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
                         case "anvil_sample_item"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var design=com.example.examplemod.AncientAnvilDesign.valueOf(command.get("design").getAsString().toUpperCase(java.util.Locale.ROOT));
