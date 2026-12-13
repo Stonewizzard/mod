@@ -405,7 +405,6 @@ public final class ClientVisualQa {
         if(System.currentTimeMillis()-lastWrite<150)return;lastWrite=System.currentTimeMillis();
         try{
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
-            CollarVisualQa.observe(minecraft,state);
             SpecimenVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);
@@ -437,6 +436,7 @@ public final class ClientVisualQa {
                 }
                 state.add("controls",controls);state.addProperty("searchX",book.searchX());state.addProperty("searchY",book.searchY());
             }
+            CollarVisualQa.observe(minecraft,state);
             if(forgePosition!=null&&minecraft.level!=null){
                 state.addProperty("forgeY",forgePosition.getY());
                 state.addProperty("forgeDisplayOutput",minecraft.level.getBlockEntity(forgePosition) instanceof com.example.examplemod.ReconstructionTableBlockEntity forge&&!forge.getItem(5).isEmpty());
