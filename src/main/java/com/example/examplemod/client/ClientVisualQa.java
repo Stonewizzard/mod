@@ -152,6 +152,12 @@ public final class ClientVisualQa {
                                 else player.connection.teleport(anvilPosition.getX()-23,anvilPosition.getY()+12,anvilPosition.getZ()-26,-42,8);
                             });
                         }
+                        case "rootsnout_fixture","rootsnout_ground","rootsnout_pedestal","rootsnout_face","rootsnout_moss","rootsnout_helper","rootsnout_offer","rootsnout_side","rootsnout_overhead","rootsnout_open"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->RootsnoutVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "tier6_fixture","tier6_clear_caps","tier6_view","tier6_crystal_view","tier6_recipe","tier6_blast_view","tier6_lens_red","tier6_lens_mixed","tier6_break_crystal","tier6_break_canopy","tier6_ready_fixture","tier6_break_outer_cap","tier6_break_foundation"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();int index=command.has("index")?command.get("index").getAsInt():0;
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();var front=net.minecraft.core.Direction.NORTH;
@@ -410,6 +416,7 @@ public final class ClientVisualQa {
                 if(restored instanceof com.example.examplemod.AncientAnvilBlockEntity be){state.addProperty("patternXp",be.storedExperience());state.addProperty("patternDiamond",be.input(com.example.examplemod.AnvilSlot.CENTER).is(net.minecraft.world.item.Items.DIAMOND));}
             }
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
+            RootsnoutVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             RegionalVisualQa.observe(minecraft,state);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());

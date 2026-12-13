@@ -42,6 +42,8 @@ on:
       - 'src/main/java/com/example/examplemod/*Forge*.java'
       - 'src/main/java/com/example/examplemod/*Anvil*.java'
       - 'src/main/java/com/example/examplemod/AncientAlloy.java'
+      - 'src/main/java/com/example/examplemod/**/Rootsnout*.java'
+      - 'src/main/resources/assets/examplemod/**/rootsnout*'
       - 'src/main/java/com/example/examplemod/Cruncher.java'
       - 'src/main/resources/assets/examplemod/**/ancient_scrap*'
       - 'src/main/java/com/example/examplemod/client/*Anvil*.java'
