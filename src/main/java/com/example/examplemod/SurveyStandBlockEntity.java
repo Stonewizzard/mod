@@ -23,8 +23,9 @@ public final class SurveyStandBlockEntity extends BlockEntity {
 
   public Reading reading() {
     var state = getBlockState();
-    if (level == null || !state.getValue(SurveyStandBlock.OPEN)
-        || !(level.getBlockEntity(worldPosition.above()) instanceof SpecimenBlockEntity study))
+    if (level == null || !state.getValue(SurveyStandBlock.OPEN)) return Reading.PARKED;
+    var study = SpecimenBlock.study(level, worldPosition.above());
+    if (study == null)
       return Reading.PARKED;
     return measure(study.volume(), state.getValue(SurveyStandBlock.FACING));
   }

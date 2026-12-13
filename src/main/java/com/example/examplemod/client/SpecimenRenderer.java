@@ -50,9 +50,16 @@ public final class SpecimenRenderer
     private BitSet preview;
     private int tint;
     private int crackStage;
+    private int span;
   }
 
   public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
+
+  @Override
+  public net.minecraft.world.phys.AABB getRenderBoundingBox(SpecimenBlockEntity be) {
+    int extra = be.span() - 1;
+    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, extra, extra);
+  }
 
   @Override
   public State createRenderState() {
@@ -167,6 +174,7 @@ public final class SpecimenRenderer
       Vec3 camera,
       ModelFeatureRenderer.CrumblingOverlay breaking) {
     BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
+    state.span = be.span();
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
@@ -207,6 +215,8 @@ public final class SpecimenRenderer
   @Override
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    poses.pushPose();
+    poses.scale(state.span, state.span, state.span);
     var mesh = state.mesh;
     int light = state.lightCoords, tint = state.tint;
     var preview = state.preview;
@@ -232,6 +242,7 @@ public final class SpecimenRenderer
             draw(mesh.detail(), null, 0, light, pose, vertices, true);
           });
     }
+    poses.popPose();
   }
 
   private static void draw(
@@ -283,10 +294,12 @@ public final class SpecimenRenderer
 
   /** Replace the visually noisy outline of hundreds of cut edges with just the picked pixel. */
   public static void outline(ExtractBlockOutlineRenderStateEvent event) {
-    var pos = event.getBlockPos().immutable();
     if (!event.getBlockState().is(ExampleMod.SPECIMEN.get())
-        || !(event.getLevel().getBlockEntity(pos) instanceof SpecimenBlockEntity be)
         || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
+    var be = com.example.examplemod.SpecimenBlock.study(event.getLevel(), event.getBlockPos());
+    if (be == null) return;
+    var pos = be.getBlockPos();
+    int span = be.span();
     int i = be.target(hit);
     if (i == OUTSIDE) return;
     // One rock pixel can have two exposed faces with different shock footprints.
@@ -312,6 +325,7 @@ public final class SpecimenRenderer
           var camera = levelState.cameraRenderState.pos;
           poses.pushPose();
           poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+          poses.scale(span, span, span);
           collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
           if (inset != null)
             collector.submitShapeOutline(poses, Shapes.create(inset), RenderTypes.lines(), 0xffffffff, 2f, false);
