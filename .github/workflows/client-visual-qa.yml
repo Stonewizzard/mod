@@ -34,6 +34,12 @@ on:
       - 'tools/asset_sources/runic-anvil/**'
       - 'src/main/resources/assets/examplemod/textures/block/runic_anvil*'
       - 'tools/generate_formed_forge.py'
+      - 'src/main/java/com/example/examplemod/**/Vault*.java'
+      - 'src/main/resources/assets/examplemod/**/vault*'
+      - 'src/main/resources/data/examplemod/structure/smith_vault.nbt'
+      - 'tools/generate_smith_vault.py'
+      - 'tools/generate_vault_sounds.py'
+      - 'src/main/resources/assets/examplemod/sounds/**'
       - 'src/main/resources/assets/examplemod/textures/block/forge_*'
       - 'src/main/resources/assets/examplemod/textures/block/anvil_*'
       - 'tools/item-asset-manifest.json'
@@ -72,6 +78,7 @@ jobs:
         run: |
           chmod +x gradlew
           python3 tools/generate_pickaxe_catalog.py --check
+          python3 tools/generate_smith_vault.py --check
           ./gradlew classes
       - name: Install virtual display and native input/capture tools
         timeout-minutes: 8
@@ -131,6 +138,9 @@ jobs:
           elif paths and all(p.startswith(allowed) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=anvil-surfaces\n')
           PYTHON
+      - name: Select vault review on its feature branch
+        if: github.head_ref == 'codex/vault-trial'
+        run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"
       - name: Drive the actual Minecraft window
         timeout-minutes: 12
         env:

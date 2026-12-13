@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "examplemod:block/vault_vent"
+    },
+    "open=true": {
+      "model": "examplemod:block/vault_vent_on",
+      "y": 90
+    }
+  }
+}

@@ -59,7 +59,7 @@ public class ExampleMod {
     // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "examplemod" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     public static final DeferredHolder<SoundEvent, SoundEvent> CRUNCHER_BITE =
             SOUNDS.register("entity.cruncher.bite", id -> SoundEvent.createVariableRangeEvent(id));
 
@@ -153,6 +153,7 @@ public class ExampleMod {
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
+                output.accept(VaultContent.SEAL.get());
                 output.accept(ANCIENT_GEODE_ITEM.get());
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
@@ -193,6 +194,7 @@ public class ExampleMod {
     public ExampleMod(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(CRUNCHER.get(), Cruncher.createAttributes().build());
+            event.put(VaultContent.SMITH.get(), VaultSmith.createAttributes().build());
             event.put(ForgeRunes.FORGEMASTER.get(),Forgemaster.attributes().build());
             event.put(SKULK_PARASITE.get(), SkulkParasite.createAttributes().build());
             event.put(SKULK_ZOMBIE.get(), SkulkZombie.createAttributes().build());
@@ -205,6 +207,7 @@ public class ExampleMod {
                         net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE));
         ForgeRuneAutomation.FLUIDS.register(modEventBus);ForgeRuneAutomation.TYPES.register(modEventBus);
         ENTITIES.register(modEventBus);
+        VaultContent.register();
         SOUNDS.register(modEventBus);
         SkulkStatus.register(modEventBus);
         PickaxeEvents.register();
@@ -242,6 +245,7 @@ public class ExampleMod {
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
             modEventBus.addListener(ForgeRuneAuditTests::register);
+            modEventBus.addListener(VaultTests::register);
             modEventBus.addListener(RuneglassTests::register);
             modEventBus.addListener(GrandPatternSafetyTests::register);
             modEventBus.addListener(ForgeRuneIntegrationTests::register);

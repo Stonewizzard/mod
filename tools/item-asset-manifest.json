@@ -425,6 +425,22 @@
       0.85
     ]
   },
+  "vault_seal": {
+    "source": "tools/asset_sources/forge-runes/vault_seal.png",
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "vault_imprint": {
+    "source": "tools/asset_sources/forge-runes/vault_imprint.png",
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "forgemaster_core": {
     "source": "tools/asset_sources/forge-runes/forgemaster_core.png",
     "min_longest": 24,
