@@ -115,7 +115,7 @@ public final class LargeGeodeTests extends GameTestInstance {
       var moved = SpecimenBlock.study(level, last);
       check(h, moved != null && ItemStack.matches(moved.packed(), packed)
           && profile.equals(ArtifactProfile.read(moved.packed())), "No reroll or size change on replacement");
-      level.destroyBlock(last, true);
+      player.gameMode.destroyBlock(last);
       var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
           new AABB(origin).inflate(3), e -> ItemStack.matches(packed, e.getItem()));
       check(h, drops.size() == 1, "Mining a satellite drops the study just once");
@@ -123,6 +123,33 @@ public final class LargeGeodeTests extends GameTestInstance {
       for (var pos : BlockPos.betweenClosed(origin, last))
         check(h, level.getBlockState(pos).isAir(), "No invisible parts survive mining");
     }
+    var creative = h.makeMockServerPlayerInLevel();
+    creative.setGameMode(GameType.CREATIVE);
+    creative.snapTo(base.x + .5, base.y, base.z - 1.5);
+    creative.setShiftKeyDown(true);
+    var shell = GeodeShell.unopened(Deposit.WOODED);
+    creative.setItemInHand(MAIN_HAND, shell);
+    var item = ExampleMod.SPECIMEN_ITEM.get();
+    item.use(level, creative, MAIN_HAND);
+    check(h, GeodeItem.span(shell) == 2 && !ArtifactProfile.sealed(shell)
+        && shell.getHoverName().getString().startsWith("Big "), "Cycle size without selecting a find");
+    creative.setShiftKeyDown(false);
+    use(creative, floor);
+    var other = origin.offset(1, 1, 1);
+    var be = SpecimenBlock.study(level, other);
+    check(h, be != null && be.volume().braided() && be.span() == 2, "Big Mossy placement");
+    var saved = be.packed();
+    creative.setItemInHand(MAIN_HAND, saved);
+    creative.setShiftKeyDown(true);
+    item.use(level, creative, MAIN_HAND);
+    check(h, GeodeItem.span(saved) == 2 && ItemStack.matches(saved, be.packed()),
+        "Creative sizing cannot alter a carried study");
+    creative.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    creative.gameMode.destroyBlock(other);
+    check(h, level.getBlockState(origin).isAir() && level.getBlockState(other).isAir()
+        && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new AABB(origin).inflate(3), e -> e.getItem().is(item)).isEmpty(),
+        "Creative can clear any section with no free drop");
     h.succeed();
   }
 
