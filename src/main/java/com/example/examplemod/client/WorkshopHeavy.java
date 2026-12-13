@@ -216,9 +216,9 @@ final class WorkshopHeavy {
       m.box(FRAME, x - 7, 3, -7, x + 7, 13, 21);
       m.box(TEAL, x - 8, 13, -8, x + 8, 15, 22);
       m.box(BRONZE, x - 8, 15, -8, x + 8, 16, 22);
-      m.wheel(UMBER, x, 8, -7.6F, -7, 4.5F);
-      m.wheel(BRONZE, x, 8, -8, -7.6F, 3.5F);
-      m.wheel(TEAL, x, 8, -8.4F, -8, 2.6F);
+      m.wheel(UMBER, x, 8, -7.4F, -7, 4.5F);
+      m.wheel(BRONZE, x, 8, -7.75F, -7.4F, 3.5F);
+      m.wheel(TEAL, x, 8, -8, -7.75F, 2.6F);
 
       m.drum(UMBER, x, 16, 16, 21, 6);
       m.drum(TEAL, x, 16, 21, 70, 5.5F);
@@ -236,7 +236,7 @@ final class WorkshopHeavy {
       if (side < 0) m.beam(BRONZE, x, 78, 0, -5, 82, 0, 3.6F);
 
       float rail = side * 7;
-      for (int z : new int[] {-7, 7}) {
+      for (float z : new float[] {-6.75F, 6.75F}) {
         m.box(TEAL, rail - .92F, 33, z - .9F, rail + .92F, 78, z + .9F);
         m.box(MINT, rail - .4F, 33, z - 1, rail + .4F, 78, z - .9F);
         for (int y : new int[] {34, 48, 64, 75})
