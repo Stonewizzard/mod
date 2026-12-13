@@ -34,6 +34,8 @@ public final class SpecimenRenderer
     implements BlockEntityRenderer<SpecimenBlockEntity, SpecimenRenderer.State> {
   private static final Identifier STONE =
       Identifier.withDefaultNamespace("textures/block/sandstone.png");
+  private static final Identifier NEUTRAL =
+      Identifier.withDefaultNamespace("textures/block/calcite.png");
   private static final Identifier WHITE =
       Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/effect/anvil_energy.png");
   private static final Direction[] SIDES = Direction.values();
@@ -47,6 +49,7 @@ public final class SpecimenRenderer
 
   public static final class State extends BlockEntityRenderState {
     private Mesh mesh;
+    private boolean neutral;
     private BitSet preview;
     private int tint;
     private int crackStage;
@@ -106,6 +109,8 @@ public final class SpecimenRenderer
         default -> 0;
       };
     }
+    if (m == Material.ROCK && volume.deposit().challenge != null)
+      return volume.deposit().challenge.color(volume, i);
     if (m == Material.BRAID)
       return switch (KNOT[11 - y].charAt(x - 5)) {
         case 'X' -> 0xffe191;
@@ -178,6 +183,7 @@ public final class SpecimenRenderer
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
+    state.neutral = volume.deposit().challenge != null;
     state.crackStage = breaking == null ? -1 : breaking.progress();
     var mc = Minecraft.getInstance();
     if (mc.player == null
@@ -223,7 +229,7 @@ public final class SpecimenRenderer
     if (mesh.rock().length > 0)
       collector.submitCustomGeometry(
           poses,
-          RenderTypes.entitySolid(STONE),
+          RenderTypes.entitySolid(state.neutral ? NEUTRAL : STONE),
           (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(

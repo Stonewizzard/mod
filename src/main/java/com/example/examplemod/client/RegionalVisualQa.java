@@ -23,7 +23,32 @@ import net.minecraft.world.phys.Vec3;
 final class RegionalVisualQa {
   static volatile BlockPos origin, current;
 
+  private static int batch;
+  private static final SpecimenVolume.Deposit[] CHALLENGES =
+      java.util.Arrays.stream(SpecimenVolume.Deposit.values()).filter(d -> d.challenge != null)
+          .toArray(SpecimenVolume.Deposit[]::new);
+
+  private static void nextBatch(ServerPlayer player) {
+    player.setGameMode(GameType.CREATIVE);
+    var inv = player.getInventory();
+    inv.clearContent();
+    for (int n = 0; n < 3; n++) {
+      var pos = origin.east(2 - n * 2);
+      player.level().removeBlock(pos, false);
+      player.level().setBlock(pos.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
+      if (batch * 3 + n < CHALLENGES.length)
+        inv.setItem(n, GeodeShell.unopened(CHALLENGES[batch * 3 + n]));
+    }
+    inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+    inv.setItem(4, new ItemStack(Items.BRUSH));
+    inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+    inv.setItem(7, new ItemStack(Items.IRON_INGOT));
+    player.inventoryMenu.broadcastChanges();
+    batch = (batch + 1) % ((CHALLENGES.length + 2) / 3);
+  }
+
   static void prepare(ServerPlayer player) {
+    batch = 0;
     var level = player.level();
     var pos = player.blockPosition().above(6);
     for (int x = -8; x <= 8; x++) {
@@ -66,6 +91,17 @@ final class RegionalVisualQa {
     if (action.equals("regional_fixture")) prepare(player);
     if (origin == null) return;
     switch (action) {
+      case "regional_batch" -> {
+        if (batch == 0) for (int x : new int[]{-3, 3}) {
+          player.level().removeBlock(origin.east(x), false);
+          player.level().removeBlock(origin.east(x).below(), false);
+        }
+        nextBatch(player);
+        return;
+      }
+      case "regional_left" -> current = origin.east(2);
+      case "regional_center" -> current = origin;
+      case "regional_right" -> current = origin.west(2);
       case "regional_desert" -> current = origin.east(3);
       case "regional_eroded" -> current = origin;
       case "regional_wooded" -> current = origin.west(3);
@@ -75,7 +111,7 @@ final class RegionalVisualQa {
       inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
       inv.setItem(1, SpecimenBlockEntity.hardenedSample());
       for (var deposit : SpecimenVolume.Deposit.values())
-        inv.setItem(2 + deposit.ordinal(), GeodeShell.unopened(deposit));
+        if (deposit.challenge == null) inv.setItem(2 + deposit.ordinal(), GeodeShell.unopened(deposit));
       inv.setItem(6, new ItemStack(ExampleMod.ANCIENT_GEODE_ITEM.get()));
       inv.setItem(7, new ItemStack(Items.IRON_INGOT));
       inv.setItem(8, new ItemStack(Items.BRUSH));
@@ -86,6 +122,10 @@ final class RegionalVisualQa {
     }
     var foot = Vec3.atBottomCenterOf(current);
     switch (action) {
+      case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
+          Vec3.atCenterOf(origin).add(0, -.08, 0));
+      case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
+      case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
       case "regional_tower" -> look(player, foot.add(-.28125, .59375, -2.23), foot.add(-.28125, .59375, 0));
