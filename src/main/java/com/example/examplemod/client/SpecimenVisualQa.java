@@ -50,19 +50,19 @@ final class SpecimenVisualQa {
     aim = OUTSIDE;
     switch (action) {
       case "specimen_fixture", "specimen_floor" -> view(p, .53, 1.15, -1.35, .53, 0, .5);
-      case "edge_start" -> view(p, 8.5 / 16, 5.5 / 16, -1.1, 8.5 / 16, 5.5 / 16, .5);
-      case "edge_front" -> view(p, 5.5 / 16, 8.5 / 16, -.9, 5.5 / 16, 8.5 / 16, 2. / 16);
-      case "edge_side" -> view(p, 1.4, 8.5 / 16, -.65, 6. / 16, 8.5 / 16, 2.5 / 16);
-      case "edge_check" -> {
-        awarded = HammerLesson.earned(p);
-        edgeChecks++;
-      }
       case "specimen_detail" -> view(p, 1.42, 1.36, -.94, .5, .47, .5);
       case "specimen_pickup" -> {
         p.getAbilities().flying = false;
         p.onUpdateAbilities();
         int feet = cruncherId < 0 ? -2 : -1;
         view(p, .53, feet + p.getEyeHeight(), -1.3, .53, .94, .5);
+      }
+      case "edge_start" -> view(p, 8.5 / 16, 5.5 / 16, -1.1, 8.5 / 16, 5.5 / 16, .5);
+      case "edge_front" -> view(p, 5.5 / 16, 8.5 / 16, -.9, 5.5 / 16, 8.5 / 16, 2. / 16);
+      case "edge_side" -> view(p, 1.4, 8.5 / 16, -.65, 6. / 16, 8.5 / 16, 2.5 / 16);
+      case "edge_check" -> {
+        awarded = HammerLesson.earned(p);
+        edgeChecks++;
       }
       case "specimen_face" -> view(p, 8.5 / 16, 8.5 / 16, -1.25, 8.5 / 16, 8.5 / 16, .5);
       case "specimen_cruncher", "specimen_ground" -> {
@@ -109,6 +109,12 @@ final class SpecimenVisualQa {
         aim = chosen;
       }
     }
+  }
+
+  static void edge(Minecraft mc, String action) {
+    var server = mc.getSingleplayerServer();
+    var uuid = mc.player.getUUID();
+    server.execute(() -> command(server.getPlayerList().getPlayer(uuid), action));
   }
 
   private static void view(
