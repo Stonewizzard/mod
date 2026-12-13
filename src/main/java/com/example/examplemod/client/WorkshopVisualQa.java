@@ -41,6 +41,7 @@ final class WorkshopVisualQa {
       inv.setItem(4, StrengthViseTests.donor());
       inv.setItem(5, StrengthViseTests.target());
       inv.setItem(6, StrengthViseTests.donor());
+      inv.setItem(7, new ItemStack(AncientAnvilContent.RUNESTONE_ITEM.get()));
       p.inventoryMenu.broadcastChanges();
     }
     var kind = switch (action) {
@@ -60,8 +61,10 @@ final class WorkshopVisualQa {
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
       WorkshopPattern.build(level, at, Direction.SOUTH, kind, action.equals("shop_cross") ? 1 : 0);
     }
+    if (action.equals("shop_setup")) level.removeBlock(at.offset(-5, 0, 1), false);
     var base = Vec3.atBottomCenterOf(at);
     var offset = switch (action) {
+      case "shop_gap" -> new BlockPos(-5, -1, 1);
       case "shop_hot" -> new BlockPos(-5, 1, 0);
       case "shop_cold" -> new BlockPos(5, 1, 0);
       case "shop_target" -> BlockPos.ZERO;
@@ -79,7 +82,7 @@ final class WorkshopVisualQa {
       p.onUpdateAbilities();
       p.setDeltaMovement(Vec3.ZERO);
       p.connection.teleport(target.x, at.getY(), target.z + 2.7, 180,
-          offset.getY() == 0 ? 24 : 1);
+          offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
     } else {
       aim = null;
       if (action.equals("shop_wide") || kind == WorkshopKind.FOUNDRY)

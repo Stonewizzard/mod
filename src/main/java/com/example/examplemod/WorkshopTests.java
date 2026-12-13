@@ -52,14 +52,28 @@ public final class WorkshopTests extends GameTestInstance {
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
         var gap = cell.at(pos, front);
+        if (!level.getBlockState(gap).is(WorkshopContent.FRAME.get()))
+          throw h.assertionException("Frame must replace the raw stone " + label);
         level.removeBlock(gap, false);
         if (be.refresh(level) || be.formed()) throw h.assertionException("Missing stone " + label);
+        for (var c : pattern.cells) if (c.frame() && !c.equals(cell)
+            && level.getBlockState(c.at(pos, front)) != c.state(pattern.kind, front))
+          throw h.assertionException("Dismantle restores " + c + " in " + label);
         level.setBlockAndUpdate(gap, cell.state(pattern.kind, front));
         if (!be.refresh(level)) throw h.assertionException("Repair " + label);
         for (var c : pattern.cells) if (c.symbol() != '_')
           level.setBlock(c.at(pos, front), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
       }
     }
+    var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 1).cells) {
+      var at = c.at(pos, Direction.NORTH);
+      if (c.symbol() == '#' && level.getBlockState(at).isAir())
+        level.setBlockAndUpdate(at, AncientAnvilContent.RUNESTONE.get().defaultBlockState());
+    }
+    if (ring.refresh(level)) throw h.assertionException("Never activate two overlapping circuits");
+    for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 2, 2)))
+      level.removeBlock(at.immutable(), false);
     // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.
     var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.STILL, 0);
     var p = be.process();
@@ -80,6 +94,9 @@ public final class WorkshopTests extends GameTestInstance {
     if (!be.formed() || p.ticks != 59 || p.fluid != 3 || p.target.isEmpty())
       throw h.assertionException("Repair and resume the original operation after load");
     level.destroyBlock(pos, true);
+    for (var cell : WorkshopPattern.of(WorkshopKind.STILL, 0).cells)
+      if (cell.frame() && level.getBlockState(cell.at(pos, Direction.SOUTH)) != cell.state(WorkshopKind.STILL, Direction.SOUTH))
+        throw h.assertionException("Breaking the controller restores the complete frame");
     var rune = WorkshopContent.RUNES.get(WorkshopKind.STILL).get();
     var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
         new net.minecraft.world.phys.AABB(pos).inflate(2), e -> e.getItem().is(rune.asItem()));

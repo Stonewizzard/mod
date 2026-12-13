@@ -178,7 +178,7 @@ public final class WorkshopPattern {
       if (cell.symbol == '@') {
         if (!actual.is(WorkshopContent.RUNES.get(kind).get())
             || actual.getValue(WorkshopBlock.FACING) != front) return cell;
-      } else if (cell.frame() && actual == WorkshopFrameBlock.formed(this, cell, front)) {
+      } else if (cell.frame() && WorkshopFrameBlock.matches(actual, this, cell, front)) {
         continue;
       } else if (cell.symbol == '_' ? !actual.isAir() : actual != cell.state(kind, front)) return cell;
     }

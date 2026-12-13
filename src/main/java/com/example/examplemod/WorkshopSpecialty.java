@@ -1,6 +1,4 @@
-package com.example.examplemod.client;
-
-import com.example.examplemod.WorkshopKind;
+package com.example.examplemod;
 
 /** Formed silhouettes, in sixteenths from the rune's bottom center. Looking at the controls,
  * +X is right and +Z is away. Keep the rune, donor bowl, dial and chain cells open. */
@@ -13,7 +11,7 @@ final class WorkshopSpecialty {
       VIOLET = 0xc27cff, ABYSS = 0x09212b, SOUL = 0x1ddfc7;
   private static final float TURN = (float)(Math.PI * 2);
 
-  static void build(WorkshopMesh m, WorkshopKind kind, float time, boolean active) {
+  static void build(WorkshopGeometry m, WorkshopKind kind, float time, boolean active) {
     switch (kind) {
       case BATH -> bath(m, time, active);
       case TRANSFER -> transfer(m, time, active);
@@ -29,7 +27,7 @@ final class WorkshopSpecialty {
   private static float cos(float t) { return (float)Math.cos(t); }
 
   // Narrowest at the waist, broad shoes, raised corner pins and two continuous brass reveals.
-  private static void footing(WorkshopMesh m, float x, float z, float w, float d, int enamel) {
+  private static void footing(WorkshopGeometry m, float x, float z, float w, float d, int enamel) {
     float l = x - w / 2, r = x + w / 2, f = z - d / 2, b = z + d / 2;
     m.box(SOOT, l, 0, f, r, 3, b);
     m.box(BRASS, l+.5F, 3, f+.5F, r-.5F, 4, b-.5F);
@@ -39,11 +37,11 @@ final class WorkshopSpecialty {
     for (int s = -1; s <= 1; s += 2) {
       float pin = x + s*(w/2 - 3);
       m.box(COPPER, pin-1.5F, 2, f-.25F, pin+1.5F, 12, f+1);
-      m.wheel(GOLD, pin, 7, f-.7F, f-.25F, 1);
+      m.wheel(GOLD, pin, 7, f-.47F, f-.25F, 1);
     }
   }
 
-  private static void pedestal(WorkshopMesh m, float x, float z, float y, float r, int enamel) {
+  private static void pedestal(WorkshopGeometry m, float x, float z, float y, float r, int enamel) {
     m.drum(IRON, x, z, y, y+2, r);
     m.drum(BRASS, x, z, y+2, y+3, r-.5F);
     m.drum(enamel, x, z, y+3, y+6, r-1);
@@ -51,7 +49,7 @@ final class WorkshopSpecialty {
   }
 
   /** Cast-steel boom, slanted heel, brass end plate and rotating eccentric above every pull. */
-  private static void pullArm(WorkshopMesh m, float time, boolean active) {
+  private static void pullArm(WorkshopGeometry m, float time, boolean active) {
     m.box(IRON, 11, 32, -20, 21, 40, 7);
     m.box(JADE, 12, 40, -18, 20, 42, 6);
     for (int s = -1; s <= 1; s += 2) {
@@ -69,7 +67,7 @@ final class WorkshopSpecialty {
   }
 
   /** Horizontal axle, exposed spokes and flat paddle ends. The rim and axle turn together. */
-  private static void rotor(WorkshopMesh m, float x, float y, float z, float r, float angle,
+  private static void rotor(WorkshopGeometry m, float x, float y, float z, float r, float angle,
       int rim, int blade, int count) {
     m.wheel(IRON, x, y, z, z+3, r);
     m.wheel(rim, x, y, z-.65F, z, r-.4F);
@@ -85,7 +83,7 @@ final class WorkshopSpecialty {
   }
 
   /** A sunken lapis cistern. The rear millwheel drives both side pumps in counterphase. */
-  private static void bath(WorkshopMesh m, float time, boolean active) {
+  private static void bath(WorkshopGeometry m, float time, boolean active) {
     footing(m, 0, 32, 78, 47, DEEP);
     // Seal all four edges against the three original water sources, including below the waterline.
     m.box(AZURE, -24, 13, 24, 24, 16, 40);
@@ -110,7 +108,7 @@ final class WorkshopSpecialty {
       pedestal(m, x, 0, 13, 7.5F, JADE);
       m.drum(AZURE, x, 0, 20, 27, 6);
       m.drum(COPPER, x, 0, 27, 29, 7);
-      float lift = 1.5F + s*1.4F*sin(phase);
+      float lift = 1.1F + s*1.05F*sin(phase);
       m.drum(SILVER, x, 0, 29, 29+lift, 3);
       m.drum(GOLD, x, 0, 29+lift, 29.8F+lift, 5);
       m.beam(BRASS, x, 23, 1, s*17, 23, 1, 4);
@@ -136,7 +134,7 @@ final class WorkshopSpecialty {
   }
 
   /** The donor sits over a vented copper furnace. A separate rack and piston drive the press. */
-  private static void transfer(WorkshopMesh m, float time, boolean active) {
+  private static void transfer(WorkshopGeometry m, float time, boolean active) {
     footing(m, -48, 8, 46, 31, COPPER);
     footing(m, -16, 16, 16, 15, IRON);
     footing(m, 24, 0, 31, 15, COPPER);
@@ -150,7 +148,7 @@ final class WorkshopSpecialty {
       float x = -48 + s*16;
       m.drum(IRON, x, 0, 13, 15, 6);
       m.drum(COPPER, x, 0, 15, 16, 5);
-      m.drum(STEEL, x, 0, 16, 19, 3.5F);
+      if (s > 0) m.drum(STEEL, x, 0, 16, 19, 3.5F);
       m.wheel(COPPER, x, 25, 10, 20, 6);
       m.wheel(SOOT, x, 25, 9, 10, 5);
       for (int j = -1; j <= 1; j++) {
@@ -185,7 +183,7 @@ final class WorkshopSpecialty {
   }
 
   /** The unveiler is an astrolabe with a moving pupil and twelve sliding aperture blades. */
-  private static void eye(WorkshopMesh m, float time, boolean active) {
+  private static void eye(WorkshopGeometry m, float time, boolean active) {
     footing(m, 0, 16, 47, 15, DEEP);
     for (int s = -1; s <= 1; s += 2) {
       footing(m, s*24, 0, 31, 15, JADE);
@@ -235,7 +233,7 @@ final class WorkshopSpecialty {
   }
 
   /** Two suspended facets wind opposite ways inside tall horned resonators. */
-  private static void influence(WorkshopMesh m, float time, boolean active) {
+  private static void influence(WorkshopGeometry m, float time, boolean active) {
     footing(m, 0, 16, 79, 15, COPPER);
     for (int s = -1; s <= 1; s += 2) {
       float x = s*32;
@@ -246,6 +244,12 @@ final class WorkshopSpecialty {
       m.drum(IRON, s*16, 16, 13, 31, 7);
       m.drum(enamel, s*16, 16, 31, 46, 6);
       m.drum(GOLD, s*16, 16, 46, 49, 7);
+      m.box(SOOT, s*22-13, 49, 11, s*22+13, 56, 21);
+      m.box(BRASS, s*22-12, 56, 12, s*22+12, 58, 20);
+      m.wheel(GOLD, s*15, 54, 9.5F, 13, 6);
+      m.wheel(IRON, s*15, 54, 9, 9.5F, 5);
+      m.glow(light, s*15-1, 51, 8.5F, s*15+1, 57, 9);
+      m.glow(light, s*15-3, 53, 8.45F, s*15+3, 55, 9);
       m.beam(BRASS, s*16, 28, 14, x, 17, 11, 4);
       pedestal(m, x, 0, 13, 7.5F, enamel);
       m.drum(SOOT, x, 0, 20, 24, 5);
@@ -281,16 +285,10 @@ final class WorkshopSpecialty {
       }
     }
     m.drum(IRON, 16, 0, 16, 32, 5.5F);
-    m.box(SOOT, -22, 49, 11, 22, 56, 21);
-    m.box(BRASS, -20, 56, 12, 20, 58, 20);
-    m.wheel(GOLD, 0, 54, 9.5F, 13, 6);
-    m.wheel(IRON, 0, 54, 9, 9.5F, 5);
-    m.glow(EMBER, -3, 51, 8.5F, -.5F, 57, 9);
-    m.glow(VIOLET, .5F, 51, 8.5F, 3, 57, 9);
   }
 
   /** An ossuary-shaped pressure vessel with a pulsing sculk heart and grasping feelers. */
-  private static void cage(WorkshopMesh m, float time, boolean active) {
+  private static void cage(WorkshopGeometry m, float time, boolean active) {
     footing(m, 0, 16, 79, 15, ABYSS);
     float beat = .5F+.5F*sin(time*(active ? .32F : .07F));
     m.box(ABYSS, -19, 13, 12, 19, 53, 22);
@@ -306,7 +304,8 @@ final class WorkshopSpecialty {
       m.drum(ABYSS, x, 0, 20, 49, 6.5F);
       m.drum(STEEL, x, 0, 47, 51, 7.5F);
       m.beam(DEEP, x, 14, 17, x, 45, 17, 10);
-      m.beam(BRASS, x, 44, 17, s*20, 53, 17, 4);
+      m.beam(BRASS, x, 40, 17, s*20, 45, 17, 4);
+      m.beam(BRASS, s*20, 45, 17, s*16, 54, 17, 4);
       for (int i = 0; i < 4; i++) {
         float y = 20 + 7*i;
         m.drum(JADE, x, 0, y, y+1.75F, 7);

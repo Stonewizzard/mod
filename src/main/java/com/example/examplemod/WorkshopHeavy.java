@@ -1,17 +1,15 @@
-package com.example.examplemod.client;
-
-import com.example.examplemod.WorkshopKind;
+package com.example.examplemod;
 
 /** Formed refinery frames. All distances are pixels relative to the center of the tray floor.
  * The front is negative z. Leave the sluices, bowl mouths, hanging grips and tool tray clear. */
 final class WorkshopHeavy {
   private static final int SOOT = 0x25212a, FRAME = 0x3a3b43, IRON = 0x65656b, EDGE = 0x969086;
   private static final int UMBER = 0x683827, COPPER = 0xb86134, BRONZE = 0xd38842, GOLD = 0xf2be68;
-  private static final int TEAL = 0x24565a, JADE = 0x48867d, MINT = 0x8bc2a0, IVORY = 0xffdd92;
+  private static final int TEAL = 0x24565a, MINT = 0x8bc2a0, IVORY = 0xffdd92;
 
   private WorkshopHeavy() {}
 
-  static void build(WorkshopMesh m, WorkshopKind kind, boolean hot, boolean cold, float time) {
+  static void build(WorkshopGeometry m, WorkshopKind kind, boolean hot, boolean cold, float time) {
     if (kind == WorkshopKind.FOUNDRY) {
       hearth(m, hot);
       reservoir(m, -1, hot, time);
@@ -24,7 +22,7 @@ final class WorkshopHeavy {
 
   /** A stepped plinth on four boots. The lower hot and cold jackets are visible in gaps
    * between the staves. Each carries its own smaller, independently framed header tank. */
-  private static void reservoir(WorkshopMesh m, int side, boolean charged, float time) {
+  private static void reservoir(WorkshopGeometry m, int side, boolean charged, float time) {
     int x = side * 80;
     int shell = side < 0 ? COPPER : TEAL;
     int lip = side < 0 ? BRONZE : MINT;
@@ -99,7 +97,7 @@ final class WorkshopHeavy {
     bridge(m, side * 32, side, charged, time);
   }
 
-  private static void hearth(WorkshopMesh m, boolean hot) {
+  private static void hearth(WorkshopGeometry m, boolean hot) {
     // Open front for the tray. The rear firebox is visible through a cast iron grate.
     m.box(SOOT, -40, 0, 8, 40, 4, 24);
     m.box(FRAME, -37, 4, 9, 37, 13, 23);
@@ -129,7 +127,7 @@ final class WorkshopHeavy {
     }
   }
 
-  private static void bridge(WorkshopMesh m, int x, int side, boolean charged, float time) {
+  private static void bridge(WorkshopGeometry m, int x, int side, boolean charged, float time) {
     m.drum(SOOT, x, 16, 16, 19, 8);
     m.drum(TEAL, x, 16, 19, 34, 6.5F);
     m.drum(BRONZE, x, 16, 30, 32, 7.7F);
@@ -145,7 +143,7 @@ final class WorkshopHeavy {
     gear(m, x, 40, side * (charged ? time * .032F : .25F));
   }
 
-  private static void gear(WorkshopMesh m, int x, int y, float angle) {
+  private static void gear(WorkshopGeometry m, int x, int y, float angle) {
     m.wheel(SOOT, x, y, -20, -14, 7);
     m.wheel(COPPER, x, y, -21, -20, 6.3F);
     m.wheel(TEAL, x, y, -21.5F, -21, 5.2F);
@@ -162,7 +160,7 @@ final class WorkshopHeavy {
 
   /** A squat firepot feeds the exposed vapor riser. Copper tubing winds continuously
    * around the riser, leaving a viewing slot between each of the three turns. */
-  private static void retort(WorkshopMesh m) {
+  private static void retort(WorkshopGeometry m) {
     for (int x : new int[] {48, 80}) {
       m.box(SOOT, x - 7, 0, -7, x + 7, 3, 23);
       m.box(IRON, x - 6, 3, -5, x + 6, 5, 22);
@@ -205,7 +203,7 @@ final class WorkshopHeavy {
   }
 
   /** The main cylinder stays open around the animated volume and the pressure jet. */
-  private static void column(WorkshopMesh m, float time) {
+  private static void column(WorkshopGeometry m, float time) {
     m.box(SOOT, -23, 0, 8, 23, 4, 24);
     m.box(TEAL, -20, 4, 10, 20, 15, 21);
     m.drum(FRAME, 0, 16, 15, 72, 7.7F);

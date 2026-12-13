@@ -158,11 +158,7 @@ public final class WorkshopRenderer
     }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p, v) -> {
       var mesh = new WorkshopMesh(p, v, f.light);
-      switch (f.kind) {
-        case STILL, FOUNDRY -> WorkshopHeavy.build(mesh, f.kind, f.hot, f.cold, f.time);
-        case ARRAY -> WorkshopCircuit.build(mesh, f.layout == 0, f.time, f.phase > 0);
-        default -> WorkshopSpecialty.build(mesh, f.kind, f.time, f.phase > 0);
-      }
+      mesh.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
     });
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       var effects = new Effects(p, v, f);

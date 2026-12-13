@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A formed frame remembers exactly which construction block it covers. Its coordinate, material
  * and controller offset are encoded by the recipe. No inventory or duplicate item on dismantling. */
 final class WorkshopFrameBlock extends Block {
-  private record Part(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+  private record Part(WorkshopPattern plan, WorkshopPattern.Cell cell, WorkshopBounds bounds) {
     BlockState original() {
       return cell.state(plan.kind, Direction.NORTH);
     }
@@ -30,15 +30,11 @@ final class WorkshopFrameBlock extends Block {
   static {
     for (var plan : WorkshopPattern.ALL)
       for (var cell : plan.cells)
-        if (cell.frame()) PARTS.add(new Part(plan, cell));
+        if (cell.frame()) PARTS.add(new Part(plan, cell, new WorkshopBounds(plan, cell)));
   }
 
   // Save format: append new patterns after the original nine. Never reorder old cells.
   private static final IntegerProperty PIECE = IntegerProperty.create("piece", 0, PARTS.size() - 1);
-  private static final VoxelShape SHAFT = Block.box(3, 0, 3, 13, 16, 13);
-  private static final VoxelShape BEAM = Block.box(1, 1, 1, 15, 14, 15);
-  private static final VoxelShape BASE = Block.box(0, 0, 0, 16, 13, 16);
-
   WorkshopFrameBlock(Properties p) {
     super(p);
   }
@@ -58,14 +54,25 @@ final class WorkshopFrameBlock extends Block {
         .setValue(PIECE, plan.frameIndex(cell)).setValue(WorkshopBlock.FACING, front);
   }
 
+  static boolean matches(BlockState state, WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front) {
+    if (!state.is(WorkshopContent.FRAME.get()) || state.getValue(WorkshopBlock.FACING) != front)
+      return false;
+    var part = PARTS.get(state.getValue(PIECE));
+    // Both arrays share the same lenses and chain support. Detect a completed second
+    // circuit even while the other has already formed, so neither can run ambiguously.
+    return part.plan.kind == plan.kind && part.cell.equals(cell);
+  }
+
   static int index(WorkshopPattern plan, WorkshopPattern.Cell cell) {
-    return PARTS.indexOf(new Part(plan, cell));
+    for (int i = 0; i < PARTS.size(); i++)
+      if (PARTS.get(i).plan == plan && PARTS.get(i).cell == cell) return i;
+    throw new IllegalArgumentException("Unknown frame cell");
   }
 
   @Override
   protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext c) {
     var part = PARTS.get(state.getValue(PIECE));
-    return part.cell.y() == 0 ? BASE : part.cell.z() < 0 ? BEAM : SHAFT;
+    return part.bounds.shape(state.getValue(WorkshopBlock.FACING));
   }
 
   @Override

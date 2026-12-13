@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 /** One textured draw for the formed machine. Dimensions are in pixels, with the operator on -Z.
  * On the north-facing model the operator's right is west, so mirror X and reverse the winding. */
-final class WorkshopMesh {
+final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   static final Identifier TEXTURE =
       Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/effect/hammered_metal.png");
   private static final int SIDES = 12;
@@ -34,11 +34,13 @@ final class WorkshopMesh {
     Point unit() { return scale(1F / Math.max(length(), 1e-6F)); }
   }
 
-  void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
+  @Override
+  public void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
     box(light, rgb, x, y, z, X, Y, Z);
   }
 
-  void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
+  @Override
+  public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
     box(FULL, rgb, x, y, z, X, Y, Z);
   }
 
@@ -48,7 +50,8 @@ final class WorkshopMesh {
         new Point(0, Y-y, 0), new Point(0, 0, Z-z));
   }
 
-  void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
+  @Override
+  public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
     var d = new Point(X-x, Y-y, Z-z);
     if (width <= 0 || d.length() < .001F) return;
     var perp = Math.abs(d.y) > .99F * d.length() ? new Point(0, 0, 1) : new Point(0, 1, 0);
@@ -73,11 +76,13 @@ final class WorkshopMesh {
     face(value, rgb, c, g, h, e);
   }
 
-  void drum(int rgb, float x, float z, float bottom, float top, float radius) {
+  @Override
+  public void drum(int rgb, float x, float z, float bottom, float top, float radius) {
     cylinder(rgb, x, z, bottom, top, radius, false);
   }
 
-  void wheel(int rgb, float x, float y, float front, float back, float radius) {
+  @Override
+  public void wheel(int rgb, float x, float y, float front, float back, float radius) {
     cylinder(rgb, x, y, front, back, radius, true);
   }
 

@@ -44,7 +44,17 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     native_chat_command('time set noon')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     command('shop_setup')
-    expect(shopFormed=True, shopKind='FOUNDRY')
+    expect(shopFormed=False, shopKind='FOUNDRY', shopScene='shop_setup')
+    key('F1')
+    try:
+        capture('workshop-00-frame', .9)
+    finally:
+        key('F1')
+    key(8)
+    aim('gap')
+    use()
+    expect(shopFormed=True, shopHandEmpty=True)
+    view('wide', '00-formed')
     for slot, (place, flag) in enumerate((('hot', 'Hot'), ('cold', 'Cold'),
                                           ('target', 'Target'), ('target', 'Donor')), 1):
         key(slot)

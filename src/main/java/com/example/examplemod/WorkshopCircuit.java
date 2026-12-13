@@ -1,10 +1,10 @@
-package com.example.examplemod.client;
+package com.example.examplemod;
 
 /** Low carved conductors follow the actual floor pattern. Four glazed lenses remain common. */
 final class WorkshopCircuit {
   private static final int SLATE = 0x343140, EDGE = 0x645d67, GOLD = 0xf3b75a, COPPER = 0x965332;
 
-  static void build(WorkshopMesh m, boolean ring, float time, boolean active) {
+  static void build(WorkshopGeometry m, boolean ring, float time, boolean active) {
     int glow = ring ? 0x67ffcd : 0xffb453;
     int enamel = ring ? 0x2c7c79 : 0xb6582a;
     for (int i = 0; i < 4; i++) {
