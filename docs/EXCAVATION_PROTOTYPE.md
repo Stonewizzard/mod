@@ -13,6 +13,8 @@ Use **right-click** directly on the specimen. The small outline marks one pixel.
 
 **Move an unfinished specimen** by sneaking and right-clicking with both hands empty. Mining it in Survival also returns the saved sample. Replacing it preserves every cut, its condition and the original orientation.
 
+Try the **Badlands Artifact** from Creative alongside an ordinary sample. Aim the drill at the center of a vertical face. It chips just the outer pixel of each dense clay column. The ordinary sample loses three layers there. Switch to a hammer for broad cuts through the rust and ochre bands. When the hammer preview turns bright red, use the drill to finish the edge safely. It bores at full depth through the softer stone inside. Brush the same pale sand around the core. The thicker shell adds 300 removable pixels. This playtest leaves world generation and rewards unchanged.
+
 For the optional **Hardened Artifact**, place it on the ground or on a one-block pedestal near an adult Cruncher. Give it room to stand three blocks from the center with a clear path for its jaws. It looks within eight blocks horizontally and two vertically. Watch from the side as it draws back and bites four times over two seconds. The last bite unlocks the specimen in place. As with geodes, mob griefing must be enabled.
 
 **Collect the Resonant Core** after clearing all the stone and sand. Sneak and right-click with both hands empty or mine the display in Survival. Either gives one standard crafting component and ends the excavation. Leave it in place to keep it on display. Regular artifacts and existing Archaeology Table studies keep their current behavior.
@@ -25,6 +27,6 @@ For the optional **Hardened Artifact**, place it on the ground or on a one-block
 
 ## Implementation notes
 
-`SpecimenVolume` defines the version 1 shape and tool footprints. Both preview and server use the same stroke calculation. A bit mask stores cuts in block-local coordinates with X changing fastest, then Y, then Z. Only cover can be removed. If the layout changes, preserve version 1 for existing samples or provide a migration.
+`SpecimenVolume` defines the version 1 shape and tool footprints. Both preview and server use the same stroke calculation. A bit mask stores cuts in block-local coordinates with X changing fastest, then Y, then Z. Only cover can be removed. An optional `Crust` field selects the Badlands layout. Existing records without that field use the original sandstone shape. If the layout changes, preserve version 1 for existing samples or provide a migration.
 
 `SpecimenShape` supplies the native picking and collision grid. `SpecimenRenderer` caches just the exposed faces for each immutable volume. The game server checks geometry, saving and real item interactions in `SpecimenTests`. The native client route places, excavates, moves and finishes a sample with real input, then checks core collection and Cruncher visits at both heights. Its screenshots and video are in the **Real Minecraft visual QA** workflow artifacts.

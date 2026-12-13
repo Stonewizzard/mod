@@ -150,6 +150,7 @@ public class ExampleMod {
                 ArchaeologyContent.artifacts().forEach(output::accept);
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
+                output.accept(SpecimenBlockEntity.badlandsSample());
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());

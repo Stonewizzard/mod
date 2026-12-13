@@ -61,11 +61,22 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return stack;
   }
 
+  public static ItemStack badlandsSample() {
+    var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+    write(stack, new SpecimenVolume(new byte[0], 0, false, Crust.BADLANDS));
+    stack.set(DataComponents.ITEM_NAME, Component.translatable("item.examplemod.badlands_specimen"));
+    return stack;
+  }
+
   void crack() {
     if (!volume.hardened()) return;
     sample.set(
-        DataComponents.ITEM_NAME, Component.translatable("block.examplemod.excavation_specimen"));
-    update(new SpecimenVolume(volume.cuts(), 100 - volume.condition(), false));
+        DataComponents.ITEM_NAME,
+        Component.translatable(
+            volume.crust() == Crust.BADLANDS
+                ? "item.examplemod.badlands_specimen"
+                : "block.examplemod.excavation_specimen"));
+    update(new SpecimenVolume(volume.cuts(), 100 - volume.condition(), false, volume.crust()));
   }
 
   static SpecimenVolume read(ItemStack stack) {
@@ -78,16 +89,18 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return new SpecimenVolume(
         data.getByteArray("Removed").orElseGet(() -> new byte[0]),
         data.getIntOr("Damage", 0),
-        data.getBooleanOr("Hardened", false));
+        data.getBooleanOr("Hardened", false),
+        "badlands".equals(data.getStringOr("Crust", "")) ? Crust.BADLANDS : Crust.STANDARD);
   }
 
-  private static void write(ItemStack stack, SpecimenVolume volume) {
+  static void write(ItemStack stack, SpecimenVolume volume) {
     var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var data = new CompoundTag();
     data.putInt("Version", 1);
     data.putByteArray("Removed", volume.cuts());
     data.putInt("Damage", 100 - volume.condition());
     data.putBoolean("Hardened", volume.hardened());
+    if (volume.crust() == Crust.BADLANDS) data.putString("Crust", "badlands");
     root.put(KEY, data);
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
   }
@@ -126,6 +139,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
   String hint() {
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return "Resonant Core exposed • Sneak + use with empty hands to collect";
+    if (volume.crust() == Crust.BADLANDS)
+      return "Hammer dense clay • Avoid red highlights • Brush pale sand";
     return "Hammer broad areas • Drill near the core • Brush pale sand";
   }
 
@@ -190,7 +205,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     int removed = next.cleared() - volume.cleared();
     boolean damage = next.condition() < volume.condition();
-    boolean sand = volume.material(i) != Material.ROCK;
+    boolean compacted = volume.compacted(i);
+    var debris = volume.material(i) != Material.ROCK ? Blocks.SAND
+        : compacted ? Blocks.RED_TERRACOTTA : Blocks.SANDSTONE;
     update(next);
     player
         .getCooldowns()
@@ -201,8 +218,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (!player.getAbilities().instabuild) held.hurtAndBreak(1, server, p, unused -> {});
     var at = hit.getLocation();
     server.sendParticles(
-        new BlockParticleOption(
-            ParticleTypes.BLOCK, (sand ? Blocks.SAND : Blocks.SANDSTONE).defaultBlockState()),
+        new BlockParticleOption(ParticleTypes.BLOCK, debris.defaultBlockState()),
         at.x,
         at.y,
         at.z,
@@ -232,6 +248,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
           "Core chipped • "
               + next.condition()
               + "% condition • Drill stone near the core, brush sand");
+    else if (compacted && tool == Tool.DRILL && !next.finishing())
+      AnvilWork.message(p, "Dense clay • Try a hammer on safe faces • " + removed + " px removed");
     else if (next.finishing())
       AnvilWork.message(
           p, next.remaining() + " px left • Use the magnifying glass to highlight them");
