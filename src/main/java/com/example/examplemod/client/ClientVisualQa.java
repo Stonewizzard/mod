@@ -422,7 +422,7 @@ public final class ClientVisualQa {
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
-            var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
+            var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets,"CreateWorldScreen".equals(screen.getClass().getSimpleName()));state.add("widgets",widgets);
             if(screen instanceof FieldGuideScreen book){
                 state.addProperty("focus",book.getFocused() instanceof GuideBookButton button?button.control.id():book.getFocused() instanceof net.minecraft.client.gui.components.EditBox?"search":"");
                 navigation=book.navigation();state.addProperty("design",book.design().name());state.addProperty("section",navigation.section());state.addProperty("related",book.related());
@@ -494,15 +494,15 @@ public final class ClientVisualQa {
             if(sequence==1)ExampleMod.LOGGER.info("CLIENT_VISUAL_QA_READY: actual Minecraft client renderer running");
         }catch(Exception failure){throw new IllegalStateException("Cannot write live visual-QA observations",failure);}
     }
-    private static void widgets(GuiEventListener child,JsonArray output){
+    private static void widgets(GuiEventListener child,JsonArray output,boolean worldSetup){
         if(child instanceof AbstractWidget widget){
             var b=new JsonObject();b.addProperty("label",widget.getMessage().getString());b.addProperty("enabled",widget.active&&widget.visible);
             if (child instanceof net.minecraft.client.gui.components.EditBox edit
-                    && "CreateWorldScreen".equals(net.minecraft.client.Minecraft.getInstance().screen.getClass().getSimpleName()))
+                    && worldSetup)
                 b.addProperty("editValue",edit.getValue());
             b.addProperty("x",widget.getX());b.addProperty("y",widget.getY());b.addProperty("width",widget.getWidth());b.addProperty("height",widget.getHeight());output.add(b);
         }
-        if(child instanceof ContainerEventHandler container)for(var nested:container.children())widgets(nested,output);
+        if(child instanceof ContainerEventHandler container)for(var nested:container.children())widgets(nested,output,worldSetup);
     }
     private record Measure(Minecraft minecraft) implements ExcavationScreenView.Canvas {
         @Override public int textWidth(String text){return minecraft.font.width(text);}
