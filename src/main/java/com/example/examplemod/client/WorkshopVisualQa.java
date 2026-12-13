@@ -1,0 +1,120 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.*;
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Disposable scene. Only the player's real inputs load, activate or collect from a machine. */
+final class WorkshopVisualQa {
+  private static volatile BlockPos at;
+  private static volatile BlockPos aim;
+  private static volatile String scene;
+
+  static void command(ServerPlayer p, String action) {
+    var level = p.level();
+    if (action.equals("shop_setup")) {
+      at = p.blockPosition().above(5);
+      for (int x = -12; x <= 12; x++)
+        for (int z = -10; z <= 15; z++) {
+          level.setBlock(at.offset(x, -1, z), (x % 5 == 0 || z % 5 == 0
+              ? Blocks.POLISHED_ANDESITE : Blocks.STONE_BRICKS).defaultBlockState(), 2);
+          if (z == -6) for (int y = 0; y < 8; y++)
+            level.setBlock(at.offset(x, y, z), (x % 4 == 0 ? Blocks.DEEPSLATE_BRICKS
+                : y == 2 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICKS).defaultBlockState(), 2);
+        }
+      p.setGameMode(GameType.SURVIVAL);
+      var inv = p.getInventory();
+      inv.clearContent();
+      inv.setItem(0, new ItemStack(Items.LAVA_BUCKET));
+      inv.setItem(1, new ItemStack(Items.WATER_BUCKET));
+      inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get()));
+      inv.setItem(3, new ItemStack(Items.COPPER_INGOT));
+      inv.setItem(4, StrengthViseTests.donor());
+      inv.setItem(5, StrengthViseTests.target());
+      p.inventoryMenu.broadcastChanges();
+    }
+    var kind = switch (action) {
+      case "shop_setup" -> WorkshopKind.FOUNDRY;
+      case "shop_still" -> WorkshopKind.STILL;
+      case "shop_bath" -> WorkshopKind.BATH;
+      case "shop_unveil" -> WorkshopKind.UNVEILER;
+      case "shop_transfer" -> WorkshopKind.TRANSFER;
+      case "shop_influence" -> WorkshopKind.INFLUENCE;
+      case "shop_sculk" -> WorkshopKind.SCULK;
+      case "shop_ring", "shop_cross" -> WorkshopKind.ARRAY;
+      default -> null;
+    };
+    if (kind != null) {
+      for (var cell : BlockPos.betweenClosed(at.offset(-7, 0, -4), at.offset(7, 6, 3)))
+        if (!level.getBlockState(cell).isAir())
+          level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
+      WorkshopPattern.build(level, at, Direction.SOUTH, kind, action.equals("shop_cross") ? 1 : 0);
+    }
+    var base = Vec3.atBottomCenterOf(at);
+    var offset = switch (action) {
+      case "shop_hot" -> new BlockPos(-5, 1, 0);
+      case "shop_cold" -> new BlockPos(5, 1, 0);
+      case "shop_target" -> BlockPos.ZERO;
+      case "shop_left" -> new BlockPos(-2, 1, 1);
+      case "shop_right" -> new BlockPos(2, 1, 1);
+      case "shop_donor" -> new BlockPos(4, 1, 0);
+      case "shop_pull" -> new BlockPos(1, 1, 1);
+      default -> null;
+    };
+    if (offset != null) {
+      aim = at.offset(offset);
+      var target = Vec3.atCenterOf(aim);
+      p.getAbilities().flying = false;
+      p.onUpdateAbilities();
+      p.setDeltaMovement(Vec3.ZERO);
+      p.connection.teleport(target.x, at.getY(), target.z + 2.7, 180,
+          offset.getY() == 0 ? 24 : 1);
+    } else {
+      aim = null;
+      if (action.equals("shop_wide") || kind == WorkshopKind.FOUNDRY)
+        RegionalVisualQa.look(p, base.add(1.3, 4.7, 8.1), base.add(0, 1.45, 0));
+      else if (kind == WorkshopKind.STILL || action.equals("shop_column"))
+        RegionalVisualQa.look(p, base.add(-.5, 3.4, 7), base.add(2, 2.9, 0));
+      else if (kind == WorkshopKind.ARRAY)
+        RegionalVisualQa.look(p, base.add(-1, 7.4, 2), base.add(0, .25, 0));
+      else if (action.equals("shop_nozzle"))
+        RegionalVisualQa.look(p, base.add(-1.1, 2.15, 2.9), base.add(.25, 1.55, 0));
+      else
+        RegionalVisualQa.look(p, base.add(2.5, 3.8, 5.9),
+            base.add(kind == WorkshopKind.TRANSFER ? -1 : 0, 1.35, -.4));
+    }
+    scene = action;
+  }
+
+  static void observe(Minecraft mc, JsonObject state) {
+    if (at == null || mc.level == null || mc.player == null
+        || !(mc.level.getBlockEntity(at) instanceof WorkshopBlockEntity be)) return;
+    var p = be.process();
+    state.addProperty("shopScene", scene);
+    state.addProperty("shopKind", be.kind().name());
+    state.addProperty("shopFormed", be.formed());
+    state.addProperty("shopLayout", be.layout());
+    state.addProperty("shopPhase", p.phase);
+    state.addProperty("shopTicks", p.ticks);
+    state.addProperty("shopTank", p.fluid);
+    state.addProperty("shopSneak", mc.player.isShiftKeyDown());
+    state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(aim));
+    state.addProperty("shopHot", p.hot.is(Items.LAVA_BUCKET));
+    state.addProperty("shopCold", p.cold.is(Items.WATER_BUCKET));
+    state.addProperty("shopTarget", !p.target.isEmpty());
+    state.addProperty("shopDonor", !p.donor.isEmpty());
+    state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());
+    state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));
+    if (!ArtifactModifiers.read(p.target).isEmpty())
+      state.addProperty("shopGrade", ArtifactModifiers.read(p.target).getFirst().scaling().name());
+  }
+}

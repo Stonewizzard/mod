@@ -8,7 +8,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -24,7 +23,7 @@ public final class WorkshopContent {
       "runic_sluice", WorkshopSluice::new, WorkshopContent::material);
 
   private static BlockBehaviour.Properties material(BlockBehaviour.Properties p) {
-    return p.strength(3.5F, 8).noOcclusion().sound(SoundType.METAL).pushReaction(PushReaction.BLOCK);
+    return p.strength(3.5F, 8).noOcclusion().sound(SoundType.METAL).pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction());
   }
 
   private static DeferredBlock<WorkshopFitting> fitting(String name) {

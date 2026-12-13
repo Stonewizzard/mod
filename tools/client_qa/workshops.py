@@ -1,0 +1,93 @@
+"""Native inputs only. Assert the server-synced inventory, valve phases and actual grade."""
+import json
+import time
+
+
+def run(qa, process, native_chat_command, command, expect, capture, wait_for):
+    def key(k):
+        process('xdotool', 'key', str(k))
+
+    def aim(where):
+        command('shop_' + where)
+        expect(shopScene='shop_' + where, shopHit=True)
+
+    def use():
+        time.sleep(.33)
+        process('xdotool', 'click', '3')
+
+    def confirm():
+        use()
+        process('xdotool', 'keydown', 'Shift_L')
+        try:
+            expect(shopSneak=True, shopHit=True)
+            use()
+        finally:
+            process('xdotool', 'keyup', 'Shift_L')
+        expect(shopSneak=False)
+
+    def view(where, label, phase=None):
+        command('shop_' + where)
+        expect(shopScene='shop_' + where, shopFormed=True)
+        key('F1')
+        try:
+            if phase:
+                wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', 0) <= 46,
+                         'active ' + label)
+            capture('workshop-' + label, .26 if phase else .63)
+            if phase:
+                expect(shopPhase=phase)
+        finally:
+            key('F1')
+
+    key('Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    command('shop_setup')
+    expect(shopFormed=True, shopKind='FOUNDRY')
+    for slot, (place, flag) in enumerate((('hot', 'Hot'), ('cold', 'Cold'),
+                                          ('target', 'Target'), ('target', 'Donor')), 1):
+        key(slot)
+        aim(place)
+        use()
+        expect(shopHandEmpty=True, **{'shop'+flag: True})
+    aim('left')
+    use()
+    expect(shopPhase=1)
+    view('wide', '01-melting', 1)
+    expect(shopPhase=2, shopTicks=80)
+    aim('right')
+    use()
+    view('wide', '02-quench', 2)
+    expect(shopPhase=0, shopTarget=True, shopDonor=False, shopCold=False)
+    aim('target')
+    use()
+    expect(shopConnector=True, shopTarget=False)
+    view('still', '03-still')
+    key(5)
+    aim('donor')
+    use()
+    expect(shopHandEmpty=True, shopDonor=True)
+    confirm()
+    expect(shopPhase=3)
+    view('column', '04-distillation', 3)
+    expect(shopPhase=0, shopTank=3, shopDonor=False)
+    key(6)
+    aim('target')
+    use()
+    expect(shopHandEmpty=True, shopTarget=True, shopGrade='A')
+    aim('pull')
+    confirm()
+    expect(shopPhase=4)
+    view('nozzle', '05-infusion', 4)
+    expect(shopPhase=0, shopGrade='S', shopTank=0, shopTarget=True)
+    aim('target')
+    use()
+    expect(shopHandEmpty=False, shopTarget=False)
+    key(9)
+    for label in ('bath', 'unveil', 'transfer', 'influence', 'sculk', 'ring', 'cross'):
+        view(label, label)
+    expect(shopLayout=1, shopKind='ARRAY')
+    (qa/'result.json').write_text(json.dumps({
+        'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
+        'distillate': 3, 'layouts': 9}))

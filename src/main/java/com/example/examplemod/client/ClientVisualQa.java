@@ -328,6 +328,14 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
+                             "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
+                             "shop_transfer","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->WorkshopVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "vise_fixture","vise_target","vise_cup","vise_collar","vise_near","vise_far"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -501,6 +509,7 @@ public final class ClientVisualQa {
             ThreadVisualQa.observe(minecraft,state);
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
+            WorkshopVisualQa.observe(minecraft,state);
             ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
             VaultVisualQa.observe(minecraft,state);

@@ -155,6 +155,9 @@ jobs:
 
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if 'tools/client_qa/workshops.py' in paths:
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshops\n')
+              raise SystemExit(0)
           if any('/CastingBench' in p or '/casting_bench' in p or p.endswith(('/CastingVisualQa.java','/casting.py')) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=casting-bench\n')
               raise SystemExit(0)
@@ -245,6 +248,7 @@ jobs:
             build/client-qa/captures/specimen-*.png
             build/client-qa/captures/casting-*.png
             build/client-qa/captures/runeglass-*.png
+            build/client-qa/captures/workshop-*.png
             build/client-qa/captures/vise-*.png
             build/client-qa/captures/rune-standing-*.png
             build/client-qa/captures/anvil-smithing-*.png
