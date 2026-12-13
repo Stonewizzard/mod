@@ -405,8 +405,8 @@ public final class ClientVisualQa {
         if(System.currentTimeMillis()-lastWrite<150)return;lastWrite=System.currentTimeMillis();
         try{
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
-            SpecimenVisualQa.observe(minecraft,state);
             CollarVisualQa.observe(minecraft,state);
+            SpecimenVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);
                 state.addProperty("patternPlayerClear",minecraft.level.noCollision(minecraft.player,minecraft.player.getBoundingBox()));

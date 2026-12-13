@@ -56,10 +56,10 @@ public class ExampleModClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ExampleMod.SPECIMEN_ENTITY.get(),com.example.examplemod.client.SpecimenRenderer::new);
+        event.registerBlockEntityRenderer(SculkCollarContent.ENTITY.get(), com.example.examplemod.client.SculkCollarRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.ARCHAEOLOGY_TABLE_ENTITY.get(),com.example.examplemod.client.ArchaeologyTableRenderer::new);
         event.registerBlockEntityRenderer(ReconstructionContent.ENTITY.get(),com.example.examplemod.client.AncientForgeRenderer::new);
         event.registerBlockEntityRenderer(AncientAnvilContent.ENTITY.get(),com.example.examplemod.client.AncientAnvilRenderer::new);
-        event.registerBlockEntityRenderer(SculkCollarContent.ENTITY.get(), com.example.examplemod.client.SculkCollarRenderer::new);
         event.registerBlockEntityRenderer(ForgeRunes.ENTITY.get(),com.example.examplemod.client.ForgeRuneRenderer::new);
         event.registerEntityRenderer(ExampleMod.CRUNCHER.get(), CruncherRenderer::new);
         event.registerEntityRenderer(ForgeRunes.FORGEMASTER.get(),net.minecraft.client.renderer.entity.IronGolemRenderer::new);
