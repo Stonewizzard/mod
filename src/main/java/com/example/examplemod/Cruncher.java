@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -278,6 +281,13 @@ public class Cruncher extends Animal {
                 return;
             }
             getNavigation().stop();
+            if (specimen != null) {
+                // LookControl aims from the eyes. The jaw pivot sits much lower, so lift
+                // the muzzle about 36 degrees for a pedestal, or keep it level on flat ground.
+                double distance = Math.hypot(center.x - getX(), center.z - getZ());
+                double slope = target.getY() > stand.getY() ? 0.72 : -0.07;
+                getLookControl().setLookAt(center.x, getEyePosition().y + distance * slope, center.z);
+            }
             float yaw = (float) (Math.atan2(center.z - getZ(), center.x - getX()) * 180.0 / Math.PI) - 90.0F;
             setYRot(yaw);
             yBodyRot = yaw;
@@ -285,6 +295,11 @@ public class Cruncher extends Animal {
             entityData.set(CRUNCHING, true);
             if (++progress % 10 == 0) {
                 playSound(SoundEvents.STONE_BREAK, 0.7F, 0.65F);
+                if (specimen != null && level() instanceof ServerLevel server) {
+                    var bite = hit.getLocation();
+                    server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.TUFF.defaultBlockState()),
+                            bite.x, bite.y, bite.z, 6, .08, .08, .08, .03);
+                }
             }
             if (progress >= CRUNCH_TICKS && level() instanceof ServerLevel level
                     && EventHooks.canEntityGrief(level, Cruncher.this)) {

@@ -58,7 +58,7 @@ final class SpecimenVisualQa {
         for (int x = -6; x <= 6; x++)
           for (int z = -6; z <= 6; z++)
             level.setBlock(at.offset(x, -2, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-        view(p, 2.3, 1.25, -3.2, -.7, .15, .5);
+        view(p, -.6, .98, -3.35, -1.08, .16, .5);
         var mob =
             ExampleMod.CRUNCHER
                 .get()
