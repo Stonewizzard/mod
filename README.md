@@ -6,7 +6,7 @@ Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a bo
 
 - **Playtest** the [placeable excavation prototype](docs/EXCAVATION_PROTOTYPE.md) in Creative. Search for `Excavation Prototype` in the Ancient Discoveries tab. Existing artifacts still use the [Archaeology Table](#archaeology-table).
 - **Build** the [Ruined Ancient Forge](docs/RUINED_ANCIENT_FORGE.md) and [Ancient Anvil](docs/ANCIENT_ANVIL.md), then explore [forge runes](docs/FORGE_RUNES_IMPLEMENTATION.md).
-- **Continue development** with the [project handoff](HANDOFF.md) and [repository workflow](AGENTS.md).
+- **Continue development** with the [project handoff](HANDOFF.md) and [repository workflow](AGENTS.md). The [roadmap](docs/MOD_DIRECTION.md) and [detailed design notes](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md) cover future options.
 
 [![A Cruncher opening a Hardened Artifact on a pedestal and on the ground](docs/visuals/cruncher-bites.gif)](docs/visuals/cruncher-bites.mp4)
 

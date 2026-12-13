@@ -1,6 +1,6 @@
 # Ancient Discoveries · development handoff
 
-**Checkpoint · 13 December 2026** · [Placeable excavation](https://github.com/Stonewizzard/mod/pull/77), [field tools and core pickup](https://github.com/Stonewizzard/mod/pull/78) and [Cruncher bites and hammer aim](https://github.com/Stonewizzard/mod/pull/80) are on `main` through `38a66a1`. Check newer commits and open PRs before starting.
+**Checkpoint · 13 December 2026** · [Placeable excavation](https://github.com/Stonewizzard/mod/pull/77), [field tools and core pickup](https://github.com/Stonewizzard/mod/pull/78) and [Cruncher bites and hammer aim](https://github.com/Stonewizzard/mod/pull/80) are on `main` through `38a66a1`. [PR #79](https://github.com/Stonewizzard/mod/pull/79) added this handoff and the recordings. [PR #76](https://github.com/Stonewizzard/mod/pull/76) brings the roadmap up to date as planning documentation. Check newer commits and open PRs before starting.
 
 ## Pick up here
 
@@ -36,7 +36,7 @@ Players should uncover a lost civilization, revive its creatures and rebuild a w
 | Forgemaster | Use an archaeological locator to find a trial-style complex overrun by sculk. A protected vault holds a giant forge construct. Decide how the current Invocation encounter and Tier 5 unlock fit into that journey. |
 | Sculk endgame | Explore an optional XP route tied to Ancient Cities. Reserve full corruption for late progression. Players deliberately corrupt the Forgemaster to trigger a harder final encounter with unique rewards. Existing infection and component corruption are foundations to build on. |
 
-[PR #76](https://github.com/Stonewizzard/mod/pull/76) contains the [long design reference](https://github.com/Stonewizzard/mod/blob/64c6b8b80366e9105ca7d22cfd4a19050ff4d922/docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md). It was still open at this checkpoint and predates the playable prototype. Its options are discussion material. If asked to plan the next step, compare one meaningful find through several equipment models or sketch one XP source → anvil → useful ability.
+See the [roadmap](docs/MOD_DIRECTION.md) and [detailed design reference](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md) for proposed systems and open decisions. When asked to revisit progression, compare one meaningful find through several equipment models or sketch one XP source → anvil → useful ability. Keep these proposals separate from the current playtest.
 
 ## Workshop facts worth keeping straight
 
