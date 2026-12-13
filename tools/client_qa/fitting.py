@@ -46,7 +46,7 @@ def run(qa, process, native_chat_command, command, expect, capture):
             aim(mark)
             use()
             expect(fitHeldCount=4-part, fitInputs=index)
-        if part == 1:
+        if part == 4:
             shot('fitting-forge-preview', delay=.35)
         hold(6, 'hammer')
         strike(part*2-1, 1)
@@ -72,7 +72,19 @@ def run(qa, process, native_chat_command, command, expect, capture):
         else:
             times['firstToolInHand'] = elapsed()
         command('fitting_hand')
-        shot('fitting-tool-' + ('after' if refitted else 'before'), delay=1.3)
+        stage = 'after' if refitted else 'before'
+        shot('fitting-tool-' + stage, delay=1.3)
+        command('fitting_hand', slot='south_outer')
+        time.sleep(.5)
+        # First person → over the shoulder → front, keeping the hotbar visible.
+        for _ in range(2):
+            process('xdotool', 'key', 'F5')
+            time.sleep(.4)
+        try:
+            shot('fitting-front-' + stage)
+        finally:
+            process('xdotool', 'key', 'F5')
+            time.sleep(.4)
         return key
 
     process('xdotool', 'key', 'Escape')
@@ -80,16 +92,17 @@ def run(qa, process, native_chat_command, command, expect, capture):
     native_chat_command('time set noon')
     command('fitting_fixture')
     expect(fitIron=True, fitTier=0, fitExpanded=True, fitInputs=0, fitWear=0, fitBank=17)
-    hold(1, 'left')
-    shot('fitting-field-tip', delay=1.1)
     start, capture_time = time.monotonic(), 0.0
     times = {}
     sockets = ('north_inner', 'east_inner', 'south_inner', 'south_outer')
     keys = [forge(part, slot) for part, slot in enumerate(sockets, 1)]
     assert len(set(keys)) == 4, keys
     times['fourFittings'] = elapsed()
-    hold(keys[1], 'forged2')
+    # Wait until initial commands and acquisition notices have cleared the HUD.
     command('fitting_hand')
+    hold(1, 'left')
+    shot('fitting-field-tip', delay=1.1)
+    hold(keys[1], 'forged2')
     shot('fitting-forged-tip', delay=1.1)
 
     lay(1, 'left', 'west_inner', 1)
@@ -106,7 +119,7 @@ def run(qa, process, native_chat_command, command, expect, capture):
     for n in range(1, 5):
         strike(8+n, n if n < 4 else 0)
     expect(fitOutput='pickaxe', fitInputs=0, fitReturns=0)
-    shot('fitting-finished')
+    shot('fitting-finished', delay=1.45)
     tool = collect(False)
     print('FITTING_BENCH_SECONDS: native QA time excluding captures, including automation overhead',
           times, flush=True)

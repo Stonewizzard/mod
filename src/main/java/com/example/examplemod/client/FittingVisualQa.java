@@ -82,11 +82,15 @@ final class FittingVisualQa {
     // Remain in Survival throughout. Flight keeps the eye above the plate for an exact vertical pick.
     // Reuse the hand-view command's slot parameter to select the stone demonstration.
     boolean mine = action.equals("fitting_hand") && slot == AnvilSlot.NORTH_OUTER;
+    boolean portrait = action.equals("fitting_hand") && slot == AnvilSlot.SOUTH_OUTER;
     player.getAbilities().mayfly = true;
-    player.getAbilities().flying = !mine;
+    player.getAbilities().flying = !mine && !portrait;
     player.onUpdateAbilities();
     player.setDeltaMovement(Vec3.ZERO);
-    if (mine) {
+    if (portrait) {
+      // The front-facing camera has four clear blocks with the anvil behind the player.
+      player.connection.teleport(core.getX()+2.8, core.getY(), core.getZ()+3.5, -30, -12);
+    } else if (mine) {
       // Grounded and horizontal so holding attack never breaks the floor or a second block.
       player.connection.teleport(stone().getX() + .5, core.getY(), stone().getZ() + 3.5, 180, 0);
     } else if (action.equals("fitting_fixture") || action.equals("fitting_hand")) {
