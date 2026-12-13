@@ -1,16 +1,24 @@
 package com.example.examplemod;
 
 import java.util.BitSet;
+import java.util.EnumMap;
 import net.minecraft.core.Direction;
 
 /**
  * One Minecraft texture pixel is one cell on each axis. Rebuild the shape from the saved crust
- * and the removed cells (at most 512 bytes).
+ * and pose, plus the removed cells (at most 512 bytes).
  */
 public final class SpecimenVolume {
   public enum Crust {
     STANDARD,
     BADLANDS
+  }
+
+  public enum Pose {
+    CORE,
+    FLAT,
+    UPRIGHT,
+    DIAGONAL
   }
 
   public enum Material {
@@ -19,10 +27,13 @@ public final class SpecimenVolume {
     DUST,
     BRONZE,
     GOLD,
-    CRYSTAL;
+    CRYSTAL,
+    STEEL,
+    PATINA,
+    VERDIGRIS;
 
     public boolean relic() {
-      return this == BRONZE || this == GOLD || this == CRYSTAL;
+      return this != AIR && this != ROCK && this != DUST;
     }
   }
 
@@ -48,11 +59,18 @@ public final class SpecimenVolume {
   public static final int OUTSIDE = -1;
   private static final Direction[] SIDES = Direction.values();
 
-  // Each immutable layout shares the same coordinate system and relic geometry.
+  // Layouts are shared. Each individual study stores its own cuts against its sealed layout.
   private record Layout(Material[] cells, BitSet cover) {}
 
-  private static final Layout STANDARD_LAYOUT = layout(Crust.STANDARD);
-  private static final Layout BADLANDS_LAYOUT = layout(Crust.BADLANDS);
+  private static final EnumMap<Crust, EnumMap<Pose, Layout>> LAYOUTS = new EnumMap<>(Crust.class);
+
+  static {
+    for (var crust : Crust.values()) {
+      var poses = new EnumMap<Pose, Layout>(Pose.class);
+      for (var pose : Pose.values()) poses.put(pose, layout(crust, pose));
+      LAYOUTS.put(crust, poses);
+    }
+  }
 
   public static int cell(int x, int y, int z) {
     if (x < 0 || x >= SIZE || y < 0 || y >= SIZE || z < 0 || z >= SIZE) return OUTSIDE;
@@ -77,10 +95,14 @@ public final class SpecimenVolume {
         : cell(x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
   }
 
-  private static Layout layout(Crust crust) {
+  private static Layout layout(Crust crust, Pose pose) {
     var cells = new Material[CELLS];
     var cover = new BitSet(CELLS);
-    for (int i = 0; i < CELLS; i++) cells[i] = sample(x(i), y(i), z(i), crust);
+    for (int i = 0; i < CELLS; i++)
+      cells[i] =
+          pose == Pose.CORE
+              ? sample(x(i), y(i), z(i), crust)
+              : SpecimenTipShape.sample(x(i), y(i), z(i), crust, pose);
     for (int i = 0; i < CELLS; i++)
       if (cells[i] == Material.ROCK) {
         cover.set(i);
@@ -127,6 +149,7 @@ public final class SpecimenVolume {
   }
 
   private final Crust crust;
+  private final Pose pose;
   private final Layout layout;
   private final BitSet removed;
   private final int damage;
@@ -141,11 +164,13 @@ public final class SpecimenVolume {
   }
 
   public SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust) {
+    this(cuts, damage, hardened, crust, Pose.CORE);
+  }
+
+  public SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose) {
     this.crust = crust;
-    this.layout = switch (crust) {
-      case STANDARD -> STANDARD_LAYOUT;
-      case BADLANDS -> BADLANDS_LAYOUT;
-    };
+    this.pose = pose;
+    this.layout = LAYOUTS.get(crust).get(pose);
     this.removed = cuts.length <= CELLS / 8 ? BitSet.valueOf(cuts) : new BitSet();
     removed.and(layout.cover());
     this.damage = Math.clamp(damage, 0, 100);
@@ -186,6 +211,10 @@ public final class SpecimenVolume {
 
   public Material material(int i) {
     return i < 0 || i >= CELLS || removed.get(i) ? Material.AIR : layout.cells()[i];
+  }
+
+  public Pose pose() {
+    return pose;
   }
 
   public Crust crust() {
@@ -292,6 +321,6 @@ public final class SpecimenVolume {
     if (!stroke.changes()) return this;
     var next = (BitSet) removed.clone();
     next.or(stroke.cells());
-    return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), false, crust);
+    return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), false, crust, pose);
   }
 }

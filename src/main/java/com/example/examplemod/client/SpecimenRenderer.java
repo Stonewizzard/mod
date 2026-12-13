@@ -84,6 +84,17 @@ public final class SpecimenRenderer
     int x = x(i), y = y(i), z = z(i);
     int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
     if (volume.hardened()) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    if (volume.pose() != Pose.CORE && m.relic()) {
+      // Match the recovered left tip's polished edge and oxidized inset in every pose.
+      return switch (m) {
+        case STEEL -> 0xfff3ce;
+        case GOLD -> 0xe7a94e;
+        case BRONZE -> 0x874929;
+        case PATINA -> 0x25433f;
+        case VERDIGRIS -> 0x37a69c;
+        default -> 0;
+      };
+    }
     if (volume.compacted(i))
       return switch (band) {
         case 0, 1, 7, 13 -> 0x883e36;
