@@ -18,7 +18,7 @@ Earlier constraints still apply:
 - Multiblocks are important. Endgame players should feel they have rebuilt a substantial ancient workshop; the already-built anvil structure is an investment to give uses to.
 - Loot and equipment must justify participating even when vanilla enchanted diamond tools or other mods provide good gear. Ore doubling or larger numerical stats alone do not resolve that concern.
 - Preserve reasonable access in unusual world-generation/modpack environments. Guidance and alternative encounter access should avoid hours of unguided structure hunting; an alternative can preserve the challenge rather than bypass it.
-- Existing approved rune recipes and effects are not rewritten by this plan. The new utility layouts are a separate design problem from the 22 forge-specific runes.
+- Existing approved rune recipes and effects are not rewritten by this plan. The new utility layouts and block-face inscriptions are separate design problems from the 22 forge-specific runes.
 - Official Ponder only is the current documentation preference. Keep the book until compatible official support is established; this redesign does not depend on Ponder being available.
 
 Terminology: **Ancient Anvil** is the current hammer-crafting structure and XP reservoir. **Ruined Ancient Forge** is the fireplace alloying structure. The user's broader “forge”/“workshop” vision can include both; do not inadvertently move the XP bank or tool assembly into the fireplace.
@@ -144,7 +144,7 @@ Runes and layouts outside the anvil should do useful things and draw from its st
 
 This gives the anvil three related jobs: restore/craft, store earned XP, and supply practical abilities elsewhere. Its size and upgrades should support capabilities players actually want, alongside equipment restoration.
 
-**Keep three design objects distinct:** a rune block, a recognized layout of blocks, and the effect of that layout. A linked utility layout is not automatically another forge-stat rune. Existing Storage, Extraction, Input, Collection and other forge runes keep their meanings until explicitly expanded.
+**Keep the representations distinct:** a rune block, an inscription attached to an existing block face, a recognized layout of blocks, and the effect being applied. A linked utility layout is not automatically another forge-stat rune. Existing Storage, Extraction, Input, Collection and other forge runes keep their meanings until explicitly expanded.
 
 ### Linking and binding — proposed contract
 
@@ -152,7 +152,7 @@ Rune of Linking and Rune of Binding are working names suggested by the user, not
 
 | Connection | Intended purpose | Open choices |
 |---|---|---|
-| Layout ↔ anvil | A generating layout sends XP to a specific bank; a consuming layout requests XP from it. | How players select the bank, distance, dimension, visible link state and sharing. |
+| Layout/inscription ↔ anvil | A generating layout sends XP to a specific bank; a consuming layout draws XP from it. Inscriptions could use the same link, but their payment is still a proposal. | How players select the bank, distance, dimension, visible link state and sharing. |
 | Item ↔ anvil, possibly through a Binding rune | Portable abilities can use an explicitly selected reservoir. | Direct versus anchor-based binding, rebind/unbind action, range and payment fallback. |
 | Player ↔ item | An unbound item can use carried XP for an ability. | Whether binding replaces that source, permits explicit fallback or supports a selected mode. |
 
@@ -263,15 +263,22 @@ Design the complete loop now; implement small, reviewable parts only after their
 
 | Stage | Work to settle/prove | Completion criterion | Deliberately deferred |
 |---|---|---|---|
-| 0. Design foundation | Specimen contents, useful payoffs, creature condition rules, XP source/sink examples. | The same example find can be followed from discovery to a useful outcome without a circular gate. | Removing current systems; exact economy numbers and art. |
+| 0. Design foundation | Specimen contents, useful payoffs, creature theme/condition rules, XP source/sink examples, inscription attachment rules and metallurgy inputs/outputs. | The same example find can be followed from discovery to a useful outcome without a circular gate. | Removing current systems; exact economy numbers and art. |
 | 1. Physical specimen prototype | One specimen, visible excavation, four existing tool roles and one Cruncher/Hardened treatment. | A player understands the material removed, how treatment helps, and how to recover one fixed find; progress survives moving/reloading. | Broad specimen/creature roster and permanent loot changes. |
 | 2. Equipment model and one anvil path | Compare whole relics/parts; carry a chosen result's data into one anvil restoration/assembly. | The result has a desirable reason to use it, and the player understands components, quality and cost. | Replacing all gear, armor, Reconstruction Table retirement and workshop art. |
-| 3. Linked XP loop | One explicit bank link, collection/generation example and practical consuming layout/item. | Earn → store → spend is visible and useful; unavailable/full banks and link changes behave understandably. | Huge utility lists and cross-dimension/chunk-loading assumptions. |
+| 3. Linked XP loop | One explicit bank link, collection/generation example and practical consuming layout/item; a simple inscription is another candidate. | Earn → store → spend is visible and useful; unavailable/full banks and link changes behave understandably. | Huge utility lists and cross-dimension/chunk-loading assumptions. |
 | 4. Expand the settled loop | More conditions/creatures/finds, appropriate weapons/tools, then armor and component-tampering multiblocks. | Expansion follows stable data and interaction rules rather than rebuilding the prototype for each addition. | Unrelated generic rune filler to meet tier counts. |
 | 5. Forgemaster chamber | Locator, protected vault, normal construct fight and intentional progression links. | Guided discovery, a fair repeatable encounter and useful rewards work in a normal world; pack access is defined. | Endgame infection mechanics disguised as entry requirements. |
 | 6. Endgame sculk | The alternate/side route, clear corruption choice and final Forgemaster variant. | Voluntary escalation changes play and earns distinct endgame rewards. | Silently replacing existing component corruption or forcing every player down the branch. |
 
 The first useful XP ability may be prototyped alongside the equipment discussion once the banking contract is clear. The table is a dependency guide, not a mandate to finish every row before experimenting with any part of the next one.
+
+Two additional tracks should be designed now but implemented after their dependencies are stable:
+
+- **Lab-assisted archaeology:** equipment around a linked specimen support, probably using FE. Lower implementation priority until physical excavation and useful bonuses are proven. The basic power API is testable without a tech modpack; that alone need not push this to the end.
+- **Advanced metallurgy:** define how new alloys will supply equipment, inscriptions or workshop equipment now. Build heating/quenching later, after those consumers are chosen. Do not wait until all their recipes are final before deciding metallurgy's role.
+
+A simple directional item-transfer inscription is a recommended first cross-mod utility experiment, before general machine acceleration. It can prove face targeting, linking, cost and capability integration with a much clearer success condition. None of these experiments is authorized for implementation by the planning draft.
 
 ## 12. Implementation boundaries for later
 
@@ -283,6 +290,9 @@ Prefer data and shared operations that let us expand content without rewriting t
 - **Recovered-find/equipment definition:** supported result family and component roles, separate from one station's slots or a fixed five-part layout.
 - **Assembly/restoration operation:** validates actual inputs and preserves chosen component data. The existing anvil can host it without owning every equipment rule.
 - **Runic layout definition:** shape/material rules, input/output role and effect. Keep recognition, linking, payment and the effect separate.
+- **Inscription definition/instance:** stable effect ID, host position/identity and face, configuration, link and optional neighbor requirements. One block can own six face slots without becoming six new world blocks or replacing the host.
+- **Excavation equipment:** a linked target and a declared bonus/energy requirement. Devices ask the excavation operation to apply a benefit; they do not mutate the specimen's mesh or reward record independently.
+- **Metallurgy process definition:** ingredients, heat/process stages, permitted quench media and declared result. Keep material identity/treatment data independent from the forge's geometry and future equipment stat choices.
 - **XP bank connection:** a deliberate bank identity rather than only a coordinate/nearest block. Define what happens when Grand Pattern moves an anvil, it breaks, or another anvil is placed at the old spot.
 - **Encounter definition:** normal/corrupted variant, activation prerequisites, arena state, persistence and reward policy, independent from a fixed giant mob class or one world-generation location.
 
@@ -312,5 +322,155 @@ Prioritize these in discussion; they are not prerequisites for recording further
 6. What are the initial linking boundaries and bound-item payment rules, especially in multiplayer?
 7. How does the normal chamber encounter fit the existing Invocation/Tier 5 gate and unusual world-generation packs?
 8. Which choices distinguish a voluntary sculk route from ordinary progression, and how is the harder fight knowingly activated?
+9. What powers an inscription, how do multiple faces combine, and what happens when its host moves or is replaced?
+10. Which lab benefit complements hand excavation and creature treatments without making either obsolete?
+11. Which first advanced alloy has a clear consumer, and what choice should heating/quenching add?
 
 Additional user ideas are expected. Append or amend their topic section and the short summary; record whether each is selected direction, an open possibility or a recommendation. No later suggestion silently authorizes deleting the systems preserved here.
+
+
+## 15. Runic inscriptions on existing blocks
+
+### Selected direction
+
+Players can inscribe a rune on a block face, with **one inscription per face and up to six inscriptions on one block**. These inscriptions occupy no adjacent block space: another block can be placed flush against an inscribed face. Adjacent inscriptions may eventually form synergies or prerequisites. The system should be useful with vanilla blocks and particularly valuable alongside other mods.
+
+The user's initial effects are machine acceleration, directional item pushing/pulling and faster crop growth. Industrial Foregoing Souls' Soul Surge is an acceleration reference, not an assumed dependency or a promise to support exactly the same targets.
+
+### Representation and interaction
+
+An inscription belongs to the existing host block; it is not a thin separate block that consumes the neighbor's position, an item frame, or a replacement version of every modded machine. It should leave the host's block identity, inventory and ordinary operation intact. Normal block placement must continue to work beside it.
+
+Recommended interaction: a deliberate inscribing action selects the exact face, displays the existing inscription and allows inspection/removal/configuration without stealing ordinary machine interaction. The inscribing implement, material cost, recipe and whether applying an existing rune item is involved are open. Existing forge-rune recipes do not automatically acquire a second function.
+
+A covered face should not render through neighboring solids. Whether that inscription remains active, needs an exposed face, or needs a particular neighboring inscription is an effect-specific rule still to define. A face-to-face connection between two touching blocks can therefore be meaningful without a cable-sized gap. Inspecting or editing a hidden face also needs a deliberate interaction rule.
+
+### First effects to design
+
+| Effect selected in principle | Concrete behavior to settle | Compatibility issue |
+|---|---|---|
+| Push items | Candidate meaning: move items from the host inventory outward through the inscribed face. | Respect the host's extraction rules and the neighbor's sided insertion/filtering rules. |
+| Pull items | Candidate meaning: take items from the block beside that face into the host. | Respect the source's sided extraction and the host's accepted inputs/capacity. |
+| Crop growth | Improve growth of a defined plant target. Farmland supporting a crop is one possible host. | Decide host versus affected plant, which modded plants qualify, and harvest/replant behavior. |
+| Acceleration | Increase useful work on supported machines/blocks. | A machine can use block-entity ticks, scheduled work, game-time checks or another mod's processing system; there is no automatic guarantee that extra ticks accelerate every machine correctly. |
+
+Push/pull orientation above is a recommendation, not a selected UI or transport rate. Additional useful synergies remain open rather than filling a tier list prematurely.
+
+**Recommendation:** use the earlier linked-anvil XP idea for inscription costs so useful machine improvements become another payoff for the workshop. The user has not explicitly chosen inscription payment, upkeep, range, tier or stacking. Do not silently convert these into FE-powered inscriptions merely because lab equipment may use FE.
+
+### Combinations and balance
+
+Decide whether different faces contribute separate effects, repeated effects add together, or opposing/neighboring faces establish special relationships. For example, an outward face and a matching receiving face could define a transfer connection; this is an illustration, not a required pair or an approved recipe.
+
+The six-face model is the selected physical limit. No extra arbitrary inscription-count cap is proposed. Acceleration and growth still need chosen scaling/cost rules, an operational work budget and behavior for incompatible combinations. Extra machine processing should continue consuming that machine's own materials and energy when its normal rules require them. Paying inscription XP is not permission to manufacture free machine power or duplicate output.
+
+Check interactions with XP generators and other accelerators. In particular, do not recursively accelerate the inscription/network manager, or accidentally create a loop where accelerated XP output pays for unlimited acceleration without an intended cost. This is part of designing a strong ability, not a reason to discard it.
+
+### Persistence and code boundary
+
+One candidate is saved per-chunk inscription data keyed by host position and face, with a renderer and shared effect manager. This can cover ordinary blocks without block entities as well as modded machines; storing data only on our own block entities cannot meet the goal. The exact storage strategy remains open.
+
+Plan host lifecycle behavior before implementation: ordinary growth/state changes, breaking, replacement with a different block, rotation, pistons, modded moving structures and Grand Pattern relocation. An unrelated new machine at an old position must not inherit stale inscriptions. Whether inscriptions are recovered, destroyed or travel with a particular moved block is undecided; do not claim support for every mod's movement system automatically.
+
+For item transport, prefer the loader's standard sided item capability and transactional transfers over editing a foreign machine's inventory fields. Acceleration will probably need supported target behavior, explicit compatibility adapters or configurable eligibility. Unsupported targets should be understandable to the player. Test a normal vanilla target first, then a specifically identified modded target; a passing generic API test is not certification for every machine.
+
+## 16. Ancient creature design language
+
+### Selected direction
+
+The roster should feel prehistoric without being restricted to real dinosaur species. The Sniffer is the model: a fictional extinct animal with a strong silhouette, readable behavior and a natural place in Minecraft. Existing real prehistoric inspiration can contribute, but the mod should not become a collection of literal dinosaur replicas.
+
+Recommended creature brief for each proposed species:
+
+- A recognizable blocky silhouette and one memorable anatomical feature/behavior, rather than detail that only reads in a close-up render.
+- A habitat, food/behavior and ancient ecological role that make it feel like an animal rather than an interchangeable processing block.
+- A distinct excavation treatment or assistance role, with a visible reason that creature can provide it.
+- A discovery/revival path compatible with the progression that needs it.
+- A bounded, intentional interaction with a specimen, rather than value determined by breeding or mob population.
+
+Names, species, extra biomes and the complete creature roster remain open. Preserve Sniffer/Cruncher identity while establishing a consistent family resemblance for new designs. Technology-assisted excavation should be designed alongside these roles; making every unique animal treatment a generic powered machine upgrade would undermine this direction.
+
+## 17. Technology-assisted archaeological workspace
+
+### Selected direction and inspiration
+
+Place a specimen on a supporting excavation block, then arrange and link separate pieces of lab equipment around it to help excavation. “Excavation block” is only a descriptive placeholder, not the block's selected name. The arrangement/linking of Oritech's Enderic Laser around its Atomic Forge is a reference for the physical setup; it does not imply copying that device or adding an Oritech dependency.
+
+FE/RF-style power is the user's likely preference, but the energy choice is tentative. The feature is lower priority than the core artifact interaction. Its benefits, device roster and exact arrangement are not settled.
+
+Recommended interaction: keep the artifact as the same placed specimen above its support, make each device's selected workspace visible, and apply benefits through the shared excavation rules. Relocating the specimen or linking a device must not regenerate its contents or reset its progress. Range, line of sight, fixed sockets versus flexible positions, device counts and whether equipment can serve multiple workspaces remain open.
+
+### Bonus ideas — not selected devices
+
+| Assistance | Benefit to evaluate | Avoid undermining |
+|---|---|---|
+| Scanning/inspection | Better clues about inclusions, cover or conditions. | The purpose of inspection and discovering what is actually inside. |
+| Stabilization | Safer controlled work or mitigation of a defined risk while powered. | Creature-specific treatments and all meaningful excavation decisions. |
+| Precision guidance | Clearer work preview or a better stop before a protected surface. | Making tool choice irrelevant. |
+| Controlled tool assistance | A chosen improvement to effective strokes or convenience. | Turning hand excavation into an unattended reward dispenser by accident. |
+
+Whether any device actually removes material automatically is an open decision. Lab equipment should initially improve the core activity rather than force us to decide a complete automation system. Manual excavation remains the baseline available without another mod or an external power network.
+
+Recommend treating creature help and lab bonuses as complementary axes: an animal may resolve a biological/material condition, while equipment improves information, control or the work environment. A late-game technological substitute for a creature treatment would be an explicit balance/design choice, not an automatic side effect of adding power.
+
+### Power standard and realistic test scope
+
+“RF” is still a familiar player-facing label, but on this loader the practical shared integration is **NeoForge Energy, commonly called FE**. That capability is included with NeoForge; accepting it does not inherently require adding a separate RF mod or installing ATM10.
+
+The checked upstream **26.3.x** source exposes `Capabilities.Energy.BLOCK` using transactional `EnergyHandler`, with `SimpleEnergyHandler` available for a basic buffer. Upstream also has energy transfer tests covering insertion, extraction, abort and commit. This is the current API shape to investigate, rather than copying an older tutorial built around `IEnergyStorage`. Verify the exact dependency version when implementation begins.
+
+A basic integration is feasible to test in isolation: a controlled source feeds the equipment, the equipment spends energy only under its chosen active-use policy, and benefits stop appropriately when power runs out. Check storage, limits, persistence, rollback and idle behavior without loading a full tech pack. Later, test one concrete generator/cable/machine combination on matching Minecraft versions before claiming compatibility with it. ATM10's particular mod versions do not establish 26.3 compatibility.
+
+**Assessment:** basic power handling is probably not the dominant development risk. The specimen interaction, bonus semantics, placement/linking and visual clarity are larger design dependencies. Keeping the feature lower priority is sensible while those settle; postponing it solely because an RF connection would be impossible to test is unnecessary.
+
+Source references checked 2026-12-13 (pinned upstream snapshot, not an implemented/tested mod integration):
+
+- [26.3.x energy capabilities](https://github.com/NeoForged/NeoForge/blob/4dfee609dfebecf1200c29d5ef34674714955fb4/src/main/java/net/neoforged/neoforge/capabilities/Capabilities.java)
+- [EnergyHandler contract](https://github.com/NeoForged/NeoForge/blob/4dfee609dfebecf1200c29d5ef34674714955fb4/src/main/java/net/neoforged/neoforge/transfer/energy/EnergyHandler.java)
+- [SimpleEnergyHandler](https://github.com/NeoForged/NeoForge/blob/4dfee609dfebecf1200c29d5ef34674714955fb4/src/main/java/net/neoforged/neoforge/transfer/energy/SimpleEnergyHandler.java)
+- [Upstream energy tests](https://github.com/NeoForged/NeoForge/blob/4dfee609dfebecf1200c29d5ef34674714955fb4/tests/src/junit/java/net/neoforged/neoforge/unittest/transfer/EnergyTests.java)
+
+Open economy choices: who supplies power in a standalone installation, which equipment needs continuous versus per-action power, and whether any hybrid device uses both XP and FE. **No FE↔XP conversion is selected.** Keep XP as the established magical resource; do not accidentally make a generic tech generator replace the entire XP economy.
+
+## 18. Advanced alloying and an upgraded Ancient Forge
+
+### Selected direction
+
+Expand alloying beyond the current Ancient Ingot recipe through an upgraded forge for metals. Heating and quenching are the user's initial process idea. Full implementation is lower priority, but its place in the rest of the mod needs planning now so it does not become a late, disconnected addition or force extensive recipe rework.
+
+Preserve the repaired starter forge, its Ancient Ingot recipe, artifact melting and crystal-block processing. Its current no-menu fireplace interaction and black-to-white completion smoke remain unchanged by these notes.
+
+### Define its place before building the whole process
+
+Recommended division of responsibilities:
+
+| System | Potential responsibility to design |
+|---|---|
+| Archaeology | Supplies ancient finds, knowledge and selected material discoveries. Not every valuable artifact needs to be melted down. |
+| Upgraded forge | Produces chosen alloys or treated metal blanks through metallurgy. |
+| Ancient Anvil | Shapes, restores/assembles and applies appropriate runic/equipment work. Its XP reservoir remains distinct from the forge's heat process. |
+| Inscriptions and lab equipment | Possible consumers of advanced materials with a clear mechanical purpose. The actual recipes remain open. |
+
+Choose one or two meaningful material uses before inventing a long alloy ladder: a fitting for a chosen equipment model, a required material for a particular inscription, or a component for an excavation device are candidates. The first advanced alloy needs a reason to exist beyond being the ingredient for the next alloy.
+
+**Plan now:** where metallurgy joins the progression, what its outputs mean, and what later recipes may need those material categories. **Build later:** forge geometry, a broad recipe roster, all temperatures/media and automation. The current initial alloy remains a route to the first anvil; requiring an advanced anvil-only material to produce its own starter Ancient Ingots would create a circular gate.
+
+### Heating and quenching — open process model
+
+A candidate sequence is load an authored batch → heat into a readable process band → complete the required treatment → quench in an appropriate medium → collect the declared result. Heating and quenching might happen in one structure or use a separate treatment station; that is undecided.
+
+Select the meaningful choice before adding complexity. Recipe suitability, temperature band, hold time and quench medium can support metallurgy, but we do not need to approve a full thermodynamics simulation or several new hidden equipment-quality stats. Whether treatment changes recipe output, a meaningful property or later forging options depends on the equipment model.
+
+Give clear visible feedback: metal appearance, heat indication, sound/steam and an understandable ready state. Do not assume a narrow reaction-time minigame or irreversible material loss is required. The timing, consequences of incorrect treatment, ability to pause and progression of control are still open.
+
+Quench inputs should be authored fluids/tags or other declared media so modpack fluids can participate. The current anvil fluid-basin concepts are useful references; those basins do not automatically become the forge's quench structure or have their present functions changed.
+
+Fuel, heating method, fluid consumption, FE-assisted equipment and any XP role all remain open. Adding powered excavation equipment does not imply the starter or upgraded forge must become electrically powered. A player should understand what heat, electrical power and magical XP each accomplish when more than one is involved.
+
+### Reuse and compatibility notes
+
+`AncientAlloy` and `ForgeProcess` implement today's small set of reserved timed batches. Future stages should preserve the same useful guarantees: exact ingredients, understandable completion, no duplicate products on reload and a defined response to interrupted structures. Plan data-driven batch/process definitions and saved heating/quenching state rather than growing one special-case branch per metal forever.
+
+The current forge shares `ReconstructionTableBlockEntity`. Eventually retiring the Reconstruction Table's gameplay role must not blindly delete that shared class/data identity and break existing forges. A later refactor needs an intentional compatibility path; none is performed here.
+
+The larger metallurgy feature can follow the core excavation/equipment proof, but its material and recipe interfaces belong in the current design discussion. This preserves the opportunity to connect relic recovery, restoration, inscriptions and technical archaeology without committing to their entire implementation at once.
