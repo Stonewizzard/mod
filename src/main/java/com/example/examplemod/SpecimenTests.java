@@ -6,6 +6,7 @@ import static net.minecraft.world.InteractionHand.MAIN_HAND;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
 import java.util.Random;
+import java.util.function.Consumer;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.*;
@@ -21,6 +22,8 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class SpecimenTests extends GameTestInstance {
@@ -104,6 +107,13 @@ public final class SpecimenTests extends GameTestInstance {
             && ledge.work(edge, Direction.NORTH, Tool.HAMMER).condition() == 96
             && ledge.work(edge, Direction.NORTH, Tool.DRILL).condition() == 100,
         "An exposed edge warns of hammer shock while a drill stays safe");
+    check(
+        h,
+        ledge.exposed(edge, Direction.EAST)
+            && ledge.preview(edge, Direction.EAST, Tool.HAMMER).cells().get(edge)
+            && ledge.preview(edge, Direction.EAST, Tool.HAMMER).damage() == 0
+            && ledge.work(edge, Direction.EAST, Tool.HAMMER).condition() == 100,
+        "A side blow on the same pixel misses the exposed sand");
     var deep = raw.work(cell(2, 8, 0), Direction.NORTH, Tool.DRILL);
     check(
         h,
@@ -254,19 +264,44 @@ public final class SpecimenTests extends GameTestInstance {
     var rules = level.getGameRules();
     boolean griefing = rules.get(GameRules.MOB_GRIEFING);
     rules.set(GameRules.MOB_GRIEFING, true, level.getServer());
+    int[] bites = {0};
+    Consumer<PlayLevelSoundEvent> listen = event -> {
+      if (event.getLevel() == level && event.getSound() != null
+          && event.getSound().value() == ExampleMod.CRUNCHER_BITE.get()) {
+        check(h, event.getNewVolume() > 0 && mob.isCrunching(), "Sound must land during a bite");
+        bites[0]++;
+      }
+    };
+    NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listen);
+    boolean[] sawBite = {false};
+    h.onEachTick(
+        () -> {
+          if (!mob.isCrunching()) return;
+          sawBite[0] = true;
+          check(
+              h,
+              mob.biteTarget().equals(pos)
+                  && mob.biteTime(0) >= 0
+                  && mob.position().distanceToSqr(Vec3.atBottomCenterOf(pos.west(3).below())) < .03,
+              "Bite from the near side with room for the whole head");
+        });
     h.runAfterDelay(
         300,
         () -> {
+          NeoForge.EVENT_BUS.unregister(listen);
           rules.set(GameRules.MOB_GRIEFING, griefing, level.getServer());
           mob.discard();
           check(
               h,
-              level.getBlockEntity(pos) == placed
+              sawBite[0] && level.getBlockEntity(pos) == placed
                   && !placed.volume().hardened()
                   && original.equals(ArtifactProfile.read(placed.packed()))
                   && Component.literal("Field sample")
                       .equals(placed.packed().get(DataComponents.CUSTOM_NAME)),
-              "Adult must walk over and crack the same named sample on its pedestal");
+              "Adult must walk over and crack the same named sample on its pedestal. Position "
+                  + mob.position() + ", target " + pos + ", observed bite " + sawBite[0]
+                  + ", hardened " + placed.volume().hardened());
+          check(h, bites[0] == 4, "Expected four audible impacts, heard " + bites[0]);
           player.snapTo(eyeStand.x, eyeStand.y, eyeStand.z);
           excavate(h, player, placed, floor, top);
           h.succeed();

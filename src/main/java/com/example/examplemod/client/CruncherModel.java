@@ -1,5 +1,6 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.Cruncher;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -94,6 +95,10 @@ public class CruncherModel extends EntityModel<CruncherRenderState> {
             legs[i].xRot = Mth.cos(state.walkAnimationPos * 0.6662F + (i % 2 == 0 ? 0 : Mth.PI))
                     * state.walkAnimationSpeed * 1.1F;
         }
+        if (state.bitingSpecimen()) {
+            biteSpecimen(state);
+            return;
+        }
         float bite = state.crunching ? (0.5F + 0.5F * Mth.sin(state.ageInTicks * 1.4F)) * 0.45F : 0.08F;
         lowerJaw.xRot = bite;
         upperJaw.xRot = -bite * 0.25F;
@@ -101,5 +106,28 @@ public class CruncherModel extends EntityModel<CruncherRenderState> {
             fullRoot.xScale = fullRoot.yScale = fullRoot.zScale = 0.5F;
             fullRoot.y = 12;
         }
+    }
+
+    private static float ease(float t) {
+        t = Math.clamp(t, 0F, 1F);
+        return t * t * (3 - 2 * t);
+    }
+
+    private void biteSpecimen(CruncherRenderState state) {
+        // Four bites. Draw back slowly, snap shut before each sound, then hold contact.
+        float time = state.biteTime;
+        float phase = Math.min(time, Cruncher.CRUNCH_TICKS) % Cruncher.BITE_TICKS;
+        float open = ease((phase - 1) / 5) * (1 - ease((phase - 6) / 3));
+        float weight = ease(time / 5) * (1 - ease((time - Cruncher.CRUNCH_TICKS) / CruncherRenderState.RELEASE_TICKS));
+        float lift = state.pedestal ? 1 : 0;
+        head.yRot *= 1 - weight;
+        head.xRot = Mth.lerp(weight, head.xRot, -0.24F * lift - 0.04F * open);
+        head.y -= weight * (6.5F * lift + 0.6F * open);
+        // The long upper teeth end 21 px forward and 5 px below the head pivot.
+        // Aim those at the crust. The lower lip fits against the beveled bottom edge.
+        float reach = 19.48F + 21 * Mth.cos(head.xRot) - 5 * Mth.sin(head.xRot);
+        head.z += weight * (Math.clamp(reach - state.faceDistance, -2F, 4F) + 2.6F * open);
+        lowerJaw.xRot = Mth.lerp(weight, 0.08F, 0.32F * open);
+        upperJaw.xRot = Mth.lerp(weight, -0.02F, -0.30F * open);
     }
 }

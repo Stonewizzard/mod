@@ -48,6 +48,7 @@ public final class SpecimenRenderer
     private Mesh mesh;
     private BitSet preview;
     private int tint;
+    private int crackStage;
   }
 
   public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
@@ -124,6 +125,7 @@ public final class SpecimenRenderer
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
+    state.crackStage = breaking == null ? -1 : breaking.progress();
     var mc = Minecraft.getInstance();
     if (mc.player == null
         || volume.hardened()
@@ -131,10 +133,7 @@ public final class SpecimenRenderer
         || !(mc.hitResult instanceof BlockHitResult hit)) return;
     int i = be.target(hit);
     if (i == OUTSIDE) return;
-    int role = ArchaeologyContent.role(mc.player.getMainHandItem());
-    if (role == 0 && mc.player.getMainHandItem().isEmpty())
-      role = ArchaeologyContent.role(mc.player.getOffhandItem());
-    var tool = Tool.of(role);
+    var tool = heldTool(mc);
     if (tool == Tool.NONE) return;
     if (tool == Tool.LENS) {
       if (volume.finishing()) {
@@ -170,12 +169,24 @@ public final class SpecimenRenderer
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(STONE),
-          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices));
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(WHITE),
-          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices));
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices, false));
+    // A custom mesh has no baked block faces for vanilla's mining overlay. Project one
+    // destroy texture across each side using the same cell coordinates as the stone.
+    if (state.crackStage >= 0) {
+      var cracks = Identifier.withDefaultNamespace("textures/block/destroy_stage_" + state.crackStage + ".png");
+      collector.submitCustomGeometry(
+          poses,
+          RenderTypes.crumbling(cracks),
+          (pose, vertices) -> {
+            draw(mesh.rock(), null, 0, light, pose, vertices, true);
+            draw(mesh.detail(), null, 0, light, pose, vertices, true);
+          });
+    }
   }
 
   private static void draw(
@@ -184,11 +195,12 @@ public final class SpecimenRenderer
       int tint,
       int light,
       PoseStack.Pose pose,
-      VertexConsumer vertices) {
+      VertexConsumer vertices,
+      boolean cracks) {
     for (var f : faces) {
       int i = f.cell();
       int color =
-          0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
+          cracks ? 0xffffffff : 0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
       var d = f.side();
       // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
       int corners =
@@ -218,6 +230,12 @@ public final class SpecimenRenderer
     }
   }
 
+  private static Tool heldTool(Minecraft mc) {
+    if (mc.player == null) return Tool.NONE;
+    var main = mc.player.getMainHandItem();
+    return Tool.of(ArchaeologyContent.role(main.isEmpty() ? mc.player.getOffhandItem() : main));
+  }
+
   /** Replace the visually noisy outline of hundreds of cut edges with just the picked pixel. */
   public static void outline(ExtractBlockOutlineRenderStateEvent event) {
     var pos = event.getBlockPos().immutable();
@@ -226,14 +244,18 @@ public final class SpecimenRenderer
         || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
     int i = be.target(hit);
     if (i == OUTSIDE) return;
+    // One rock pixel can have two exposed faces with different shock footprints.
+    // Outline only the struck face for the hammer so changing sides is visible.
+    var d = hit.getDirection();
+    double thin = heldTool(Minecraft.getInstance()) == Tool.HAMMER ? 0.98 : 0;
     var target =
         Shapes.box(
-            x(i) / 16d,
-            y(i) / 16d,
-            z(i) / 16d,
-            (x(i) + 1) / 16d,
-            (y(i) + 1) / 16d,
-            (z(i) + 1) / 16d);
+            (x(i) + Math.max(0, d.getStepX()) * thin) / 16,
+            (y(i) + Math.max(0, d.getStepY()) * thin) / 16,
+            (z(i) + Math.max(0, d.getStepZ()) * thin) / 16,
+            (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
+            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / 16,
+            (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
     event.addCustomRenderer(
         (renderState, collector, poses, levelState) -> {
           var camera = levelState.cameraRenderState.pos;

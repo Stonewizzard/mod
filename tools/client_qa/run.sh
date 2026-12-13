@@ -24,6 +24,12 @@ EOF
 if [ "${CLIENT_QA_SCOPE:-}" = "rune-audit-glass" ] || [ "${CLIENT_QA_SCOPE:-}" = "anvil-canopy" ] || [ "${CLIENT_QA_SCOPE:-}" = "anvil-tier6" ] || [ "${CLIENT_QA_SCOPE:-}" = "anvil-tier6-repair" ] || [ "${CLIENT_QA_SCOPE:-}" = "runestone-art" ] || [ "${CLIENT_QA_SCOPE:-}" = "forge-runes" ] || [ "${CLIENT_QA_SCOPE:-}" = "grand-pattern" ]; then
     sed -i 's/renderDistance:2/renderDistance:5/' run/visual-qa/options.txt
 fi
+# Capture the real OpenAL mix for the bite sequence when the wave backend is available.
+if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ]; then
+    export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
+    export ALSOFT_DRIVERS=wave,null
+    printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
+fi
 ./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
@@ -49,6 +55,9 @@ done
 if kill -0 "$client_pid" 2>/dev/null; then kill "$client_pid" 2>/dev/null; fi
 wait "$client_pid"
 client_result=$?
+if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] && [ -s run/visual-qa/crunch.wav ]; then
+    ffmpeg -nostdin -loglevel error -sseof -20 -i run/visual-qa/crunch.wav -c:a libvorbis -y build/client-qa/bites.ogg
+fi
 set -e
 if [ "$qa_result" -ne 0 ]; then tail -100 build/client-qa/client.log; exit "$qa_result"; fi
 exit "$client_result"

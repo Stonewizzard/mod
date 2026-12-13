@@ -10,6 +10,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -57,6 +58,10 @@ public class ExampleMod {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "examplemod" namespace
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRUNCHER_BITE =
+            SOUNDS.register("entity.cruncher.bite", id -> SoundEvent.createVariableRangeEvent(id));
 
     public static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<Cruncher>> CRUNCHER =
@@ -200,6 +205,7 @@ public class ExampleMod {
                         net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE));
         ForgeRuneAutomation.FLUIDS.register(modEventBus);ForgeRuneAutomation.TYPES.register(modEventBus);
         ENTITIES.register(modEventBus);
+        SOUNDS.register(modEventBus);
         SkulkStatus.register(modEventBus);
         PickaxeEvents.register();
         NeoForge.EVENT_BUS.addListener(ForgeRunes::interact);
