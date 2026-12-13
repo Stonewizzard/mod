@@ -258,61 +258,7 @@ public class ExampleMod {
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
         if (Boolean.getBoolean("examplemod.dropRegressionTests")) {
-            modEventBus.addListener(SnifferHeadDropTests::register);
-            modEventBus.addListener(SurveyStationTests::register);
-            modEventBus.addListener(SurveyChartTests::register);
-            modEventBus.addListener(QuarryCacheTests::register);
-            modEventBus.addListener(SnifferDebrisTests::register);
-            modEventBus.addListener(RootsnoutTests::register);
-            modEventBus.addListener(RootsnoutFossilTests::register);
-            modEventBus.addListener(CruncherTests::register);
-            modEventBus.addListener(SkulkParasiteTests::register);
-            modEventBus.addListener(DispatchTests::register);
-            modEventBus.addListener(ArchaeologyTableTests::register);
-            modEventBus.addListener(ExcavationTests::register);
-            modEventBus.addListener(RegionalTests::register);
-            modEventBus.addListener(SpecimenTests::register);
-            modEventBus.addListener(SurveyStandTests::register);
-            modEventBus.addListener(ReconstructionTests::register);
-            modEventBus.addListener(CastingBenchTests::register);
-            modEventBus.addListener(AncientForgeTests::register);
-            modEventBus.addListener(AncientAnvilTests::register);
-            modEventBus.addListener(AnvilFoundationTests::register);
-            modEventBus.addListener(SculkCollarTests::register);
-            modEventBus.addListener(AnvilBasinTests::register);
-            modEventBus.addListener(AnvilStageTests::register);
-            modEventBus.addListener(WindwellTests::register);
-            modEventBus.addListener(AnvilGuideTests::register);
-            modEventBus.addListener(AnvilCanopyTests::register);
-            modEventBus.addListener(AnvilTierSixTests::register);
-            modEventBus.addListener(AnvilSidePlacementTests::register);
-            modEventBus.addListener(FittingTests::register);
-            modEventBus.addListener(AnvilSmithingTests::register);
-            modEventBus.addListener(ForgeRuneTests::register);
-            modEventBus.addListener(RunicLinkTests::register);
-            modEventBus.addListener(OrbCollectionTests::register);
-            modEventBus.addListener(LapisMillTests::register);
-            modEventBus.addListener(ForgeRuneAuditTests::register);
-            modEventBus.addListener(VaultTests::register);
-            modEventBus.addListener(RuneglassTests::register);
-            modEventBus.addListener(GrandPatternSafetyTests::register);
-            modEventBus.addListener(ForgeRuneIntegrationTests::register);
-            modEventBus.addListener(LargeAnvilTests::register);
-            modEventBus.addListener(AncientScrapTests::register);
-            modEventBus.addListener(FireboxProcessTests::register);
-            modEventBus.addListener(AncientCrystalTests::register);
-            modEventBus.addListener(PickaxeModifierTests::register);
-            modEventBus.addListener(ModifierTierTests::register);
-            modEventBus.addListener(InfluenceTests::register);
-            modEventBus.addListener(ModifierExpansionTests::register);
-            modEventBus.addListener(ModifierRewardTests::register);
-            modEventBus.addListener(PickaxeAscensionTests::register);
-            modEventBus.addListener(ThreadSpoolTests::register);
-            modEventBus.addListener(PickaxeGrowthTests::register);
-            modEventBus.addListener(PickaxeLevelSoundTests::register);
-            modEventBus.addListener(ComponentWorkTests::register);
-            modEventBus.addListener(StrengthViseTests::register);
-            modEventBus.addListener(ComponentStationTests::register);
+            GameTestGroups.register(modEventBus);
         }
 
         // Register the Deferred Register to the mod event bus so blocks get registered
