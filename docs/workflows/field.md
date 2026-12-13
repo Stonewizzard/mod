@@ -2,6 +2,8 @@
 
 These are work orders. Use the [existing playtest](../EXCAVATION_PROTOTYPE.md) as the control. Each discovery should change a decision the player makes while walking around the block. Start with selectable test specimens. Keep the original sample, saves, tool balance and Archaeology Table intact.
 
+[Wave 1 playtest, in-game captures and equipment handoff](field-review.md) · The two field drafts share the Badlands parent.
+
 ## 01 Excavation technology
 
 **First assignment.** Build a survey stand with a hinged copper probe. Tap the probe to trace the thickness of the outer crust along one horizontal row. Turn it to read a neighboring face. A stepped strip of pins shows where the drill will reach soft rock soonest. Leave the find hidden. Separately test a handheld scanner that narrows a map search near a hidden site. A needle pulse should strengthen near buried masonry. Ask 14 for bounded local readings and keep 15 in charge of discovery.
@@ -34,7 +36,7 @@ These are work orders. Use the [existing playtest](../EXCAVATION_PROTOTYPE.md) a
 
 [Shallow bore](../visuals/specimen-badlands-bore.png) · [Safe hammer preview](../visuals/specimen-badlands-hammer.png) · [Next strike would damage the find](../visuals/specimen-badlands-warning.png)
 
-Independent visual review accepted the Creative trial. Before expanding it, retest a risky edge against the darker rust band after particles settle. Color alone may be hard to read. Trial an additional shape cue if needed. Keep this distinct from verification of world generation or other rewards.
+Independent visual review accepted the Creative trial. The [follow-up](field-review.md) trials a second outline against dark clay because red alone can be hard to read. Keep this distinct from verification of world generation or other rewards.
 
 ### Progression through prerequisites
 
