@@ -1,0 +1,44 @@
+# Resonance Rune arrays
+
+Build a Gleaning Circle to collect loose XP from your workshop floor. Rearrange the same blocks into a Whetstone Cross to spend banked points on excavation tools. Both arrays run on demand. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
+
+## Build the floor
+
+Use ten Runestone blocks, four clear Runeglass blocks, a Resonance Rune and one chain valve. Face the rune and the valve toward you. Read the following floor plans from above, with the front edge at the bottom. Each `#` is Runestone, `g` is clear Runeglass, and `@` is the Resonance Rune. Leave the dots free of additional pattern stones.
+
+```text
+Gleaning Circle      Whetstone Cross
+     .#g#.                ..g..
+     #...#                .###.
+     g.@.g                g#@#g
+     #...#                .###.
+     .#g#.                ..g..
+```
+
+Leave the space directly above the rune open. Place the valve one block up, one block to the right and one block toward you from the rune. Place a Runestone block directly over the valve, then another one touching the back of that block.
+
+To change effects, move the eight floor stones between the outer ring and the inner square. Leave the glass, rune and valve assembly in place. A floor containing both patterns cannot operate.
+
+## Choose a bank
+
+Touch an expanded Ancient Anvil with a Linking Rod. Keep the rod in your main hand and use it on the array’s pull chain. The rod chooses the bank for that pull, so two players can use different anvils at the same array. Keep the anvil loaded and within 64 blocks in the same dimension. Replacing an anvil requires a fresh selection.
+
+Using the center with the rod shows the current action. Pulling starts a short rune pulse. When the light fades after 24 ticks, the array is ready for another pull.
+
+## Gleaning Circle
+
+Bring loose experience orbs over the array and pull with the selected rod. Green sparks travel toward the center. Each pull deposits the nearest orb within the five-by-five square centered on the Resonance Rune, from its base to one block above its top.
+
+A merged orb goes into the bank in full. For example, a pair of three-point pickups needs room for six XP. If the nearest orb exceeds the available capacity or the anvil’s current transfer allowance, the whole orb stays on the floor for normal pickup. Moving out of range, losing access or pulling without a selected bank also leaves it alone.
+
+## Whetstone Cross
+
+1. Place one worn field drill, brush or archaeology hammer on the Resonance Rune. Precision and Resonant tools work too.
+2. Read the quote. Each point repairs up to four durability. One pull repairs up to 16 durability, so a tool missing 21 takes two pulls costing four XP and two XP.
+3. Pull the chain with the selected rod. When the pulse fades, pull again or take the tool from the center with an empty hand.
+
+The cross preserves the tool’s name, enchantments and tier. Only the selected anvil pays, even if the player carries enough points. An empty bank leaves the tool unchanged. You can retrieve a tool from the center after rearranging the array into a circle.
+
+## Development checks
+
+[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil and both layouts. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. The server resolves the layout before activation and commits the effect on the pull. The remaining ticks control feedback only.
