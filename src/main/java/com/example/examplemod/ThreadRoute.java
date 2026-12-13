@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A bounded path of actual footsteps, oldest first. Never find a new route through a cave. */
@@ -30,17 +31,18 @@ final class ThreadRoute {
     return !p.subtract(path.get(i - 1)).equals(path.get(i + 1).subtract(p));
   }
 
-  void sample(ServerLevel level, BlockPos feet) {
+  boolean sample(ServerLevel level, BlockPos feet) {
     if (!walkable(level, feet)) {
       path.clear();
-      return;
+      return false;
     }
     if (!path.isEmpty()) {
       var last = path.getLast();
-      if (last.equals(feet)) return;
+      if (last.equals(feet)) return true;
       if (!connected(level, last, feet)) path.clear();
     }
     remember(feet);
+    return true;
   }
 
   // Backtracking erases a loop up to its junction. It must never leave conflicting arrows there.
@@ -70,8 +72,8 @@ final class ThreadRoute {
   static void clip(ServerLevel level, List<BlockPos> route) {
     int length = 0;
     for (var here : route) {
-      if (!walkable(level, here)
-          || length > 0 && !connected(level, route.get(length - 1), here)) break;
+      if (length == 0 ? !walkable(level, here)
+          : !connected(level, route.get(length - 1), here)) break;
       length++;
     }
     route.subList(length, route.size()).clear();
@@ -83,21 +85,46 @@ final class ThreadRoute {
     int dz = b.getZ() - a.getZ();
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || Math.abs(dz) > 1 || dx == 0 && dz == 0)
       return false;
-    // Never cut across the corner of a wall or bridge a gap diagonally.
+    double from = surface(level, a);
+    double to = surface(level, b);
+    if (!Double.isFinite(from) || !Double.isFinite(to) || Math.abs(to - from) > 1) return false;
+    // A diagonal must be on the same plane on both sides of the corner.
     if (dx != 0 && dz != 0)
-      return dy == 0 && walkable(level, a.offset(dx, 0, 0))
-          && walkable(level, a.offset(0, 0, dz));
-    if (dy == 0) return true;
-    var lower = dy > 0 ? a : b;
-    return clear(level, lower.above(2));
+      return from == to && surface(level, a.offset(dx, 0, 0)) == from
+          && surface(level, a.offset(0, 0, dz)) == from;
+    if (Math.abs(to - from) <= .6) return true;
+    var lower = to > from ? a : b;
+    int clearance = (int) Math.floor(Math.max(from, to) + 1.8) - lower.getY();
+    return clear(level, lower.above(clearance));
   }
 
   static boolean walkable(ServerLevel level, BlockPos feet) {
-    if (!clear(level, feet) || !clear(level, feet.above())) return false;
-    var below = feet.below();
-    if (!level.isInWorldBounds(below)) return false;
-    var floor = level.getBlockState(below);
-    return safe(floor) && floor.isFaceSturdy(level, below, Direction.UP);
+    return Double.isFinite(surface(level, feet));
+  }
+
+  /** Height of a flat, dry tread. A full-width slab or carpet has one unambiguous height.
+   * Stairs and other irregular shapes need sub-block path samples to place a reliable stitch. */
+  static double surface(ServerLevel level, BlockPos feet) {
+    if (!clear(level, feet.above())) return Double.NaN;
+    // The clearance check above verified that this column is loaded and inside the border.
+    if (!level.isInWorldBounds(feet)) return Double.NaN;
+    var state = level.getBlockState(feet);
+    if (!safe(state)) return Double.NaN;
+    var shape = state.getCollisionShape(level, feet);
+    if (shape.isEmpty()) {
+      var below = feet.below();
+      if (!level.isInWorldBounds(below)) return Double.NaN;
+      var floor = level.getBlockState(below);
+      return safe(floor) && floor.isFaceSturdy(level, below, Direction.UP)
+          ? feet.getY() : Double.NaN;
+    }
+    var boxes = shape.toAabbs();
+    if (boxes.size() != 1) return Double.NaN;
+    var box = boxes.getFirst();
+    if (box.minX != 0 || box.maxX != 1 || box.minZ != 0 || box.maxZ != 1
+        || box.minY != 0 || box.maxY <= 0 || box.maxY >= 1) return Double.NaN;
+    if (box.maxY + 1.8 > 2 && !clear(level, feet.above(2))) return Double.NaN;
+    return feet.getY() + box.maxY;
   }
 
   private static boolean clear(ServerLevel level, BlockPos pos) {
@@ -109,6 +136,7 @@ final class ThreadRoute {
 
   private static boolean safe(BlockState state) {
     return state.getFluidState().isEmpty() && !state.is(BlockTags.FIRE)
+        && !(state.getBlock() instanceof CampfireBlock && state.getValue(CampfireBlock.LIT))
         && !state.is(Blocks.POWDER_SNOW) && !state.is(Blocks.MAGMA_BLOCK)
         && !state.is(Blocks.WITHER_ROSE) && !state.is(Blocks.SWEET_BERRY_BUSH)
         && !state.is(Blocks.CACTUS);

@@ -1,8 +1,28 @@
 """Record a real walk and a private Thread Spool trail with and without an anvil."""
 import json
+import subprocess
 import time
 
 from mill import Workshop
+
+
+def visible_stitches(qa):
+    """Count newly turquoise pixels in native, stationary, HUD-free fork captures."""
+    def pixels(name):
+        image = qa / 'captures' / (name + '.png')
+        return subprocess.check_output(['convert', str(image), '-resize', '480x', '-depth', '8', 'rgb:-'])
+
+    before = pixels('thread-fork-before')
+    counts = []
+    for name in ('thread-fork', 'thread-stitches'):
+        shown = pixels(name)
+        assert len(shown) == len(before), 'Capture dimensions changed'
+        counts.append(sum(1 for i in range(0, len(shown), 3)
+                          if shown[i+1] > max(48, shown[i]+22, before[i+1]+14)
+                          and shown[i+2] > shown[i]+10))
+    if max(counts) < 10:
+        raise AssertionError(f'No visible turquoise stitches in Minimal particles: {counts}')
+    return counts
 
 
 def run(qa, process, native_chat_command, command, expect, capture, wait_for):
@@ -56,7 +76,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     expect(screen='InGame')
     native_chat_command('time set noon')
     view('fixture')
-    expect(runeWallet=6, linkedXP=0, otherXP=0, threadBound=False)
+    expect(runeWallet=6, linkedXP=0, otherXP=0, threadBound=False, threadParticles="MINIMAL")
     swap_to_offhand()
     view('bank')
     expect(runeAim='first')
@@ -74,13 +94,16 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     expect(threadRemaining=0, threadStitches=0, linkedXP=0, runeWallet=6)
     view('fund')
     expect(linkedXP=2)
+    w.key('F1')
     capture('thread-fork-before')
+    w.key('F1')
     paid = trail(6)
     capture('thread-unwind', .08)
     w.key('F1')
     capture('thread-fork', .95)
     capture('thread-stitches', .65)
     w.key('F1')
+    counts = visible_stitches(qa)
     w.use()
     expect(linkedXP=0, runeWallet=6)
     wait_for(lambda s: s.get('threadRemaining') == 0, '20 second trail expiry', timeout=40)
@@ -103,6 +126,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         'paidBank': 2, 'paidCarried': 2, 'otherBank': 0, 'emptyBankRefused': True,
         'bankStitchesAtCheck': paid['threadStitches'],
         'carriedStitchesAtCheck': carried['threadStitches'],
+        'particles': 'MINIMAL', 'newTurquoisePixelsAt480px': counts,
         'expiryObserved': True, 'secondClientObserved': False,
     }, indent=2))
     print('THREAD_SPOOL_NATIVE_PASS', flush=True)

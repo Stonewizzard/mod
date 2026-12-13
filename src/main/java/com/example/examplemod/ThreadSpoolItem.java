@@ -52,7 +52,7 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
 
   public ThreadSpoolItem(Properties properties) {
     super(properties.component(DataComponents.LORE, new ItemLore(List.of(
-        Component.literal("Hold while walking • Use to retrace 32 turns"),
+        Component.literal("Hold on flat treads • Use to retrace 32 turns"),
         Component.literal("Sneak-use to inspect the XP source"),
         Component.literal("Only you see the trail for 20 seconds")))));
   }
@@ -85,8 +85,12 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
         SESSIONS.put(player, session);
         AnvilWork.message(player, status(player, held));
       }
-      if (session.spool == held && player.onGround() && !player.isPassenger())
-        session.route.sample((ServerLevel) player.level(), player.blockPosition());
+      if (session.spool == held && player.onGround() && !player.isPassenger()) {
+        int before = session.route.steps();
+        if (!session.route.sample((ServerLevel) player.level(), player.blockPosition())
+            && before > 0 && session.remaining == 0)
+          AnvilWork.message(player, "Thread lost • Walk on dry, flat treads");
+      }
     }
     if (session != null && session.remaining > 0) {
       session.remaining--;
@@ -119,7 +123,7 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
     var session = SESSIONS.get(player);
     if (session == null || session.spool != spool || !session.stillOwned(player)
         || !player.onGround() || player.isPassenger() || session.route.steps() == 0)
-      return "Walk on solid ground holding the spool first";
+      return "Hold the spool while walking on dry, flat treads";
     if (session.remaining > 0) return "Thread already unwinding";
     var path = session.route.reverse((ServerLevel) player.level(), player.blockPosition());
     if (path.size() < 2) return "The way back is blocked or out of reach";
@@ -148,7 +152,8 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
       double dz = to.getZ() - from.getZ();
       double x = from.getX() + .5 + .48 * dx;
       double z = from.getZ() + .5 + .48 * dz;
-      double y = Math.max(from.getY(), to.getY()) + .15;
+      double y = Math.max(ThreadRoute.surface(level, from), ThreadRoute.surface(level, to)) + .15;
+      if (player.distanceToSqr(x, y, z) > 32 * 32) continue;
       boolean arrow = i % 3 == 0 || i == visible - 1;
       if (arrow) {
         stitch(player, session, THREAD, x - dx*.18 + dz*.16, y, z - dz*.18 - dx*.16);
@@ -160,9 +165,10 @@ public final class ThreadSpoolItem extends Item implements RunicLink.Portable {
 
   private static void stitch(ServerPlayer player, Session session, DustParticleOptions dust,
       double x, double y, double z) {
-    // Use the single-recipient overload. Nearby party members must not learn the route.
+    // Gameplay guidance must survive Minimal. Override the particle limiter and mark these
+    // always visible only for this one recipient, still bounded by the local range above.
     if (((ServerLevel) player.level()).sendParticles(
-        player, dust, false, false, x, y, z, 1, 0, 0, 0, 0)) session.stitches++;
+        player, dust, true, true, x, y, z, 1, 0, 0, 0, 0)) session.stitches++;
   }
 
   public static int steps(ServerPlayer player) {

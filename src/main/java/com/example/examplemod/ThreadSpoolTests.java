@@ -150,6 +150,19 @@ public final class ThreadSpoolTests extends GameTestInstance {
     var remote = new BlockPos(22000000, floor.getY(), 22000000);
     check(h, !level.hasChunkAt(remote) && !ThreadRoute.walkable(level, remote)
         && !level.hasChunkAt(remote), "An unloaded route cannot force a chunk load");
+    var tread = path.get(2);
+    level.setBlockAndUpdate(tread, Blocks.STONE_SLAB.defaultBlockState());
+    check(h, ThreadRoute.surface(level, tread) == tread.getY() + .5,
+        "Stitches rise above bottom slabs");
+    level.setBlockAndUpdate(tread.above(2), Blocks.STONE.defaultBlockState());
+    check(h, !ThreadRoute.walkable(level, tread), "A slab needs room above the player's head");
+    level.setBlockAndUpdate(tread.above(2), Blocks.AIR.defaultBlockState());
+    level.setBlockAndUpdate(tread, Blocks.WHITE_CARPET.defaultBlockState());
+    check(h, ThreadRoute.surface(level, tread) == tread.getY() + 1 / 16d,
+        "A carpet preserves the trail at its actual height");
+    level.setBlockAndUpdate(tread, Blocks.STONE_STAIRS.defaultBlockState());
+    check(h, !ThreadRoute.walkable(level, tread), "Never guess a split stair's lower tread");
+    level.setBlockAndUpdate(tread, Blocks.AIR.defaultBlockState());
     var winding = new ThreadRoute();
     for (int i = 0; i < 80; i++) winding.remember(new BlockPos(i / 2, 0, (i + 1) / 2));
     check(h, winding.turns() == 32, "Keep the most recent 32 turns");

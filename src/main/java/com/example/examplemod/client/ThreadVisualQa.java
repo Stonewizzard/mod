@@ -98,6 +98,7 @@ final class ThreadVisualQa {
     BlockPos pos = player.blockPosition().subtract(RunicScene.mill);
     state.addProperty("threadX", pos.getX());
     state.addProperty("threadZ", pos.getZ());
+    state.addProperty("threadParticles", mc.options.particles().get().name());
     state.addProperty("threadGround", player.onGround());
     state.addProperty("threadMain", player.getMainHandItem().is(ThreadContent.SPOOL.get()));
     boolean offhand = player.getOffhandItem().is(ThreadContent.SPOOL.get());
