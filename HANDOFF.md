@@ -1,6 +1,6 @@
 # Ancient Discoveries · development handoff
 
-**Checkpoint · 13 December 2026** · [PR #78](https://github.com/Stonewizzard/mod/pull/78) merged into `main` at `e9d3df5`. [PR #80](https://github.com/Stonewizzard/mod/pull/80) follows it with Cruncher and hammer feedback. Check merge status before starting. This file is the short entry point. Follow only the links relevant to the current task.
+**Checkpoint · 13 December 2026** · [Placeable excavation](https://github.com/Stonewizzard/mod/pull/77), [field tools and core pickup](https://github.com/Stonewizzard/mod/pull/78) and [Cruncher bites and hammer aim](https://github.com/Stonewizzard/mod/pull/80) are on `main` through `38a66a1`. Check newer commits and open PRs before starting.
 
 ## Pick up here
 
@@ -14,9 +14,9 @@
 
 In Creative, search **Excavation Prototype** in Ancient Discoveries. For the ordinary sample use `/give @s examplemod:excavation_specimen`. See the [playtest guide](docs/EXCAVATION_PROTOTYPE.md).
 
-1. Place the artifact and work around it. Hammer broad areas. In #80 the white outline marks the struck face. Hitting a different face of the same rock pixel can change which exposed sand or relic the blow reaches. Red warns of a four-point condition loss. Drill a 3×3 bore up to ten pixels deep near fragile edges. Brush pale sand. The lens shows depth and highlights the last 5%.
+1. Place the artifact and work around it. Hammer broad areas. The white outline marks the struck face. Hitting a different face of the same rock pixel can change which exposed sand or relic the blow reaches. Red warns of a four-point condition loss. Drill a 3×3 bore up to ten pixels deep near fragile edges. Brush pale sand. The lens shows depth and highlights the last 5%.
 2. Sneak and right-click with both hands empty. An unfinished specimen keeps its cuts, identity and condition when moved. A finished display gives **one existing Resonant Core** and ends the study. Survival mining follows the same rule. Condition does not change this prototype's output.
-3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. In #80 it lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. The first three bites spread vanilla mining cracks across the crust. A deeper fourth crunch opens it without cutting the sample or affecting condition. Interrupted bites clear the temporary overlay. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
+3. Place a **Hardened Artifact** on the ground or a one-block pedestal near an adult Cruncher. Leave a clear side and enable mob griefing. It lines up three blocks from the specimen center, lifts its neck for a pedestal, and closes its jaws four times over two seconds. The first three bites spread vanilla mining cracks across the crust. A deeper fourth crunch opens it without cutting the sample or affecting condition. Interrupted bites clear the temporary overlay. Feeding ordinary legacy artifacts still recycles them into Ancient Scrap.
 
 [Watch with game audio](docs/visuals/cruncher-bites.mp4) · [Silent loop](docs/visuals/cruncher-bites.gif) · [Pedestal](docs/visuals/cruncher-pedestal.png) · [Ground](docs/visuals/cruncher-ground.png)
 
@@ -42,6 +42,7 @@ Players should uncover a lost civilization, revive its creatures and rebuild a w
 
 - The [Ruined Ancient Forge](docs/RUINED_ANCIENT_FORGE.md) is the fireplace for alloying and melting. Find or craft it. Load ingredients directly, ignite with flint and steel and watch black smoke turn white.
 - The [Ancient Anvil](docs/ANCIENT_ANVIL.md) handles 13 physical slots, hammer crafting and stored XP. It spends banked XP first. Tier 0 stands alone. A centered 5×5 Runestone base, directional fluid pools, corner towers, outer rings and pillars, then a floating canopy lead to [Tier 6](docs/ANCIENT_ANVIL_TIER6.md). Tier 6 uses energized caps, normal End Crystals and 25 matching Runeglass blocks. The builder places blocks. Players fill the basins and place End Crystals manually.
+- The [reviewed rune recipes](docs/FORGE_RUNE_PROPOSAL.md) from #71 landed through #72. Use the implementation notes for current behavior and names.
 - [22 functional forge runes](docs/FORGE_RUNES_IMPLEMENTATION.md) plus the structural Runestone of the Sky exist. Preserve investment across the full structure. Balance stacking without arbitrary copy limits. Invocation summons a provisional Forgemaster that drops four cores for 16 Sky runes.
 - [Known issues](docs/FORGE_RUNE_AUDIT.md) include competing Nether and End cobblestone conversions and extreme stacked XP discounts. Third-party pipe support needs mod-specific verification. Individual Ancient Crystals and Energized Ancient Crystals remain Creative-only by choice.
 
