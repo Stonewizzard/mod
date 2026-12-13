@@ -1,0 +1,84 @@
+# Field archaeology
+
+These are work orders. Use the [existing playtest](../EXCAVATION_PROTOTYPE.md) as the control. Each discovery should change a decision the player makes while walking around the block. Start with selectable test specimens. Keep the original sample, saves, tool balance and Archaeology Table intact.
+
+## 01 Excavation technology
+
+**First assignment.** Build a survey stand with a hinged copper probe. Tap the probe to trace the thickness of the outer crust along one horizontal row. Turn it to read a neighboring face. A stepped strip of pins shows where the drill will reach soft rock soonest. Leave the find hidden.
+
+**Art and evidence.** Use brass pin tips against dark wood. Film the same Badlands sample from two sides, survey a thin point and drill there. Check that the pins remain legible at arm's length in shade.
+
+**Integration and judge.** Read the current volume through 03, refresh after a cut or removal and keep the lens unchanged. Compare pin heights with actual resistant cells on both faces. Reject stale readings, changed tool footprints or a specimen that requires the stand. Defer power and linking until the stand earns its place.
+
+## 02 Extinct creatures
+
+**First assignment.** Try the Rootsnout, a squat prehistoric grazer with a forked muzzle. Offer it a root at a chosen root-bound specimen. It braces, grips an exposed knot and backs up to pull the mat loose. Players can instead brush the visible knots individually. Test revival later with a fossil from an unrestricted dig.
+
+**Art and evidence.** Keep the broad Sniffer silhouette recognizable at a distance. Give the muzzle two curling lips and the shoulders a ridge of fern fronds. Film side and overhead views of contact, resistance and release. Reject jaws crossing the block or roots sliding through the animal.
+
+**Integration and judge.** Let 03 own the knots. Commit one treatment to the same study only after contact. Test interrupted paths, two helpers, pedestal height, disabled mob griefing and pickup during a pull. Require unchanged condition, underlying cuts and loot. Preserve the Cruncher's four bites. Next trial candidates include a brine-spraying Shellback for salt and a humming Bellcrest for resonant crystals.
+
+## 03 Artifact variants
+
+**First assignment.** Give the Badlands Artifact thick bands of earth red and ochre. Each drill stroke penetrates only one resistant pixel per column. Broad hammer blows retain their reach. Once the bands give way, the drill works normally and the player can switch to precision cuts.
+
+**Integration and judge.** Own material behavior, the saved layout version and the shared preview and stroke rules. Coordinate interior clearance with 04. Capture ordinary and Badlands samples side by side, then the transition into soft rock. Compare safe hammer and drill routes over the same band. The hammer must clear it in fewer strokes. Reject preview mismatches, unreachable cover, forced damage or changes to ordinary samples.
+
+### Regional catalog
+
+Try these 24 regional designs in batches. Reuse rules across related deposits. Each visible cue must teach a response. The biome describes the source, so moving a specimen home preserves the challenge.
+
+| Source | Visible deposit | Excavation choice |
+| --- | --- | --- |
+| Badlands | Thick terracotta bands | Hammer the broad cap before drilling. |
+| Eroded badlands | Resistant spires with loose saddles | Drill between towers to isolate safe striking faces. |
+| Wooded badlands | Roots in hard ledges | Loosen knots before hammering each shelf. |
+| Desert | Rippled sand over stone | Brush down to load-bearing ribs before boring. |
+| Beach | White salt rind | Wet one face to soften it for brushing. |
+| Stony shore | Rounded cobbles in grit | Sweep grit to release whole stones. |
+| Warm ocean | Branching coral casts | Drill between forks to protect fragile casts. |
+| Frozen ocean | Blue ice around brine pockets | Vent a bubble from the side before warming ice. |
+| Snowy plains | Powder pockets under crust | Brush powder windows to locate safe drill lanes. |
+| Jagged peaks | Vertical slate blades | Hit narrow exposed ends to split sheets. |
+| Windswept hills | Tilted shale | Follow the sloping seam around two faces. |
+| River | Stacked gravel bars | Brush downstream edges to peel each bar. |
+| Swamp | Glossy wet clay | Open a drain at the low side before brushing. |
+| Mangrove swamp | Tangled roots | Expose knots and choose manual or Rootsnout treatment. |
+| Jungle | Amber seams laced with vines | Unwind vine loops to free brittle amber plates. |
+| Bamboo jungle | Hollow mineral tubes | Bore along tubes to avoid striking thin walls. |
+| Dark forest | Thin peat over buried wood | Brush the dark grain to expose concealed edges. |
+| Old growth pine taiga | Resin plugs in bark | Warm plugs before drilling through bark. |
+| Cherry grove | Petal-shaped mica flakes | Brush overlapping flakes from their free tips. |
+| Savanna | Dried polygonal clay | Tap crack junctions to lift broad plates. |
+| Lush caves | Moss over soft tufa | Brush moss to expose pores for shallow bores. |
+| Dripstone caves | Calcite teeth | Free the narrow neck of each tooth first. |
+| Basalt deltas | Hot basalt columns | Cool individual caps before splitting columns. |
+| Soul sand valley | Resonant bone channels | Dampen ringing channels before striking nearby rock. |
+
+### Advanced combinations
+
+These are proposed payout guarantees to test with 04 and 20. Seal one reward when the sample originates.
+
+| Find | Combined challenge | Proposed payoff |
+| --- | --- | --- |
+| Buried quarry | Trace roots across alternating tilted shale and hard bands. | One ancient pickaxe head piece with a mining modifier. |
+| Drowned archive | Vent a brine pocket, then use its release to soften salt around coral. | One fragment for the folding survey plate in 18. |
+| Singing furnace | Dampen resonant channels before cooling and splitting basalt. | One component guaranteed a T2 or T1 roll from an eligible multi-tier family. |
+
+Require a complete safe route without bottom access for every pairing. Keep rejected combinations out of the generator.
+
+## 04 Physical rewards
+
+**First assignment.** Excavate one existing pickaxe tip in three distinct poses including a diagonal, each in a compact and broad shell inside one block. Keep a visible tooth or worn edge recognizable during the reveal. Try handles and a rolled map next.
+
+**Art and evidence.** Author each pose on the specimen grid. Show the first recognizable edge, a half-cleared profile and the final display from two angles in game. Compare against the collected item. Reject mirrored handedness, floating pieces and sizes that erase the silhouette.
+
+**Integration and judge.** Receive the family from 15 and seal find, pose, size and modifiers once at origin. Give 03 the sealed record to persist. Use one layout for rendering, picking, cover and progress. Pass the recovered record to 05. Test all six arrangements through pickup and reload, then race two players to claim one result. Preserve the standard specimen's single Resonant Core.
+
+## 15 Artifact acquisition
+
+**First assignment.** Let players follow exposed terracotta streaks to the single quarry cache inside the survey station from 14. Own its contents and claim state. A small chisel stamp on the cache hints at the equipment family. Try a second discovery route through an existing Sniffer dig via an opt-in loot setting for worlds missing the biome.
+
+**Art and evidence.** Show the trail at walking distance, the stamp up close and the matching bands after placement back home. Reject clues indistinguishable from ordinary terrain.
+
+**Integration and judge.** Own source selection and hand one sealed specimen to 03 and 04. Leave site placement to 14 and rarity targets to 20. Verify both routes with known seeds, including a world missing Badlands. Report finds per site and excavations to a first useful part. Reject repeated claims, biome rerolls or replacement of existing Sniffer and geode rewards.

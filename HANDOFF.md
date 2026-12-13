@@ -1,12 +1,18 @@
 # Ancient Discoveries · development handoff
 
-**Checkpoint · 13 December 2026** · [Placeable excavation](https://github.com/Stonewizzard/mod/pull/77), [field tools and core pickup](https://github.com/Stonewizzard/mod/pull/78) and [Cruncher bites and hammer aim](https://github.com/Stonewizzard/mod/pull/80) are on `main` through `38a66a1`. [PR #79](https://github.com/Stonewizzard/mod/pull/79) added this handoff and the recordings. [PR #76](https://github.com/Stonewizzard/mod/pull/76) brings the roadmap up to date as planning documentation. Check newer commits and open PRs before starting.
+**Checkpoint · 13 December 2026** · [Placeable excavation](https://github.com/Stonewizzard/mod/pull/77), [field tools and core pickup](https://github.com/Stonewizzard/mod/pull/78) and [Cruncher bites and hammer aim](https://github.com/Stonewizzard/mod/pull/80) are on `main` through `aef403e`. [PR #79](https://github.com/Stonewizzard/mod/pull/79) added this handoff and the recordings. [PR #76](https://github.com/Stonewizzard/mod/pull/76) brings the roadmap up to date as planning documentation. Check newer commits and open PRs before starting.
 
 ## Pick up here
 
+**Overnight development · 13 December.** Follow the [20 work orders and cross-team agreements](docs/workflows/README.md). Seven one-time runs were scheduled for field rewards, equipment, workshops, runes, archaeology sites, encounter prototypes and a final review. Check actual draft PRs, CI and native evidence before continuing. Scheduling does not imply completion. Use separate worktrees and draft PRs, with Survival recipes and world generation where ready. The cohesion overseer owns updates to this page. Keep every merge for the player.
+
+**First experiments.** [PR #81](https://github.com/Stonewizzard/mod/pull/81) implements the donor strength operation for a future physical station. [PR #82](https://github.com/Stonewizzard/mod/pull/82) adds a Creative Badlands specimen with thicker layers and reduced drill penetration in compacted clay. Both are separate from the baseline. The [field catalog](docs/workflows/field.md) proposes 24 regional variants plus three advanced combinations. Biome differences can share rules if they change what a player does.
+
+**Equipment direction.** Keep recovered components. Allow forged placeholders and individual swaps. Preserve each part's provenance and the tool's earned progression. Sacrificing a recovered donor can extract one modifier or upgrade one matching strength tier. Keep unveiling, random annulment, recoverable quality via the Restorer and F–S grades for now. Try distilling and pouring scaling essence to improve grade independently of strength. Leave corruption intact pending voluntary late sculk work. Defer reorganizing the catalogue. Research trees and equipment capacity remain undecided. The [workshop brief](docs/workflows/workshop.md) separates proposals from current gameplay.
+
 **Keep the current hammer and drill balance.** The player considers this first excavation design close. The placeable prototype still runs alongside the Archaeology Table. The player likes the four-bite animation. Keep the stance and timing. Next, check whether the new crunch is comfortable at workshop distances and whether players can tell why an edge turns red. Leave the magnifying glass alone for now. A scanner could be a later upgrade.
 
-**Keep existing gameplay and saves intact.** The regular artifacts, both tables, equipment, modifiers, component workshops, geodes and creature interactions are still in use. The broader reward loop is on hold. Collecting the prototype's one standard Resonant Core is the agreed exception.
+**Keep existing gameplay and saves intact.** The regular artifacts, both tables, equipment, modifiers, component workshops, geodes and creature interactions are still in use. Explore other rewards in separate specimens. The original prototype still gives one standard Resonant Core.
 
 **The big design question** is why someone who already has an enchanted diamond pickaxe or great modpack gear would keep excavating and build the whole workshop. Give discoveries distinctive uses. More damage, mining speed or ore doubling alone would leave that question open.
 
@@ -28,7 +34,7 @@ Players should uncover a lost civilization, revive its creatures and rebuild a w
 
 | Area | Desired direction and decisions still open |
 | --- | --- |
-| Finds and equipment | Reveal items, blocks or parts through excavation. Decide between whole relics, components or a mix before moving tool and weapon assembly to the Ancient Anvil. Preserve provenance. Armor follows that decision. Revisit tampering multiblocks once their jobs are clear. |
+| Finds and equipment | Reveal items, blocks or parts through excavation. Prototype component assembly and refitting on the Ancient Anvil. Explore several poses and scales for each buried find. Use physical, legible multiblocks with minimal menus. |
 | Ancient life | Revive fictional, prehistoric Minecraft creatures in the Sniffer family. Give each a distinct treatment or decision like Hardened and the Cruncher. Avoid progression that rewards breeding or maintaining processing herds. Existing breeding mechanics remain in place. |
 | XP and utility | Make experience the main resource. Link XP-generating layouts and useful consuming layouts, such as changing day or night, to a chosen anvil bank. Portable abilities could spend player XP or draw from a bound anvil. Linking, Binding, costs and payment priority are proposals. |
 | Inscriptions | Attach one rune per block face, up to six, leaving adjacent space usable. Explore directional item transfer, crop growth, machine acceleration and neighboring-face interactions. Consider mod compatibility and runaway acceleration. Keep standalone utilities such as Vigilance separate from anvil runes. |
@@ -57,4 +63,4 @@ Refresh the checkpoint, next decision and links when the project changes directi
 
 ## Copy into a new chat
 
-> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read HANDOFF.md and AGENTS.md, then check for changes since the checkpoint. Use only the relevant deeper references. Preserve existing systems and saves. The current focus is how physical excavation feels. Keep the reward redesign on hold until I ask. Treat the roadmap as context. My next request is …
+> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read HANDOFF.md and AGENTS.md, then check for changes since the checkpoint. Use only the relevant deeper references. Preserve existing systems and saves. Check the parallel development briefs, open PRs and latest in-game evidence. Keep unfinished changes isolated. Treat the roadmap as context. My next request is …
