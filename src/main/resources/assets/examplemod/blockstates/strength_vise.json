@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:block/strength_vise",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "examplemod:block/strength_vise",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:block/strength_vise",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:block/strength_vise",
+      "y": 270
+    }
+  }
+}
