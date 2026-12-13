@@ -1,4 +1,4 @@
-"""Native inputs only. Assert the server-synced inventory, valve phases and actual grade."""
+"""Native inputs only. Check inventory, valve phases and grade while recording the still and other workshops."""
 import json
 import time
 
