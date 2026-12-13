@@ -72,12 +72,13 @@ public final class WorkshopRenderer
       boolean forge = be.kind() == WorkshopKind.FOUNDRY;
       if (phase != -1) {
         if (heat != p.heat) left = now;
-        if (chill != p.chill || (!forge && phase != p.phase && p.phase > 0)) right = now;
+        if (chill != p.chill || (!forge && phase != p.phase && p.phase > 0
+            && p.phase != WorkshopProcess.DISTILL)) right = now;
       }
       if (phase != p.phase) {
         units = switch (p.phase) {
-          case 3 -> p.yieldUnits();
-          case 4 -> -p.infusionCost();
+          case WorkshopProcess.DISTILL -> p.yieldUnits();
+          case WorkshopProcess.INFUSE -> -p.infusionCost();
           default -> 0;
         };
       }
@@ -86,12 +87,13 @@ public final class WorkshopRenderer
       ticks = p.ticks;
       heat = p.heat;
       chill = p.chill;
-      int rate = forge ? (phase == 1 ? heat : chill) : 1;
+      int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
-      float volume = p.fluid + units * (phase == 3 ? smooth((t - .46F) / .53F) : smooth(t / .8F));
+      float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
+          ? smooth((t - .46F) / .53F) : smooth(t / .8F));
       return new Frame(be.kind(), phase, be.layout(), p.choice, heat, chill, now % 65536 + partial,
-          t, tug(now - left + partial), tug(now - right + partial), clamp(volume / 12),
+          t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
           p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), light);
     }
 
@@ -144,7 +146,7 @@ public final class WorkshopRenderer
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
     if (f.kind == WorkshopKind.FOUNDRY) {
-      float remaining = f.phase == 2 ? 0 : 1 - smooth(f.progress);
+      float remaining = f.phase == WorkshopProcess.QUENCH ? 0 : 1 - smooth(f.progress);
       float x = s.donor == null || s.target == null ? 0 : 2.8F;
       float size = (x == 0 ? 10 : 6) * remaining;
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
@@ -152,8 +154,9 @@ public final class WorkshopRenderer
       display(poses, collector, s.hot, f.light, -80, 33, 9);
       display(poses, collector, s.cold, f.light, 80, 33, 9);
     } else {
-      display(poses, collector, s.target, f.phase > 0 && f.phase != 3 ? BRIGHT : f.light, 0, 17, 10);
-      float mass = f.phase == 3 || f.phase == 5 ? 1 - smooth(f.progress / .55F) : 1;
+      display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light, 0, 17, 10);
+      float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
+          ? 1 - smooth(f.progress / .55F) : 1;
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
           29 + 3 * mass, 9 * mass);
     }
@@ -174,7 +177,8 @@ public final class WorkshopRenderer
       ItemStackRenderState item, int light, float x, float y, float size) {
     if (item == null || size < .2F) return;
     poses.pushPose();
-    poses.translate(x, y, 0);
+    // From the front of a north-facing workshop, the player's right points west.
+    poses.translate(-x, y, 0);
     poses.rotateDegrees(Axis.XP, 30);
     poses.scale(size, size, size);
     item.submit(poses, collector, light, OverlayTexture.NO_OVERLAY, 0);
@@ -212,7 +216,7 @@ public final class WorkshopRenderer
         Dye color = melting ? MAGMA : WATER;
         if (rate > 0) {
           feed(melting ? -80 : 80, 22, smooth(t / .2F), smooth((t - .8F) / .2F), rate, color);
-          if (t > .2F) splash(quenching, color);
+          if (t > .2F && t < .89F) splash(quenching, color);
         }
         if (melting) {
           pool(0, 13, smooth((t - .2F) / .65F) * 1.75F, MAGMA);
@@ -239,7 +243,7 @@ public final class WorkshopRenderer
       box(f.light, -6, 31, -6, 6, 33, 6, 0x533b31);
       box(f.light, -4, 29, -4, 4, 31, 4, 0xc1894f);
       box(f.light, -2, 27, -2, 2, 29, 2, 0x6e4c3d);
-      glow(-2.4F, 26.8F, -2.4F, 2.4F, 27.6F, 2.4F, f.phase == 4 ? DEW.glint : 0x50a482);
+      glow(-2.4F, 26.8F, -2.4F, 2.4F, 27.6F, 2.4F, f.phase == WorkshopProcess.INFUSE ? DEW.glint : 0x50a482);
       for (int i = 1; i <= WorkshopProcess.CAPACITY; i++) {
         float y = 33 + i * 3.5F;
         boolean full = top >= y;
@@ -292,21 +296,30 @@ public final class WorkshopRenderer
     private void feed(float source, float bed, float head, float tail, int rate, Dye dye) {
       if (head <= tail) return;
       int side = source < 0 ? -1 : 1;
-      float length = Math.abs(source) - 8;
+      float length = Math.abs(source) - (bed < 30 ? 8 : 0);
       float width = .8F + rate * .6F;
       float speed = .35F + .13F * rate;
       if (bed < 30 && tail < .12F) {
         float edge = Math.abs(source) - 8;
-        channel(side, edge, edge + 4, bed + 3, bed + 8.5F, width, dye.lip);
+        channel(side, edge, edge + 4, bed + 8, bed + 8.8F, width, dye.lip);
+        channel(side, edge, edge + 1, bed + 4, bed + 8, width, dye.body);
       }
       // Wave crests just clear the bronze rim so the current reads at player eye height.
-      for (int i = 0; i < length; i += 4) {
-        float lo = Math.max(i, length * (1 - head)), hi = Math.min(i + 4, length * (1 - tail));
+      for (int i = 0; i < length;) {
+        boolean falling = bed < 30 && i < 8;
+        int end = i + (falling ? 1 : 4);
+        float lo = Math.max(i, length * (1 - head)), hi = Math.min(end, length * (1 - tail));
+        i = end;
         if (hi <= lo) continue;
-        float wave = sin(i * .39F + f.time * speed);
+        float wave = sin(lo * .39F + f.time * speed);
         float top = bed + 4.25F + wave * .38F;
-        float y = bed < 30 && lo < 8 ? bed - 8 * (1 - lo / 8) : bed;
-        channel(side, lo, hi, y, top, width, dye.body);
+        float bottom = bed;
+        if (falling) {
+          // The free stream turns down at the edge, following gravity into the work tray.
+          bottom = bed + 1.65F - .15F * (8 - lo) * (8 - lo);
+          top -= .15F * (8 - hi) * (8 - hi);
+        }
+        channel(side, lo, hi, bottom, top, width, dye.body);
         channel(side, lo, hi, top, top + .35F, width, wave > .5F ? dye.glint : dye.lip);
       }
     }
@@ -446,7 +459,8 @@ public final class WorkshopRenderer
         };
         for (int shift = 12; shift >= 0; shift -= 4) {
           int c = corners >> shift;
-          out.addVertex(pose, (c & 1) == 0 ? x : X, (c & 2) == 0 ? y : Y, (c & 4) == 0 ? z : Z)
+          // Mirror the x interval, preserving outward winding and normals.
+          out.addVertex(pose, (c & 1) == 0 ? -X : -x, (c & 2) == 0 ? y : Y, (c & 4) == 0 ? z : Z)
               .setColor(0xff000000 | rgb).setUv(.5F, .5F).setOverlay(OverlayTexture.NO_OVERLAY)
               .setLight(light).setNormal(pose, side.getStepX(), side.getStepY(), side.getStepZ());
         }
