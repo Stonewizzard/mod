@@ -154,6 +154,14 @@
     "separate_fragments": false,
     "model": false
   },
+  "dispatch_stylus": {
+    "legacy_artwork": false,
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "cruncher_egg": {
     "legacy_artwork": true,
     "min_longest": 26,

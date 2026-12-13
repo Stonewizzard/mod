@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/client-visual-qa.yml'
       - 'src/main/java/com/example/examplemod/**/Runic*.java'
+      - 'src/main/java/com/example/examplemod/**/Dispatch*.java'
+      - 'src/main/resources/assets/examplemod/**/dispatch_stylus*'
       - 'src/main/java/com/example/examplemod/**/LinkingRod*.java'
       - 'src/main/java/com/example/examplemod/**/LapisMill*.java'
       - 'src/main/java/com/example/examplemod/**/GrindingStone*.java'

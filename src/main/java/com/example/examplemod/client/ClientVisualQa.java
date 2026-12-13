@@ -85,6 +85,12 @@ public final class ClientVisualQa {
                             var mob=com.example.examplemod.ExampleMod.CRUNCHER.get().create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);mob.snapTo(p.getX()+.5,p.getY(),p.getZ()+.5,180,0);mob.setNoAi(true);l.addFreshEntity(mob);feedCruncherId=mob.getId();
                             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);player.getAbilities().invulnerable=true;player.getInventory().setItem(12,player.getInventory().getItem(0));player.getInventory().setItem(0,com.example.examplemod.ArchaeologyContent.specimen(778899,0));player.inventoryMenu.broadcastChanges();player.connection.teleport(p.getX()+.5,p.getY(),p.getZ()-3,0,8);
                         });}
+                        case "dispatch_fixture","dispatch_north","dispatch_south","dispatch_east","dispatch_west","dispatch_up","dispatch_down","dispatch_front","dispatch_back","dispatch_place","dispatch_pair","dispatch_rim","dispatch_receiver","dispatch_audit"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->DispatchVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "mill_fixture","mill_bank","mill_face","mill_near","mill_far","mill_filled","mill_second","mill_angle"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -433,6 +439,7 @@ public final class ClientVisualQa {
             CastingVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
+            DispatchVisualQa.observe(minecraft,state);
             RunicScene.observe(minecraft,state);
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 

@@ -182,6 +182,7 @@ public class ExampleMod {
                 output.accept(RunicContent.MILL_ITEM.get());
                 output.accept(RunicContent.STONE_ITEM.get());
                 output.accept(ForgeRunes.CORE.get());output.accept(ForgeRunes.SEAL.get());
+                output.accept(DispatchContent.STYLUS.get());
                 output.accept(AncientAnvilContent.SCRAP_ITEM.get());
                 output.accept(AncientAnvilContent.INGOT.get());
                 output.accept(AncientAnvilContent.CRYSTAL.get());
@@ -241,6 +242,7 @@ public class ExampleMod {
             modEventBus.addListener(SnifferDebrisTests::register);
             modEventBus.addListener(CruncherTests::register);
             modEventBus.addListener(SkulkParasiteTests::register);
+            modEventBus.addListener(DispatchTests::register);
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
             modEventBus.addListener(SpecimenTests::register);
@@ -283,6 +285,7 @@ public class ExampleMod {
 
         // Register the Deferred Register to the mod event bus so blocks get registered
         ArchaeologyContent.register();
+        DispatchContent.register(modEventBus);
         ReconstructionContent.register();
         CastingBenchContent.register();
         AncientForgeContent.register();

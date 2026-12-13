@@ -329,6 +329,9 @@ def run():
         native_chat_command('gamemode spectator');time.sleep(1);before=observe()['runeBank'];time.sleep(1);assert observe()['runeBank']==before,'Spectators must not transfer XP'
         print('RUNE_AUDIT_GLASS_NATIVE_PASS: Tier 6 Runeglass lens/colors, Sky texture, actual standing extraction and spectator exclusion',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'rune-audit-glass'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='dispatch':
+        import dispatch
+        return dispatch.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='grand-pattern':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('pattern_fixture');expect(patternPacked=True,patternRestored=False);time.sleep(2);capture('grand-pattern-original-floor')
         process('xdotool','click','3');expect(patternPacked=False,patternRestored=True,patternXp=1234,patternDiamond=True,patternPlayerClear=True,patternPlayerDry=True,patternMoved=True);command('pattern_overview');time.sleep(3);process('xdotool','key','F1');capture('grand-pattern-restored-same-spot');process('xdotool','key','F1')
