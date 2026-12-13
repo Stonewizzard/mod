@@ -7,9 +7,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -207,7 +209,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
     boolean damage = next.condition() < volume.condition();
     boolean compacted = volume.compacted(i);
     var debris = volume.material(i) != Material.ROCK ? Blocks.SAND
-        : compacted ? Blocks.RED_TERRACOTTA : Blocks.SANDSTONE;
+        : compacted ? BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_terracotta"))
+        : Blocks.SANDSTONE;
     update(next);
     player
         .getCooldowns()
