@@ -58,8 +58,13 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     shot('impact')
     expect(vaultLife=20, vaultPhase='EXPOSED', vaultDuration=60, vaultVented=False, vaultLit=0)
     shot('cool')
-    mark('center')
-    expect(vaultAim=True, vaultGround=True, vaultBlade=True)
+    # Walk diagonally back into melee range from the actual dodge, without a camera mark.
+    process('xdotool', 'keydown', 'w', 'keydown', 'd')
+    try:
+        wait_for(lambda s: s.get('vaultZ', 9) < 4.2, 'walk back to the core', timeout=3)
+    finally:
+        process('xdotool', 'keyup', 'd', 'keyup', 'w')
+    expect(vaultAim=True, vaultGround=True, vaultBlade=True, vaultPhase='EXPOSED')
     process('xdotool', 'click', '1')
     s = wait_for(lambda s: s.get('vaultHealth', 40) < 40, 'accepted ordinary counter')
     shot('counter')
@@ -71,6 +76,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     phase('BRACE')
     use()
     expect(vaultVented=True)
+    time.sleep(.27)
     shot('vent')
     mark('side')
     key('F1')
@@ -120,6 +126,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     mark('portrait')
     key(3)
     capture('vault-imprint', .9)
+    key('F1')
+    capture('vault-spent')
+    key('F1')
     key(1)
     mark('seal')
     expect(vaultDoor=True)

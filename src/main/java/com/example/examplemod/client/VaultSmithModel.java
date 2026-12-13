@@ -123,8 +123,15 @@ public final class VaultSmithModel extends EntityModel<VaultSmithModel.State> {
     if (state.vented) air *= .38F;
     float height = 34 + 6 * wake + lift - 4 * slam - 2 * open;
     float forward = 4 * (1 - wake) + 3 * open + 5 * slam;
+    // Spent vaults stay bowed, with both hammers resting on the floor.
+    boolean spent = state.phase == VaultSmith.Phase.DEFEATED;
+    if (spent) {
+      height -= 4;
+      forward += 3;
+    }
     position(chest, 0, height, forward);
     helm.xRot = .57F * (1 - wake) + .1F * wake + .18F * slam + .19F * open;
+    if (spent) helm.xRot = 1.16F;
     float breathe = .03F * Mth.sin(state.ageInTicks * .15F) * wake;
     for (int i = 0; i < 2; i++) {
       int side = i == 0 ? -1 : 1;
@@ -140,6 +147,11 @@ public final class VaultSmithModel extends EntityModel<VaultSmithModel.State> {
       float x = side * (24 + 3 * open - (14.5F + 3 * open) * slam);
       float y = 13 + 8 * wake + 34 * lift - 8.8F * slam - 6 * open * (1 - slam);
       float z = 11 + 9 * wake + 13 * lift + 22 * slam;
+      if (spent) {
+        x = side * 15;
+        y = 10;
+        z = 28;
+      }
       position(elbow[i], jointX, jointY, jointF);
       position(fist[i], x, y, z);
       link(upper[i], side * 16, height + 11, forward + 4, jointX, jointY, jointF, 18);
