@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "examplemod:block/runic_intake"
+    },
+    "facing=east": {
+      "model": "examplemod:block/runic_intake",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "examplemod:block/runic_intake",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "examplemod:block/runic_intake",
+      "y": 270
+    }
+  }
+}

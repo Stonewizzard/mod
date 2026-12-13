@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/binding_rune",
+  "textures": {
+    "glyph": "examplemod:block/binding_rune_formed"
+  }
+}

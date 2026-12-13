@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "CKC",
+    "RAR"
+  ],
+  "key": {
+    "G": "#examplemod:runeglass",
+    "K": "minecraft:amethyst_shard",
+    "A": "examplemod:ancient_ingot",
+    "C": "minecraft:copper_ingot",
+    "R": "examplemod:runestone"
+  },
+  "result": {
+    "id": "examplemod:resonance_rune",
+    "count": 1
+  }
+}
