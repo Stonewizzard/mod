@@ -436,7 +436,7 @@ def run():
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-all-guides'},indent=2));return
     if os.environ.get('CLIENT_QA_SCOPE')=='strength-vise':
         import vise
-        return vise.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+        return vise.run(QA, process, native_chat_command, command, expect, capture, wait_for, WINDOW)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-stages':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_tier2_fixture');expect(anvilTier=2)
         command('anvil_tier3');expect(anvilTier=3);process('xdotool','key','F1');capture('ancient-anvil-tier3-pillars');process('xdotool','key','F1')

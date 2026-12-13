@@ -3,7 +3,7 @@ import json
 import time
 
 
-def run(qa, process, native_chat_command, command, expect, capture, wait_for):
+def run(qa, process, native_chat_command, command, expect, capture, wait_for, window):
     def key(value):
         process('xdotool', 'key', str(value))
 
@@ -84,6 +84,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     key('Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
+    time.sleep(3)
     command('vise_fixture')
     hold(1, 'vise')
     expect(viseFloor=True, viseTips=2, viseBridges=2)
@@ -113,6 +114,13 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             capture('vise-wrong-hammer', delay=.45)
             expect(viseFieldWear=0, viseWear=0, viseTarget='target', viseDonor='donor',
                    viseSelection=0, viseTick=-1)
+        if run == 1:
+            # Confirm the destruction warning remains legible at minimum GUI width.
+            process('xdotool', 'windowsize', window, '960', '720')
+            expect(windowWidth=960, guiWidth=320, viseSelection=1)
+            capture('vise-preview-small', delay=.25)
+            process('xdotool', 'windowsize', window, '1280', '720')
+            expect(windowWidth=1280, guiWidth=427)
         frames.extend(pour(view, result, run + 1))
 
         # A completed target must be returned exactly once by a real sneak-use.

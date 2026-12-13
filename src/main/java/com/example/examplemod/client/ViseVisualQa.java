@@ -34,6 +34,13 @@ final class ViseVisualQa {
           level.setBlock(pos.offset(x, -2, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
       level.setBlock(pos.below(), AncientForgeContent.BRICKS.get().defaultBlockState(), 3);
 
+      // A raised stone walkway keeps both the jaws and the cup in sight when crouching.
+      for (int x = -5; x <= 5; x++) {
+        level.setBlock(pos.offset(x, -1, -2), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 3);
+        for (int y = -1; y < 4; y++)
+          level.setBlock(pos.offset(x, y, 3), x % 4 == 0 ? AncientForgeContent.BRICKS.get().defaultBlockState()
+              : Blocks.STONE_BRICKS.defaultBlockState(), 3);
+      }
       var target = StrengthViseTests.target();
       var donor = StrengthViseTests.donor();
       original = ArtifactModifiers.read(target);
@@ -56,11 +63,11 @@ final class ViseVisualQa {
     p.getAbilities().flying = !action.equals("vise_collar");
     p.onUpdateAbilities();
     switch (action) {
-      case "vise_fixture" -> view(p, .5, 1.2, -1.35, .5, 0, .5);
+      case "vise_fixture" -> view(p, .5, 1.85, -1.35, .5, 0, .5);
       case "vise_target" -> view(p, .5, 1.65, -1.25, .79, .76, .48);
       case "vise_cup" -> view(p, .5, 1.65, -1.25, .21, .76, .48);
       // Feet on the floor to crouch without flying down. Both eye heights aim inside the frame.
-      case "vise_collar" -> view(p, .5, p.getEyeHeight() - 1, -1.5, .5, .49, 0);
+      case "vise_collar" -> view(p, .5, p.getEyeHeight(), -1.5, .5, .61, .4);
       case "vise_near" -> view(p, 1.16, 1.8, -.82, .5, .72, .5);
       case "vise_far" -> view(p, -1.4, 2.25, -3, .5, .65, .5);
     }

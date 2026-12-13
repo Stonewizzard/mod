@@ -171,7 +171,7 @@ public final class StrengthViseBlockEntity extends BlockEntity {
     var tiers = "T" + plan.before().tierRank() + "→T" + plan.after().tierRank();
     var values = comparison(trait, effective(plan.before()), effective(plan.after()));
     var text = Component.literal(label + "  " + tiers)
-        .append(Component.literal("  Donor lost  ").withColor(0xff9972))
+        .append(Component.literal("  Hammer melts donor  ").withColor(0xff9972))
         .append(Component.literal(values).withColor(0x8de9cd));
     player.connection.send(new ClientboundSetActionBarTextPacket(text));
     hammerHint = true;
