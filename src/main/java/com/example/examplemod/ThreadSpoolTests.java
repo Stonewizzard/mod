@@ -157,7 +157,7 @@ public final class ThreadSpoolTests extends GameTestInstance {
     level.setBlockAndUpdate(tread.above(2), Blocks.STONE.defaultBlockState());
     check(h, !ThreadRoute.walkable(level, tread), "A slab needs room above the player's head");
     level.setBlockAndUpdate(tread.above(2), Blocks.AIR.defaultBlockState());
-    level.setBlockAndUpdate(tread, Blocks.WHITE_CARPET.defaultBlockState());
+    level.setBlockAndUpdate(tread, Blocks.MOSS_CARPET.defaultBlockState());
     check(h, ThreadRoute.surface(level, tread) == tread.getY() + 1 / 16d,
         "A carpet preserves the trail at its actual height");
     level.setBlockAndUpdate(tread, Blocks.STONE_STAIRS.defaultBlockState());
