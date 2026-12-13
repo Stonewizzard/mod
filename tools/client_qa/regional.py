@@ -84,6 +84,55 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     key(8)
     expect(fieldModel='minecraft:iron_ingot')
     capture('geode-iron', .6)
+    groups = [
+        ('salt', 'shale', 'mica'),
+        ('faulted', 'frostbound', 'riverbed'),
+        ('amber', 'basalt', 'cinder'),
+        ('whispering', 'brood', 'mirror'),
+        ('orbit', 'void', 'starfall'),
+    ]
+    for group, trio in enumerate(groups, 1):
+        command('regional_batch')
+        for number, (name, position) in enumerate(zip(trio, ['left', 'center', 'right']), 1):
+            key(number)
+            command('regional_' + position)
+            held = expect(fieldHeld='find', fieldModel='examplemod:' + name + '_geode', fieldFloor=True)
+            names.append(held['fieldName'])
+            use()
+            expect(fieldVariant=name.upper(), fieldCuts=0, fieldCondition=100)
+        command('regional_trio')
+        clean('trio-' + str(group))
+        key(1)
+        expect(fieldModel='examplemod:' + trio[0] + '_geode')
+        capture('regional-held-' + str(group))
+        if group == 2:
+            command('regional_center')
+            command('regional_face')
+            key(4)
+            s = expect(fieldRole=1, fieldVariant='FROSTBOUND', fieldReady=True, fieldRisk=0)
+            assert s['fieldPreview'] > 50, s
+            capture('regional-frost-aim')
+            use()
+            counts['frostbound'] = s['fieldPreview']
+            expect(fieldCuts=counts['frostbound'], fieldCondition=100)
+            command('regional_view')
+            clean('frost-vent')
+        if group == 4:
+            command('regional_center')
+            command('regional_top')
+            key(4)
+            expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16)
+            use()
+            expect(fieldCuts=16, fieldCondition=100)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_view')
+            capture('regional-brood-ready')
+            use()
+            wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
+                     and t.get('fieldCondition') == 100, 'Creative Cindercoil stand-in')
+            clean('brood-open')
+    assert len(set(names)) == 21 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
