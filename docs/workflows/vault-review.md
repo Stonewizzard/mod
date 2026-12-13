@@ -31,6 +31,8 @@ The server sends four original one-shot cues at ticks 0, 25, 50 and 62 from the 
 
 ## Sculk Collection
 
+[Watch the collar recoil, send a stack and come off the rune](../visuals/vault/collar.mp4) · 14 seconds, silent
+
 On [#100](https://github.com/Stonewizzard/mod/pull/100), use a **new, player-placed** Tier 6 Ancient Anvil with a Collection rune. Existing anvils without a known placer cannot be claimed by the first visitor. Use a test workshop and leave your older one in place.
 
 1. Finding an echo shard unlocks the collar recipe. Put a shard between copper ingots on top, two sculk sensors around an empty center, then three copper ingots below.
@@ -68,4 +70,4 @@ From the recorded mix, the distant intake and groan measured about 11 dB quieter
 
 Server tests use simulated challengers and entity save data for competing activations, retreat, interruption, full inventory, claim protection and reload. The room stays open. A real restart, two connected clients, a combined game build and modpack protection checks remain open.
 
-**CI notes.** On an earlier #100 revision, one randomized test setup failed during collar fitting. The test now centers the workshop and chest in separate chunks and reports distinct errors for placement, consumption and activation. The exact earlier cause was inconclusive. On the revisions above, the first #99 build reported Cruncher pathfinding at tick 920 and the first #100 build reported an Invocation guardian at tick zero. Both were retried without gameplay edits. Check the linked runs for final status.
+**CI notes.** On an earlier #100 revision, one randomized test setup failed during collar fitting. The test now centers the workshop and chest in separate chunks and reports distinct errors for placement, consumption and activation. The exact earlier cause was inconclusive. On the revisions above, the first #99 build reported Cruncher pathfinding at tick 920 and the first #100 build reported an Invocation guardian at tick zero. Both passed unchanged on rerun. The three builds passed 51, 50 and 52 required tests respectively. All three native client runs passed. A dry integration check on the gameplay branches passed generation, 62 sprite checks and six pacing tests.
