@@ -168,6 +168,7 @@ public class ExampleMod {
                 output.accept(ARCHAEOLOGY_HAMMER.get());
                 output.accept(MAGNIFYING_GLASS.get());
                 output.accept(ReconstructionContent.TABLE_ITEM.get());
+                for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
@@ -238,6 +239,7 @@ public class ExampleMod {
             modEventBus.addListener(ArchaeologyTableTests::register);
             modEventBus.addListener(ExcavationTests::register);
             modEventBus.addListener(SpecimenTests::register);
+            modEventBus.addListener(FittingTests::register);
             modEventBus.addListener(ReconstructionTests::register);
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
@@ -275,6 +277,7 @@ public class ExampleMod {
         ReconstructionContent.register();
         AncientForgeContent.register();
         AncientAnvilContent.register();
+        ForgedFittings.register();
         ForgeRunes.register();
         RuneglassContent.register();
         AscenderContent.register();

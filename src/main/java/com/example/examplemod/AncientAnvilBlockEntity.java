@@ -80,6 +80,16 @@ public final class AncientAnvilBlockEntity extends BlockEntity {
     public ItemStack takeInput(AnvilSlot slot){var stack=input(slot);items.set(slot.ordinal(),ItemStack.EMPTY);if(!stack.isEmpty())changedInputs();return stack;}
     public ItemStack takeOutput(){var stack=output();items.set(AnvilSlot.values().length,overflow.isEmpty()?ItemStack.EMPTY:overflow.removeFirst());sync();return stack;}
     private void changedInputs(){work=0;workRecipe="";planSignature="";sync();}
+    // All occupied slots were validated for this strike. Commit both outputs before a single sync.
+    void finishFitting(FittingWork.Plan plan, net.minecraft.world.entity.player.Player player) {
+        for (var slot : AnvilSlot.values()) items.set(slot.ordinal(), ItemStack.EMPTY);
+        queueOutput(plan.tool().copy());
+        if (!plan.returned().isEmpty()) {
+            player.getInventory().setItem(plan.destination(), plan.returned());
+            player.getInventory().setChanged();
+        }
+        completeWork(workRecipe);
+    }
     void finish(AnvilRecipes.Recipe recipe){
         var remainders=new ArrayList<ItemStack>();
         for(var slot:recipe.inputs().keySet()){var input=items.get(slot.ordinal());var remainder=input.getItem().getCraftingRemainder();if(remainder!=null)remainders.add(remainder.create());items.set(slot.ordinal(),ItemStack.EMPTY);}
@@ -90,9 +100,12 @@ public final class AncientAnvilBlockEntity extends BlockEntity {
         int batches=1+mastery/100+(level.getRandom().nextInt(100)<mastery%100?1:0);
         for(int i=0;i<batches;i++)queueOutput(result.copy());
         for(var rem:remainders)queueOutput(rem);
-        familiarStreak=lastCompleted.equals(recipe.id().toString())?familiarStreak+1:1;
-        alternateStreak=!lastCompleted.isEmpty()&&!lastCompleted.equals(recipe.id().toString())?alternateStreak+1:0;
-        lastCompleted=recipe.id().toString();work=0;workRecipe="";planSignature="";sync();
+        completeWork(recipe.id().toString());
+    }
+    private void completeWork(String id) {
+        familiarStreak=lastCompleted.equals(id)?familiarStreak+1:1;
+        alternateStreak=!lastCompleted.isEmpty()&&!lastCompleted.equals(id)?alternateStreak+1:0;
+        lastCompleted=id;work=0;workRecipe="";planSignature="";sync();
     }
     public void sync(){setChanged();if(level instanceof ServerLevel)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
     @Override protected void loadAdditional(ValueInput input){super.loadAdditional(input);syncedCapacity=input.read("RuneCapacity",com.mojang.serialization.Codec.INT).orElse(0);xpCredit=input.read("RuneXpCredit",com.mojang.serialization.Codec.DOUBLE).orElse(0d);wearCredit=input.read("RuneWearCredit",com.mojang.serialization.Codec.DOUBLE).orElse(0d);lastCompleted=input.read("RuneLastRecipe",com.mojang.serialization.Codec.STRING).orElse("");planSignature=input.read("RunePlan",com.mojang.serialization.Codec.STRING).orElse("");familiarStreak=input.read("RuneFamiliar",com.mojang.serialization.Codec.INT).orElse(0);alternateStreak=input.read("RuneAlternate",com.mojang.serialization.Codec.INT).orElse(0);batchCursor=input.read("RuneBatchCursor",com.mojang.serialization.Codec.INT).orElse(0);overflow=new ArrayList<>(input.read("RuneOverflow",ItemStack.CODEC.listOf()).orElse(List.of()));storedExperience=Math.max(0,input.read("StoredExperience",com.mojang.serialization.Codec.INT).orElse(0));lastExperienceTransfer=-100;tierSixBuild=input.read("AnvilTierSixBuild",com.mojang.serialization.Codec.BOOL).orElse(false);items=NonNullList.withSize(AnvilSlot.values().length+1,ItemStack.EMPTY);ContainerHelper.loadAllItems(input,items);work=Math.max(0,input.read("ForgeWork",com.mojang.serialization.Codec.INT).orElse(0));workRecipe=input.read("ForgeRecipe",com.mojang.serialization.Codec.STRING).orElse("");lastStrike=-100;energyStarted=input.read("AnvilEnergyStarted",com.mojang.serialization.Codec.LONG).orElse(0L);energyUntil=input.read("AnvilEnergyUntil",com.mojang.serialization.Codec.LONG).orElse(0L);energyColor=input.read("AnvilEnergyColor",com.mojang.serialization.Codec.INT).orElse(0xffffff);}
