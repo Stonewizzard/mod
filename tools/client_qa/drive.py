@@ -308,8 +308,6 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
-    if os.environ.get('CLIENT_QA_SCOPE')=='hammer-edge':
-        return read_the_edge()
     if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
         return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
@@ -416,6 +414,8 @@ def run():
         command('tier6_lens_red');expect(anvilTier=6);command('tier6_break_crystal');expect(anvilTier=5,tier6Crystals=3,energyBeams=0)
         print('ANVIL_TIER6_NATIVE_PASS: exact 109-block inventory construction including metal collars, four manually placed vanilla End Crystals, 24 network beams, native hammer craft/color pulses, mixed-glass and missing-crystal downgrade, blue/red/night captures',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-tier6'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='hammer-edge':
+        return read_the_edge()
     if os.environ.get('CLIENT_QA_SCOPE')=='ancient-crystal':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('crystal_fixture');command('forge_view',close=True);expect(aimedAtForge=True)
         process('xdotool','key','2');time.sleep(.3);process('xdotool','click','3');expect(alloyGold=1)
