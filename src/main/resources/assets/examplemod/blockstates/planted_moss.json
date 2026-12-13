@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "minecraft:block/moss_block"
+    },
+    "stage=1": {
+      "model": "examplemod:block/planted_moss_1"
+    },
+    "stage=2": {
+      "model": "examplemod:block/planted_moss_2"
+    },
+    "stage=3": {
+      "model": "minecraft:block/rooted_dirt"
+    }
+  }
+}

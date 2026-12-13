@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 public final class RootsnoutRenderer
     extends MobRenderer<Rootsnout, RootsnoutModel.State, RootsnoutModel> {
-  private static final Identifier SKIN =
+  static final Identifier SKIN =
       Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/entity/rootsnout.png");
 
   public RootsnoutRenderer(EntityRendererProvider.Context context) {
