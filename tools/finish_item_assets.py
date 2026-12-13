@@ -63,6 +63,10 @@ def build():
      for point in group:art.putpixel(point,(0,0,0,0))
    target=26
   result[p.stem]=envelope(art,target)
+ for path in sorted((SOURCES/"runic-items").glob("*_16.png")):
+  icon = Image.open(path).convert("RGBA")
+  if icon.size != (16, 16):raise ValueError(f"Expected native 16px sprite: {path}")
+  result[path.stem.removesuffix("_16")] = icon.resize((32,32),Image.Resampling.NEAREST)
  from generate_smithing_assets import item_exports
  result.update(metals());result.update(item_exports());
  from generate_crystal_assets import item_exports as crystal_items

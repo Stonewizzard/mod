@@ -186,6 +186,14 @@
       1.25
     ]
   },
+  "linking_rod": {
+    "legacy_artwork": false,
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
   "magnifying_glass": {
     "legacy_artwork": true,
     "min_longest": 24,
