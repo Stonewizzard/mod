@@ -1,6 +1,6 @@
 name: Build
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 
 concurrency:
   group: forge-runes-build-${{ github.head_ref || github.ref_name }}
@@ -36,8 +36,18 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew build
 
+      - name: Choose gameplay checks
+        id: gameplay
+        run: |
+          python3 tools/test_game_test_scope.py
+          scope=$(python3 tools/game_test_scope.py)
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Minecraft GameTests — $scope" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Verify Minecraft gameplay regressions
         timeout-minutes: 10
+        env:
+          ANCIENT_GAME_TESTS: ${{ steps.gameplay.outputs.scope }}
         run: ./gradlew runGameTestServer
 
       - name: Upload the tested installable mod
