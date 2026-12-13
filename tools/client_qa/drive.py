@@ -317,9 +317,6 @@ def run():
         click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
-    if os.environ.get('CLIENT_QA_SCOPE')=='pickaxe-fitting':
-        import fitting
-        return fitting.run(QA, process, native_chat_command, command, expect, capture)
     if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
         return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
@@ -349,6 +346,9 @@ def run():
         process('xdotool','key','2');process('xdotool','click','3');expect(runeBuffer=4);capture('forge-runes-native-batching-template')
         print('FORGE_RUNES_NATIVE_PASS: real world gallery/workshop and native shift-right-click Batching template plus ingredient insertion',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'forge-runes'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='pickaxe-fitting':
+        import fitting
+        return fitting.run(QA, process, native_chat_command, command, expect, capture)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-xp':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_fixture');process('xdotool','key','2');time.sleep(.5);process('xdotool','click','3');expect(anvilPlaced=True,anvilTier=0,anvilLarge=True)
         command('smithing_fixture');native_chat_command('experience set @s 0 levels');native_chat_command('experience set @s 0 points');expect(smithXp=0,smithInputs=0)
