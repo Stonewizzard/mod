@@ -27,6 +27,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   private final WorkshopProcess process;
   private int layout;
   private boolean ambiguous;
+  private boolean reconcile = true;
 
   public WorkshopBlockEntity(BlockPos pos, BlockState state) {
     super(WorkshopContent.ENTITY.get(), pos, state);
@@ -64,7 +65,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
     ambiguous = first && second;
     boolean valid = first != second;
     boolean changed = valid && layout != (second ? 1 : 0);
+    if (formed() && (!valid || changed))
+      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
     if (valid) layout = second ? 1 : 0;
+    if (valid && (!formed() || changed || reconcile)) {
+      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
+      reconcile = false;
+    }
     if (formed() != valid) {
       server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid), Block.UPDATE_ALL);
       if (valid) {
@@ -145,6 +152,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   protected void loadAdditional(ValueInput in) {
     super.loadAdditional(in);
     var p = process;
+    reconcile = true;
     p.disarm();
     p.target = in.read("Target", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -173,6 +181,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   public void preRemoveSideEffects(BlockPos pos, BlockState state) {
     if (level instanceof ServerLevel server) {
+      if (formed()) WorkshopPattern.of(kind, layout).assemble(server, pos, front(), false);
       var p = process;
       var inventory = List.of(p.target, p.donor, p.hot, p.cold);
       p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;

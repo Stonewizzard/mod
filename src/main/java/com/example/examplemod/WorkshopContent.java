@@ -16,6 +16,8 @@ public final class WorkshopContent {
   static final List<DeferredItem<BlockItem>> ITEMS = new ArrayList<>();
   static final EnumMap<WorkshopKind, DeferredBlock<WorkshopBlock>> RUNES =
       new EnumMap<>(WorkshopKind.class);
+  static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
+      "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).randomTicks());
   static final DeferredBlock<WorkshopFitting> INTAKE = fitting("runic_intake");
   static final DeferredBlock<WorkshopFitting> VALVE = fitting("runic_valve");
   static final DeferredBlock<WorkshopFitting> DIAL = fitting("runic_dial");

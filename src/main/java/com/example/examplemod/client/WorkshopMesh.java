@@ -1,0 +1,137 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.ExampleMod;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+
+/** One textured draw for the formed machine. Dimensions are in pixels, with the operator on -Z.
+ * On the north-facing model the operator's right is west, so mirror X and reverse the winding. */
+final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
+  static final Identifier TEXTURE =
+      Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/effect/hammered_metal.png");
+  private static final int SIDES = 12;
+  private static final int FULL = 0xf000f0;
+  private final PoseStack.Pose pose;
+  private final VertexConsumer vertices;
+  private final int light;
+
+  WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
+    this.pose = pose;
+    this.vertices = vertices;
+    this.light = light;
+  }
+
+  private record Point(float x, float y, float z) {
+    Point add(Point b) { return new Point(x + b.x, y + b.y, z + b.z); }
+    Point sub(Point b) { return new Point(x - b.x, y - b.y, z - b.z); }
+    Point scale(float k) { return new Point(x * k, y * k, z * k); }
+    Point cross(Point b) {
+      return new Point(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
+    }
+    float length() { return (float) Math.sqrt(x * x + y * y + z * z); }
+    Point unit() { return scale(1F / Math.max(length(), 1e-6F)); }
+  }
+
+  @Override
+  public void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    box(light, rgb, x, y, z, X, Y, Z);
+  }
+
+  @Override
+  public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    box(FULL, rgb, x, y, z, X, Y, Z);
+  }
+
+  private void box(int value, int rgb, float x, float y, float z, float X, float Y, float Z) {
+    if (x >= X || y >= Y || z >= Z) return;
+    prism(value, rgb, new Point(x, y, z), new Point(X-x, 0, 0),
+        new Point(0, Y-y, 0), new Point(0, 0, Z-z));
+  }
+
+  @Override
+  public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
+    var d = new Point(X-x, Y-y, Z-z);
+    if (width <= 0 || d.length() < .001F) return;
+    var perp = Math.abs(d.y) > .99F * d.length() ? new Point(0, 0, 1) : new Point(0, 1, 0);
+    var side = d.cross(perp).unit().scale(width);
+    var normal = d.cross(side).unit().scale(width);
+    prism(light, rgb, new Point(x, y, z).sub(side.add(normal).scale(.5F)), d, side, normal);
+  }
+
+  private void prism(int value, int rgb, Point a, Point i, Point j, Point k) {
+    var b = a.add(i);
+    var c = a.add(j);
+    var d = a.add(k);
+    var e = b.add(j);
+    var f = b.add(k);
+    var g = c.add(k);
+    var h = e.add(k);
+    face(value, rgb, a, c, e, b);
+    face(value, rgb, d, f, h, g);
+    face(value, rgb, a, d, g, c);
+    face(value, rgb, b, e, h, f);
+    face(value, rgb, a, b, f, d);
+    face(value, rgb, c, g, h, e);
+  }
+
+  @Override
+  public void drum(int rgb, float x, float z, float bottom, float top, float radius) {
+    cylinder(rgb, x, z, bottom, top, radius, false);
+  }
+
+  @Override
+  public void wheel(int rgb, float x, float y, float front, float back, float radius) {
+    cylinder(rgb, x, y, front, back, radius, true);
+  }
+
+  private void cylinder(int rgb, float x, float b, float lo, float hi, float r, boolean wheel) {
+    if (r <= 0 || hi <= lo) return;
+    var center = wheel ? new Point(x, b, lo) : new Point(x, lo, b);
+    var rise = wheel ? new Point(0, 0, hi-lo) : new Point(0, hi-lo, 0);
+    var top = center.add(rise);
+    var previous = center.add(radial(0, r, wheel));
+    for (int i = 0; i < SIDES; i += 2) {
+      var next = center.add(radial(i + 1, r, wheel));
+      var after = center.add(radial(i + 2, r, wheel));
+      face(light, rgb, previous, previous.add(rise), next.add(rise), next);
+      face(light, rgb, next, next.add(rise), after.add(rise), after);
+      face(light, rgb, center, previous, next, after);
+      face(light, rgb, top, after.add(rise), next.add(rise), previous.add(rise));
+      previous = after;
+    }
+  }
+
+  private static Point radial(int i, float r, boolean wheel) {
+    double angle = (i % SIDES + .5) * (2 * Math.PI / SIDES);
+    float x = (float) Math.cos(angle) * r, y = (float) Math.sin(angle) * r;
+    return wheel ? new Point(x, -y, 0) : new Point(x, 0, y);
+  }
+
+  private void face(int value, int rgb, Point a, Point b, Point c, Point d) {
+    var u = b.sub(a);
+    var v = d.sub(a);
+    var normal = u.cross(v).unit();
+    // Vary the starting texel between plates. Keep roughly one texture sample per model pixel.
+    float s = Math.floorMod((int) (a.x * 5 + a.z * 3), 24) / 64F;
+    float t = Math.floorMod((int) (a.y * 3 + a.x * 2), 24) / 64F;
+    float S = s + Math.clamp(u.length(), 1F, 39F) / 64;
+    float T = t + Math.clamp(v.length(), 1F, 39F) / 64;
+    float shade = value == FULL ? 1F : .88F + .12F * normal.y - .07F * normal.x - .035F * normal.z;
+    int tint = 0xff000000 | scale(rgb >> 16, shade) << 16 | scale(rgb >> 8, shade) << 8 | scale(rgb, shade);
+    vertex(a, normal, value, tint, s, t);
+    vertex(d, normal, value, tint, s, T);
+    vertex(c, normal, value, tint, S, T);
+    vertex(b, normal, value, tint, S, t);
+  }
+
+  private static int scale(int component, float scale) {
+    return Math.min(255, Math.round((component & 255) * scale));
+  }
+
+  private void vertex(Point p, Point n, int value, int tint, float u, float v) {
+    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(u, v)
+        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(value).setNormal(pose, -n.x, n.y, n.z);
+  }
+}
