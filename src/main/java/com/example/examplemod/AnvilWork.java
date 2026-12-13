@@ -30,6 +30,10 @@ public final class AnvilWork {
         var held=player.getItemInHand(hand);
         if(player.isShiftKeyDown())return InteractionResult.SUCCESS; // Reserved for the client foundation guide.
         if(!state.getValue(AncientAnvilBlock.EXPANDED)){message(player,"Clear the 4 x 4 working space to assemble the anvil");return InteractionResult.SUCCESS;}
+        if(held.getItem() instanceof LinkingRodItem && player instanceof ServerPlayer operator){
+            if(hand==InteractionHand.MAIN_HAND)LinkingRodItem.select(operator,held,core);
+            return InteractionResult.SUCCESS;
+        }
         if(held.isEmpty()&&hand==InteractionHand.MAIN_HAND&&hit.getLocation().y<core.getY()+1.5){
             if(level.getGameTime()-be.lastExperienceTransfer>=8){
                 be.lastExperienceTransfer=level.getGameTime();int deposited=be.depositExperience(player,10);

@@ -85,6 +85,12 @@ public final class ClientVisualQa {
                             var mob=com.example.examplemod.ExampleMod.CRUNCHER.get().create(l,net.minecraft.world.entity.EntitySpawnReason.COMMAND);mob.snapTo(p.getX()+.5,p.getY(),p.getZ()+.5,180,0);mob.setNoAi(true);l.addFreshEntity(mob);feedCruncherId=mob.getId();
                             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);player.getAbilities().invulnerable=true;player.getInventory().setItem(12,player.getInventory().getItem(0));player.getInventory().setItem(0,com.example.examplemod.ArchaeologyContent.specimen(778899,0));player.inventoryMenu.broadcastChanges();player.connection.teleport(p.getX()+.5,p.getY(),p.getZ()-3,0,8);
                         });}
+                        case "mill_fixture","mill_bank","mill_face","mill_near","mill_far","mill_filled","mill_second","mill_angle"->{
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->RunicScene.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "crystal_fixture","crystal_art","crystal_offhand","crystal_energized_offhand","crystal_drop_view"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();
                             server.execute(()->{var player=server.getPlayerList().getPlayer(uuid);var l=player.level();
@@ -427,6 +433,7 @@ public final class ClientVisualQa {
             CastingVisualQa.observe(minecraft,state);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             state.addProperty("screen",screen==null?"InGame":screen.getClass().getSimpleName());state.addProperty("windowWidth",window.getScreenWidth());state.addProperty("windowHeight",window.getScreenHeight());
+            RunicScene.observe(minecraft,state);
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
             ViseVisualQa.observe(minecraft,state);

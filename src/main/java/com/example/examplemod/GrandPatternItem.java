@@ -79,7 +79,11 @@ public final class GrandPatternItem extends Item {
       c.putInt("Y", at.getY() - core.getY());
       c.putInt("Z", at.getZ() - core.getZ());
       c.put("State", NbtUtils.writeBlockState(block));
-      if (entity != null) c.put("Entity", entity.saveWithFullMetadata(level.registryAccess()));
+      if (entity != null) {
+        var tag = entity.saveWithFullMetadata(level.registryAccess());
+        if (entity instanceof AncientAnvilBlockEntity) tag.remove(AncientAnvilBlockEntity.IDENTITY_KEY);
+        c.put("Entity", tag);
+      }
       cells.add(c);
     }
     var crystals = new ListTag();
@@ -228,6 +232,9 @@ public final class GrandPatternItem extends Item {
       if (!cell.contains("Entity")) continue;
       var at = origin.offset(cell.getIntOr("X", 0), cell.getIntOr("Y", 0), cell.getIntOr("Z", 0));
       var tag = cell.getCompoundOrEmpty("Entity").copy();
+      // Earlier packed workshops must also require rebinding, even at the same coordinates.
+      if (level.getBlockState(at).is(AncientAnvilContent.ANVIL.get()))
+        tag.remove(AncientAnvilBlockEntity.IDENTITY_KEY);
       tag.putInt("x", at.getX());
       tag.putInt("y", at.getY());
       tag.putInt("z", at.getZ());

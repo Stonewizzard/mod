@@ -66,6 +66,7 @@ public class ExampleModClient {
         event.registerEntityRenderer(ForgeRunes.FORGEMASTER.get(),net.minecraft.client.renderer.entity.IronGolemRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_PARASITE.get(), SkulkParasiteRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_ZOMBIE.get(), SkulkZombieRenderer::new);
+        event.registerBlockEntityRenderer(RunicContent.MILL_ENTITY.get(),com.example.examplemod.client.LapisMillRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_COW.get(), SkulkCowRenderer::new);
     }
 

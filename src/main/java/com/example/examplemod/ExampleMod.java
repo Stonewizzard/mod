@@ -178,6 +178,9 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CANOPY_KEYSTONE_ITEM.get());
                 ForgeRunes.ITEMS.values().forEach(i->output.accept(i.get()));
                 RuneglassContent.ITEMS.values().forEach(i->output.accept(i.get()));
+                output.accept(RunicContent.ROD.get());
+                output.accept(RunicContent.MILL_ITEM.get());
+                output.accept(RunicContent.STONE_ITEM.get());
                 output.accept(ForgeRunes.CORE.get());output.accept(ForgeRunes.SEAL.get());
                 output.accept(AncientAnvilContent.SCRAP_ITEM.get());
                 output.accept(AncientAnvilContent.INGOT.get());
@@ -255,6 +258,8 @@ public class ExampleMod {
             modEventBus.addListener(FittingTests::register);
             modEventBus.addListener(AnvilSmithingTests::register);
             modEventBus.addListener(ForgeRuneTests::register);
+            modEventBus.addListener(RunicLinkTests::register);
+            modEventBus.addListener(LapisMillTests::register);
             modEventBus.addListener(ForgeRuneAuditTests::register);
             modEventBus.addListener(RuneglassTests::register);
             modEventBus.addListener(GrandPatternSafetyTests::register);
@@ -289,6 +294,7 @@ public class ExampleMod {
         StrengthViseContent.register();
         ComponentStationContent.register();
         FieldGuideContent.register();
+        RunicContent.register();
         BLOCKS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so items get registered
         ITEMS.register(modEventBus);

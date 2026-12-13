@@ -4,6 +4,14 @@ on:
   pull_request:
     paths:
       - '.github/workflows/client-visual-qa.yml'
+      - 'src/main/java/com/example/examplemod/**/Runic*.java'
+      - 'src/main/java/com/example/examplemod/**/LinkingRod*.java'
+      - 'src/main/java/com/example/examplemod/**/LapisMill*.java'
+      - 'src/main/java/com/example/examplemod/**/GrindingStone*.java'
+      - 'src/main/java/com/example/examplemod/**/InwardRunes*.java'
+      - 'src/main/resources/assets/examplemod/**/lapis_mill*'
+      - 'src/main/resources/assets/examplemod/**/grinding_stone*'
+      - 'src/main/resources/assets/examplemod/**/linking_rod*'
       - 'build.gradle'
       - 'gradle.properties'
       - 'src/main/java/com/example/examplemod/ExampleModClient.java'
@@ -103,6 +111,13 @@ jobs:
         run: |
           python3 - <<'PYTHON'
           import os, subprocess
+          # Pick the child device before the shared mill when a PR is stacked.
+          # A route is available only if its driver is present on this branch.
+          from pathlib import Path
+          def runic_route(paths):
+              return next((script for script in ('dispatch', 'windwell', 'thread_spool', 'mill')
+                           if f'tools/client_qa/{script}.py' in paths and Path(f'tools/client_qa/{script}.py').is_file()), None)
+
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
           if any('/CastingBench' in p or '/casting_bench' in p or p.endswith(('/CastingVisualQa.java','/casting.py')) for p in paths):
@@ -112,6 +127,10 @@ jobs:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=pickaxe-fitting\n')
               raise SystemExit(0)
           allowed=('tools/expanded_anvil.py','tools/generate_runic_anvil_assets.py','tools/generate_anvil_smithing.py','tools/generate_smithing_assets.py','tools/client_qa/drive.py','tools/field-guide.json','src/main/resources/assets/examplemod/','docs/','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/AncientAnvilContent.java','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','.github/workflows/client-visual-qa.yml')
+          scope=runic_route(paths)
+          if scope:
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={scope}\n')
+              raise SystemExit(0)
           underside=('tools/generate_anvil_smithing.py','tools/field-guide.json','docs/','src/main/java/com/example/examplemod/AnvilSlot.java','src/main/java/com/example/examplemod/AncientAnvilStructure.java','src/main/java/com/example/examplemod/AncientAnvilTests.java','src/main/java/com/example/examplemod/client/AncientAnvilScreen.java','src/main/java/com/example/examplemod/ExpandedAncientAnvilGeometry.java','src/main/java/com/example/examplemod/FieldGuideChapters.java','src/main/resources/assets/examplemod/lang/','src/main/resources/assets/examplemod/anvil_expanded_layout.json','tools/generate_runic_anvil_assets.py','tools/expanded_anvil.py','tools/client_qa/drive.py','src/main/java/com/example/examplemod/client/ClientVisualQa.java','.github/workflows/client-visual-qa.yml','src/main/resources/assets/examplemod/models/block/expanded_anvil')
           if any('/StrengthVise' in p or '/strength_vise' in p or p.endswith(('/ViseVisualQa.java','/vise.py')) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=strength-vise\n')
