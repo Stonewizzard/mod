@@ -24,7 +24,7 @@ public final class AncientAnvilRenderer implements BlockEntityRenderer<AncientAn
     private final ItemModelResolver resolver;
     private static final Identifier MATERIAL=Identifier.fromNamespaceAndPath(ExampleMod.MODID,"textures/block/runestone.png");
     public record Cell(int x,int y,int z,boolean occupied,AnvilGuide.Kind kind){}
-    public record Workpiece(ItemStackRenderState item,Vec3 at,boolean block,boolean output){}
+    public record Workpiece(ItemStackRenderState item,Vec3 at,boolean block,boolean output,int fitting){}
     public static final class State extends BlockEntityRenderState {public List<Cell> cells=List.of();public List<Workpiece> pieces=List.of();public float turn,time;public List<AnvilEnergyRenderer.Beam> beams=List.of();}
     public AncientAnvilRenderer(BlockEntityRendererProvider.Context c){resolver=c.itemModelResolver();}
     @Override public State createRenderState(){return new State();}
@@ -36,6 +36,14 @@ public final class AncientAnvilRenderer implements BlockEntityRenderer<AncientAn
         if(be.getLevel()!=null)for(var target:AnvilGuide.next(be.getLevel(),core).targets()){var at=target.at();minX=Math.min(minX,at.getX());minZ=Math.min(minZ,at.getZ());maxX=Math.max(maxX,at.getX()+1);maxZ=Math.max(maxZ,at.getZ()+1);minY=Math.min(minY,at.getY());maxY=Math.max(maxY,at.getY()+1);}
         if(be.getBlockState().getValue(AncientAnvilBlock.TIER)>=5){minX=Math.min(minX,core.getX()-18);minZ=Math.min(minZ,core.getZ()-18);maxX=Math.max(maxX,core.getX()+19);maxZ=Math.max(maxZ,core.getZ()+19);minY=Math.min(minY,core.getY()-5);maxY=Math.max(maxY,core.getY()+50);}
         return new AABB(minX,minY,minZ,maxX,maxY,maxZ);
+    }
+    // FIXED items lie upside down when viewed from the heel. Turn the two
+    // sockets inward and align the handle with the long row of marks.
+    private static int fitting(ItemStack stack) {
+        if (stack.is(ReconstructionPattern.PICKAXE.output()) && PickaxeRefit.refittable(stack)) return 5;
+        for (int i : ReconstructionPattern.PICKAXE.slots)
+            if (stack.is(ForgedFittings.item(i)) || stack.is(ReconstructionPattern.PICKAXE.part(i))) return i;
+        return -1;
     }
     @Override public void extractRenderState(AncientAnvilBlockEntity be,State s,float partial,Vec3 camera,ModelFeatureRenderer.CrumblingOverlay breaking){
         BlockEntityRenderer.super.extractRenderState(be,s,partial,camera,breaking);s.cells=List.of();s.pieces=List.of();s.beams=List.of();var level=be.getLevel();if(level==null)return;
@@ -53,7 +61,7 @@ public final class AncientAnvilRenderer implements BlockEntityRenderer<AncientAn
             for(var slot:AnvilSlot.values()){
                 boolean output=slot==AnvilSlot.CENTER&&!be.output().isEmpty();var stack=output?be.output():be.input(slot);if(stack.isEmpty())continue;
                 var item=new ItemStackRenderState();resolver.updateForTopItem(item,stack,ItemDisplayContext.FIXED,level,null,slot.ordinal());
-                pieces.add(new Workpiece(item,slot.local(),stack.getItem() instanceof BlockItem,output));
+                pieces.add(new Workpiece(item,slot.local(),stack.getItem() instanceof BlockItem,output,fitting(stack)));
             }
             s.pieces=List.copyOf(pieces);
         }
@@ -70,6 +78,10 @@ public final class AncientAnvilRenderer implements BlockEntityRenderer<AncientAn
             float scale=piece.block()?(piece.output()?.60F:.34F):(piece.output()?.40F:.25F);
             p.pushPose();p.translate(.5,0,.5);p.rotateDegrees(Axis.YP,s.turn);
             p.translate(piece.at().x-.5,piece.at().y+(piece.block()?scale*.25:.022),piece.at().z-.5);
+            if (piece.fitting() >= 0) {
+                p.rotateDegrees(Axis.YP, piece.fitting() == 4 ? 215 : 180);
+                if (!piece.output()) scale = .32F;
+            }
             if(!piece.block())p.rotateDegrees(Axis.XP,90);p.scale(scale,scale,scale);piece.item().submit(p,c,s.lightCoords,OverlayTexture.NO_OVERLAY,0);p.popPose();
         }
     }

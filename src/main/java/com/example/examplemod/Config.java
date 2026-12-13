@@ -21,6 +21,10 @@ public class Config {
             .comment("Whether to log the dirt block on common setup")
             .define("logDirtBlock", true);
 
+    public static final ModConfigSpec.BooleanValue EXTRA_DIG_STUDIES = BUILDER
+            .comment("Add a 1 in 20 desert field study after a successful exposed-debris Sniffer dig.")
+            .define("extraDigStudies", false);
+
     public static final ModConfigSpec.IntValue MAGIC_NUMBER = BUILDER
             .comment("A magic number")
             .defineInRange("magicNumber", 42, 0, Integer.MAX_VALUE);
@@ -33,6 +37,8 @@ public class Config {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ITEM_STRINGS = BUILDER
             .comment("A list of items to log on common setup.")
             .defineListAllowEmpty("items", List.of("minecraft:iron_ingot"), () -> "", Config::validateItemName);
+
+    static { RunicCosts.define(BUILDER); }
 
     static final ModConfigSpec SPEC = BUILDER.build();
 

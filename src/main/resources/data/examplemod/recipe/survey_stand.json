@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["PPP", "CIC", "SSS"],
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:stone_bricks"
+  },
+  "result": {
+    "id": "examplemod:survey_stand",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  A",
+    " C ",
+    "C  "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "examplemod:linking_rod",
+    "count": 1
+  }
+}

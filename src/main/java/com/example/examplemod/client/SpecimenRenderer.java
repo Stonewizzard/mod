@@ -4,6 +4,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 
 import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.RegionalCover;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -66,7 +67,7 @@ public final class SpecimenRenderer
       if (material == Material.AIR) continue;
       for (var d : SIDES)
         if (volume.exposed(i, d)) {
-          int color = color(material, i, volume.hardened());
+          int color = color(material, i, volume);
           int outside = step(i, d);
           int walls = 0;
           if (outside != OUTSIDE)
@@ -80,10 +81,54 @@ public final class SpecimenRenderer
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
   }
 
-  private static int color(Material m, int i, boolean hardened) {
+  // A tightly woven bronze-coloured knot beneath the green runners on the north side.
+  private static final String[] KNOT = {"#++..#", "+..++.", ".XX..+", "+..XX.", "#++..#"};
+
+  private static int color(Material m, int i, SpecimenVolume volume) {
     int x = x(i), y = y(i), z = z(i);
     int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
-    if (hardened) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    if (volume.hardened()) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
+    if (volume.pose() != Pose.CORE && m.relic()) {
+      // Match the recovered left tip's polished edge and oxidized inset in every pose.
+      return switch (m) {
+        case STEEL -> 0xfff3ce;
+        case GOLD -> 0xe7a94e;
+        case BRONZE -> 0x874929;
+        case PATINA -> 0x25433f;
+        case VERDIGRIS -> 0x37a69c;
+        default -> 0;
+      };
+    }
+    if (m == Material.BRAID)
+      return switch (KNOT[11 - y].charAt(x - 5)) {
+        case 'X' -> 0xffe191;
+        case '+' -> 0xd19954;
+        case '.' -> 0x805239;
+        default -> 0x492b28;
+      };
+    if (m == Material.ROOT) {
+      int strand = (x + 2 * y + z) % 4;
+      if (y < 6 || strand == 0) return y % 2 == 0 ? 0x51372c : 0x644230;
+      return strand == 1 ? 0xa7ac54 : strand == 2 ? 0x718540 : 0x495e38;
+    }
+    if (m == Material.DRIFT)
+      return switch ((RegionalCover.ripple(x, z) + (y < 12 ? y : 0)) % 6) {
+        case 0 -> 0xd8a865;
+        case 1, 2 -> 0xf0c87c;
+        case 3 -> 0xffecae;
+        default -> 0xffda90;
+      };
+    if (m == Material.ROCK && volume.deposit() == Deposit.ERODED && !volume.compacted(i))
+      return y % 4 == 0 ? 0xecd5b9 : 0xfff6e2;
+    if (m == Material.ROCK && volume.deposit() == Deposit.DESERT)
+      return band % 4 == 0 ? 0xa56c47 : 0xd89e65;
+    if (volume.compacted(i))
+      return switch (band) {
+        case 0, 1, 7, 13 -> 0x883e36;
+        case 4, 8, 9, 14 -> 0xe48740;
+        case 5, 11, 15 -> 0xd96139;
+        default -> 0xb54631;
+      };
     return switch (m) {
       case ROCK ->
           switch (band) {
@@ -141,7 +186,7 @@ public final class SpecimenRenderer
         state.preview = new BitSet(CELLS);
         for (int cell = 0; cell < CELLS; cell++) {
           var m = volume.material(cell);
-          if (m == Material.ROCK || m == Material.DUST) state.preview.set(cell);
+          if (m != Material.AIR && !m.relic()) state.preview.set(cell);
         }
         state.tint = 0xff5379;
         return;
@@ -256,12 +301,20 @@ public final class SpecimenRenderer
             (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
             (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / 16,
             (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
+    // A second border keeps danger legible against rusty clay, even without color.
+    boolean risk = thin > 0 && be.volume().preview(i, d, Tool.HAMMER).damage() > 0;
+    var inset = risk ? target.bounds().deflate(
+        d.getAxis() == Direction.Axis.X ? 0 : .2 / 16,
+        d.getAxis() == Direction.Axis.Y ? 0 : .2 / 16,
+        d.getAxis() == Direction.Axis.Z ? 0 : .2 / 16) : null;
     event.addCustomRenderer(
         (renderState, collector, poses, levelState) -> {
           var camera = levelState.cameraRenderState.pos;
           poses.pushPose();
           poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
           collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
+          if (inset != null)
+            collector.submitShapeOutline(poses, Shapes.create(inset), RenderTypes.lines(), 0xffffffff, 2f, false);
           poses.popPose();
           return true;
         });

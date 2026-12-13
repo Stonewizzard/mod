@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " U ",
+    "CIC",
+    "BBB"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "B": "examplemod:ruined_forge_bricks",
+    "U": "minecraft:cauldron"
+  },
+  "result": {
+    "id": "examplemod:casting_bench",
+    "count": 1
+  }
+}

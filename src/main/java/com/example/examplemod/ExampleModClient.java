@@ -1,7 +1,11 @@
 package com.example.examplemod;
 
 import net.minecraft.client.Minecraft;
+import com.example.examplemod.client.RootsnoutModel;
+import com.example.examplemod.client.RootsnoutRenderer;
 import com.example.examplemod.client.CruncherModel;
+import com.example.examplemod.client.VaultSmithRenderer;
+import com.example.examplemod.client.VaultSmithModel;
 import com.example.examplemod.client.CruncherRenderer;
 import com.example.examplemod.client.SkulkParasiteModel;
 import com.example.examplemod.client.SkulkAttachmentModel;
@@ -47,7 +51,9 @@ public class ExampleModClient {
 
     @SubscribeEvent
     static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(RootsnoutModel.LAYER, RootsnoutModel::createBodyLayer);
         event.registerLayerDefinition(CruncherModel.LAYER, CruncherModel::createBodyLayer);
+        event.registerLayerDefinition(VaultSmithModel.LAYER, VaultSmithModel::createBodyLayer);
         event.registerLayerDefinition(SkulkParasiteModel.LAYER, SkulkParasiteModel::createBodyLayer);
         event.registerLayerDefinition(SkulkAttachmentModel.ZOMBIE_LAYER, () -> SkulkAttachmentModel.createLayer(false));
         event.registerLayerDefinition(SkulkAttachmentModel.COW_LAYER, () -> SkulkAttachmentModel.createLayer(true));
@@ -55,15 +61,23 @@ public class ExampleModClient {
 
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ExampleMod.SURVEY_ENTITY.get(),com.example.examplemod.client.SurveyStandRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.SPECIMEN_ENTITY.get(),com.example.examplemod.client.SpecimenRenderer::new);
+        event.registerBlockEntityRenderer(SculkCollarContent.ENTITY.get(), com.example.examplemod.client.SculkCollarRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.ARCHAEOLOGY_TABLE_ENTITY.get(),com.example.examplemod.client.ArchaeologyTableRenderer::new);
+        event.registerBlockEntityRenderer(CastingBenchContent.ENTITY.get(),com.example.examplemod.client.CastingBenchRenderer::new);
         event.registerBlockEntityRenderer(ReconstructionContent.ENTITY.get(),com.example.examplemod.client.AncientForgeRenderer::new);
         event.registerBlockEntityRenderer(AncientAnvilContent.ENTITY.get(),com.example.examplemod.client.AncientAnvilRenderer::new);
+        event.registerBlockEntityRenderer(StrengthViseContent.ENTITY.get(),com.example.examplemod.client.StrengthViseRenderer::new);
         event.registerBlockEntityRenderer(ForgeRunes.ENTITY.get(),com.example.examplemod.client.ForgeRuneRenderer::new);
+        event.registerEntityRenderer(RootsnoutContent.ROOTSNOUT.get(), RootsnoutRenderer::new);
         event.registerEntityRenderer(ExampleMod.CRUNCHER.get(), CruncherRenderer::new);
+        event.registerEntityRenderer(VaultContent.SMITH.get(), VaultSmithRenderer::new);
         event.registerEntityRenderer(ForgeRunes.FORGEMASTER.get(),net.minecraft.client.renderer.entity.IronGolemRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_PARASITE.get(), SkulkParasiteRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_ZOMBIE.get(), SkulkZombieRenderer::new);
+        event.registerBlockEntityRenderer(WindwellContent.ENTITY.get(),com.example.examplemod.client.WindwellRenderer::new);
+        event.registerBlockEntityRenderer(RunicContent.MILL_ENTITY.get(),com.example.examplemod.client.LapisMillRenderer::new);
         event.registerEntityRenderer(ExampleMod.SKULK_COW.get(), SkulkCowRenderer::new);
     }
 

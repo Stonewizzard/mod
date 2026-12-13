@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "BSB",
+    " R "
+  ],
+  "key": {
+    "R": "minecraft:hanging_roots",
+    "B": "minecraft:bone_block",
+    "S": "examplemod:ancient_scrap"
+  },
+  "result": {
+    "id": "examplemod:rootsnout_fossil",
+    "count": 1
+  }
+}

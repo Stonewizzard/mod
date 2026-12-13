@@ -120,6 +120,49 @@ def toggle_anvil_guide():
         process('xdotool','mouseup','3','keyup','Shift_L')
     expect(screen='InGame')
 
+def read_the_edge():
+    search_text('read the edge')
+    click('row:0')
+    expect(selected='read_the_edge',section=0)
+    for scale in (3,2):
+        command('gui_scale',value=scale)
+        expect(guiScale=scale,selected='read_the_edge',section=0)
+        capture('edge-guide-'+str(scale))
+    click('section:1')
+    expect(section=1)
+    capture('edge-why')
+    command('gui_scale',value=3)
+    process('xdotool','key','Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    process('xdotool','keydown','F3','key','d','keyup','F3')
+    command('specimen_fixture')
+    process('xdotool','key','1')
+    expect(sampleHeld=True,sampleFloor=True)
+    process('xdotool','click','3')
+    expect(sampleCleared=0,sampleHeld=False)
+    command('edge_start')
+    process('xdotool','key','4')
+    expect(sampleRole=3,sampleHit=88,sampleReady=True,edgeFace='NORTH',edgeDamage=0)
+    process('xdotool','click','3')
+    expect(sampleCleared=189,sampleCondition=100)
+    command('edge_front')
+    expect(sampleHit=645,edgeFace='NORTH',edgeDamage=4,sampleReady=True)
+    capture('edge-front')
+    command('edge_side')
+    expect(sampleHit=645,edgeFace='EAST',edgeDamage=0,sampleCleared=189)
+    capture('edge-side')
+    command('edge_check')
+    expect(edgeChecks=1,edgeAwarded=False)
+    process('xdotool','click','3')
+    expect(sampleCleared=193,sampleCondition=100)
+    command('edge_check')
+    expect(edgeChecks=2,edgeAwarded=True)
+    process('xdotool','key','9')
+    capture('edge-awarded',1.0)
+    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'hammer-edge','condition':100,'cell':645}))
+    log('EDGE_NATIVE_PASS')
+
 def check_specimen_frames():
     # Inspect a small grid in the center of each native window capture. A successful
     # world-state assertion alone would miss an invisible renderer or missing texture.
@@ -154,7 +197,7 @@ def excavate_specimen():
         process('xdotool','click','3')
 
     def pickup(**result):
-        command('specimen_pickup')
+        command('tip_pickup' if result.get('tipHeld') else 'specimen_pickup')
         time.sleep(.7)
         process('xdotool','keydown','Shift_L')
         try:
@@ -167,8 +210,8 @@ def excavate_specimen():
         expect(sampleSneak=False)
         time.sleep(.5)
 
-    def detail(name):
-        command('specimen_detail')
+    def detail(name,view='specimen_detail'):
+        command(view)
         time.sleep(.7)
         process('xdotool','key','F1')
         capture('specimen-'+name)
@@ -205,28 +248,89 @@ def excavate_specimen():
     use()
     expect(sampleCleared=cleared,sampleHeld=False)
     stages=[(10,'05-first-cuts'),(65,'06-partial'),(94,'07-brushing')]
-    # Aim at reachable pixels. Only physical use clicks advance the real survival study.
-    for count in range(100):
-        command('specimen_next')
-        slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
-        key(slot,{3:1,4:3,5:2}[slot])
-        expect(sampleReady=True,sampleSlot=slot)
-        time.sleep(.15)
-        use()
-        state=wait_for(lambda s:s.get('sampleCleared',0)>cleared,'a successful native stroke')
-        cleared=state['sampleCleared']
-        assert state['sampleCondition']==100
-        if stages and state['sampleProgress']>=stages[0][0]:
-            if len(stages)==2:capture('specimen-aim')
-            key(1,0)
-            detail(stages.pop(0)[1])
-        if state['sampleProgress']==100:break
-    else:raise AssertionError('Could not expose the whole core')
+    def clear(cleared,stages,tip=False):
+        # Aim at reachable pixels. Only physical use clicks advance the real survival study.
+        for count in range(100):
+            command('specimen_next')
+            slot=wait_for(lambda s:s.get('sampleSlot'),'ready to cut')['sampleSlot']
+            key(slot,{3:1,4:3,5:2}[slot])
+            expect(sampleReady=True,sampleSlot=slot)
+            time.sleep(.15)
+            use()
+            state=wait_for(lambda s:s.get('sampleCleared',0)>cleared,'a successful native stroke')
+            cleared=state['sampleCleared']
+            assert state['sampleCondition']==100
+            if stages and state['sampleProgress']>=stages[0][0]:
+                if not tip and len(stages)==2:capture('specimen-aim')
+                key(9 if tip else 1,0)
+                detail(stages.pop(0)[1], 'tip_detail' if tip else 'specimen_detail')
+            if state['sampleProgress']==100:break
+        else:raise AssertionError('Could not expose the whole find')
+        return cleared,count+1
+
+    cleared,count=clear(cleared,stages)
     key(1,0)
     detail('08-core')
     check_specimen_frames()
     pickup(coreHeld=True)
     capture('specimen-09-collected')
+
+    tips={}
+    for pose in ('flat','upright','diagonal'):
+        start_tip = time.monotonic()
+        command('specimen_'+pose)
+        key(9,0)
+        expect(sampleFloor=True,sampleHeld=True)
+        use()
+        expect(sampleCleared=0,sampleHeld=False)
+        # Dense upright cover still hides the entire profile until the first large brush stroke.
+        edge={'flat':89,'upright':91,'diagonal':85}[pose]
+        pixels,strokes=clear(0,[(50,pose+'-half'),(edge,pose+'-edge')],tip=True)
+        key(9,0)
+        detail(pose+'-complete','tip_detail')
+        detail(pose+'-oblique','tip_oblique')
+        pickup(tipHeld=True)
+        capture('specimen-'+pose+'-collected')
+        tips[pose]={'cleared':pixels,'strokes':strokes}
+        if os.environ.get('CLIENT_QA_SCOPE') == 'excavate-and-fit':
+            import fitting
+            duration = round(time.monotonic() - start_tip, 2)
+            fitting.run(QA, process, native_chat_command, command, expect, capture, strokes)
+            report = QA / 'result.json'
+            data = json.loads(report.read_text())
+            data.update(scope='excavate-and-fit', ordinaryCoreCleared=cleared, tips=tips,
+                        tipSecondsIncludingCaptures=duration)
+            report.write_text(json.dumps(data, indent=2))
+            return
+        print('TIP_NATIVE_PASS',pose,tips[pose],flush=True)
+
+    # Same strike as the ordinary specimen, against intact compacted clay.
+    key(8,0)
+    command('specimen_floor')
+    expect(sampleFloor=True,sampleHeld=True)
+    use()
+    expect(sampleCleared=0,sampleHeld=False)
+    detail('badlands-whole')
+    command('specimen_face')
+    key(3,1)
+    expect(sampleHit=136,sampleReady=True)
+    use()
+    expect(sampleCleared=9,sampleCondition=100,sampleMaterial='ROCK')
+    capture('specimen-badlands-bore')
+    key(4,3)
+    expect(sampleReady=True)
+    capture('specimen-badlands-hammer')
+    use()
+    opened=wait_for(lambda s:s.get('sampleCleared',0)>9,'hammer opens the compacted band')
+    assert opened['sampleCleared']>150 and opened['sampleCondition']==100,opened
+    capture('specimen-badlands-warning',delay=1.25)
+    command('specimen_rim')
+    expect(sampleHit=636,sampleCompacted=True,hammerRisk=4,sampleCondition=100)
+    capture('specimen-badlands-rim')
+    key(8,0)
+    detail('badlands-open')
+    pickup(sampleHeld=True)
+
     for slot,action,label in [(6,'specimen_cruncher','pedestal'),(7,'specimen_ground','ground')]:
         key(slot,0)
         command('specimen_floor')
@@ -245,7 +349,7 @@ def excavate_specimen():
         process('xdotool','key','F1')
         if slot==6:pickup(sampleHeld=True)
     print('SPECIMEN_NATIVE_PASS: excavated',cleared,'pixels, collected one core and observed a Cruncher opening a placed sample',flush=True)
-    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+3},indent=2))
+    (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+2,'tips':tips},indent=2))
 
 
 def run():
@@ -262,12 +366,26 @@ def run():
         if any('Game Mode:' in w['label'] and 'Creative' in w['label'] for w in observe().get('widgets',[])):break
         click_widget('Game Mode:',exact=False)
     click_widget('World')
-    for _ in range(12):
-        if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
-        click_widget('World Type:',exact=False)
+    if os.environ.get('CLIENT_QA_SCOPE')=='station':
+        seed = os.environ.get('SURVEY_QA_SEED', '20261213')
+        state = wait_for(lambda s: any('editValue' in w and w['enabled'] for w in s.get('widgets', [])), 'seed field')
+        box = next(w for w in state['widgets'] if 'editValue' in w and w['enabled'])
+        px, py = physical(state, box['x'] + box['width']/2, box['y'] + box['height']/2)
+        process('xdotool','mousemove','--window',WINDOW,str(px),str(py),'click','1')
+        time.sleep(.35)
+        process('xdotool','key','ctrl+a')
+        process('xdotool','type','--delay','60',seed)
+        wait_for(lambda s: any(w.get('editValue') == seed for w in s.get('widgets', [])), 'entered Overworld seed')
+    else:
+        for _ in range(12):
+            if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
+            click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
-    if os.environ.get('CLIENT_QA_SCOPE')=='excavation-specimen':
+    if os.environ.get('CLIENT_QA_SCOPE')=='survey-stand':
+        import survey
+        return survey.run(QA, process, native_chat_command, command, expect, capture)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('excavation-specimen', 'excavate-and-fit'):
         return excavate_specimen()
     if os.environ.get('CLIENT_QA_SCOPE')=='rune-audit-glass':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('runeglass_gallery');expect(runeTier=6,runeglassLens=True,runeglassColor=0x3ab3da);time.sleep(4)
@@ -279,6 +397,9 @@ def run():
         native_chat_command('gamemode spectator');time.sleep(1);before=observe()['runeBank'];time.sleep(1);assert observe()['runeBank']==before,'Spectators must not transfer XP'
         print('RUNE_AUDIT_GLASS_NATIVE_PASS: Tier 6 Runeglass lens/colors, Sky texture, actual standing extraction and spectator exclusion',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'rune-audit-glass'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='dispatch':
+        import dispatch
+        return dispatch.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='grand-pattern':
         process('xdotool','key','Escape');expect(screen='InGame');native_chat_command('time set noon');command('pattern_fixture');expect(patternPacked=True,patternRestored=False);time.sleep(2);capture('grand-pattern-original-floor')
         process('xdotool','click','3');expect(patternPacked=False,patternRestored=True,patternXp=1234,patternDiamond=True,patternPlayerClear=True,patternPlayerDry=True,patternMoved=True);command('pattern_overview');time.sleep(3);process('xdotool','key','F1');capture('grand-pattern-restored-same-spot');process('xdotool','key','F1')
@@ -296,6 +417,9 @@ def run():
         process('xdotool','key','2');process('xdotool','click','3');expect(runeBuffer=4);capture('forge-runes-native-batching-template')
         print('FORGE_RUNES_NATIVE_PASS: real world gallery/workshop and native shift-right-click Batching template plus ingredient insertion',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'forge-runes'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='pickaxe-fitting':
+        import fitting
+        return fitting.run(QA, process, native_chat_command, command, expect, capture)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-xp':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_fixture');process('xdotool','key','2');time.sleep(.5);process('xdotool','click','3');expect(anvilPlaced=True,anvilTier=0,anvilLarge=True)
         command('smithing_fixture');native_chat_command('experience set @s 0 levels');native_chat_command('experience set @s 0 points');expect(smithXp=0,smithInputs=0)
@@ -319,6 +443,9 @@ def run():
         process('xdotool','key','9');process('xdotool','click','3');expect(smithOutput=False,smithRunes=4,smithXp=0,smithStones=12,smithGold=1)
         print('ANVIL_XP_NATIVE_PASS: native deposits, stored-first debit, insufficient combined XP pause, refill/resume, rapid-click protection, 16 paid hits/160 XP/16 durability, four output and exact collection',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-xp'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='casting-bench':
+        import casting
+        return casting.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='runestone-art':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('tier6_fixture');command('tier6_ready_fixture');expect(anvilTier=6,energyBeams=24);native_chat_command('time set noon')
         command('runestone_wall');process('xdotool','key','F1');capture('ancient-anvil-runestone-sootstone-comparison');process('xdotool','key','F1')
@@ -327,6 +454,9 @@ def run():
         command('runestone_canopy');process('xdotool','key','F1');capture('ancient-anvil-runestone-sootstone-canopy');process('xdotool','key','F1')
         print('RUNESTONE_SOOTSTONE_NATIVE_PASS: selected texture on actual Runestone, tiled wall beside vanilla masonry, held block/item, completed Tier6 structure and canopy; no carrier overrides',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'runestone-art','material':'sootstone'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='regional':
+        import regional
+        return regional.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-tier6-repair':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('tier6_fixture');command('tier6_ready_fixture');expect(anvilTier=6,guideTier=6,guideMissing=0,energyBeams=24)
         for action,working in (('tier6_break_canopy',4),('tier6_break_outer_cap',3),('tier6_break_foundation',0)):
@@ -373,6 +503,8 @@ def run():
         command('tier6_lens_red');expect(anvilTier=6);command('tier6_break_crystal');expect(anvilTier=5,tier6Crystals=3,energyBeams=0)
         print('ANVIL_TIER6_NATIVE_PASS: exact 109-block inventory construction including metal collars, four manually placed vanilla End Crystals, 24 network beams, native hammer craft/color pulses, mixed-glass and missing-crystal downgrade, blue/red/night captures',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-tier6'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='hammer-edge':
+        return read_the_edge()
     if os.environ.get('CLIENT_QA_SCOPE')=='ancient-crystal':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('crystal_fixture');command('forge_view',close=True);expect(aimedAtForge=True)
         process('xdotool','key','2');time.sleep(.3);process('xdotool','click','3');expect(alloyGold=1)
@@ -397,6 +529,12 @@ def run():
         command('crystal_energized_offhand');process('xdotool','key','2');capture('energized-ancient-crystal-offhand')
         print('ANCIENT_CRYSTAL_NATIVE_PASS: actual 12-click crystal/diamond fireplace recipe, ignition, 20-second fusion, exact collection, native inventory/mainhand/offhand/dropped/block/day/night captures',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'ancient-crystal'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='windwell':
+        import windwell
+        return windwell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE')=='mill':
+        import mill
+        return mill.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-canopy':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('canopy_fixture')
         expect(anvilTier=4,guideTier=5,guideMissing=172,smithRunes=156,guideKeystones=16,guideBuckets=2)
@@ -413,6 +551,9 @@ def run():
         command('canopy_break_node');expect(anvilTier=4,guideTier=5,guideMissing=1)
         print('ANVIL_CANOPY_NATIVE_PASS: synced aerial guide, native survival inventory construction, exact 156 Runestone/16 keystones, release stops, filled buckets untouched, daylight/night captures and broken-keystone downgrade',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-canopy'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='rootsnout':
+        import rootsnout
+        return rootsnout.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-all-guides':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_tier2_fixture');command('anvil_auto_fixture');expect(anvilTier=1,guideTier=2,guideMissing=60,smithRunes=339,guideCaps=20,guideBuckets=2)
         command('anvil_auto_close');process('xdotool','key','1');time.sleep(.3);toggle_anvil_guide();expect(anvilGuide=True)
@@ -434,6 +575,9 @@ def run():
         toggle_anvil_guide();expect(anvilGuide=False);command('anvil_auto_overview');capture('ancient-anvil-auto-tier4-complete');command('anvil_lowered_height_view');capture('ancient-anvil-lowered-ring-and-bases')
         print('ANVIL_ALL_GUIDES_NATIVE_PASS: Tier 2 frame and manual fluids, synced Tier 3/4 ghosts, sequential inventory construction, release stops, exact costs and untouched filled buckets',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-all-guides'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='strength-vise':
+        import vise
+        return vise.run(QA, process, native_chat_command, command, expect, capture, wait_for, WINDOW)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-stages':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_tier2_fixture');expect(anvilTier=2)
         command('anvil_tier3');expect(anvilTier=3);process('xdotool','key','F1');capture('ancient-anvil-tier3-pillars');process('xdotool','key','F1')
@@ -441,6 +585,9 @@ def run():
         command('anvil_outer_pillar_break');expect(anvilTier=3)
         print('ANVIL_STAGES_NATIVE_PASS: Tier 3 corner pillars, Tier 4 lower ring and four side pillars, missing outer pillar downgrades',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-stages'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='thread_spool':
+        import thread_spool
+        return thread_spool.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-tier2':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_tier2_fixture')
         expect(anvilPlaced=True,anvilLarge=True,anvilTier=2,anvilFreeEdge=True)
@@ -448,6 +595,9 @@ def run():
         command('anvil_tier2_drain');expect(anvilTier=1,anvilFreeEdge=True)
         print('ANVIL_TIER2_NATIVE_PASS: mixed water/lava basins form Tier 2, freed edge accepts blocks, incomplete basin downgrades',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-tier2'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE')=='vault':
+        import vault
+        return vault.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-runestone-guide':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_fixture')
         process('xdotool','key','2');time.sleep(.7);process('xdotool','click','3');expect(anvilPlaced=True,anvilLarge=True,anvilTier=0)
@@ -482,6 +632,9 @@ def run():
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-rear-slot','captures':len(list(CAPTURES.glob('*.png')))},indent=2))
         print('ANVIL_REAR_SLOT_NATIVE_PASS: visible inset marker, matching native hit target, placed workpiece and retrieval',flush=True)
         return
+    if os.environ.get('CLIENT_QA_SCOPE')=='station':
+        import station
+        return station.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-underside':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('assets_scene');expect(assetsLarge=True,assetsCells=32)
         process('xdotool','key','9');command('assets_anvil_under');process('xdotool','key','F1');capture('ancient-anvil-underside');process('xdotool','key','F1')
@@ -492,6 +645,9 @@ def run():
             command('assets_anvil_'+angle);process('xdotool','key','F1');capture('ancient-anvil-corners-'+angle);time.sleep(.5);capture('ancient-anvil-corners-'+angle+'-later');process('xdotool','key','F1')
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-underside','captures':len(list(CAPTURES.glob('*.png')))},indent=2))
         return
+    if os.environ.get('CLIENT_QA_SCOPE')=='collar':
+        import collar
+        return collar.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-surfaces':
         process('xdotool','key','Escape');expect(screen='InGame')
         command('forge_fixture') # supplies scene origin, no forge processing test

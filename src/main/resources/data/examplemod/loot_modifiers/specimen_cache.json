@@ -1,0 +1,7 @@
+{
+  "type": "examplemod:specimen_cache",
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:chests/desert_pyramid"
+  }
+}

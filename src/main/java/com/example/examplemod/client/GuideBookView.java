@@ -21,7 +21,7 @@ public final class GuideBookView {
     }
     public static Region body(GuideDesign d,FieldGuideNavigation n){
         int tabs=n.selected()==null?0:(Math.min(7,n.selected().sections().size())+2)/3;
-        int y=80+tabs*15;return new Region(116,y,262,198-y);
+        int y=80+tabs*15+(HammerCutaway.visible(n)?71:0);return new Region(116,y,262,198-y);
     }
     /** Paragraphs stay intact whenever they fit. Long blocks continue at sentence boundaries when possible. */
     public static List<List<Line>> reading(ExcavationScreenView.Canvas c,GuideDesign d,FieldGuideNavigation n){
@@ -118,6 +118,7 @@ public final class GuideBookView {
             var title=FieldGuideView.wrap(c,List.of(e.title()),238);for(int i=0;i<Math.min(2,title.size());i++)c.text(title.get(i),140,57+i*10,d.accent);
             if(related)c.text("Read next",116,83,MUTED);
             else{
+                if(HammerCutaway.visible(n))HammerCutaway.draw(c);
                 var pages=reading(c,d,n);int page=Math.min(n.articlePage(),pages.size()-1);
                 for(var line:pages.get(page))c.text(line.text(),line.x(),line.y(),INK);
                 c.text((page+1)+"/"+pages.size(),150,208,MUTED);
