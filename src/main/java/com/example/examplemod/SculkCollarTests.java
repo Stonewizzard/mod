@@ -45,7 +45,10 @@ public final class SculkCollarTests extends GameTestInstance {
   @Override public void run(GameTestHelper h) {
     var world = h.getLevel();
     var reg = world.registryAccess();
-    var pos = h.absolutePos(new BlockPos(20, 80, 20));
+    // The tiny GameTest template has a randomized world origin. Keep the workshop
+    // centered in one chunk and the chest, including its access checks, in the next.
+    var anchor = h.absolutePos(new BlockPos(24, 80, 24));
+    var pos = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
     AnvilTierSixTests.prepare(world, pos, Direction.NORTH, AnvilTierSix.stainedGlass("blue"), true);
     var bank = (AncientAnvilBlockEntity) world.getBlockEntity(pos);
     var pad = pos.north(5);
@@ -78,8 +81,13 @@ public final class SculkCollarTests extends GameTestInstance {
     click(other, pad.below());
     check(h, world.isEmptyBlock(pad) && !bank.collarInstalled(), "Bystander cannot opt in");
     click(owner, pad.below());
-    check(h, world.getBlockEntity(pad) instanceof SculkCollarBlockEntity
-        && owner.getMainHandItem().isEmpty() && bank.collarInstalled(), "Owner fits a linked collar");
+    if (!(world.getBlockEntity(pad) instanceof SculkCollarBlockEntity)) {
+      var reason = SculkCollarBlockEntity.checkFit(owner, pad, owner.getMainHandItem());
+      throw h.assertionException("Owner placement failed at " + pad + ", state "
+          + world.getBlockState(pad) + ", check " + reason + ", tier " + bank.getBlockState());
+    }
+    check(h, owner.getMainHandItem().isEmpty(), "Fitting consumes the held collar");
+    check(h, bank.collarInstalled(), "Fitting pauses automatic collection");
     var collar = (SculkCollarBlockEntity) world.getBlockEntity(pad);
     var goods = new ItemStack(Items.DIAMOND, 3);
     goods.set(DataComponents.CUSTOM_NAME, Component.literal("Dusk"));

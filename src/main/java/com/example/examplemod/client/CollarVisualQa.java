@@ -44,7 +44,7 @@ final class CollarVisualQa {
     player.setGameMode(GameType.SURVIVAL);
     player.getInventory().clearContent();
     player.getInventory().setItem(0, new ItemStack(SculkCollarContent.ITEM.get()));
-    player.getInventory().setItem(1, new ItemStack(Items.IRON_PICKAXE));
+    player.getInventory().setItem(1, new ItemStack(Items.STONE_PICKAXE));
     player.inventoryMenu.broadcastChanges();
     player.giveExperiencePoints(48 - AnvilExperience.available(player));
     audit = null;
