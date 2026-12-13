@@ -30,5 +30,32 @@
     "sounds": [
       "examplemod:entity/vault/release"
     ]
+  },
+  "entity.vault.wake": {
+    "subtitle": "subtitles.examplemod.vault.wake",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.iron_golem.repair"
+      }
+    ]
+  },
+  "entity.vault.vent": {
+    "subtitle": "subtitles.examplemod.vault.vent",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.copper_bulb.turn_on"
+      }
+    ]
+  },
+  "entity.vault.victory": {
+    "subtitle": "subtitles.examplemod.vault.victory",
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.amethyst_block.chime"
+      }
+    ]
   }
 }

@@ -8,6 +8,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** One positional cue per vault transition. Only the server broadcasts these short clips. */
 public final class VaultSounds {
+  public static final DeferredHolder<SoundEvent, SoundEvent> WAKE = sound("wake");
+  public static final DeferredHolder<SoundEvent, SoundEvent> VENT = sound("vent");
+  public static final DeferredHolder<SoundEvent, SoundEvent> VICTORY = sound("victory");
   public static final DeferredHolder<SoundEvent, SoundEvent> INTAKE = sound("intake");
   public static final DeferredHolder<SoundEvent, SoundEvent> GROAN = sound("groan");
   public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT = sound("impact");

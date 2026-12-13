@@ -62,7 +62,7 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] && [ -s run/visual-qa/crun
     ffmpeg -nostdin -loglevel error -sseof -20 -i run/visual-qa/crunch.wav -c:a libvorbis -y build/client-qa/bites.ogg
 fi
 if [ "${CLIENT_QA_SCOPE:-}" = "vault" ] && [ -s run/visual-qa/crunch.wav ]; then
-    ffmpeg -nostdin -loglevel error -sseof -52 -i run/visual-qa/crunch.wav -c:a libvorbis -q:a 6 -y build/client-qa/vault.ogg
+    ffmpeg -nostdin -loglevel error -sseof -85 -i run/visual-qa/crunch.wav -c:a libvorbis -q:a 6 -y build/client-qa/vault.ogg
 fi
 set -e
 if [ "$qa_result" -ne 0 ]; then tail -100 build/client-qa/client.log; exit "$qa_result"; fi

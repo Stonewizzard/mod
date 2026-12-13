@@ -139,7 +139,7 @@ public final class VaultSmith extends PathfinderMob {
       level.sendParticles(ParticleTypes.CLOUD, vent.getX()+.5, vent.getY()+1, vent.getZ()+.5,
           18, .16, .45, .16, .05);
       VaultContent.cue(level, vent, "vent");
-      AnvilWork.message(p, "Pressure released • Two extra seconds to strike");
+      AnvilWork.message(p, "Vented • Two extra seconds");
       return true;
     }
     AnvilWork.message(p, "Vent once while the grates glow or the core is open");
@@ -252,12 +252,12 @@ public final class VaultSmith extends PathfinderMob {
       }
       case WAKE -> {
         VaultContent.cue(level, pos, "wake");
-        AnvilWork.message(challenger, "Dodge the glowing lane • Return when the grates cool");
+        AnvilWork.message(challenger, "Dodge the glowing lane!");
       }
       case BRACE -> {
         row(level, 2, true);
         VaultContent.cue(level, pos, "intake");
-        AnvilWork.message(challenger, "Step aside! • Use an empty hand on a side vent for more time");
+        AnvilWork.message(challenger, "Step aside! • Vent empty-handed");
       }
       case SLAM -> {
         VaultContent.cue(level, blockPosition().south(3), "slam");
@@ -269,7 +269,7 @@ public final class VaultSmith extends PathfinderMob {
       case EXPOSED -> {
         for (int z = 2; z <= 7; z++) row(level, z, false);
         VaultContent.cue(level, pos, "release");
-        AnvilWork.message(challenger, "Core exposed • Strike from the cooled grates");
+        AnvilWork.message(challenger, "Strike from cool grates!");
       }
       case RESET -> AnvilWork.message(challenger, "Core sealed • " + (int)getHealth() + " health left");
       case DEFEATED -> {
@@ -284,7 +284,7 @@ public final class VaultSmith extends PathfinderMob {
           drop.setDeltaMovement(Vec3.ZERO);
           level.addFreshEntity(drop);
           AnvilWork.message(p, "Inventory full • Make room for your hammer imprint at your feet");
-        } else AnvilWork.message(p, "Vault quiet • Hammer imprint recovered");
+        } else AnvilWork.message(p, "Hammer imprint claimed");
       }
     }
   }

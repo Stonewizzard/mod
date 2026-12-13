@@ -2,7 +2,6 @@ package com.example.examplemod;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -25,7 +24,7 @@ public final class VaultContent {
   public static final DeferredBlock<Block> PEDESTAL = ExampleMod.BLOCKS.registerBlock(
       "vault_pedestal", Block::new, p -> p.strength(6, 1200).pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()).sound(SoundType.METAL).lightLevel(s -> 9));
   public static final DeferredBlock<VaultGrateBlock> GRATE = ExampleMod.BLOCKS.registerBlock(
-      "vault_grate", VaultGrateBlock::new, p -> p.strength(6, 1200).pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()).sound(SoundType.METAL)
+      "vault_grate", VaultGrateBlock::new, p -> p.noOcclusion().strength(6, 1200).pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()).sound(SoundType.METAL)
           .lightLevel(s -> s.getValue(VaultGrateBlock.LIT) ? 14 : 0));
   public static final DeferredBlock<VaultVentBlock> VENT = ExampleMod.BLOCKS.registerBlock(
       "vault_vent", VaultVentBlock::new, p -> p.strength(6, 1200).pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()).noOcclusion().sound(SoundType.METAL)
@@ -37,13 +36,13 @@ public final class VaultContent {
 
   public static void cue(ServerLevel level, BlockPos pos, String event) {
     switch (event) {
-      case "wake" -> level.playSound(null, pos, SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, .85F, .64F);
+      case "wake" -> level.playSound(null, pos, VaultSounds.WAKE.get(), SoundSource.HOSTILE, .85F, .64F);
       case "intake" -> VaultSounds.intake(level, pos);
       case "groan" -> VaultSounds.groan(level, pos);
       case "slam" -> VaultSounds.impact(level, pos);
       case "release" -> VaultSounds.release(level, pos);
-      case "vent" -> level.playSound(null, pos, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 1, .7F);
-      case "victory" -> level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1, .6F);
+      case "vent" -> level.playSound(null, pos, VaultSounds.VENT.get(), SoundSource.BLOCKS, 1, .7F);
+      case "victory" -> level.playSound(null, pos, VaultSounds.VICTORY.get(), SoundSource.BLOCKS, 1, .6F);
     }
   }
 
