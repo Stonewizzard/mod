@@ -49,6 +49,9 @@ on:
       - 'src/main/resources/assets/examplemod/textures/item/**'
       - 'src/main/java/com/example/examplemod/*Forge*.java'
       - 'src/main/java/com/example/examplemod/*Anvil*.java'
+      - 'src/main/java/com/example/examplemod/CastingBench*.java'
+      - 'src/main/java/com/example/examplemod/client/Casting*.java'
+      - 'src/main/resources/assets/examplemod/**/casting_bench*'
       - 'src/main/java/com/example/examplemod/AncientAlloy.java'
       - 'src/main/java/com/example/examplemod/Cruncher.java'
       - 'src/main/resources/assets/examplemod/**/ancient_scrap*'
@@ -102,6 +105,9 @@ jobs:
           import os, subprocess
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if any('/CastingBench' in p or '/casting_bench' in p or p.endswith(('/CastingVisualQa.java','/casting.py')) for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=casting-bench\n')
+              raise SystemExit(0)
           if any(p.endswith(('/FittingWork.java','/ForgedFittings.java','/PickaxeRefit.java','/FittingVisualQa.java','/fitting.py')) or '/forged_' in p or '/restored_ancient_pickaxe' in p for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=pickaxe-fitting\n')
               raise SystemExit(0)
@@ -172,6 +178,7 @@ jobs:
           path: |
             build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png
+            build/client-qa/captures/casting-*.png
             build/client-qa/captures/runeglass-*.png
             build/client-qa/captures/vise-*.png
             build/client-qa/captures/rune-standing-*.png

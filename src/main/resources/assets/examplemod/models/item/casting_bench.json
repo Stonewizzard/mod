@@ -1,0 +1,118 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "examplemod:block/forge_stone",
+    "soot": "examplemod:block/forge_soot",
+    "iron": "examplemod:block/anvil_iron",
+    "steel": "examplemod:block/anvil_workface_edge",
+    "bronze": "examplemod:block/forge_bronze",
+    "ash": "examplemod:block/forge_ash"
+  },
+  "elements": [
+    {
+      "from": [2.5, 6.75, 3.5],
+      "to": [9, 8, 12.5],
+      "faces": {
+        "north": { "texture": "#iron", "uv": [7, 8, 13.5, 9.25] },
+        "south": { "texture": "#iron", "uv": [2.5, 8, 9, 9.25] },
+        "west": { "texture": "#iron", "uv": [3.5, 8, 12.5, 9.25] },
+        "east": { "texture": "#iron", "uv": [3.5, 8, 12.5, 9.25] },
+        "up": { "texture": "#ash", "uv": [2.5, 3.5, 9, 12.5] }
+      }
+    },
+    {
+      "from": [3.25, 8, 7],
+      "to": [8.25, 8.25, 9],
+      "faces": {
+        "north": { "texture": "#soot", "uv": [7.75, 7.75, 12.75, 8] },
+        "south": { "texture": "#soot", "uv": [3.25, 7.75, 8.25, 8] },
+        "west": { "texture": "#soot", "uv": [7, 7.75, 9, 8] },
+        "east": { "texture": "#soot", "uv": [7, 7.75, 9, 8] },
+        "up": { "texture": "#soot", "uv": [3.25, 7, 8.25, 9] }
+      }
+    },
+    {
+      "from": [5, 8, 5.5],
+      "to": [6.5, 8.25, 7],
+      "faces": {
+        "north": { "texture": "#soot", "uv": [9.5, 7.75, 11, 8] },
+        "west": { "texture": "#soot", "uv": [5.5, 7.75, 7, 8] },
+        "east": { "texture": "#soot", "uv": [9, 7.75, 10.5, 8] },
+        "up": { "texture": "#soot", "uv": [5, 5.5, 6.5, 7] }
+      }
+    },
+    {
+      "from": [5, 8, 9],
+      "to": [6.5, 8.25, 10.5],
+      "faces": {
+        "south": { "texture": "#soot", "uv": [5, 7.75, 6.5, 8] },
+        "west": { "texture": "#soot", "uv": [9, 7.75, 10.5, 8] },
+        "east": { "texture": "#soot", "uv": [5.5, 7.75, 7, 8] },
+        "up": { "texture": "#soot", "uv": [5, 9, 6.5, 10.5] }
+      }
+    },
+    {
+      "from": [8.5, 9.5, 5.25],
+      "to": [14, 10.5, 10.75],
+      "faces": {
+        "north": { "texture": "#bronze", "uv": [2, 5.5, 7.5, 6.5] },
+        "south": { "texture": "#bronze", "uv": [8.5, 5.5, 14, 6.5] },
+        "west": { "texture": "#bronze", "uv": [5.25, 5.5, 10.75, 6.5] },
+        "east": { "texture": "#bronze", "uv": [5.25, 5.5, 10.75, 6.5] },
+        "up": { "texture": "#bronze", "uv": [8.5, 5.25, 14, 10.75] },
+        "down": { "texture": "#bronze", "uv": [8.5, 5.25, 14, 10.75] }
+      }
+    },
+    {
+      "from": [8.5, 10.5, 5.25],
+      "to": [14, 14.25, 6.25],
+      "faces": {
+        "north": { "texture": "#iron", "uv": [2, 1.75, 7.5, 5.5] },
+        "south": { "texture": "#iron", "uv": [8.5, 1.75, 14, 5.5] },
+        "west": { "texture": "#iron", "uv": [5.25, 1.75, 6.25, 5.5] },
+        "east": { "texture": "#iron", "uv": [9.75, 1.75, 10.75, 5.5] },
+        "up": { "texture": "#steel", "uv": [8.5, 5.25, 14, 6.25] }
+      }
+    },
+    {
+      "from": [8.5, 10.5, 9.75],
+      "to": [14, 14.25, 10.75],
+      "faces": {
+        "north": { "texture": "#iron", "uv": [2, 1.75, 7.5, 5.5] },
+        "south": { "texture": "#iron", "uv": [8.5, 1.75, 14, 5.5] },
+        "west": { "texture": "#iron", "uv": [9.75, 1.75, 10.75, 5.5] },
+        "east": { "texture": "#iron", "uv": [5.25, 1.75, 6.25, 5.5] },
+        "up": { "texture": "#steel", "uv": [8.5, 9.75, 14, 10.75] }
+      }
+    },
+    {
+      "from": [8.5, 10.5, 6.25],
+      "to": [9.5, 14.25, 9.75],
+      "faces": {
+        "west": { "texture": "#iron", "uv": [6.25, 1.75, 9.75, 5.5] },
+        "east": { "texture": "#iron", "uv": [6.25, 1.75, 9.75, 5.5] },
+        "up": { "texture": "#steel", "uv": [8.5, 6.25, 9.5, 9.75] }
+      }
+    },
+    {
+      "from": [13, 10.5, 6.25],
+      "to": [14, 14.25, 9.75],
+      "faces": {
+        "west": { "texture": "#iron", "uv": [6.25, 1.75, 9.75, 5.5] },
+        "east": { "texture": "#iron", "uv": [6.25, 1.75, 9.75, 5.5] },
+        "up": { "texture": "#steel", "uv": [13, 6.25, 14, 9.75] }
+      }
+    },
+    {
+      "from": [7.75, 13, 7.25],
+      "to": [8.5, 13.75, 8.75],
+      "faces": {
+        "north": { "texture": "#bronze", "uv": [7.5, 2.25, 8.25, 3] },
+        "south": { "texture": "#bronze", "uv": [7.75, 2.25, 8.5, 3] },
+        "west": { "texture": "#bronze", "uv": [7.25, 2.25, 8.75, 3] },
+        "up": { "texture": "#bronze", "uv": [7.75, 7.25, 8.5, 8.75] },
+        "down": { "texture": "#bronze", "uv": [7.75, 7.25, 8.5, 8.75] }
+      }
+    }
+  ]
+}

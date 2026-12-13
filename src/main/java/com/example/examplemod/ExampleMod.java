@@ -171,6 +171,7 @@ public class ExampleMod {
                 for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
+                output.accept(CastingBenchContent.ITEM.get());
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
                 output.accept(AncientAnvilContent.IRON_FORGE_HAMMER.get());
                 output.accept(AncientAnvilContent.RUNESTONE_ITEM.get());
@@ -241,6 +242,7 @@ public class ExampleMod {
             modEventBus.addListener(ExcavationTests::register);
             modEventBus.addListener(SpecimenTests::register);
             modEventBus.addListener(ReconstructionTests::register);
+            modEventBus.addListener(CastingBenchTests::register);
             modEventBus.addListener(AncientForgeTests::register);
             modEventBus.addListener(AncientAnvilTests::register);
             modEventBus.addListener(AnvilFoundationTests::register);
@@ -277,6 +279,7 @@ public class ExampleMod {
         // Register the Deferred Register to the mod event bus so blocks get registered
         ArchaeologyContent.register();
         ReconstructionContent.register();
+        CastingBenchContent.register();
         AncientForgeContent.register();
         AncientAnvilContent.register();
         ForgedFittings.register();
