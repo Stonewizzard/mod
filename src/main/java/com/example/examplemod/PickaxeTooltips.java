@@ -53,6 +53,18 @@ public final class PickaxeTooltips {
                 lines.set(i,text(label(stat.trait())+"  ",LABEL).append(text("Stage "+PickaxeModifiers.stage(stack,stat.trait())+"/3",TEAL)).append(text("  ",MUTED)).append(gradeRange(stat.low(),stat.high())));break;
             }
         }
+        if (PickaxeRefit.refittable(stack)) {
+            var parts = stack.get(DataComponents.CUSTOM_DATA).copyTag()
+                .getCompoundOrEmpty(ArtifactQuality.ASSEMBLY).getCompoundOrEmpty("Parts");
+            long recovered = ReconstructionPattern.PICKAXE.parts.stream()
+                .filter(id -> parts.getCompoundOrEmpty(id).getBooleanOr("Scored", false)).count();
+            // A pristine find in four plain fittings still has pristine rolls. Show its own quality.
+            double average = view.score() * 5 / Math.max(1, recovered);
+            lines.set(2, text("Recovered quality  ", LABEL)
+                .append(text(number(average) + "%", qualityColor(average))));
+            lines.add(3, text("Ancient Anvil  ", MUTED).append(text(recovered + " recovered  ", TEAL))
+                .append(text((5 - recovered) + " forged", LABEL)));
+        }
         if(MiningRuntime.charge(stack)>0)lines.add(text("Resonance "+MiningRuntime.charge(stack)+"/"+(int)ModifierGameplay.CHARGE_CAPACITY,TEAL));
         return List.copyOf(lines);
     }

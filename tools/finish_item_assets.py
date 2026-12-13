@@ -67,6 +67,8 @@ def build():
  result.update(metals());result.update(item_exports());
  from generate_crystal_assets import item_exports as crystal_items
  result.update(crystal_items());
+ from fitting_assets import icons
+ result.update(icons())
  for path in sorted((SOURCES/"forge-runes").glob("*.png")):
   if not path.stem.endswith("_16"):result[path.stem]=cutout(Image.open(path).convert("RGBA"))
  return result
@@ -78,6 +80,17 @@ def main():
   if args.check:
    if not p.exists() or Image.open(p).convert('RGBA').tobytes()!=im.tobytes():bad.append(name)
   else:im.save(p)
+ from fitting_assets import exports, TOOL
+ for name,asset in exports(result[TOOL]):
+  p=OUT.parents[1]/name
+  if args.check:
+   if not p.exists() or (Image.open(p).tobytes()!=asset.tobytes() if isinstance(asset,Image.Image)
+                         else json.loads(p.read_text())!=asset):
+    bad.append(name)
+  else:
+   p.parent.mkdir(parents=True,exist_ok=True)
+   if isinstance(asset,Image.Image):asset.save(p)
+   else:p.write_text(json.dumps(asset,indent=2)+'\n')
  if bad:raise SystemExit('Stale finished sprites: '+', '.join(bad))
  print(('Checked' if args.check else 'Finished')+f' {len(result)} original item sprites; no blanket artwork replacement.')
 if __name__=='__main__':main()

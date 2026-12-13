@@ -448,5 +448,40 @@
     "allowed_holes": [],
     "separate_fragments": false,
     "model": true
+  },
+  "forged_left_tip": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_bridge": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_right_tip": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_connector": {
+    "min_longest": 22,
+    "max_longest": 24,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "forged_handle": {
+    "min_longest": 26,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
   }
 }

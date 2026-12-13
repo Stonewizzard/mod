@@ -25,6 +25,7 @@ public final class AnvilWork {
         var core=core(level,clicked);if(core==null)return InteractionResult.PASS;
         if(level.isClientSide())return InteractionResult.SUCCESS;
         if(!(level.getBlockEntity(core) instanceof AncientAnvilBlockEntity be)||player.isSpectator())return InteractionResult.SUCCESS;
+        if (!(level instanceof ServerLevel server) || !player.isAlive() || !server.mayInteract(player, core)) return InteractionResult.SUCCESS;
         var state=level.getBlockState(core);var slot=AnvilSlot.nearest(core,state.getValue(AncientAnvilBlock.FACING),hit.getLocation());
         var held=player.getItemInHand(hand);
         if(player.isShiftKeyDown())return InteractionResult.SUCCESS; // Reserved for the client foundation guide.
@@ -44,14 +45,22 @@ public final class AnvilWork {
         if(!old.isEmpty()&&ItemStack.isSameItemSameComponents(old,held))return InteractionResult.SUCCESS;
         var placed=held.copyWithCount(1);if(!player.getAbilities().instabuild)held.shrink(1);
         var previous=be.takeInput(slot);be.placeInput(slot,placed);if(!previous.isEmpty())give(player,previous);
+        FittingWork.preview(be,player);
         player.containerMenu.broadcastChanges();return InteractionResult.SUCCESS;
     }
     private static void give(Player player,ItemStack stack){if(!stack.isEmpty()&&!player.getInventory().add(stack))net.minecraft.world.Containers.dropItemStack(player.level(),player.getX(),player.getY()+.5,player.getZ(),stack);player.containerMenu.broadcastChanges();}
     public static boolean strike(AncientAnvilBlockEntity be,Player player,InteractionHand hand){
         if(!(be.getLevel() instanceof ServerLevel level)||player.isSpectator()||!(player.getItemInHand(hand).getItem() instanceof ForgeHammerItem hammer)||!be.getBlockState().getValue(AncientAnvilBlock.EXPANDED))return false;
+        if (!player.isAlive() || player.level() != level || be.isRemoved()
+                || level.getBlockEntity(be.getBlockPos()) != be || !level.mayInteract(player, be.getBlockPos())) return false;
         if(!be.output().isEmpty()){message(player,"Take the finished item from the center");return false;}
         AncientAnvilBlockEntity.refresh(level,be.getBlockPos(),be.getBlockState());
         var recipe=AnvilRecipes.match(be);
+        var fitting = recipe == null ? FittingWork.plan(be,player) : null;
+        if (fitting != null) {
+            if (!fitting.ready()) {message(player,fitting.message());return false;}
+            recipe = fitting.cost();
+        }
         if(recipe==null){message(player,"These items do not match an anvil recipe");return false;}
         if(be.getBlockState().getValue(AncientAnvilBlock.TIER)<recipe.anvilTier()){message(player,"This recipe needs a higher anvil tier");return false;}
         if(hammer.forgeTier()<recipe.hammerTier()){message(player,"This recipe needs a higher forge hammer tier");return false;}
@@ -81,7 +90,9 @@ public final class AnvilWork {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.DEEPSLATE.defaultBlockState()),center.x,center.y+.1,center.z,8,.15,.05,.15,.02);
         if(!player.getAbilities().instabuild){be.wearCredit+=ForgeRuneMath.wear(counts.getOrDefault(ForgeRune.TEMPERING,0));int wear=(int)Math.floor(be.wearCredit+1e-9);be.wearCredit-=wear;if(wear>0)player.getItemInHand(hand).hurtAndBreak(wear,level,player instanceof ServerPlayer server?server:null,unused->{});}
         if(be.work>=required){
-            be.finish(recipe);level.playSound(null,be.getBlockPos(),SoundEvents.ANVIL_LAND,SoundSource.BLOCKS,.65F,1.2F);
+            if (fitting == null) be.finish(recipe);
+            else be.finishFitting(fitting,player);
+            level.playSound(null,be.getBlockPos(),SoundEvents.ANVIL_LAND,SoundSource.BLOCKS,.65F,1.2F);
             level.sendParticles(ParticleTypes.ENCHANT,center.x,center.y+.2,center.z,14,.2,.1,.2,.05);message(player,"Craft complete - take the result from the center");
         }else{be.sync();message(player,"Forging: "+be.work+" / "+required+(!player.getAbilities().instabuild&&xp>0?" | -"+xp+" XP":""));}
         player.containerMenu.broadcastChanges();return true;
