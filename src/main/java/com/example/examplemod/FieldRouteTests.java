@@ -12,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -19,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -57,6 +59,7 @@ public final class FieldRouteTests extends GameTestInstance {
 
   @Override public void run(GameTestHelper h) {
     var level = h.getLevel();
+    legacy(h);
     var rules = level.getGameRules();
     boolean grief = rules.get(GameRules.MOB_GRIEFING);
     try {
@@ -76,6 +79,44 @@ public final class FieldRouteTests extends GameTestInstance {
       rules.set(GameRules.MOB_GRIEFING, grief, level.getServer());
     }
     h.succeed();
+  }
+
+  // Build a main-branch v1 tag directly. A round trip with only the new writer
+  // would not catch an incompatible change to the original four fields.
+  private static void legacy(GameTestHelper h) {
+    var world = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(1, 2, 1));
+    world.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var entity = (SpecimenBlockEntity) world.getBlockEntity(pos);
+    var mask = new java.util.BitSet(CELLS);
+    mask.set(cell(8, 8, 0));
+    for (boolean finished : new boolean[]{false, true}) {
+      if (finished) mask.set(0, CELLS);
+      var item = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+      var original = new CompoundTag();
+      original.putInt("Version", 1);
+      original.putByteArray("Removed", mask.toByteArray());
+      original.putInt("Damage", 4);
+      original.putBoolean("Hardened", false);
+      var data = new CompoundTag();
+      data.put("examplemod:excavation_volume", original);
+      item.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+      item.set(DataComponents.CUSTOM_NAME, Component.literal("Before the survey"));
+      new ArtifactProfile(9393L, 1, ArtifactProfile.Matrix.SANDSTONE,
+          ArtifactProfile.Find.RESONANT_CORE).write(item);
+      entity.place(item);
+      var saved = entity.saveWithFullMetadata(world.registryAccess());
+      var restored = (SpecimenBlockEntity) BlockEntity.loadStatic(pos, entity.getBlockState(),
+          saved, world.registryAccess());
+      check(h, restored != null && restored.volume().pose() == Pose.CORE
+          && restored.volume().crust() == Crust.STANDARD && restored.volume().condition() == 96
+          && restored.volume().complete() == finished && restored.strokes() == 0,
+          "Read a named v1 display without a tip seal");
+      var result = restored.pickup();
+      check(h, finished ? result.is(ArchaeologyContent.CORE.get()) && result.getCount() == 1
+          : ItemStack.matches(item, result), "Legacy pickup keeps the partial study or yields one core");
+    }
+    world.removeBlock(pos, false);
   }
 
   private static void recover(GameTestHelper h, ItemStack original) {
