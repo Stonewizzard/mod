@@ -227,6 +227,28 @@ def excavate_specimen():
     check_specimen_frames()
     pickup(coreHeld=True)
     capture('specimen-09-collected')
+
+    # Same strike as the ordinary specimen, against intact compacted clay.
+    key(8,0)
+    command('specimen_floor')
+    expect(sampleFloor=True,sampleHeld=True)
+    use()
+    expect(sampleCleared=0,sampleHeld=False)
+    detail('badlands-whole')
+    command('specimen_face')
+    key(3,1)
+    expect(sampleHit=136,sampleReady=True)
+    use()
+    expect(sampleCleared=9,sampleCondition=100,sampleMaterial='ROCK')
+    capture('specimen-badlands-bore')
+    key(4,3)
+    expect(sampleReady=True)
+    use()
+    wait_for(lambda s:s.get('sampleCleared',0)>9,'hammer opens the compacted band')
+    key(8,0)
+    detail('badlands-open')
+    pickup(sampleHeld=True)
+
     for slot,action,label in [(6,'specimen_cruncher','pedestal'),(7,'specimen_ground','ground')]:
         key(slot,0)
         command('specimen_floor')
