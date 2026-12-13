@@ -59,6 +59,7 @@ public final class WorkshopRenderer
 
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
+    private FoundryStudio study;
     private int turn;
     private ItemStackRenderState target, donor;
   }
@@ -114,6 +115,7 @@ public final class WorkshopRenderer
     BlockEntityRenderer.super.extractRenderState(be, s, partial, camera, breaking);
     var level = be.getLevel();
     s.frame = null;
+    s.study = be.getBlockPos().equals(FoundryStudio.origin) ? FoundryStudio.current : null;
     if (!be.formed() || level == null) return;
     s.turn = switch (be.front()) {
       case EAST -> -90;
@@ -137,6 +139,17 @@ public final class WorkshopRenderer
 
   @Override
   public void submit(State s, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    if (s.study != null) {
+      var study = s.study;
+      poses.pushPose();
+      poses.translate(.5, 1, .5);
+      poses.rotateDegrees(Axis.YP, 180);
+      poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+      collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE),
+          (p, v) -> study.draw(new WorkshopMesh(p, v, 0xf00060)));
+      poses.popPose();
+      return;
+    }
     var f = s.frame;
     if (f == null) return;
     poses.pushPose();

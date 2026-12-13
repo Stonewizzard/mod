@@ -110,6 +110,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private void face(int value, int rgb, Point a, Point b, Point c, Point d) {
+    if (rgb < 0) { value = FULL; rgb = -rgb; }
     var u = b.sub(a);
     var v = d.sub(a);
     var normal = u.cross(v).unit();
