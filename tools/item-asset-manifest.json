@@ -581,5 +581,110 @@
     "allowed_holes": [],
     "separate_fragments": false,
     "model": true
+  },
+  "salt_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "shale_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "mica_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "faulted_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "frostbound_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "riverbed_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "amber_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "basalt_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "cinder_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "whispering_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "brood_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "mirror_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "orbit_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "void_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "starfall_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
   }
 }
