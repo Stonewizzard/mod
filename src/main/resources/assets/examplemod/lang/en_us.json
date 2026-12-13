@@ -183,7 +183,7 @@
   "block.examplemod.vault_pedestal": "Trial Seal Socket",
   "entity.examplemod.vault_smith": "Forgemaster of the Cold Vault",
   "item.examplemod.vault_seal": "Cold Vault Seal",
-  "item.examplemod.vault_imprint": "Forgemaster’s Hammer Imprint",
+  "item.examplemod.vault_imprint": "Forgemaster\u2019s Hammer Imprint",
   "subtitles.examplemod.vault.intake": "Forge bellows draw breath",
   "subtitles.examplemod.vault.groan": "Metal grates strain",
   "subtitles.examplemod.vault.release": "Steam vents",

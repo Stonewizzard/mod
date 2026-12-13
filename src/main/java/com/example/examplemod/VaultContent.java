@@ -23,12 +23,12 @@ public final class VaultContent {
   public static final DeferredItem<Item> IMPRINT = ExampleMod.ITEMS.registerSimpleItem(
       "vault_imprint", p -> p.stacksTo(1));
   public static final DeferredBlock<Block> PEDESTAL = ExampleMod.BLOCKS.registerBlock(
-      "vault_pedestal", Block::new, p -> p.strength(6, 1200).sound(SoundType.METAL).lightLevel(s -> 9));
+      "vault_pedestal", Block::new, p -> p.strength(6, 1200).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).sound(SoundType.METAL).lightLevel(s -> 9));
   public static final DeferredBlock<VaultGrateBlock> GRATE = ExampleMod.BLOCKS.registerBlock(
-      "vault_grate", VaultGrateBlock::new, p -> p.strength(6, 1200).sound(SoundType.METAL)
+      "vault_grate", VaultGrateBlock::new, p -> p.strength(6, 1200).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).sound(SoundType.METAL)
           .lightLevel(s -> s.getValue(VaultGrateBlock.LIT) ? 14 : 0));
   public static final DeferredBlock<VaultVentBlock> VENT = ExampleMod.BLOCKS.registerBlock(
-      "vault_vent", VaultVentBlock::new, p -> p.strength(6, 1200).noOcclusion().sound(SoundType.METAL)
+      "vault_vent", VaultVentBlock::new, p -> p.strength(6, 1200).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noOcclusion().sound(SoundType.METAL)
           .lightLevel(s -> s.getValue(VaultVentBlock.OPEN) ? 13 : 5));
 
   static void register() {
