@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,6 +37,11 @@ public final class RootsnoutBedRenderer
   public void extractRenderState(RootsnoutBed bed, State state, float partial, Vec3 camera,
       ModelFeatureRenderer.CrumblingOverlay breaking) {
     BlockEntityRenderer.super.extractRenderState(bed, state, partial, camera, breaking);
+    // A full moss cube is opaque. The sprouting animal receives light from above the soil.
+    var top = bed.getBlockPos().above();
+    var level = bed.getLevel();
+    state.lightCoords = (level.getBrightness(LightLayer.SKY, top) << 20)
+        | (level.getBrightness(LightLayer.BLOCK, top) << 4);
     state.growth = bed.growth(partial);
     state.animal.ageInTicks = bed.getLevel().getGameTime() % 1200 + partial;
   }

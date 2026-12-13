@@ -27,7 +27,6 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
-
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -56,6 +55,7 @@ public final class Rootsnout extends PathfinderMob {
   private int approachTicks;
   private int wakingTicks;
   private float walkDistance, lastDistance, walkWeight, lastWeight;
+  private double previousX = Double.NaN, previousZ;
 
   public float stride(float partial) {
     return lastDistance + partial * (walkDistance - lastDistance);
@@ -67,11 +67,13 @@ public final class Rootsnout extends PathfinderMob {
 
   @Override
   public void tick() {
-    double x = getX(), z = getZ();
     super.tick();
     if (!level().isClientSide()) return;
-    // Client interpolation moves the body even when the vanilla limb speed is zero.
-    float travel = (float) Math.hypot(getX() - x, getZ() - z);
+    // Network interpolation also runs between entity ticks. Sample consecutive positions.
+    float travel = Double.isNaN(previousX) ? 0
+        : (float) Math.hypot(getX() - previousX, getZ() - previousZ);
+    previousX = getX();
+    previousZ = getZ();
     if (travel > .65F || pullTicks() > 0) travel = 0;
     lastDistance = walkDistance;
     walkDistance += travel;

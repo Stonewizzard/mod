@@ -88,7 +88,7 @@ public final class RegionalTests extends GameTestInstance {
     check(h, !raw.pullReady() && raw.loosen() == raw && brushed.pullReady()
         && brushed.material(KNOT) == Material.BRAID && brushed.cleared() == 35,
         "One sweep leaves a clear grip on the north face");
-    var top = raw.work(cell(4, 15, 0), Direction.UP, Tool.BRUSH);
+    var top = raw.work(cell(4, 15, 3), Direction.UP, Tool.BRUSH);
     check(h, top.pullReady(), "A single brush on the crown prepares the same pull");
     for (var side : new Direction[]{NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
       var pulled = top.loosen(side);

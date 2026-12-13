@@ -80,7 +80,7 @@ final class RootsnoutVisualQa {
       case "rootsnout_fixture", "rootsnout_moss" ->
           RegionalVisualQa.look(player, stand.add(-2.65, 2.38, .65), stand);
       case "rootsnout_sprout" ->
-          RegionalVisualQa.look(player, stand.add(-2.4, 1.08, 1.4), stand.add(0, .36, 0));
+          RegionalVisualQa.look(player, stand.add(-2.58, 1.24, 1.65), stand.add(0, .6, 0));
       case "rootsnout_walk" ->
           RegionalVisualQa.look(player, foot.add(-4.35, 1.47, -3.53), foot.add(0, 1, -3.53));
       case "rootsnout_helper" -> {
@@ -130,6 +130,7 @@ final class RootsnoutVisualQa {
     if (mc.level.getEntity(helper) instanceof Rootsnout grazer) {
       state.addProperty("snoutId", grazer.getId());
       state.addProperty("snoutTravel", grazer.stride(1));
+      state.addProperty("snoutZ", grazer.getZ() - ground.getZ());
       state.addProperty("snoutTick", grazer.pullTicks());
       state.addProperty("snoutRaised", grazer.raisedPull());
       state.addProperty("snoutAligned", grazer.position().distanceToSqr(
