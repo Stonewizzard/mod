@@ -1,8 +1,6 @@
 # Artifacts, equipment and runic progression — working design reference
 
-Updated 2026-12-13. **Planning document, not a change to live gameplay.** The user is continuing to supply ideas. Treat the selected directions below as goals to develop, not authorization to remove the current implementations or finalize the unspecified details.
-
-Read [the short direction summary](MOD_DIRECTION.md) first. Older feature documents describe current or historical implementations, not automatic decisions for this redesign.
+**Planning reference · 13 December 2026.** Start with the [roadmap](MOD_DIRECTION.md). The [project handoff](../HANDOFF.md) records the latest playtest and the [excavation guide](EXCAVATION_PROTOTYPE.md) describes the playable sample. Proposed systems below remain open for discussion. The wider reward redesign is on hold.
 
 ## 1. Intent and decision status
 
@@ -14,7 +12,7 @@ Earlier constraints still apply:
 
 - Preserve all existing content for now. The Archaeology Table, Reconstruction Table, tools, weapons, modifiers, workshops, geodes, creature behavior, boss prototype, recipes and owned items continue to work.
 - Workshop and archaeology progression should run alongside one another. They can exchange discoveries and materials without becoming one rigid chain that forces every activity for every upgrade.
-- Sniffers and revived ancient creatures are important. No breeding or progression that rewards keeping large populations as production workers. Give each creature a recognizable role and useful player decisions.
+- Sniffers and revived ancient creatures are important. Preserve existing breeding. Avoid progression that rewards keeping large populations as production workers. Give each creature a recognizable role and useful player decisions.
 - Multiblocks are important. Endgame players should feel they have rebuilt a substantial ancient workshop; the already-built anvil structure is an investment to give uses to.
 - Loot and equipment must justify participating even when vanilla enchanted diamond tools or other mods provide good gear. Ore doubling or larger numerical stats alone do not resolve that concern.
 - Preserve reasonable access in unusual world-generation/modpack environments. Guidance and alternative encounter access should avoid hours of unguided structure hunting; an alternative can preserve the challenge rather than bypass it.
@@ -27,14 +25,16 @@ Terminology: **Ancient Anvil** is the current hammer-crafting structure and XP r
 
 | Existing area | Current implementation worth retaining | Rework boundary |
 |---|---|---|
-| Artifact identity | `ArtifactProfile` seals seed, rarity, matrix and find; moving/reopening does not reroll the contents. | Add world placement without replacing this provenance contract blindly. |
-| Excavation | `ExcavationStudy` stores a 28×12 board of depth/scar values, condition and strokes. The four tool roles, held-item behavior and existing tests are useful references. | This is a depth-map board, not an existing 3D voxel volume. Do not claim it can be copied unchanged into a world block. |
+| Artifact identity | `ArtifactProfile` seals seed, rarity, matrix and find. | Preserve provenance through placement, movement and treatment. |
+| Archaeology Table | `ExcavationStudy` stores a 28×12 board of depth, scars, condition and strokes. | Keep these records playable at the table. |
+| Placed specimen | `SpecimenVolume` stores a versioned mask of removed cells in a 16³ volume. `SpecimenShape` and `SpecimenRenderer` use that volume for picking and drawing. | Keep the version 1 layout readable. The sample currently yields one standard Resonant Core. |
+
 | Components | Excavation quality, rarity, matrix, original specimen and modifier information survive recovery and assembly. | The final component/whole-item model is open; preserve all old records while exploring it. |
 | Reconstruction | `ReconstructionPattern` has a five-piece pickaxe and three-piece patterns for sword, axe, shovel, hoe, mace and spear. | Keep these items and recipes while testing a future anvil path; no decision that the new model must keep these counts. |
 | Component workshops | `ComponentWork`, `AncientModifiers` and `ComponentCorruption` already separate operations from prototype stations. | Reuse their separation where appropriate; defer replacement structures and reconsider semantics only explicitly. |
 | Anvil | Physical inputs, hammer work, recipes, XP bank, rune structure and guides exist. | A normal recipe currently creates a declared output item/count. Component-aware assembly would need to copy actual input data into the result, not discard it into a plain output. |
 | XP transfer | Manual deposits, standing Input/Extraction runes and standard transactional fluid ports exist. | These transfer XP. There is no developed runic generation system or identity-based remote layout/item network. |
-| Forgemaster | Invocation currently summons a prototype guardian, whose cores craft the Sky nodes needed for Tier 5. | A proper giant construct and protected chamber are future content; decide how Invocation evolves instead of deleting it. |
+| Forgemaster | Invocation currently summons a prototype guardian, whose cores craft the Runestones of the Sky needed for Tier 5. | A proper giant construct and protected chamber are future content; decide how Invocation evolves instead of deleting it. |
 | Sculk | Infection prototypes and component finalization/corruption already exist. | Distinguish those systems from a new endgame corruption branch and boss transformation. |
 
 The current rune audit also records a Nether/End conversion-selection conflict and strong multiplicative XP discounts. Expanding the XP economy should account for them, rather than treating current prices as a settled baseline. See [FORGE_RUNE_AUDIT.md](FORGE_RUNE_AUDIT.md).
@@ -45,24 +45,22 @@ The current rune audit also records a Nether/End conversion-selection conflict a
 
 Artifacts become specimens players can place in the world and excavate directly. Drill, hammer and brush remove visible material from the block, exposing an item, block or equipment component within. The magnifying glass helps players understand the specimen. This is physical excavation, rather than simply opening another table menu with the same board.
 
-### Recommended first interaction model
+### Current prototype
 
-| Tool | Intended interaction to prototype | Explainability requirement |
-|---|---|---|
-| Hammer | Remove a broad patch of substantial outer material; force near the find can be risky. | Show the affected patch and a readable risk cue before a costly mistake. |
-| Drill | Remove a smaller, deeper/controlled patch for precise work. | The hit point, actual removed volume and stopping behavior must agree. |
-| Brush | Clear loose cover and finish close to the find gently. | A harmless “wrong material” response should explain why thick stone is not brushing away. |
-| Magnifying glass | Inspect matrix, conditions and likely inclusion location/outline. | Helpful clues, no damage and no mandatory wall of tooltips. Exact reveal strength remains open. |
+| Tool | Current behavior |
+|---|---|
+| Hammer | Removes broad, shallow patches of stone. The outline identifies the struck face. A red preview warns of four points of condition loss. |
+| Drill | Bores a 3×3 channel up to ten pixels deep. Each column stops at a gap, sand or the core. |
+| Brush | Sweeps exposed sand safely. The player can also aim at exposed crystal to clear nearby grains. |
+| Magnifying glass | Shows the projection, depth, progress and condition. Highlights remaining material at 95% cleared. |
 
-Maintain tactile sound, particles and visible shape changes. A player should be able to pause, walk around the specimen and understand their progress. Untimed work remains the recommended starting point; adding physical interaction is not a reason to add a deadline.
+**Geometry and progress.** The sample contains 3,044 removable cells in one shared volume. The player can work from different sides without a timer. An unfinished sample keeps its orientation, identity, cuts and condition when picked up and placed again.
 
-**Open geometry choice:** a genuinely carved volume, several excavatable faces backed by depth, or a shell around an inclusion. A 16×16×16 voxel specimen is a useful technical prototype, not an approved production resolution. Six independent surface pictures can look promising but will fail if they disagree where two faces meet; test corners and access to recessed material early.
+**Completion.** Sneak and right-click with both hands empty or mine in Survival. An unfinished specimen returns as a saved study. A completed one gives one Resonant Core and ends the study. It can also stay on display.
 
-**Open completion choice:** expose the complete find and deliberately retrieve it; release it after a supported final action; or remove a surrounding matrix shell first. Prefer a clear completion signal and a deliberate single claim. Breaking a block with a normal pickaxe must not ambiguously destroy, finish or duplicate an unfinished find.
+**Still open.** Condition has no effect on this prototype's output. Future finds, salvage, quality rules and production layouts need separate decisions. Keep the current tool balance while evaluating how well players understand directional risk.
 
-**Open failure/quality choice:** how careful work changes quality, how damage is communicated, and when salvage replaces an intact find. Current table thresholds and modifier multipliers are context, not automatically the correct rules for 3D work. Avoid turning voxel count into an obligatory clicking marathon.
-
-### Specimen rules recommended for any prototype
+### Requirements for future specimens
 
 - One specimen owns one fixed find and one excavation state across item form, placed block, save/load and creature treatment.
 - Moving, breaking, replacing or rotating it cannot reset damage, regenerate material, reroll modifiers or claim an output twice.
@@ -75,9 +73,9 @@ Maintain tactile sound, particles and visible shape changes. A player should be 
 
 ### Selected direction
 
-A condition such as **Hardened** can prevent normal excavation until a Cruncher cracks the outer layer. Other ancient animals can remove other conditions or assist particular excavation stages. Creature involvement becomes part of understanding a specimen, not simply feeding an interchangeable loot-processing machine.
+**Hardened** is playable. An adult Cruncher with mob griefing enabled approaches a placed sample on the ground or a one-block pedestal. Its first three bites spread mining cracks across the crust. A lower fourth crunch unlocks the same study after two seconds. Cuts and condition stay intact. [Watch the in-game recording](visuals/cruncher-bites.mp4).
 
-The proposed new role does not remove Cruncher's existing geode behavior yet. A replacement or coexistence policy comes after the new treatment is enjoyable and accessible.
+Geode cracking and hand feeding of legacy artifacts remain available. Future creatures could handle other conditions or assist at particular excavation stages.
 
 ### Recommended model
 
@@ -92,9 +90,9 @@ Illustrative possibilities, **not a selected creature roster**:
 | Encrusted | A future cleaning/soaking creature loosens a particular mineral cover. | Change the finishing method or make inspection easier. |
 | Unstable/resonant | A future ancient creature steadies a specimen during treatment. | Preserve a difficult find with a different specialist. |
 
-The user selected the Hardened/Cruncher concept; the other rows only illustrate how distinct roles might work.
+Hardened is the only playable treatment in this table. The remaining rows illustrate possible roles.
 
-Avoid the late-game incentive to keep a pen of 50 helpers. Prefer deliberate, bounded treatments on the specimen, after which a creature's essential role is complete. Multiple creatures should not repeatedly stack the same treatment on one specimen or multiply its reward. Creature count should not become the main throughput upgrade. A player-requested treatment on the specimen currently being examined is worth testing before any autonomous bulk queue. That would make animals field helpers rather than unattended factory workers. Scheduling several specimens, progression of treatments and whether any manual alternative exists remain open; no breeding or arbitrary new mob caps are proposed.
+Avoid the late-game incentive to keep a pen of 50 helpers. Prefer deliberate, bounded treatments on the specimen, after which a creature's essential role is complete. Multiple creatures should not repeatedly stack the same treatment on one specimen or multiply its reward. Creature count should not become the main throughput upgrade. The current Cruncher seeks nearby specimens automatically. A deliberate request for help with a particular specimen is worth evaluating before adding bulk processing. That would make animals field helpers rather than unattended factory workers. Scheduling several specimens, progression of treatments and whether any manual alternative exists remain open; no breeding or arbitrary new mob caps are proposed.
 
 If a creature treatment is mandatory for a specimen type, obtaining that creature must be reasonably guided and possible before that specimen's required progression gate. Do not make finding the creature depend on the very find it unlocks. The revival/acquisition loop for additional ancient animals still needs its own design.
 
@@ -264,7 +262,7 @@ Design the complete loop now; implement small, reviewable parts only after their
 | Stage | Work to settle/prove | Completion criterion | Deliberately deferred |
 |---|---|---|---|
 | 0. Design foundation | Specimen contents, useful payoffs, creature theme/condition rules, XP source/sink examples, inscription attachment rules and metallurgy inputs/outputs. | The same example find can be followed from discovery to a useful outcome without a circular gate. | Removing current systems; exact economy numbers and art. |
-| 1. Physical specimen prototype | One specimen, visible excavation, four existing tool roles and one Cruncher/Hardened treatment. | A player understands the material removed, how treatment helps, and how to recover one fixed find; progress survives moving/reloading. | Broad specimen/creature roster and permanent loot changes. |
+| 1. Physical specimen prototype · playable | One placed sample, four tool roles and the Cruncher treatment are available for playtesting. | A player understands the material removed, how treatment helps, and how to recover one fixed find; progress survives moving/reloading. | Broad specimen/creature roster and permanent loot changes. |
 | 2. Equipment model and one anvil path | Compare whole relics/parts; carry a chosen result's data into one anvil restoration/assembly. | The result has a desirable reason to use it, and the player understands components, quality and cost. | Replacing all gear, armor, Reconstruction Table retirement and workshop art. |
 | 3. Linked XP loop | One explicit bank link, collection/generation example and practical consuming layout/item; a simple inscription is another candidate. | Earn → store → spend is visible and useful; unavailable/full banks and link changes behave understandably. | Huge utility lists and cross-dimension/chunk-loading assumptions. |
 | 4. Expand the settled loop | More conditions/creatures/finds, appropriate weapons/tools, then armor and component-tampering multiblocks. | Expansion follows stable data and interaction rules rather than rebuilding the prototype for each addition. | Unrelated generic rune filler to meet tier counts. |
@@ -296,7 +294,7 @@ Prefer data and shared operations that let us expand content without rewriting t
 - **XP bank connection:** a deliberate bank identity rather than only a coordinate/nearest block. Define what happens when Grand Pattern moves an anvil, it breaks, or another anvil is placed at the old spot.
 - **Encounter definition:** normal/corrupted variant, activation prerequisites, arena state, persistence and reward policy, independent from a fixed giant mob class or one world-generation location.
 
-Do not represent every removed pixel as a separate world block or block state. A small saved volume and a cached surface mesh is one technical option. Update visible changes in bounded batches, validate actual tool reach/targets on the server, and measure the prototype before choosing production resolution. Separate client presentation from saved reward decisions so unloaded rendering does not change a find.
+The prototype uses one block entity and a cached surface mesh. The server validates tool hits, and each cut updates the shared volume. Keep version 1 readable and measure larger layouts before changing resolution. Save the find independently of client rendering.
 
 Keep networking and XP accounting centralized: two linked consumers must not spend the same balance, a broken link should not mint XP, and a generator must not both return its consumed input and credit the bank. Linking itself need not force-load chunks. Range, cross-dimension transfer and chunk loading are design decisions, not accidental consequences of remote access.
 
@@ -304,11 +302,11 @@ Keep networking and XP accounting centralized: two linked consumers must not spe
 
 This planning change leaves existing gameplay, item IDs, recipes and saves intact. Future prototypes coexist with the current tables and workshops. No automatic conversions or recipe removals are approved.
 
-Current 28×12 progressed specimens cannot be called 3D-compatible by changing a version number. Decide whether they remain usable at the old table, use a deliberate adapter or can be explicitly converted without losing effort; keep a legacy path until a migration is designed.
+Regular 28×12 studies remain playable at the Archaeology Table. The placed 16³ sample has its own versioned format. Any future conversion must preserve prior work and retain a way to read existing studies.
 
 Preserve the original specimen contents and owned tool/weapon records. Do not reroll or downgrade existing gear to fit a new model. Decide migration only after the replacement has proven its payoff and retains important player investment.
 
-When a prototype is authorized, verify its changed path rather than rerunning unrelated systems unnecessarily. Relevant future checks include carved-face targeting/corners, persistence, two-player actions, one-time recovery, creature treatment without rerolls or mob-count scaling, and actual data-preserving anvil assembly. For linked XP, check genuine source → bank → consumer behavior, full/unavailable banks, simultaneous spend, ownership and moving the anvil. Native in-game review is essential for the excavation feel and readable effects.
+Current checks cover carved faces, corners, persistence, one-time recovery and creature treatment. Future tests should include concurrent players, multiple helpers and data-preserving anvil assembly. For linked XP, check genuine source → bank → consumer behavior, full/unavailable banks, simultaneous spend, ownership and moving the anvil. Native in-game review is essential for the excavation feel and readable effects.
 
 ## 14. Questions to revisit and new-idea log
 

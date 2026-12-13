@@ -1,12 +1,18 @@
-# Current mod direction
+# Ancient Discoveries · development roadmap
 
-Updated 2026-12-13. **Planning only; preserve every existing system and owned item.** New ideas can amend this draft. See [the detailed reference](ARTIFACTS_AND_RUNIC_PROGRESSION.md) for rationale, alternatives, dependencies and open questions.
+**Planning reference · 13 December 2026.** The [handoff](../HANDOFF.md) tracks current work. The [detailed design reference](ARTIFACTS_AND_RUNIC_PROGRESSION.md) explains alternatives, dependencies and open questions.
+
+## Playable now
+
+In the [physical excavation prototype](EXCAVATION_PROTOTYPE.md), players place a 16³ sample, carve visible stone, brush sand and retrieve one Resonant Core. An adult Cruncher opens a Hardened Artifact in four bites. The sample keeps its cuts and condition when moved. Regular artifacts continue to use the Archaeology Table.
+
+This prototype tests how excavation feels. The wider reward redesign remains on hold. Keep the current hammer and drill balance, the lens, the existing tables and saved items intact while evaluating the ideas below.
 
 ## Selected direction
 
 | Area | Goal |
 |---|---|
-| Physical archaeology | Place artifacts as specimens; drill, hammer and brush visibly remove material to expose an item, block or component. Inspect with the magnifying glass. |
+| Physical archaeology | Explore new finds for the playable specimen. Whole relics, components and a mix of both are still under discussion. |
 | Ancient creatures | Fictional extinct animals that feel prehistoric and Minecraft-like, following the Sniffer rather than only real dinosaur species. Give them distinct specimen treatments; avoid breeding/processing herds. |
 | Equipment | Explore restoring/building ancient tools and weapons at the anvil; armor should share the eventual artifact system. Retain the current tools, weapons and Reconstruction Table while designing this. |
 | Tampering | Eventually turn component-tampering functions into multiblocks, after their inputs and purposes are settled. |
@@ -22,15 +28,14 @@ Updated 2026-12-13. **Planning only; preserve every existing system and owned it
 
 Archaeology and workshop progression remain parallel, connected tracks. Each should offer desirable payoffs even alongside vanilla enchanted diamond gear and other mods. Creature choice should matter more than collecting workers.
 
-## Recommended sequence — not permission to start implementation
+## Suggested sequence for discussion
 
-1. Decide what a specimen contains and why that find is useful.
-2. Prototype one placeable specimen and one creature treatment alongside the table.
-3. Settle the equipment model and prove one anvil restoration/assembly path.
-4. Prove one linked XP supply → bank → useful ability loop; a simple inscription is a candidate. Design its economy now.
-5. Expand equipment/creatures, then armor and tampering multiblocks.
-6. Build the normal Forgemaster chamber, locator and intentional progression links.
-7. Develop the optional endgame sculk route and corrupted encounter.
+1. Use the playable sample to evaluate impact warnings and creature assistance. Decide what makes a discovery worth pursuing before expanding the rewards.
+2. Settle the equipment model and prove one anvil restoration or assembly path.
+3. Try one linked XP source, bank and useful ability. A simple inscription is a candidate.
+4. Expand the equipment, creatures and finds that fit the chosen model. Revisit armor and component workshops after that.
+5. Design the Forgemaster chamber, locator and progression links.
+6. Develop the optional endgame sculk route and corrupted encounter.
 
 ## First decisions to work through
 
@@ -43,4 +48,4 @@ Plan inscription attachment/stacking, lab power boundaries and advanced-alloy co
 
 Basic FE support is included in NeoForge and can be tested without ATM10. Particular mod compatibility and general machine acceleration are separate challenges. XP and FE are not automatically interchangeable.
 
-Recipes, prices, tiers, roster, links, inscription costs, lab bonuses and metallurgy rules remain open. The long reference labels recommendations explicitly.
+Costs, tiers and recipes for the proposed features remain open. The [current forge runes](FORGE_RUNES_IMPLEMENTATION.md) and existing recipes remain in use.
