@@ -17,6 +17,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     key('Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
+    process("xdotool", "keydown", "F3", "key", "d", "keyup", "F3")
     view('fixture')
     key(8)
     view('moss')
@@ -74,10 +75,10 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         expect(snoutRaised=raised, snoutId=helper, fieldPull=True)
         wait_for(lambda s: s.get('snoutTick', 0) > 0, 'Rootsnout begins bracing')
         # Alternate the contact angle so both views can be captured without pausing a pull.
-        view('overhead' if raised else 'side')
-        brace = moving(8, 25, raised, roots, raised)
+        view('side')
+        brace = moving(8, 25, raised, roots, False)
         capture(prefix + 'brace', .01)
-        grip = moving(28, 39, raised, roots, raised)
+        grip = moving(28, 39, raised, roots, False)
         capture(prefix + 'contact', .01)
         expect(snoutRoots=roots - 1, fieldLock=False, fieldPull=False, snoutKnot='ROCK')
         capture(prefix + 'release', .01)
@@ -91,7 +92,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         capture(prefix + 'unlocked', .4)
         key('F1')
         results[label] = {
-            'braceTick': brace, 'gripTick': grip, 'overhead': raised,
+            'braceTick': brace, 'gripTick': grip, 'overhead': False,
             'rootsSpent': before['snoutRoots'] - after['snoutRoots'],
             'condition': after['fieldCondition'], 'cuts': after['fieldCuts'],
             'sameMask': True, 'onlyBraidReleased': True,

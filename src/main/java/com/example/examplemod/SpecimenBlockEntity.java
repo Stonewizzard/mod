@@ -199,7 +199,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return findName() + " exposed • Sneak + use with empty hands to collect";
     if (volume.braided()) return volume.pullReady()
-        ? "Braid exposed • Bring a Rootsnout to the north face"
+        ? "Stand to one side • Use hanging roots on the find"
         : "Brush the north roots to expose a knot for a Rootsnout";
     if (volume.deposit() == Deposit.DESERT) return "Brush the ripples • Drill the stone ribs";
     if (volume.deposit() == Deposit.ERODED) return "Drill the pale lanes • Hammer the clay spires";
