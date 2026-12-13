@@ -5,6 +5,8 @@ import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
+import java.util.BitSet;
+import java.util.HashSet;
 import java.util.Random;
 import java.util.function.Consumer;
 import net.minecraft.core.*;
@@ -74,7 +76,7 @@ public final class SpecimenTests extends GameTestInstance {
     check(h, SpecimenShape.target(raw, miss) == OUTSIDE, "Never snap across open air");
     var front = cell(8, 12, 6);
     var back = cell(8, 12, 9);
-    var cuts = new java.util.BitSet(CELLS);
+    var cuts = new BitSet(CELLS);
     cuts.set(0, CELLS);
     cuts.clear(front);
     cuts.clear(back);
@@ -98,7 +100,7 @@ public final class SpecimenTests extends GameTestInstance {
         "Three by three bore stops on sand");
     var edge = cell(6, 8, 1);
     // Work a ledge beside the sand, shallow enough for hammer shock to reach it.
-    var ledgeCuts = java.util.BitSet.valueOf(bore.cuts());
+    var ledgeCuts = BitSet.valueOf(bore.cuts());
     ledgeCuts.set(cell(6, 8, 0));
     var ledge = new SpecimenVolume(ledgeCuts.toByteArray(), 0, false);
     check(
@@ -143,6 +145,7 @@ public final class SpecimenTests extends GameTestInstance {
         "Gentle finish exposes crystal");
     checkRays(h, clean);
     clearFromSides(h, raw);
+    verifyTips(h);
     verifyBadlands(h);
     verifyWorld(h);
   }
@@ -176,8 +179,9 @@ public final class SpecimenTests extends GameTestInstance {
   }
 
   private static SpecimenVolume clearFromSides(GameTestHelper h, SpecimenVolume s) {
+    var raw = s;
     var rng = new Random(61);
-    for (int count = 0; count < 150 && !s.complete(); count++) {
+    for (int count = 0; count < 400 && !s.complete(); count++) {
       // Reservoir sampling over reachable columns, without using the underside.
       int seen = 0, chosen = OUTSIDE;
       Direction face = Direction.UP;
@@ -207,13 +211,119 @@ public final class SpecimenTests extends GameTestInstance {
     check(
         h, s.complete() && s.percent() == 100 && s.condition() == 100, "Reach a pristine display");
     checkRays(h, s);
-    var raw = new SpecimenVolume();
     for (int i = 0; i < CELLS; i++)
       check(
           h,
           s.material(i) == (raw.material(i).relic() ? raw.material(i) : Material.AIR),
           "No relic pixel is removed, no matrix pixel remains");
     return s;
+  }
+
+  private static void verifyTips(GameTestHelper h) {
+    var silhouettes = new HashSet<BitSet>();
+    for (var pose : new Pose[] {Pose.FLAT, Pose.UPRIGHT, Pose.DIAGONAL}) {
+      int compact = 0;
+      for (var crust : new Crust[] {Crust.STANDARD, Crust.BADLANDS}) {
+        long seed = 101L * (2 * pose.ordinal() + crust.ordinal());
+        var sample = SpecimenTip.sample(seed, 3, crust, pose);
+        sample.set(DataComponents.CUSTOM_NAME, Component.literal("Field tip " + seed));
+        var raw = SpecimenBlockEntity.read(sample);
+        check(h, raw.pose() == pose && raw.crust() == crust, "Read the sealed layout");
+        if (crust == Crust.STANDARD) compact = raw.remaining();
+        else check(h, raw.remaining() > compact, "Broad shell needs more cover");
+        checkRays(h, raw);
+        var cleared = clearFromSides(h, raw);
+        var shape = new BitSet(CELLS);
+        int grain = OUTSIDE;
+        for (int i = 0; i < CELLS; i++) {
+          if (!cleared.material(i).relic()) continue;
+          shape.set(i);
+          int above = step(i, Direction.UP);
+          if (cleared.visibleFrom(i, Direction.UP) && raw.material(above) == Material.DUST)
+            grain = above;
+        }
+        if (crust == Crust.STANDARD)
+          check(h, silhouettes.add(shape), "Each pose needs a distinct tip silhouette");
+        check(h, grain != OUTSIDE, "Need a brushable grain directly above the tip");
+        // Make a near-finished fixture. Only the player's final blow counts as a world stroke.
+        var cuts = BitSet.valueOf(cleared.cuts());
+        cuts.clear(grain);
+        var partial = new SpecimenVolume(cuts.toByteArray(), 0, false, crust, pose);
+        SpecimenBlockEntity.write(sample, partial);
+        check(h, SpecimenTip.reward(sample, partial, 0).isEmpty(), "Reject an early claim");
+        recoverTip(h, sample, grain, seed, crust, pose);
+      }
+    }
+  }
+
+  private static void recoverTip(
+      GameTestHelper h, ItemStack sample, int grain, long seed, Crust crust, Pose pose) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 1, 3));
+    var first = h.makeMockServerPlayerInLevel();
+    var second = h.makeMockServerPlayerInLevel();
+    for (var player : new ServerPlayer[] {first, second}) {
+      player.setGameMode(GameType.SURVIVAL);
+      player.snapTo(pos.getX() + (x(grain) + .5) / 16, pos.getY() + 1.2,
+          pos.getZ() + (z(grain) + .5) / 16);
+      player.setShiftKeyDown(true);
+    }
+    level.setBlock(pos, ExampleMod.SPECIMEN.get().defaultBlockState(), 3);
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var saved = be.packed();
+    use(first, ray(first));
+    check(h, level.getBlockState(pos).isAir() && ItemStack.matches(saved, first.getMainHandItem()),
+        "Packing must preserve the part, modifiers, pose and cuts");
+    level.setBlock(pos, ExampleMod.SPECIMEN.get().defaultBlockState(), 3);
+    var moved = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    moved.place(first.getMainHandItem());
+    first.setShiftKeyDown(false);
+    first.setItemInHand(MAIN_HAND, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+    var hit = ray(first);
+    check(h, moved.target(hit) == grain && moved.strokes() == 0, "Aim at the last grain");
+    use(first, hit);
+    use(first, hit);
+    check(h, moved.volume().complete() && moved.strokes() == 1 && moved.volume().condition() == 96,
+        "Only the accepted impact counts toward the recovery record");
+    var restored =
+        (SpecimenBlockEntity)
+            BlockEntity.loadStatic(
+                pos, moved.getBlockState(), moved.saveWithFullMetadata(level.registryAccess()),
+                level.registryAccess());
+    check(h, restored != null && restored.strokes() == 1 && restored.volume().complete()
+            && restored.volume().pose() == pose && restored.volume().crust() == crust
+            && ItemStack.matches(moved.packed(), restored.packed()),
+        "A completed tip must save as a display until collection");
+
+    var drops = Block.getDrops(moved.getBlockState(), level, pos, moved);
+    first.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    first.setShiftKeyDown(true);
+    var claim = ray(first);
+    var stale = ray(second);
+    use(first, claim);
+    use(second, stale);
+    var result = first.getMainHandItem();
+    check(h, level.getBlockState(pos).isAir() && second.getMainHandItem().isEmpty()
+            && result.getCount() == 1 && result.is(ReconstructionContent.LEFT.get())
+            && drops.size() == 1 && ItemStack.matches(result, drops.getFirst())
+            && ItemStack.matches(result, restored.pickup()),
+        "Two same-tick claims must yield one tip matching the saved display and mining drop");
+    var record = ComponentWork.recovered(result);
+    var rolls = ArtifactModifiers.read(sample);
+    check(h, record.getLongOr("Seed", -1) == seed && record.getIntOr("Rarity", -1) == 3
+            && Component.literal("Field tip " + seed).equals(result.get(DataComponents.CUSTOM_NAME))
+            && record.getIntOr("Strokes", -1) == 1 && ArtifactQuality.score(result) == 96
+            && record.getStringOr("Pose", "").equals(pose.name())
+            && record.getStringOr("Crust", "").equals(crust.name())
+            && record.getStringOr("ShapeId", "").equals("examplemod:pickaxe_left_tip")
+            && record.getStringOr("NativeFinish", "").equals("examplemod:bronze")
+            && !rolls.isEmpty() && ArtifactModifiers.read(result).equals(
+                rolls.stream().map(roll -> roll.withQuality(.96)).toList())
+            && ComponentWork.offers(sample).equals(ComponentWork.offers(result)),
+        "Recovery must preserve the sealed tip and only adjust its excavation quality");
+    first.discard();
+    second.discard();
   }
 
   private static void verifyBadlands(GameTestHelper h) {
