@@ -51,6 +51,12 @@ record FoundryStudio(int number, List<float[]> primitives) {
         var tile = a == 8 || b == 5 ? Blocks.POLISHED_DEEPSLATE :
             a > 8 || b > 5 ? Blocks.TUFF_BRICKS : Blocks.SMOOTH_STONE;
         level.setBlock(origin.offset(x, 0, z), tile.defaultBlockState(), 2);
+        if (a == 15) for (int j = 1; j <= 14; j++) {
+          var side = z % 6 == 0 ? Blocks.STRIPPED_DARK_OAK_LOG :
+              j == 1 || j == 4 || j == 10 ? Blocks.POLISHED_DEEPSLATE :
+              j < 4 ? Blocks.TUFF_BRICKS : Blocks.STONE_BRICKS;
+          level.setBlock(origin.offset(x, j, z), side.defaultBlockState(), 2);
+        }
       }
       for (int y = 1; y <= 13; ++y) {
         boolean pillar = Math.floorMod(x+3, 6) == 0;
