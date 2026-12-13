@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import com.mojang.serialization.MapCodec;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,6 +15,9 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -58,7 +62,11 @@ public final class RootsnoutFossilTests extends GameTestInstance {
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(moss.getX() + 3, moss.getY() + 1, moss.getZ() + .5);
     var name = Component.literal("Thicket");
-    var fossil = new ItemStack(RootsnoutContent.FOSSIL.get());
+    // The revival must be reachable from vanilla ingredients before the first braided find.
+    var scrap = assemble(h, CraftingInput.of(1, 1, List.of(new ItemStack(Items.NETHERITE_SCRAP))));
+    check(h, scrap.is(AncientAnvilContent.SCRAP_ITEM.get()) && scrap.getCount() == 9,
+        "One Netherite Scrap must supply nine Ancient Scrap");
+    var fossil = craftFossil(h, scrap.split(1));
     fossil.set(DataComponents.CUSTOM_NAME, name);
     player.setItemInHand(MAIN_HAND, fossil);
     level.setBlockAndUpdate(moss, Blocks.STONE.defaultBlockState());
@@ -92,12 +100,37 @@ public final class RootsnoutFossilTests extends GameTestInstance {
     var revived = level.getEntitiesOfClass(Rootsnout.class, area);
     check(h, fossil.isEmpty() && revived.size() == 1 && name.equals(revived.getFirst().getCustomName())
         && level.getBlockState(moss).is(Blocks.MOSS_BLOCK), "One named grazer, one fossil, intact moss");
-    player.setItemInHand(MAIN_HAND, new ItemStack(RootsnoutContent.FOSSIL.get()));
+    player.setItemInHand(MAIN_HAND, craftFossil(h, scrap.split(1)));
     use(player, moss);
     check(h, player.getMainHandItem().getCount() == 1
         && level.getEntitiesOfClass(Rootsnout.class, area).size() == 1,
         "A second fossil cannot spawn inside the first grazer");
     h.succeed();
+  }
+
+  private static ItemStack craftFossil(GameTestHelper h, ItemStack scrap) {
+    var root = new ItemStack(Items.HANGING_ROOTS);
+    var bone = new ItemStack(Items.BONE_BLOCK);
+    var input = CraftingInput.of(3, 3, List.of(
+        ItemStack.EMPTY, root, ItemStack.EMPTY,
+        bone, scrap, bone.copy(),
+        ItemStack.EMPTY, root.copy(), ItemStack.EMPTY));
+    var result = assemble(h, input);
+    check(h, result.is(RootsnoutContent.FOSSIL.get()) && result.getCount() == 1,
+        "Flank one Ancient Scrap with bone blocks and put hanging roots above and below");
+    var rotated = CraftingInput.of(3, 3, List.of(
+        ItemStack.EMPTY, bone, ItemStack.EMPTY,
+        root, scrap, root.copy(),
+        ItemStack.EMPTY, bone.copy(), ItemStack.EMPTY));
+    check(h, !assemble(h, rotated).is(RootsnoutContent.FOSSIL.get()),
+        "The fossil recipe must keep its shape");
+    return result;
+  }
+
+  private static ItemStack assemble(GameTestHelper h, CraftingInput input) {
+    var level = h.getLevel();
+    return level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+        .map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
   }
 
   private static void use(ServerPlayer player, BlockPos moss) {
