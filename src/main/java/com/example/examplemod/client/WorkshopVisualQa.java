@@ -101,7 +101,7 @@ final class WorkshopVisualQa {
       else if (action.equals("shop_wide") || kind == WorkshopKind.FOUNDRY)
         RegionalVisualQa.look(p, base.add(.45, 3.6, 6.45), base.add(0, 1.45, 0));
       else if (action.equals("shop_press") || action.equals("shop_press_view"))
-        RegionalVisualQa.look(p, base.add(-.83, 4.75, 9.15), base.add(1.63, 3.08, 0));
+        RegionalVisualQa.look(p, base.add(-.55, 4.25, 6.18), base.add(1.94, 2.75, 0));
       else if (kind == WorkshopKind.STILL || action.equals("shop_column"))
         RegionalVisualQa.look(p, base.add(.7, 3.45, 6.25), base.add(2, 2.9, 0));
       else if (kind == WorkshopKind.ARRAY)

@@ -111,7 +111,7 @@ public final class IronPressModel {
         g.box(0xffe1bf, 55, 64, -7, 71, 69, 7);
         g.box(0xffe1bf, 41, 28, -2, 45, 31, 0);
         g.box(0xffe1bf, 81, 28, -2, 85, 31, 0);
-        g.wheel(0xffe1bf, -20, 26, -9, -7, 5);
+        g.wheel(0xffe1bf, -19, 26, -9, -7, 5);
         g.wheel(0xffe1bf, 51, 65, -12, -10, 4);
         g.wheel(0xffe1bf, 75, 65, -12, -10, 4);
       }),
@@ -165,13 +165,11 @@ public final class IronPressModel {
         g.box(0xf3fbff, 67, 44, -4, 69, 68, 4);
       }),
       new Layer(Part.FIXED, "sandstone_top", g -> {
-        g.box(0xffffef, -9, 37, -8.5F, -5, 38, -7.5F);
-        g.box(0xffffef, -8, 41, -8.5F, -6, 42, -7.5F);
-        g.box(0xffffef, -9, 45, -8.5F, -5, 46, -7.5F);
-        g.box(0xffffef, -8, 49, -8.5F, -6, 50, -7.5F);
-        g.box(0xffffef, -9, 53, -8.5F, -5, 54, -7.5F);
-        g.box(0xffffef, -8, 57, -8.5F, -6, 58, -7.5F);
-        g.box(0xffffef, -9, 61, -8.5F, -5, 62, -7.5F);
+        // Twelve measures. Every third mark is a full A-to-S charge.
+        for (int i = 1; i <= 12; i++) {
+          float y = 33 + i * 2.75F;
+          g.box(0xffffef, -9, y, -8.5F, i % 3 == 0 ? -5 : -7, y + .75F, -7.5F);
+        }
       }),
       new Layer(Part.PULL, "polished_blackstone", g -> {
         g.box(0xb2aba7, 16.5F, 45, -11.5F, 23.5F, 51, -6.5F);
@@ -284,6 +282,8 @@ public final class IronPressModel {
     }
     g.box(0, 46, 24, -15, 80, 68, 14);
     g.box(0, 72, 38, -19, 99, 64, -10);
-    g.box(0, 16, 21, -14, 24, 51, -6);
+    // Allow the operator to crouch between the preview and confirmation
+    // without losing the handle when the camera drops below the grip.
+    g.box(0, 14, 17, -14, 24, 51, -6);
   }
 }

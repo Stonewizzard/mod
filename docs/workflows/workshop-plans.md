@@ -71,6 +71,26 @@ Layer 3   Layer 4   Layer 5
 .......   .......   .......
 ```
 
+### Iron Press layout
+
+The same Rune of Distillation also forms the timber Still with an iron press. Allow **9 × 3 blocks, six blocks tall**. Leave room to walk along the front. Place the rune in the middle row, third block from the left. Sneak-use the incomplete rune to switch its hints to the Iron Press Still. Place the four sluices end to end across the upper channel. Keep the five spaces marked `_` clear for the hood and side wheel.
+
+Gather 105 Runestone, nine clear Runeglass, two red Runeglass, four Runic Sluices, one Runic Intake, one Runic Dial, one Runic Valve and the Rune of Distillation. Stand at the bottom edge of each diagram, facing the back wall.
+
+```text
+Layer 0     Layer 1     Layer 2
+########.   ########.   ##g###_#.
+##@#####.   #####rr#.   ##g###g#.
+########.   .D#P.#O#.   ##g#.#_#_
+
+Layer 3     Layer 4     Layer 5
+##g###_#.   #########   #####....
+##g###g#.   ##g====##   #####....
+##g#.###_   ####.###.   .........
+```
+
+[Operate the iron press](workshop-controls.md#scaling-still)
+
 ## Restoration Bath
 
 Use the **Rune of Cleansing**. Gather 29 × `#`, 1 × `P`, 2 × `a`, 3 × `b`, 6 × `g`, 3 × `w`.

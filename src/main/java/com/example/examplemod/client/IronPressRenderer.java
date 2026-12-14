@@ -42,7 +42,7 @@ final class IronPressRenderer {
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p, v) -> {
       var m = new WorkshopMesh(p, v, light);
       float angle = choice * .7853982F;
-      float x = -20 + 3 * (float)Math.sin(angle), y = 26 + 3 * (float)Math.cos(angle);
+      float x = -19 + 3 * (float)Math.sin(angle), y = 26 + 3 * (float)Math.cos(angle);
       m.glow(0xffdc75, x-1, y-1, -9.5F, x+1, y+1, -8);
       if (level > 0) {
         float top = 33 + 33 * level;

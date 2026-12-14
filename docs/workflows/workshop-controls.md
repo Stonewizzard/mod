@@ -25,6 +25,8 @@ The settings and costs are the same as on the original foundry. Pull to increase
 
 ## Scaling Still
 
+With the [iron press layout](workshop-plans.md#iron-press-layout), load and confirm the donor on the right hearth. The side wheel turns automatically as the hood closes. Follow the green stream across the timber beam. Tap the upper glass to read the exact amount. Place the target under the glass, use the small dial on the left post to select a modifier, then pull the brass handle on the right post. The costs and confirmations below apply to both layouts.
+
 **Distill a donor.** Put one recovered piece in the separate distiller. The piece must be uncorrupted, have at least one known modifier and have no locks or hidden rolls. With both hands empty, tap the distiller to check the yield. Tap it again standing to retrieve the donor intact. **Sneak and tap to destroy the whole donor.** After four seconds its Runic Distillate reaches the glass column. The tank holds twelve measures. It refuses a batch that would overflow.
 
 **Raise one growth grade.** Put a recovered component on the central rune. Turn the Runic Dial to choose a revealed, unlocked modifier. Pull the chain to preview. Sneak and pull to send the liquid onto that piece. Wait three seconds, then lift the piece with an empty hand. The selected letter advances one step along F → D → C → B → A → S. The raw roll and strength tier stay unchanged.

@@ -10,6 +10,10 @@
 
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
+### Iron Press Still · 14 December
+
+The player selected the timber Still with the iron press and side wheel from [study 2 in #117](https://github.com/Stonewizzard/mod/pull/117). [#119](https://github.com/Stonewizzard/mod/pull/119) adds [this second layout](docs/workflows/workshop-plans.md#iron-press-layout) on top of the guardian in #115. Preserve both original machines and append new frame indices after these layouts. The donor is on the right, the target under the glass. Keep the clear bench, hanging lamp and exposed sluice. The wheel closes the hood during distillation. The chain releases the stored liquid during infusion. Retain the two separate confirmations and the existing twelve-measure bank. Review the material cost and reach in Survival before balancing.
+
 ### Runic workshops · player mockups, 13 December
 
 [Draft #108](https://github.com/Stonewizzard/mod/pull/108) starts from the [#105](https://github.com/Stonewizzard/mod/pull/105) baseline. [Layer plans](docs/workflows/workshop-plans.md) · [Controls and prices](docs/workflows/workshop-controls.md) · [Array diagrams](docs/workflows/workshop-arrays.md). Keep the existing Ancient Anvil, Ruined Ancient Forge, Casting Bench, Strength Vise and seven component stations playable during comparison.
