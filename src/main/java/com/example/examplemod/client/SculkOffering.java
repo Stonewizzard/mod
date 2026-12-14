@@ -6,7 +6,7 @@ final class SculkOffering {
   // The two forks travel a different route around the silhouette of the real item.
   private static final String[] SHELL = {
       "....x..........", "....xo...xo....", "..x..xooox..x..", "..xoxxxxxo.ox..",
-      "..oxxxxxxxxox..", ".oxxxaa.aaaxxo.", ".xxxahhaahhaxxx", "oxxxahhhhhaaxxo",
+      "..oxxxxxxxxox..", ".oxxxaaxaaaxxo.", ".xxxahhaahhaxxx", "oxxxahhhhhaaxxo",
       "xxxoxaahhaaxxxx", "oxxoxxaahaxxxox", ".xoxxxxaaxxxox.", ".xxxxxoxxxoxox.",
       "xoxxxoxxxoxxxox", "xxxoxxx.xxxoxxx", "xxoxx.....xxoxx", "oxxx.......xxxo",
       "xxx.........xxx"

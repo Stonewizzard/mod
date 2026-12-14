@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** One set of blocks, two patterns. The pulled chain reads the bank on the user's rod.
+/** Three pairs of arrays. The pulled chain reads the bank on the user's rod.
  * The controller rechecks the physical layout immediately before dispatching each use. */
 public final class WorkshopArray {
   private static final int MEND_LIMIT = 16;

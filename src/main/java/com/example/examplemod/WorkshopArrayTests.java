@@ -24,10 +24,13 @@ public final class WorkshopArrayTests {
 
   public static void run(GameTestHelper h) {
     var level = h.getLevel();
-    var at = h.absolutePos(new BlockPos(3, 2, 3));
+    // A five-layer canopy plus the expanded anvil above it exceeds the test room.
+    // Keep both entirely in one loaded chunk, clear of the enclosing ceiling.
+    var room = h.absolutePos(new BlockPos(3, 24, 3));
+    var at = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
     for (int layout = 0; layout <= 4; layout += 2) {
       testPair(h, at, layout);
-      for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 6, 3)))
+      for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 7, 3)))
         if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
     }
   }
@@ -43,7 +46,8 @@ public final class WorkshopArrayTests {
     player.giveExperiencePoints(30);
     var bank = bank(level, core);
     var link = RunicLink.select(player, core);
-    check(h, link.bound(), "Array test requires a live anvil");
+    check(h, link.bound(), "Array " + layout + " requires expanded anvil at " + core
+        + ", got " + bank.getBlockState());
     var rod = new ItemStack(RunicContent.ROD.get());
     player.setItemInHand(MAIN_HAND, rod);
     var pair = stackedOrb(level, at);
@@ -55,7 +59,7 @@ public final class WorkshopArrayTests {
     level.removeBlock(gate, false);
     pull(ring, player);
     check(h, pair.isAlive() && bank.storedExperience() == 0,
-        "A missing pane invalidates the valve before the next structure tick");
+        "A missing frame block invalidates the valve before the next structure tick");
     level.setBlockAndUpdate(gate, glass);
     bank.insertExperience(bank.experienceCapacity() - 5, false);
     pull(ring, player);
@@ -69,7 +73,7 @@ public final class WorkshopArrayTests {
     check(h, bank.storedExperience() == 6 && ring.process().ticks == 0,
         "An empty ring cannot replay a deposit");
 
-    // Leave the bank overhead, clear the floor and rebuild the same parts in the second pattern.
+    // Leave the bank overhead, clear the floor and build the matching repair array.
     for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 5, 3)))
       if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
     var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout + 1);

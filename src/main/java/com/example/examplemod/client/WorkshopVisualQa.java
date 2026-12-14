@@ -44,7 +44,7 @@ final class WorkshopVisualQa {
       case FOUNDRY -> base.add(0, 2.3, -.6);
       case BATH -> base.add(0, 1.18, -.45);
       case TRANSFER -> base.add(-1, 1.45, 0);
-      case ARRAY -> base.add(0, index % 3 == 0 ? .88 : index == 22 ? 2.34 : 1.95, -.18);
+      case ARRAY -> base.add(0, index % 3 == 0 ? .88 : index == 22 ? 2.23 : index == 25 ? 1.6 : 1.95, -.18);
       default -> base.add(0, 1.86, -.3);
     };
     var eye = switch (kind) {
@@ -52,9 +52,10 @@ final class WorkshopVisualQa {
       case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.25, 3.45, 5.65);
       case BATH -> second ? base.add(-2.5, 2.52, 3.95) : base.add(-.85, 3.73, 3.52);
       case TRANSFER -> second ? base.add(1.7, 4.3, 3.9) : base.add(-2.7, 2.22, 3.87);
-      case ARRAY -> second ? base.add(-1.1, index % 3 == 0 ? 5.5 : 7.55, 2.2)
-          : index % 3 == 0 ? base.add(-1.18, 2.37, 4.12) : index == 22 ? base.add(-.55, 3.05, 5.38)
-          : index == 25 ? base.add(-.96, 3.12, 4.7) : base.add(-1.72, 2.55, 5.3);
+      case ARRAY -> second && index == 22 ? base.add(-4.7, 4.3, 4.7)
+          : second ? base.add(-1.1, index % 3 == 0 ? 5.5 : 7.55, 2.2)
+          : index % 3 == 0 ? base.add(-1.18, 2.37, 4.12) : index == 22 ? base.add(-.55, 3.05, 5.95)
+          : index == 25 ? base.add(-.96, 3.12, 5.12) : base.add(-1.72, 2.55, 5.3);
       default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.27, 3.91);
     };
     RegionalVisualQa.look(p, eye, target);
@@ -75,7 +76,7 @@ final class WorkshopVisualQa {
       var base = Vec3.atBottomCenterOf(at);
       aim = null;
       switch (action) {
-        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-3.85,3.45,12.95), base.add(0,-1.42,.35));
+        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-3.85,3.45,13.3), base.add(0,-1.94,.35));
         case "shop_temple_pulse" -> RegionalVisualQa.look(p, base.add(.15,1.3,13.6), base.add(0,-1.45,0));
         case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(10.8,7.6,10.9), base.add(0,-1.6,0));
         case "shop_stairs" -> {
