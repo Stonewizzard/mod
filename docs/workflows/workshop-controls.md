@@ -11,6 +11,18 @@ Stand at the front. Tap the central rune for a missing block hint. When the fram
 
 Before heating starts, an empty hand retrieves the ingredients. The center returns copper first. A paused pour holds the batch until you resume.
 
+### Guardian layout
+
+1. Load a lava bucket at the foot of the stone face and a water bucket into the right-hand basin. The orange well lights up and the basin fills.
+2. Use the hanging crucible in the middle to add one Ancient Ingot and one Copper Ingot. Before starting, tap it empty-handed to take them back.
+3. Pull the left chain on the guardian's cheek to start. The crucible slides under its mouth. The guardian melts the charge and the hoist carries it to the right.
+4. Pull the right chain under the winch. The crucible tips into the raised mould, which sinks into the water and rises through the steam. Set this valve before the first pull if you want a continuous cycle.
+5. Use an empty hand on the mould to take the Forged Connector. Tap the basin again to recover the empty bucket. Leave the lava in place or take it back from the foot of the statue.
+
+The settings and costs are the same as on the original foundry. Pull to increase a setting, sneak and pull to decrease it. Zero pauses that stage. Clear any obstruction in the hoist path and restore missing blocks to resume the batch.
+
+[Build this layout](workshop-plans.md#guardian-layout)
+
 ## Scaling Still
 
 **Distill a donor.** Put one recovered piece in the separate distiller. The piece must be uncorrupted, have at least one known modifier and have no locks or hidden rolls. With both hands empty, tap the distiller to check the yield. Tap it again standing to retrieve the donor intact. **Sneak and tap to destroy the whole donor.** After four seconds its Runic Distillate reaches the glass column. The tank holds twelve measures. It refuses a batch that would overflow.

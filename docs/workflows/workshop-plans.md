@@ -31,6 +31,30 @@ Layer 0         Layer 1         Layer 2
 ###.......###   ....L...R....   ....#...#....
 ```
 
+### Guardian layout
+
+The same Rune of Melting can form the guardian. Leave an **11 × 5 footprint, five blocks tall**, with room to walk in front. The rune is the middle block of the second row from the front. Stand at the front and face the back wall when placing the rune, intakes, valves and sluices. Sneak-use the incomplete rune to switch between its two sets of missing-block hints. Both layouts form automatically.
+
+Gather 122 Runestone, five Runic Sluices, two Runic Intakes, two Runic Valves, three clear Runeglass, three red Runeglass, one blue Runeglass and one Rune of Melting. Put the five sluices end to end, parallel to the front. The underscores reserve the travel path for the hoist. Remove temporary supports from those spaces.
+
+```text
+Layer 0        Layer 1        Layer 2
+#####......    .####......    .####......
+#####..###.    .####..###.    .####....#.
+###########    .####__####    .#rr#___###
+#H###@#####    .L__ggg#b##    .r##____###
+.._#####C##    .._____##R.    ..______###
+
+Layer 3        Layer 4
+.####......    .###.......
+.####....#.    .###.......
+.####____#.    .####......
+.####___##_    .##=====###
+.________#_    .________..
+```
+
+[Feed the guardian and collect the casting](workshop-controls.md#guardian-layout) · [See formation and casting](guardian-casting.md)
+
 ## Scaling Still
 
 Use the **Rune of Distillation**. Gather 35 × `#`, 4 × `=`, 1 × `D`, 1 × `O`, 1 × `P`, 7 × `g`, 1 × `r`.
@@ -136,6 +160,8 @@ The left chain opens the hot side. The right chain sends coolant down the other 
 
 ![Hot pour from the left](../visuals/workshops/workshop-01-melting.png)
 ![Quench from the right](../visuals/workshops/workshop-02-quench.png)
+
+[See the alternate guardian foundry in operation](guardian-casting.md)
 
 ### Scaling Still
 
