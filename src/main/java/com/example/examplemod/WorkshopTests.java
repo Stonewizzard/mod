@@ -8,8 +8,15 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class WorkshopTests extends GameTestInstance {
@@ -50,6 +57,7 @@ public final class WorkshopTests extends GameTestInstance {
         var be = WorkshopPattern.build(level, pos, front, pattern.kind, pattern.layout);
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
+        if (pattern.guardian()) guardian(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
         var gap = cell.at(pos, front);
         if (!level.getBlockState(gap).is(WorkshopContent.FRAME.get()))
@@ -62,7 +70,7 @@ public final class WorkshopTests extends GameTestInstance {
         level.setBlockAndUpdate(gap, cell.state(pattern.kind, front));
         if (!be.refresh(level)) throw h.assertionException("Repair " + label);
         for (var c : pattern.cells) if (c.symbol() != '_')
-          level.setBlock(c.at(pos, front), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+          level.setBlock(c.at(pos, front), Blocks.AIR.defaultBlockState(), 2);
       }
     }
     var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
@@ -87,8 +95,8 @@ public final class WorkshopTests extends GameTestInstance {
     WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (be.formed() || p.ticks != 60) throw h.assertionException("No work through a broken pipe");
     var tag = be.getUpdateTag(level.registryAccess());
-    be.loadAdditional(net.minecraft.world.level.storage.TagValueInput.create(
-        net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    be.loadAdditional(TagValueInput.create(
+        ProblemReporter.DISCARDING, level.registryAccess(), tag));
     level.setBlockAndUpdate(channel, pipe);
     WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (!be.formed() || p.ticks != 59 || p.fluid != 3 || p.target.isEmpty())
@@ -98,8 +106,8 @@ public final class WorkshopTests extends GameTestInstance {
       if (cell.frame() && level.getBlockState(cell.at(pos, Direction.SOUTH)) != cell.state(WorkshopKind.STILL, Direction.SOUTH))
         throw h.assertionException("Breaking the controller restores the complete frame");
     var rune = WorkshopContent.RUNES.get(WorkshopKind.STILL).get();
-    var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-        new net.minecraft.world.phys.AABB(pos).inflate(2), e -> e.getItem().is(rune.asItem()));
+    var drops = level.getEntitiesOfClass(ItemEntity.class,
+        new AABB(pos).inflate(2), e -> e.getItem().is(rune.asItem()));
     if (drops.size() != 1) throw h.assertionException("One portable tank");
     var state = rune.defaultBlockState().setValue(WorkshopBlock.FACING, Direction.SOUTH);
     level.setBlockAndUpdate(pos, state);
@@ -107,5 +115,54 @@ public final class WorkshopTests extends GameTestInstance {
     var replacement = (WorkshopBlockEntity) level.getBlockEntity(pos);
     if (replacement.process().fluid != 3 || !replacement.process().target.isEmpty()
         || replacement.process().ticks != 0) throw h.assertionException("Only banked fluid travels");
+  }
+
+  private void guardian(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var front = be.front();
+    for (var cell : pattern.cells) {
+      if (!cell.frame()) continue;
+      var at = cell.at(pos, front);
+      var state = level.getBlockState(at);
+      if (!WorkshopFrameBlock.matches(state, pattern, cell, front)
+          || state.getShape(level, at).isEmpty())
+        throw h.assertionException("Unreachable guardian part " + cell + " facing " + front);
+    }
+    var batch = be.process();
+    batch.hot = new ItemStack(Items.LAVA_BUCKET);
+    batch.cold = new ItemStack(Items.WATER_BUCKET);
+    batch.target = new ItemStack(AncientAnvilContent.INGOT.get());
+    batch.donor = new ItemStack(Items.COPPER_INGOT);
+    batch.phase = WorkshopProcess.MELT;
+    batch.heat = batch.chill = 1;
+    batch.ticks = 2;
+    batch.duration = 100;
+    var gap = pattern.cells.stream().filter(c -> c.symbol() == '_' && c.y() == 2)
+        .findFirst().orElseThrow().at(pos, front);
+    level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (be.formed() || batch.ticks != 2 || !level.getBlockState(gap).is(Blocks.BARREL))
+      throw h.assertionException("Obstruction must survive and suspend the hoist");
+    var tag = be.getUpdateTag(level.registryAccess());
+    be.loadAdditional(TagValueInput.create(
+        ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    if (be.layout() != 1 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
+    level.removeBlock(gap, false);
+    for (int i = 0; i < 82; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (!be.formed() || !batch.finished() || batch.target.getCount() != 1 || !batch.donor.isEmpty()
+        || !batch.cold.is(Items.BUCKET)
+        || !batch.hot.is(Items.LAVA_BUCKET))
+      throw h.assertionException("Resume exactly one casting");
+    var intake = pattern.cells.stream().filter(c -> c.symbol() == 'h').findFirst().orElseThrow();
+    var at = intake.at(pos, front);
+    level.destroyBlock(at, true);
+    var drops = level.getEntitiesOfClass(ItemEntity.class,
+        new AABB(at).inflate(1), e -> e.getItem().is(WorkshopContent.INTAKE.get().asItem()));
+    if (be.formed() || drops.size() != 1 || drops.getFirst().getItem().getCount() != 1)
+      throw h.assertionException("Mining a formed intake should drop exactly one intake");
+    drops.getFirst().discard();
+    level.setBlockAndUpdate(at, intake.state(pattern.kind, front));
+    if (!be.refresh(level) || !batch.finished()) throw h.assertionException("Rebuild a loaded guardian");
   }
 }

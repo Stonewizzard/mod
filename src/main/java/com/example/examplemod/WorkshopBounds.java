@@ -55,7 +55,7 @@ final class WorkshopBounds implements WorkshopGeometry {
 
   @Override
   public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
-    float r = width * .5F;
+    float r = width * (scale == 1 ? .5F : .72F);
     box(rgb, Math.min(x, X)-r, Math.min(y, Y)-r, Math.min(z, Z)-r,
         Math.max(x, X)+r, Math.max(y, Y)+r, Math.max(z, Z)+r);
   }

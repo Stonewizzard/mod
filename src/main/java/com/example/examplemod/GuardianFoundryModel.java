@@ -387,6 +387,8 @@ public final class GuardianFoundryModel {
     }
     g.box(0, 68, 55, -24, 92, 79, -9);
     g.box(0, 38, 11, -10, 70, 28, 11);
+    // Include the cooled connector standing proud of the raised mould.
+    g.box(0, 42, 22, -7, 65, 36, 10);
     g.box(0, -71, 75, -18, 55, 98, 10);
     g.box(0, -65, 21, -15, 49, 79, 17);
     g.box(0, -68, 13, -16, 56, 61, 18);

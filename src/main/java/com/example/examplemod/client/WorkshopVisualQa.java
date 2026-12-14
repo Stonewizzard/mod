@@ -72,7 +72,7 @@ final class WorkshopVisualQa {
       case "shop_hot" -> guardian ? new BlockPos(-4, 0, 0) : new BlockPos(-5, 1, 0);
       case "shop_cold" -> guardian ? new BlockPos(3, 0, 1) : new BlockPos(5, 1, 0);
       case "shop_crucible" -> new BlockPos(0, 1, 0);
-      case "shop_result" -> new BlockPos(3, 1, 0);
+      case "shop_result" -> new BlockPos(3, 1, 1);
       case "shop_target" -> BlockPos.ZERO;
       case "shop_left" -> guardian ? new BlockPos(-4, 1, 0) : new BlockPos(-2, 1, 1);
       case "shop_right" -> guardian ? new BlockPos(4, 1, 1) : new BlockPos(2, 1, 1);
@@ -88,7 +88,7 @@ final class WorkshopVisualQa {
       p.onUpdateAbilities();
       p.setDeltaMovement(Vec3.ZERO);
       p.connection.teleport(target.x, at.getY(), target.z + 2.7, 180,
-          offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
+          action.equals("shop_result") ? 9 : offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
     } else {
       aim = null;
       if (action.equals("shop_casting") || action.equals("shop_guardian"))

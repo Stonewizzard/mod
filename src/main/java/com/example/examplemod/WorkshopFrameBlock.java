@@ -5,15 +5,22 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -80,23 +87,23 @@ final class WorkshopFrameBlock extends Block {
   }
 
   @Override
-  protected net.minecraft.world.InteractionResult useItemOn(ItemStack stack, BlockState state,
-      net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
-      net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+  protected InteractionResult useItemOn(ItemStack stack, BlockState state,
+      Level level, BlockPos pos, Player player,
+      InteractionHand hand, BlockHitResult hit) {
     if (!guardian(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
     return WorkshopBlock.interact(level, pos, player, hand);
   }
 
   @Override
-  protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state,
-      net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
-      net.minecraft.world.phys.BlockHitResult hit) {
+  protected InteractionResult useWithoutItem(BlockState state,
+      Level level, BlockPos pos, Player player,
+      BlockHitResult hit) {
     if (!guardian(state)) return super.useWithoutItem(state, level, pos, player, hit);
-    return WorkshopBlock.interact(level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+    return WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND);
   }
 
-  static void operate(ServerLevel level, BlockPos pos, net.minecraft.server.level.ServerPlayer player,
-      net.minecraft.world.InteractionHand hand) {
+  static void operate(ServerLevel level, BlockPos pos, ServerPlayer player,
+      InteractionHand hand) {
     var state = level.getBlockState(pos);
     var part = PARTS.get(state.getValue(PIECE));
     if (!part.plan.guardian()) return;
@@ -108,9 +115,9 @@ final class WorkshopFrameBlock extends Block {
     var process = be.process();
     int x = cell.x(), y = cell.y();
     WorkshopPort port;
-    if (x <= -2 && player.getItemInHand(hand).is(net.minecraft.world.item.Items.LAVA_BUCKET))
+    if (x <= -2 && player.getItemInHand(hand).is(Items.LAVA_BUCKET))
       port = WorkshopPort.HOT;
-    else if (x >= 2 && player.getItemInHand(hand).is(net.minecraft.world.item.Items.WATER_BUCKET))
+    else if (x >= 2 && player.getItemInHand(hand).is(Items.WATER_BUCKET))
       port = WorkshopPort.COLD;
     else if (x <= -2) {
       port = y >= 1 && x <= -4 ? WorkshopPort.LEFT : WorkshopPort.HOT;
