@@ -111,8 +111,8 @@ public class ExampleMod {
     public static final DeferredBlock<SpecimenBlock> SPECIMEN = BLOCKS.registerBlock(
             "excavation_specimen", SpecimenBlock::new, p -> p.strength(0.8F).noOcclusion().dynamicShape()
                     .pushReaction(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState().getPistonPushReaction()));
-    public static final DeferredItem<BlockItem> SPECIMEN_ITEM = ITEMS.registerSimpleBlockItem(
-            "excavation_specimen", SPECIMEN, p -> p.stacksTo(1));
+    public static final DeferredItem<GeodeItem> SPECIMEN_ITEM = ITEMS.registerItem(
+            "excavation_specimen", p -> new GeodeItem(SPECIMEN.get(), p), p -> p.stacksTo(1));
 
     public static final DeferredBlock<SurveyStandBlock> SURVEY_STAND = BLOCKS.registerBlock(
             "survey_stand", SurveyStandBlock::new, p -> p.strength(2.0F).noOcclusion());

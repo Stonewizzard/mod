@@ -5,6 +5,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import java.util.stream.IntStream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -22,14 +23,23 @@ final class SpecimenShape extends VoxelShape {
   }
 
   SpecimenShape(SpecimenVolume volume) {
-    super(bits(volume));
+    this(volume, 1, 0);
+  }
+
+  SpecimenShape(SpecimenVolume volume, int n, int section) {
+    super(bits(volume, n, section));
     vertical = volume.height() == SIZE ? GRID : coordinates(volume.height());
   }
 
-  private static BitSetDiscreteVoxelShape bits(SpecimenVolume volume) {
-    var grid = new BitSetDiscreteVoxelShape(SIZE, volume.height(), SIZE);
-    for (int i = 0; i < volume.limit(); i++)
-      if (volume.material(i) != Material.AIR) grid.fill(x(i), y(i), z(i));
+  private static BitSetDiscreteVoxelShape bits(SpecimenVolume volume, int n, int section) {
+    int h = volume.height();
+    var grid = new BitSetDiscreteVoxelShape(SIZE, h, SIZE);
+    int ox = section % n * SIZE, oy = section / (n * n) * h, oz = section / n % n * SIZE;
+    // Repeat the grid in each block section. Keep the extended Y scale at every seam.
+    for (int i = 0; i < volume.limit(); i++) {
+      int cell = n == 1 ? i : gridCell((ox + x(i)) / n, (oy + y(i)) / n, (oz + z(i)) / n);
+      if (volume.material(cell) != Material.AIR) grid.fill(x(i), y(i), z(i));
+    }
     return grid;
   }
 
@@ -49,7 +59,11 @@ final class SpecimenShape extends VoxelShape {
   }
 
   static int target(SpecimenVolume volume, BlockHitResult hit) {
-    var p = hit.getLocation().subtract(Vec3.atLowerCornerOf(hit.getBlockPos()));
+    return target(volume, hit, hit.getBlockPos(), 1);
+  }
+
+  static int target(SpecimenVolume volume, BlockHitResult hit, BlockPos from, int span) {
+    var p = hit.getLocation().subtract(Vec3.atLowerCornerOf(from)).scale(1.0 / span);
     var d = hit.getDirection();
     int x = coordinate(p.x, d.getStepX(), SIZE);
     int y = coordinate(p.y, d.getStepY(), volume.height());
