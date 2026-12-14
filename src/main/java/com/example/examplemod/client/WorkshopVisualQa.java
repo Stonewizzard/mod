@@ -132,7 +132,7 @@ final class WorkshopVisualQa {
       p.onUpdateAbilities();
       p.setDeltaMovement(Vec3.ZERO);
       p.connection.teleport(target.x, at.getY(), target.z + 2.7, 180,
-          action.equals("shop_result") ? 9 : offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
+          action.equals("shop_result") ? 9 : action.equals("shop_press_donor") ? 4 : offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
     } else {
       aim = null;
       if (action.equals("shop_casting") || action.equals("shop_guardian"))

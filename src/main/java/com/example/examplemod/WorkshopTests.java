@@ -93,6 +93,23 @@ public final class WorkshopTests extends GameTestInstance {
             || !be.refresh(level) || be.kind() != plan.kind || be.layout() != plan.layout
             || be.front() != front || stack.getCount() != 1)
           throw h.assertionException("Builder failed for " + design + " facing " + front);
+        for (int style = 0; style < 3; style++) {
+          if (style != 0) be.setDesign(style);
+          if (!be.refresh(level) || be.design() != style)
+            throw h.assertionException("Failed design change " + design + " " + style);
+          for (var cell : plan.cells) {
+            if (!cell.frame()) continue;
+            var at = cell.at(origin, front);
+            var actual = level.getBlockState(at);
+            if (actual != WorkshopFrameBlock.formed(plan, cell, front, style)
+                || actual.getShape(level, at).isEmpty())
+              throw h.assertionException("Missing " + design + " " + style + " " + front + " " + cell);
+          }
+        }
+        var tag = be.getUpdateTag(level.registryAccess());
+        be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        if (!be.refresh(level) || be.design() != 2)
+          throw h.assertionException("Lost C on reload for " + design);
         level.removeBlock(origin, false);
         for (var cell : plan.cells) level.setBlock(cell.at(origin, front), Blocks.AIR.defaultBlockState(), 2);
       }
@@ -151,6 +168,8 @@ public final class WorkshopTests extends GameTestInstance {
     saved.putInt("Layout", 0);
     saved.remove("LegacyFrame");
     saved.putInt("Ticks", 60);
+    saved.putInt("Duration", 60);
+    saved.putInt("Phase", WorkshopProcess.INFUSE);
     be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
     if (!be.refresh(level)) throw h.assertionException("Existing Still should resume");
     var p = be.process();

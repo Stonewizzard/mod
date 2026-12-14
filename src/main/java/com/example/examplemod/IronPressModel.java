@@ -74,15 +74,16 @@ public final class IronPressModel {
     k.b(VERDIGRIS, -10,33,-8, -8,69,11);
     k.b(VERDIGRIS, 8,33,-8, 10,69,8);
     k.b(TILE, -10,31,-8, 10,33,8);
-    k.b(TILE, -10,69,-8, 10,71,8);
+    k.b(TILE, -10,69,-8, 0,71,8);
+    k.b(TILE, 0,69,-5, 10,71,8);
     for (int i = 1; i <= 12; i++) {
       int y = 32 + i * 3;
       k.b(i%3 == 0 ? BRASS : "sandstone_top", -10,y,-9, i%3 == 0 ? -5 : -7,y+1,-8);
     }
     k.b("prismarine", 7,33,-8, 8,69,-6);
     for (int y : new int[]{39, 55, 61}) {
-      k.b("sea_lantern", 5,y,-9, 7,y+4,-8);
-      k.b("sea_lantern", 3,y-2,-9, 5,y,-8);
+      k.b("sea_lantern", 5,y,-9, 8,y+4,-8);
+      k.b("sea_lantern", 3,y-2,-9, 6,y,-8);
     }
     k.b(COPPER, -7,28,-6, 7,31,6);
     k.b(BRASS, -4,26,-4, 4,28,4);
@@ -106,11 +107,12 @@ public final class IronPressModel {
       int y = 31 + i*4, d = i%2;
       k.b("polished_deepslate", 18+d,y,-12-d, 22-d,y+4,-10+d);
     }
-    k.b(BRASS, 16,30,-14, 24,32,-13);
-    k.b(BRASS, 16,30,-13, 24,31,-10);
-    k.b(COPPER, 16,26,-13, 18,30,-10);
-    k.b(COPPER, 22,26,-13, 24,30,-10);
-    k.b(BRASS, 16,24,-14, 24,26,-9);
+    // The grip spans both standing and crouching eye lines for the confirmation.
+    k.b(BRASS, 14,29,-14, 24,31,-13);
+    k.b(BRASS, 14,29,-13, 24,31,-10);
+    k.b(COPPER, 14,21,-13, 17,29,-10);
+    k.b(COPPER, 21,21,-13, 24,29,-10);
+    k.b(BRASS, 14,19,-14, 24,21,-9);
     // Cross-shaped ratchet and projecting handgrip. Maximum sweep is under eight pixels.
     k.part = Part.FIXED;
     k.b(IRON, 77,48,-11, 83,54,0);
@@ -131,6 +133,10 @@ public final class IronPressModel {
     k.b(TILE, 57,68,-5, 60,71,3);
     k.b(TILE, 66,68,-5, 69,71,3);
     k.b(TILE, 0,71,3, 63,73,5);
+    // Keep an open slot on the operator's side even where the pipe crosses the timber.
+    for (int[] span : new int[][] {{0,13}, {24,40}, {48,63}}) {
+      k.b(VERDIGRIS, span[0],70,-8, span[1],71,-5);
+    }
     k.part = Part.HOOD;
     k.b("polished_deepslate", 54,56,-6, 57,67,5);
     k.b("polished_deepslate", 69,56,-6, 72,67,5);
@@ -142,6 +148,10 @@ public final class IronPressModel {
   private static void mill(Kit k) {
     k.b("mossy_stone_bricks", -35,0,-20, 31,8,21);
     k.b(WOOD, -36,8,-21, 32,12,22);
+    for (int x : new int[]{-29,26}) {
+      k.b(IRON, x-2,4,-22, x+2,14,-20);
+      k.b(COPPER, x-1,8,-23, x+1,10,-22);
+    }
     k.b(PLANK, -35,12,-20, 31,15,21);
     for (int x : new int[]{-18,18}) {
       k.b("polished_deepslate", x-6,15,-3, x+6,21,15);
@@ -169,11 +179,12 @@ public final class IronPressModel {
       k.b(IRON, x-3,74,-6, x+3,80,-4);
       k.b(BRASS, x-1,76,-7, x+1,78,-6);
     }
-    k.b(WOOD, -14,28,8, 14,33,11);
+    k.b(WOOD, -14,28,8, -6,33,11);
+    k.b(WOOD, 6,28,8, 14,33,11);
     k.b(COPPER, -14,29,-7, -7,31,8);
     k.b(COPPER, 7,29,-7, 14,31,8);
     k.b(IRON, -14,66,-7, -10,69,8);
-    k.b(IRON, 10,66,-7, 14,69,8);
+    k.b(IRON, 10,66,-7, 14,68,8);
     k.b(WOOD, -12,71,-4, 0,74,10);
     k.b(IRON, -34,70,-14, -27,74,6);
     chain(k, -30, -11, 56, 70);
@@ -212,7 +223,7 @@ public final class IronPressModel {
     k.b(IRON, 22,66,7, 40,68,16);
     k.part = Part.HOOD;
     k.b(IRON, 48,43,-7, 78,47,7);
-    k.b(COPPER, 49,43,-8, 77,45,-7);
+    k.b(COPPER, 49,43,-8, 73,45,-7);
     k.b("polished_deepslate", 51,47,-6, 75,53,6);
     k.b(IRON, 53,53,-7, 73,56,7);
     for (int x : new int[]{54,72}) {
@@ -233,7 +244,7 @@ public final class IronPressModel {
    * the hot plate and the stepped feathers of the same crest cup the receiver. */
   private static void spring(Kit k) {
     k.b(TILE, -35,0,-17, 35,5,17);
-    k.b("smooth_sandstone", -32,5,-14, 32,11,16);
+    k.b("sandstone_top", -32,5,-14, 32,11,16);
     k.b(VERDIGRIS, -30,11,-16, 30,13,17);
     k.b(IVORY, -26,13,-17, 26,15,18);
     k.b(TILE, -8,4,-18, 8,11,-14);
@@ -244,9 +255,11 @@ public final class IronPressModel {
       k.b(TILE, x-8,15,-3, x+8,20,16);
       k.b(BRASS, x-5,20,-3, x+5,22,15);
       k.b("bone_block_side", x-4,22,-3, x+4,51,13);
+      k.b("cut_sandstone", x-7,24,13, x+7,51,16);
       k.b(VERDIGRIS, x-2,31,-4, x+2,43,-3);
       k.b(TILE, x-5,51,-6, x+5,55,14);
       k.b(IVORY, x-5,55,-4, x+5,72,12);
+      if (s < 0) k.b("cut_sandstone", -27,51,14, -18,67,16);
       k.b(BRASS, x-6,72,-6, x+6,75,13);
       // Each split feather is a cantilever keyed into the pillar, with a golden tip.
       for (int i = 0; i < 3; i++) {
@@ -285,9 +298,9 @@ public final class IronPressModel {
     k.b(TILE, 10,64,-7, 13,68,-5);
     k.b(BRASS, 51,31,-11, 54,65,-8);
     k.b(VERDIGRIS, 50,33,-12, 55,38,-11);
-    k.b(TILE, 47,63,-10, 54,66,-7);
+    k.b(TILE, 48,63,-10, 55,66,-7);
     // Sluice corbels wrap around the back of a second smaller arch.
-    k.b("smooth_sandstone", 35,0,-7, 38,9,15);
+    k.b("sandstone_top", 35,0,-7, 38,9,15);
     k.b(TILE, 38,0,-19, 87,6,21);
     k.b(IVORY, 40,6,-16, 86,15,18);
     k.b(VERDIGRIS, 40,15,-17, 86,18,18);
@@ -301,12 +314,12 @@ public final class IronPressModel {
     }
     for (int x : new int[]{44,82}) {
       k.b(VERDIGRIS, x-4,21,-6, x+4,28,17);
-      k.b("smooth_sandstone", x-4,28,-3, x+4,57,15);
+      k.b("sandstone_top", x-4,28,-3, x+4,57,15);
       for (int j : new int[]{-2,2})
         k.b(IVORY, x+j-1,28,-5, x+j+1,57,-3);
       k.b(BRASS, x-4,57,-6, x+4,59,17);
       k.b(TILE, x-4,59,-7, x+4,64,18);
-      k.b("cut_sandstone", x-4,64,-8, x+4,73,19);
+      k.b("cut_sandstone", x-4,64,-8, x+4,72,19);
       k.b(VERDIGRIS, x-4,64,-10, x+4,73,-8);
     }
     k.b(IVORY, 23,61,6, 40,68,16);
@@ -316,14 +329,14 @@ public final class IronPressModel {
     k.b(VERDIGRIS, 40,73,-6, 94,78,6);
     k.b(IVORY, 40,78,-7, 96,80,18);
     k.b(VERDIGRIS, 86,73,6, 94,78,15);
-    for (int x : new int[]{25,33,51,74}) {
-      k.b(BRASS, x-1,67,-7, x+1,75,-5);
-      k.b(BRASS, x-1,67,-5, x+1,68,6);
+    for (int x : new int[]{27,33,51,74}) {
+      k.b(BRASS, x-1,67,-7, x+1,75,-6);
+      k.b(BRASS, x-1,67,-6, x+1,68,6);
     }
     k.part = Part.HOOD;
     k.b(TILE, 48,43,-7, 78,46,7);
     k.b("oxidized_cut_copper", 50,46,-6, 76,52,6);
-    k.b(IVORY, 53,52,-5, 73,56,5);
+    k.b(IVORY, 53,52,-5, 73,56,6);
     k.b(BRASS, 58,46,-7, 68,54,-6);
     k.b(TILE, 60,47,-8, 66,53,-7);
     k.lit(0x6dffd7, 62,48,-9, 64,52,-8);
@@ -343,8 +356,8 @@ public final class IronPressModel {
     k.b("obsidian", -24,13,-12, 24,15,14);
     k.b(IRON, -8,4,-21, 8,8,-20);
     k.b(ROCK, -39,8,-6, -32,32,20);
-    k.b(IVORY, -26,15,-5, -23,30,15);
-    k.b(IRON, -23,15,-3, -13,27,16);
+    k.b(IVORY, -26,15,-5, -24,30,15);
+    k.b(IRON, -24,15,-3, -13,27,16);
     k.b(GEM, -23,27,2, -14,41,14);
     k.b(GEM, -14,28,-6, -7,31,6);
     k.b(GEM, 7,28,-6, 14,31,6);
@@ -371,9 +384,12 @@ public final class IronPressModel {
     crystal(k, -32,32,-4,7,16);
     crystal(k, -24,34,-13,5,27);
     crystal(k, -17,32,-6,4,9);
-    crystal(k, -22,86,2,4,10);
-    crystal(k, -2,87,4,4,8);
-    crystal(k, 17,83,3,5,8);
+    crystal(k, -21,86,2,5,10);
+    k.b(GEM, -16,87,1, -8,91,9);
+    k.b("purpur_block", -15,91,2, -9,93,8);
+    k.b(GEM, 13,83,0, 24,90,10);
+    k.b(GEM, 16,90,2, 24,93,8);
+    k.lit(0xbc96ff, 19,84,-1, 22,90,0);
     crystal(k, 27,83,5,3,12);
     crystal(k, 33,55,13,3,9);
     k.b(ROCK, 34,0,1, 40,8,14);
@@ -404,7 +420,7 @@ public final class IronPressModel {
     k.b(ROCK, 88,65,0, 94,74,14);
     k.b(IRON, 34,74,-5, 97,76,17);
     k.b(GEM, 43,76,-4, 69,79,14);
-    k.b("obsidian", 39,56,-12, 54,60,1);
+    k.b("obsidian", 40,56,-12, 54,60,1);
     k.b("obsidian", 72,60,-12, 85,64,-2);
     k.b(GEM, 58,59,-10, 68,62,-8);
     k.b(TILE, 58,62,-10, 68,66,-8);
@@ -433,7 +449,7 @@ public final class IronPressModel {
     for (Layer layer : layers(design)) {
       int drop = switch (layer.part) {
         case HOOD -> 19;
-        case PULL -> 5;
+        case PULL -> 3;
         default -> 0;
       };
       for (Block b : layer.blocks)

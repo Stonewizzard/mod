@@ -22,18 +22,9 @@ If a frame breaks, rebuild the missing section to resume the batch. Mining the c
 
 ## Alloy Foundry
 
-Use the **Rune of Melting**. Gather 41 × `#`, 8 × `=`, 1 × `C`, 1 × `H`, 1 × `L`, 1 × `R`, 2 × `b`, 1 × `g`, 2 × `r`.
-
-```text
-Layer 0         Layer 1         Layer 2
-###.#####.###   #r#.##g##.#b#   .r..#...#..b.
-###.##@##.###   .H====_====C.   ._..#...#.._.
-###.......###   ....L...R....   ....#...#....
-```
-
 ### Guardian layout
 
-The same Rune of Melting can form the guardian. Leave an **11 × 5 footprint, five blocks tall**, with room to walk in front. The rune is the middle block of the second row from the front. Stand at the front and face the back wall when placing the rune, intakes, valves and sluices. Sneak-use the incomplete rune to switch between its two sets of missing-block hints. Both layouts form automatically.
+Use the **Rune of Melting**. Leave an **11 × 5 footprint, five blocks tall**, with room to walk in front. The rune is the middle block of the second row from the front. Stand at the front and face the back wall when placing the rune, intakes, valves and sluices.
 
 Gather 122 Runestone, five Runic Sluices, two Runic Intakes, two Runic Valves, three clear Runeglass, three red Runeglass, one blue Runeglass and one Rune of Melting. Put the five sluices end to end, parallel to the front. The underscores reserve the travel path for the hoist. Remove temporary supports from those spaces.
 
@@ -53,27 +44,13 @@ Layer 3        Layer 4
 .________#_    .________..
 ```
 
-[Feed the guardian and collect the casting](workshop-controls.md#guardian-layout) · [See formation and casting](guardian-casting.md)
+[Feed the guardian and collect the casting](workshop-controls.md#guardian-layout)
 
 ## Scaling Still
 
-Use the **Rune of Distillation**. Gather 35 × `#`, 4 × `=`, 1 × `D`, 1 × `O`, 1 × `P`, 7 × `g`, 1 × `r`.
-
-```text
-Layer 0   Layer 1   Layer 2
-###.###   ###.#r#   #g#....
-#@#.###   D_#.#O#   #g#..g.
-.......   ..P....   ..#....
-
-Layer 3   Layer 4   Layer 5
-#g#....   ###....   .......
-#g#..g.   #g====.   ###....
-.......   .......   .......
-```
-
 ### Iron Press layout
 
-The same Rune of Distillation also forms the timber Still with an iron press. Allow **9 × 3 blocks, six blocks tall**. Leave room to walk along the front. Place the rune in the middle row, third block from the left. Sneak-use the incomplete rune to switch its hints to the Iron Press Still. Place the four sluices end to end across the upper channel. Keep the five spaces marked `_` clear for the hood and side wheel.
+Use the **Rune of Distillation**. Allow **9 × 3 blocks, six blocks tall**. Leave room to walk along the front. Place the rune in the middle row, third block from the left. Place the four sluices end to end across the upper channel. Keep the five spaces marked `_` clear for the hood and side wheel.
 
 Gather 105 Runestone, nine clear Runeglass, two red Runeglass, four Runic Sluices, one Runic Intake, one Runic Dial, one Runic Valve and the Rune of Distillation. Stand at the bottom edge of each diagram, facing the back wall.
 
@@ -89,7 +66,7 @@ Layer 3     Layer 4     Layer 5
 ##g#.###_   ####.###.   .........
 ```
 
-[Operate the iron press](workshop-controls.md#scaling-still) · [See it in Minecraft](iron-press.md)
+[Operate the iron press](workshop-controls.md#scaling-still)
 
 ## Restoration Bath
 
@@ -166,43 +143,4 @@ Layer 3
 
 ## Minecraft gallery
 
-[Watch the workshop test](../visuals/workshops/formed.mp4) · [Minecraft client run](https://github.com/Stonewizzard/mod/actions/runs/49153676347)
-
-The test world supplies a nearly complete foundry. Placing the last Runestone in Survival forms the machine. The first shot shows the frame from floor level. The second pulls back to show the complete machine. Open any image for the full view.
-
-| One Runestone missing | After placement |
-| --- | --- |
-| ![Incomplete foundry at floor level](../visuals/workshops/workshop-00-frame.png) | ![The formed Alloy Foundry](../visuals/workshops/workshop-00-formed.png) |
-
-### Alloy Foundry
-
-The left chain opens the hot side. The right chain sends coolant down the other channel. The test retrieves a Forged Connector from the central hearth.
-
-![Hot pour from the left](../visuals/workshops/workshop-01-melting.png)
-![Quench from the right](../visuals/workshops/workshop-02-quench.png)
-
-[See the alternate guardian foundry in operation](guardian-casting.md)
-
-### Scaling Still
-
-The donor goes in on the right. Follow the green liquid up the coil and across the bridge to the column. Three measures take a recovered component from A to S.
-
-![Runic Distillate leaving the distiller](../visuals/workshops/workshop-04-distillation.png)
-
-| Stored distillate | Pressure jet |
-| --- | --- |
-| ![Three measures in the glass column](../visuals/workshops/workshop-04-filled.png) | ![Distillate reaching the component](../visuals/workshops/workshop-05-infusion.png) |
-
-### Component workshops and arrays
-
-The Transfer Forge takes the same component from T6 to T3 while preserving grade S. The remaining shots show completed structures at rest.
-
-![Active Transfer Forge](../visuals/workshops/workshop-06-transfer.png)
-
-| Restoration Bath | Unveiling Table |
-| --- | --- |
-| ![Bath with waterwheel](../visuals/workshops/workshop-bath.png) | ![Unveiling iris](../visuals/workshops/workshop-unveil.png) |
-| **Influence Altar** | **Sculk Chamber** |
-| ![Nether and End columns](../visuals/workshops/workshop-influence.png) | ![Sculk Chamber](../visuals/workshops/workshop-sculk.png) |
-| **Gleaning Circle** | **Whetstone Cross** |
-| ![Gleaning Circle from above](../visuals/workshops/workshop-ring.png) | ![Whetstone Cross from above](../visuals/workshops/workshop-cross.png) |
+[Compare all three designs of each workshop](workshop-studies.md). Each row uses a single construction plan. The original two footprints for the foundry and still only remain available to existing saves.

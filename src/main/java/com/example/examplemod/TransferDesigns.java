@@ -32,8 +32,8 @@ final class TransferDesigns {
     m.glow(color, x, y, z, X, Y, Z);
   }
 
-  // A coiled blackstone drake. The pull hangs from its teeth. Heat propagates
-  // from the vents behind the cup along the spine and out through its nostrils.
+  // A coiled blackstone drake. The pull hangs from its teeth. Orange furnace
+  // light glows through the ridges on its back and flares at the nostrils.
   private static void cinderMaw(WorkshopGeometry m, float time, boolean active) {
     int core = active ? 0xffd259 : 0xff7021;
     int edge = active ? 0xff6727 : 0xba3518;
@@ -212,31 +212,33 @@ final class TransferDesigns {
     part(m, PORCELAIN, 11,18,10, 21,41,21);
     part(m, PATINA, 6,41,10, 26,44,21);
     part(m, COPPER, 10,44,11, 22,46,20);
-    // A horizontal insulator carries the pull. Stepped copper fins are the
-    // lightning emblem on the fascia, echoed in the live arc at the other end.
+    // A horizontal insulator carries the pull. Echo the arc on the ceramic
+    // panel in a stepped bolt of light, pointed down towards the switch.
     part(m, PATINA, 12,35,-12, 20,41,-10);
     for (int z = -10; z <= 5; z += 5) {
       part(m, PORCELAIN, 11,33,z, 21,43,z+2);
       part(m, PATINA, 12,35,z+2, 20,41,z+5);
     }
-    part(m, PATINA, 10,32,-21, 22,44,-12);
-    part(m, COPPER, 9,32,-22, 11,44,-21);
-    part(m, COPPER, 21,32,-22, 23,44,-21);
-    part(m, PORCELAIN, 10,44,-21, 22,46,-12);
-    for (int i=0; i<5; i++) {
-      int x = 14+(i > 2 ? 1 : 0)+(i % 2), y = 33+i*2;
-      if (i == 2) {
-        light(m, arc, 13,y,-22, 19,y+2,-21);
-      } else {
-        light(m, arc, x,y,-22, x+2,y+2,-21);
-      }
-    }
+    part(m, PATINA, 11,32,-20, 21,44,-12);
+    part(m, COPPER, 10,34,-19, 11,42,-13);
+    part(m, COPPER, 21,34,-19, 22,42,-13);
+    part(m, PORCELAIN, 12,44,-19, 20,46,-13);
+    part(m, "dark_prismarine", 12,33,-21, 20,43,-20);
+    light(m, arc, 16,41,-22, 19,42,-21);
+    light(m, arc, 15,40,-22, 18,41,-21);
+    light(m, arc, 14,39,-22, 17,40,-21);
+    light(m, arc, 13,37,-22, 19,39,-21);
+    light(m, arc, 15,36,-22, 18,37,-21);
+    light(m, arc, 15,35,-22, 17,36,-21);
+    light(m, arc, 14,34,-22, 16,35,-21);
   }
 
   // An older smithy. Leather bellows squeeze on either side of the flue,
   // then the redstone latch lets go and the hammer falls in its guides.
   private static void triphammer(WorkshopGeometry m, float time, boolean active) {
-    float cycle = (time % 18) / 18;
+    // The bounds sampler sees the raised rest pose and the bottom
+    // pose at tick 16. Keep both ends of the moving head within that sweep.
+    float cycle = (time % 16) / 16;
     float lift = active ? Math.min(1, Math.min(cycle*1.6F,(1-cycle)*5F)) : 1;
     int fire = active ? 0xffd25d : 0xff7824;
     // A brick hearth, ash door and exposed coals below the cup.
@@ -260,15 +262,17 @@ final class TransferDesigns {
     part(m, BASALT, -43,43,11, -40,46,20);
     part(m, CHAR, -53,43,11, -43,44,20);
     light(m, fire, -51,44,14, -45,45,17);
-    // Bellows concertina between wooden platens. The pleats touch the
-    // centre stack without pushing through the back of the donor cup.
+    // Bellows concertina between wooden platens. Copper nozzles meet the
+    // centre stack through the ash chamber behind the donor cup.
+    part(m, COPPER, -58,17,13, -57,24,18);
+    part(m, COPPER, -39,17,13, -38,24,18);
     for (int x : new int[]{-64,-32}) {
       part(m, PLANK, x-6,14,9, x+6,17,22);
       float fold = active ? 2.5F + lift : 3.5F;
       for (int i=0; i<3; i++) {
-        float y = 17+i*fold;
-        part(m, "brown_terracotta", x-5,y,11, x+5,y+fold-1,20);
-        part(m, "red_terracotta", x-6,y+fold-1,10, x+6,y+fold,21);
+        float y = 17+i*fold, next = 17+(i+1)*fold;
+        part(m, "brown_terracotta", x-5,y,11, x+5,next-1,20);
+        part(m, "red_terracotta", x-6,next-1,10, x+6,next,21);
       }
       float top = 17+3*fold;
       part(m, PLANK, x-6,top,9, x+6,top+2,22);
@@ -280,8 +284,8 @@ final class TransferDesigns {
     }
     // A narrow timber rack runs beneath the channel, carrying the redstone
     // signal from the controller back to the bellows.
-    part(m, TIMBER, -25,2,12, 8,7,19);
-    part(m, BELT, -25,7,13, 8,9,18);
+    part(m, TIMBER, -25,3,15, 10,7,19);
+    part(m, BELT, -25,7,14, 9,9,18);
     for (int i=0; i<8; i++) {
       int x = -24+i*4;
       light(m, active && i == 7-(int)(8*cycle) ? 0xff592f : 0x961e19,
@@ -312,7 +316,7 @@ final class TransferDesigns {
     part(m, IRON, -3,28+4*lift,12, 3,33,19);
     part(m, BELT, -6,23+4*lift,9, 6,28+4*lift,22);
     part(m, IRON, -5,21+4*lift,10, 5,23+4*lift,21);
-    part(m, COPPER, -3,24+4*lift,8, 3,27+4*lift,9);
+    part(m, COPPER, -3,24+4*lift,8, 3,28+4*lift,9);
     part(m, BELT, 27,41,9, 37,44,22);
     part(m, COPPER, 29,44,11, 35,46,20);
     for (int i=0; i<4; i++) {
@@ -320,7 +324,15 @@ final class TransferDesigns {
       part(m, BELT, 27,y,9, 37,y+3,10);
       light(m, lift*4 > i && active ? 0xff462e : 0x821b14, 29,y+1,8, 35,y+2,9);
     }
-    // Pull-operated redstone switch. Two opposed hook marks frame the latch.
+    // A thin redstone return is let into the counter directly under the
+    // rising indicator. One line of power, from the pull to the drop weight.
+    part(m, BELT, 26,14,-5, 38,15,7);
+    part(m, COPPER, 26,15,-5, 28,16,7);
+    part(m, COPPER, 36,15,-5, 38,16,7);
+    light(m, active ? 0xf4422e : 0x881c19, 31,15,-5, 33,16,7);
+    part(m, BELT, 29,14,-8, 35,16,-5);
+    light(m, active ? 0xff772d : 0x881c19, 31,12,-8, 33,14,-7);
+    // The pull-operated redstone latch slides in an open iron fork.
     part(m, TIMBER, 12,35,-20, 20,41,9);
     for (int z : new int[]{-17,-3,5}) {
       part(m, BELT, 11,33,z, 21,35,z+3);
@@ -328,12 +340,18 @@ final class TransferDesigns {
       part(m, BELT, 11,35,z, 12,41,z+3);
       part(m, BELT, 20,35,z, 21,41,z+3);
     }
-    part(m, BELT, 10,32,-22, 22,44,-20);
     part(m, TIMBER, 11,32,-20, 21,35,-17);
-    part(m, COPPER, 11,42,-23, 21,44,-22);
-    part(m, COPPER, 11,32,-23, 21,34,-22);
-    part(m, "redstone_block", 13,35,-23, 19,41,-22);
-    light(m, active && lift > .85F ? 0xffb366 : 0xea3322, 15,37,-24, 17,39,-23);
+    part(m, BELT, 9,32,-21, 23,34,-20);
+    part(m, BELT, 9,34,-21, 11,40,-17);
+    part(m, BELT, 21,34,-21, 23,40,-17);
+    part(m, COPPER, 9,40,-21, 11,42,-17);
+    part(m, COPPER, 21,40,-21, 23,42,-17);
+    part(m, IRON, 12,36,-21, 20,40,-20);
+    float latch = 2*(1-lift);
+    part(m, BELT, 15,34,-23, 17,37-latch,-21);
+    part(m, "redstone_block", 14,37-latch,-23, 18,41-latch,-21);
+    light(m, active && lift > .85F ? 0xffb366 : 0xea3322,
+        15,38-latch,-24, 17,40-latch,-23);
   }
 
   private TransferDesigns() {}

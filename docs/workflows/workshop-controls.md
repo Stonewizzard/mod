@@ -4,28 +4,21 @@ Stand at the front. Tap the central rune for a missing block hint. When the fram
 
 ## Alloy Foundry
 
-1. Put a lava bucket into the left Runic Intake and a water bucket into the right. Use the Rune of Melting in the center to lay down one Ancient Ingot and one Copper Ingot in either order.
-2. Pull the left chain with an empty hand to melt the metals. Each pull opens the valve one step. Sneak and pull to go the other way. The four settings wrap between 0 and 3. Zero pauses the flow. At 1, melting takes five seconds. At 3, it takes about 1.7 seconds.
-3. Pull the right chain to quench. It has the same four settings. You can preset it during the melt or wait until the casting is ready. Quenching takes four seconds at 1.
-4. Lift the Forged Connector from the center with an empty hand. Take the empty bucket from the right intake. The lava remains in place for the next batch. Both valves close.
-
-Before heating starts, an empty hand retrieves the ingredients. The center returns copper first. A paused pour holds the batch until you resume.
-
 ### Guardian layout
 
-1. Load a lava bucket at the foot of the stone face and a water bucket into the right-hand basin. The orange well lights up and the basin fills.
+1. Load a lava bucket at the left furnace and a water bucket into the right-hand basin. The orange well lights up and the basin fills.
 2. Use the hanging crucible in the middle to add one Ancient Ingot and one Copper Ingot. Before starting, tap it empty-handed to take them back.
-3. Pull the left chain on the guardian's cheek to start. The crucible slides under its mouth. The guardian melts the charge and the hoist carries it to the right.
+3. Pull the left chain to start. The crucible slides under the furnace spout. The furnace melts the charge and the hoist carries it to the right.
 4. Pull the right chain under the winch. The crucible tips into the raised mould, which sinks into the water and rises through the steam. Set this valve before the first pull if you want a continuous cycle.
-5. Use an empty hand on the mould to take the Forged Connector. Tap the basin again to recover the empty bucket. Leave the lava in place or take it back from the foot of the statue.
+5. Use an empty hand on the mould to take the Forged Connector. Tap the basin again to recover the empty bucket. Leave the lava in place or take it back from the furnace.
 
-The settings and costs are the same as on the original foundry. Pull to increase a setting, sneak and pull to decrease it. Zero pauses that stage. Clear any obstruction in the hoist path and restore missing blocks to resume the batch.
+Settings cycle between 0 and 3. At 1, melting takes five seconds and quenching takes four. Pull to increase a setting, sneak and pull to decrease it. Zero pauses that stage. Clear any obstruction in the hoist path and restore missing blocks to resume the batch.
 
 [Build this layout](workshop-plans.md#guardian-layout)
 
 ## Scaling Still
 
-With the [iron press layout](workshop-plans.md#iron-press-layout), load and confirm the donor on the right hearth. The side wheel turns automatically as the hood closes. Follow the green stream across the timber beam. Tap the upper glass to read the exact amount. Place the target under the glass, use the small dial on the left post to select a modifier, then pull the brass handle on the right post. The costs and confirmations below apply to both layouts.
+At the [press](workshop-plans.md#iron-press-layout), load and confirm the donor on the right hearth. The ram lowers automatically. Follow the green stream along the top channel. Tap the upper glass to read the exact amount. Place the target under the glass, use the small dial on the left post to select a modifier, then pull the brass handle on the right post.
 
 **Distill a donor.** Put one recovered piece in the separate distiller. The piece must be uncorrupted, have at least one known modifier and have no locks or hidden rolls. With both hands empty, tap the distiller to check the yield. Tap it again standing to retrieve the donor intact. **Sneak and tap to destroy the whole donor.** After four seconds its Runic Distillate reaches the glass column. The tank holds twelve measures. It refuses a batch that would overflow.
 

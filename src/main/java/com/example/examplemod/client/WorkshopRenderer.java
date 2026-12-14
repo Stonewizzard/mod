@@ -413,14 +413,8 @@ public final class WorkshopRenderer
       boolean ring = f.layout == 0;
       int color = ring ? DEW.lip : MAGMA.glint;
       valve(16, f.rightPull, -1, ring ? DEW : MAGMA);
+      if (f.phase == 0) return;
       for (int arm = 0; arm < 4; arm++) {
-        int dx = (arm == 0 ? 1 : arm == 2 ? -1 : 0);
-        int dz = (arm == 1 ? 1 : arm == 3 ? -1 : 0);
-        // Light a small matching cross in each of the four embedded pieces of Runeglass.
-        int x = 32 * dx, z = 32 * dz;
-        glow(x - 1, 14, z - 3, x + 1, 15, z + 3, color);
-        glow(x - 3, 14, z - 1, x + 3, 14.9F, z + 1, color);
-        if (f.phase == 0) continue;
         for (int i = 0; i < 5; i++) {
           float t = clamp(f.progress * 1.3F - i * .075F);
           float a = (float) (arm * Math.PI / 2) + (ring ? t * 1.35F : 0);

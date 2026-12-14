@@ -12,10 +12,8 @@ PACK = ROOT / "docs/playtest/workshops.zip"
 
 # Command, X at the center of the build, distance north to the front row in /function ad:all.
 COURT = {
-    ("FOUNDRY", 1): ("guardian", -6, 3),
-    ("STILL", 1): ("press", 6, 3),
-    ("FOUNDRY", 0): ("foundry", -7, 11),
-    ("STILL", 0): ("still", 6, 11),
+    ("FOUNDRY", 1): ("foundry", -6, 3),
+    ("STILL", 1): ("still", 6, 3),
     ("BATH", 0): ("bath", -11, 17),
     ("UNVEILER", 0): ("unveil", -3, 17),
     ("TRANSFER", 0): ("transfer", 6, 17),
@@ -46,6 +44,9 @@ def plans():
         assert layers[0][front][left] == "@"
         assert len({len(rows) for rows in layers}) == len({len(row) for rows in layers for row in rows}) == 1
         assert sum(row.count("@") for rows in layers for row in rows) == 1
+        # The first two patterns remain only for worlds with saved machines.
+        if layout == 0 and kind in ("FOUNDRY", "STILL"):
+            continue
         result[kind, layout] = (layers, kinds[kind] + "_rune")
     assert result.keys() == COURT.keys()
     return result
@@ -103,7 +104,10 @@ def build():
         s.split(" ")[4] for name, content in files.items() if name.endswith(".mcfunction")
         for s in content.splitlines() if s.startswith("setblock "))
     function("all", all_lines)
-    function("check", verify + ['tellraw @s "All 11 workshops formed."'])
+    function("check", verify + ['tellraw @s "All 9 workshops formed."'])
+    # Old shortcut names still place the supported frames.
+    function("guardian", ["function ad:foundry"])
+    function("press", ["function ad:still"])
     data = BytesIO()
     with ZipFile(data, "w") as z:
         for name, content in files.items():

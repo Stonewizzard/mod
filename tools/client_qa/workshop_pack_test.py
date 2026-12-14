@@ -31,6 +31,6 @@ def run(root, qa, process, native_chat_command, expect, capture):
     capture("workshop-pack-gallery", 1.5)
     process("xdotool", "key", "F1")
     log = (qa / "client.log").read_text(errors="replace")
-    for marker in ("No room for cross", "FIRST_EMPTY", "All 11 workshops formed."):
+    for marker in ("No room for cross", "FIRST_EMPTY", "All 9 workshops formed."):
         assert marker in log, marker
-    (qa / "result.json").write_text(json.dumps({"pass": True, "layouts": 11, "blocked": True}))
+    (qa / "result.json").write_text(json.dumps({"pass": True, "layouts": 9, "blocked": True}))

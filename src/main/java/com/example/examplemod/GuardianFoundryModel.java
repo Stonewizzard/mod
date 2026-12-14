@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /** One unit per Minecraft pixel. +X points to the operator's right, +Z away from them.
- * The travelling cup and its lifting chains fit in the clear strip from Z=-8 to Z=8. */
+ * Lifting gear runs along the front edge of the central rail. */
 public final class GuardianFoundryModel {
   public static final float SCALE = 1;
 
@@ -96,17 +96,17 @@ public final class GuardianFoundryModel {
     box(ROCK, -60,37,9, -24,55,18);
     pair(basalt, 4,45,5, 16,51,9);
     pair(IRON, 12,49,3, 18,54,8);
-    pair(ROCK, 1,43,3, 8,48,8);
-    pair("red_nether_bricks", 5,39,7, 16,45,9);
+    pair(ROCK, 1,43,3, 8,48,7);
+    pair("red_nether_bricks", 5,39,8, 16,45,9);
     for (int x : new int[]{-52,-32}) {
-      lit(0xf65716, x-5,41,6, x+5,44,7);
+      lit(0xf65716, x-5,41,6, x+5,44,8);
       lit(0xffde63, x-2,41,5, x+1,44,6);
       box(ROCK, x-1,41,4, x,44,5);
     }
     box(basalt, -47,47,6, -37,61,17);
     box("gilded_blackstone", -45,54,4, -39,60,6);
-    box(IRON, -50,36,4, -34,41,10);
-    pair(ROCK, 3,37,3, 7,39,4);
+    box(IRON, -50,36,7, -34,41,10);
+    pair(ROCK, 3,37,6, 7,39,7);
     pair(BONE, 8,32,8, 12,37,12);
     pair(BONE, 9,29,8, 11,32,11);
     box("coal_block", -59,26,16, -25,37,18);
@@ -149,6 +149,12 @@ public final class GuardianFoundryModel {
       box(BONE,x+2,22,-15,x+4,25,-12);
     }
     lit(0xf36c22,34,3,-15,51,7,-14);
+    for(int x=35; x<=49; x+=6) box(ROCK,x,2,-16,x+3,8,-15);
+    box("gilded_blackstone",45,35,8,54,44,19);
+    box(basalt,45,44,8,54,49,16);
+    box(IRON,44,49,4,52,54,14);
+    box(BONE,41,40,9,45,44,12);
+    box(BONE,42,37,9,45,40,12);
   }
 
   // Kiln District. A brick smelter built beside a mill crane. The staggered chimneys
@@ -182,19 +188,19 @@ public final class GuardianFoundryModel {
     pair("exposed_copper",18,34,8,24,38,15);
     // Timber bridge supported by a forked post and a slatted counterweight.
     box(OAK,-69,66,-4,82,74,4);
-    box("spruce_planks",-69,74,-5,82,76,5);
+    box("spruce_planks",-69,74,-4,82,76,5);
     box(IRON,-69,65,-3,82,66,3);
     box(WOOD,-51,61,4,-33,74,16);
     for (int i : new int[]{-60,-48,-39,-18,14,43,58,67,78}) {
-      box(IRON,i,67,-6,i+3,77,6);
-      box(COPPER,i,69,-7,i+3,72,-6);
+      box(IRON,i,67,-5,i+3,77,6);
+      box(COPPER,i,69,-6,i+3,72,-5);
     }
     box(OAK,60,6,0,68,65,4);
     box(WOOD,60,6,16,68,64,24);
     box(IRON,58,0,0,72,6,29);
     box(IRON,60,6,24,68,54,30);
     box(WOOD,57,57,4,71,63,16);
-    for (int i=0;i<4;i++) box(WOOD,55-5*i,45+5*i,-3,60,50+5*i,3);
+    for (int i=0;i<4;i++) box(WOOD,57-5*i,45+5*i,-3,60,50+5*i,3);
     box(OAK,68,14,0,80,45,14);
     for(int i=0; i<5;i++) box(IRON,69,16+i*6,-3,79,20+i*6,0);
     box("stone_bricks",25,0,-16,58,6,30);
@@ -204,6 +210,13 @@ public final class GuardianFoundryModel {
     box(OAK,29,23,14,56,26,28);
     for (int x : new int[]{27,54}) box(IRON,x,2,-18,x+3,15,-14);
     box(COPPER,41,3,-17,46,5,-16);
+    box(COPPER,33,10,-13,52,14,-12);
+    box(OAK,34,11,-14,51,13,-13);
+    for (int x : new int[]{-55,-44,-33}) {
+      box(ROCK,x,48,14,x+5,54,16);
+      lit(0xeb5112,x+1,49,13,x+4,53,14);
+      box(COPPER,x-1,54,12,x+6,55,16);
+    }
   }
 
   private void chimney(int x, int z, int top) {
@@ -261,11 +274,14 @@ public final class GuardianFoundryModel {
       box(GOLD,x+3,68,-5,x+6,71,-4);
       box(SAND,x+1,76,-3,x+8,78,4);
     }
-    box(SAND,58,0,0,70,65,8);
-    box(SAND,58,0,8,70,64,24);
+    box(SAND,59,0,0,70,65,8);
+    box(SAND,59,0,8,70,64,24);
     box(TILE,60,0,24,68,55,30);
-    box(TILE,45,38,0,58,55,16);
+    box(TILE,46,38,0,58,55,16);
     box(JADE,50,55,1,58,63,8);
+    box(TILE,48,36,1,56,38,11);
+    box(GOLD,50,34,2,54,36,9);
+    box(JADE,51,30,3,53,34,8);
     box(GOLD,42,55,0,50,58,8);
     box(SAND,56,58,-4,71,64,4);
     box(TILE,70,0,0,78,38,14);
@@ -309,13 +325,14 @@ public final class GuardianFoundryModel {
     box(lining,58,0,-15,79,6,0);
     box(beam,60,6,-4,68,47,0);
     box(beam,10,0,-8,18,2,8);
-    box(lining,27,8,-12,58,10,12);
-    rim(beam,27,10,-12,58,16,12,4);
+    box(lining,27,8,-12,58,9,12);
+    rim(beam,27,9,-12,59,16,12,4);
     rim(band,26,16,-13,59,18,13,3);
+    box(pin,36,18,-13,51,19,-10);
     for(int x : new int[]{31,53}) {
       for (int z : new int[]{-7,5}) {
         box(IRON,x,11,z,x+2,23,z+2);
-        box(pin,x-1,23,z-1,x+3,25,z+3);
+        box(pin,x-1,23,z-1,x+3,24,z+3);
       }
     }
     // The left and right pull bars hang from blocks in their own clickable cells.
@@ -328,8 +345,8 @@ public final class GuardianFoundryModel {
     box(band,60,47,-9,68,57,-4);
     box(lining,62,50,-11,66,54,-9);
     // Roof beams and return brackets carry the rail to the rear of the furnace.
-    box(beam,-26,52,11,-18,62,15);
-    box(lining,-26,62,9,-17,66,15);
+    box(beam,-26,52,14,-18,62,15);
+    box(lining,-26,62,9,-16,66,15);
     box(lining,-67,45,1,-61,63,4);
 
     part=Part.LAVA;
@@ -359,22 +376,20 @@ public final class GuardianFoundryModel {
     box(pin,53,18,-5,55,20,5);
 
     part=Part.TROLLEY;
-    box(lining,-12,61,-8,12,64,8);
+    box(lining,-11,61,-8,11,64,4);
     for(int i : new int[]{-10,5}) {
       box(IRON,i,64,-8,i+5,74,-6);
       box(pin,i+1,68,-9,i+4,72,-8);
       box(band,i,61,-9,i+5,64,-8);
     }
-    box(beam,-5,59,-6,5,61,6);
+    box(beam,-5,59,-6,5,61,3);
 
-    // Sliding chains stay on the pivot axis as the crucible tips.
+    // A cantilevered cradle leaves the rear clear for the furnace jet.
     part=Part.HOIST;
-    for (int z : new int[]{-8,6}) {
-      box(IRON,-1,0,z,1,38,z+2);
-      for (int y=3; y<38; y+=5) {
-        box(lining,-2,y,z, -1,y+3,z+2);
-        box(lining,1,y,z, 2,y+3,z+2);
-      }
+    box(IRON,-1,0,-8,1,38,-6);
+    for (int y=3; y<38; y+=5) {
+      box(lining,-2,y,-8, -1,y+3,-6);
+      box(lining,1,y,-8, 2,y+3,-6);
     }
 
     part=Part.BUCKET;
@@ -383,8 +398,17 @@ public final class GuardianFoundryModel {
     rim(band,-11,3,-6,11,6,6,2);
     for (int x : new int[]{-9,6}) box(pin,x,-4,-7,x+3,6,-6);
     box(pin,-3,-2,-9,3,2,-8);
-    box(pin,-3,-2,8,3,2,9);
+    box(IRON,-2,-2,-8,2,0,-6);
+
     box(IRON,11,3,-3,14,6,3);
+    if (study == 0) {
+      for (int x : new int[]{-7,4}) box(BONE,x,-5,-8,x+3,0,-7);
+    } else if (study == 1) {
+      box(COPPER,-8,-6,-6,8,-4,-5);
+    } else {
+      box(GOLD,-5,-5,-7,5,-3,-6);
+      box(JADE,-3,-6,-7,3,-5,-6);
+    }
   }
 
   private void rim(String material, int x,int y,int z,int X,int Y,int Z,int w) {

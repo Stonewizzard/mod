@@ -14,6 +14,16 @@ final class WorkshopCircuit {
     int design = m.design();
     for (int side = 0; side < 4; side++) {
       var q = new Quarter(m, side, active);
+      // The inlays share the same 15px walking surface as the rune. Mark suction
+      // toward the center on the ring; the repair arms carry a literal plus.
+      if (ring) {
+        q.put(PEARL, q.light(0x78ff98), -1,14,29, 1,15,35);
+        q.pair(PEARL, q.light(0x59ee7b), 1,14,30, 2,15,32);
+        q.pair(PEARL, q.light(0x59ee7b), 2,14,31, 3,15,33);
+      } else {
+        q.put(PEARL, q.light(0xffec80), -1,14,29, 1,15,35);
+        q.pair(PEARL, q.light(0xffec80), 1,14,31, 3,15,33);
+      }
       if (ring) {
         switch (design) {
           case 0 -> garland(q);
@@ -100,16 +110,16 @@ final class WorkshopCircuit {
     q.pair(INK, WHITE, 8,4,24, 24,6,38);
     q.pair("prismarine_bricks", 0xc4efe0, 9,6,25, 23,9,37);
     q.pair(JADE, WHITE, 9,9,25, 23,14,39);
-    q.pair("prismarine_bricks", WHITE, 11,14,28, 21,15,37);
-    q.pair(INK, WHITE, 10,12,24, 22,13,25);
-    q.pair(INK, WHITE, 14,10,24, 18,12,25);
-    // Brow, eyes, split fangs and one glint on the forehead of each mask.
-    for (int x : new int[] {10, 17}) {
-      q.pair(PEARL, q.light(0x3effc8), x+1,10,24, x+4,12,25);
-      q.pair(PEARL, 0xd8ffdf, x,13,24, x+5,15,25);
-      q.pair("bone_block_side", WHITE, x+1,6,24, x+4,10,25);
+    q.pair("prismarine_bricks", WHITE, 10,14,34, 22,15,38);
+    q.pair(INK, WHITE, 10,14,29, 22,15,34);
+    // The masks gaze up. Their ivory fangs turn down over the inside lip.
+    for (int x = 10; x <= 17; x += 7) {
+      q.pair(PEARL, q.light(0x3effc8), x+1,15,30, x+4,16,32);
+      q.pair("prismarine_bricks", WHITE, x,15,32, x+5,16,34);
+      q.pair("bone_block_side", WHITE, x+1,6,24, x+4,15,25);
+      q.pair(PEARL, 0xeaffdc, x+1,14,25, x+4,15,29);
     }
-    q.pair(PEARL, q.light(0x70ffee), 15,15,30, 17,16,35);
+    q.pair(PEARL, q.light(0x70ffee), 15,15,34, 17,16,37);
     q.pair(INK, WHITE, 8,6,33, 9,15,38);
     q.pair(INK, WHITE, 23,6,33, 24,15,38);
     // Recessed prismarine well with a bright vertical slit on the outward face.
@@ -144,7 +154,7 @@ final class WorkshopCircuit {
     q.put("lapis_block", 0xeceeff, -7,9,26, 7,11,38);
     q.put(GOLD, WHITE, -5,11,26, 5,12,38);
     q.put(GOLD, WHITE, -3,9,24, 3,12,26);
-    q.put("emerald_block", WHITE, -4,12,28, 4,14,36);
+    q.put(JADE, WHITE, -4,12,28, 4,14,36);
     q.pair(PEARL, q.light(0xa3ff6b), 1,12,25, 2,13,26);
     q.pair("lapis_block", WHITE, 2,9,38, 4,11,40);
   }
@@ -202,15 +212,18 @@ final class WorkshopCircuit {
   }
 
   /** Phoenix Kiln. Fireboxes vent beneath four broken white steps. Feather tips glow
-   * from the middle of the cross outward when a tool receives the bank's charge. */
+   * when a tool receives the bank's charge. */
   private static void kiln(Quarter q) {
     q.put("nether_bricks", WHITE, -8,0,8, 8,3,39);
     q.put("red_nether_bricks", WHITE, 8,0,8, 23,6,23);
     q.put("nether_bricks", WHITE, 8,6,8, 21,8,21);
     q.put("red_terracotta", WHITE, 9,8,9, 19,9,19);
-    for (int x = 11; x <= 17; x += 3) {
-      q.corner("red_sandstone_top", WHITE, x,9,9, x+2,11,9 + (24-x)/5);
-    }
+    // Golden tail feathers fan into each corner, split by a live coal.
+    q.corner("red_sandstone_top", WHITE, 9,9,13, 12,11,19);
+    q.corner(GOLD, WHITE, 10,11,15, 12,12,19);
+    q.put(PEARL, q.light(0xff8641), 12,9,12, 15,10,15);
+    q.put("red_sandstone_top", WHITE, 15,9,15, 18,11,18);
+    q.put(GOLD, WHITE, 16,11,16, 18,12,18);
     q.put("nether_bricks", WHITE, -8,3,8, 8,8,28);
     q.pair("red_nether_bricks", WHITE, 5,3,28, 8,8,39);
     q.put(PEARL, -0xff5d12, -5,3,28, 5,8,36);

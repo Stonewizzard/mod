@@ -10,6 +10,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class WorkshopBounds implements WorkshopGeometry {
   private final float left, floor, near, scale;
   private final int design;
+  private int choice;
+  @Override public int choice() { return choice; }
   private final java.util.Set<Box> pieces = new java.util.LinkedHashSet<>();
   private record Box(int x, int y, int z, int X, int Y, int Z) {}
 
@@ -31,6 +33,15 @@ final class WorkshopBounds implements WorkshopGeometry {
     }
     model(plan.kind, plan.layout, false, false, 0, false);
     model(plan.kind, plan.layout, true, true, 16, true);
+    if (plan.kind == WorkshopKind.INFLUENCE) {
+      choice = 1;
+      model(plan.kind, plan.layout, true, true, 16, true);
+    }
+    if (plan.kind == WorkshopKind.BATH || plan.kind == WorkshopKind.UNVEILER) {
+      // Sample the opposite strokes of the floodgate and loom beyond their resting position.
+      for (int t : new int[] {4, 7, 8, 13, 21, 25, 28})
+        model(plan.kind, plan.layout, true, true, t, true);
+    }
   }
 
   @Override
@@ -67,7 +78,10 @@ final class WorkshopBounds implements WorkshopGeometry {
         Math.max(x, X)+r, Math.max(y, Y)+r, Math.max(z, Z)+r);
   }
 
-  VoxelShape shape(Direction facing) {
+  private final VoxelShape[] cache = new VoxelShape[Direction.values().length];
+
+  synchronized VoxelShape shape(Direction facing) {
+    if (cache[facing.ordinal()] != null) return cache[facing.ordinal()];
     VoxelShape shape = Shapes.empty();
     for (Box b : pieces) {
       int x0 = b.x, y0 = b.y, z0 = b.z, x1 = b.X, y1 = b.Y, z1 = b.Z;
@@ -81,6 +95,6 @@ final class WorkshopBounds implements WorkshopGeometry {
       };
       shape = Shapes.or(shape, piece);
     }
-    return shape.optimize();
+    return cache[facing.ordinal()] = shape.optimize();
   }
 }

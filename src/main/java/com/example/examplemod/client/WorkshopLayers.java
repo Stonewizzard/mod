@@ -55,8 +55,7 @@ final class WorkshopLayers implements WorkshopGeometry {
 
   // Standalone textures include all frames in a vertical strip. Sample one full square
   // instead of squeezing the entire sculk animation onto each block face.
-  private static final Identifier SCULK = Identifier.withDefaultNamespace("textures/block/sculk.png");
-  private static final float SCULK_HEIGHT = frameHeight(SCULK);
+  private static final Map<String, Float> FRAME_HEIGHTS = new java.util.concurrent.ConcurrentHashMap<>();
 
   private static float frameHeight(Identifier id) {
     try (var in = new DataInputStream(Minecraft.getInstance().getResourceManager().getResourceOrThrow(id).open())) {
@@ -71,15 +70,27 @@ final class WorkshopLayers implements WorkshopGeometry {
   void submit(PoseStack poses, SubmitNodeCollector collector, int light) {
     layers.forEach((name, draw) -> {
       if (draw.isEmpty()) return;
-      boolean tile = !name.equals("metal");
-      var texture = tile ? Identifier.withDefaultNamespace("textures/block/" + name + ".png")
-          : WorkshopMesh.TEXTURE;
-      collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
-        var mesh = new WorkshopMesh(pose, vertices, light);
-        mesh.tile = tile;
-        if (texture.equals(SCULK)) mesh.frameHeight = SCULK_HEIGHT;
+      submitLayer(poses, collector, light, name, mesh -> {
         for (var part : draw) part.accept(mesh);
       });
+    });
+  }
+
+  static void submitLayer(PoseStack poses, SubmitNodeCollector collector, int light,
+      String name, Consumer<WorkshopMesh> draw) {
+    boolean tile = !name.equals("metal");
+    var texture = tile ? Identifier.withDefaultNamespace("textures/block/" + name + ".png")
+        : WorkshopMesh.TEXTURE;
+    float height = switch (name) {
+      case "sculk", "sea_lantern", "prismarine" ->
+          FRAME_HEIGHTS.computeIfAbsent(name, key -> frameHeight(texture));
+      default -> 1;
+    };
+    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
+      var mesh = new WorkshopMesh(pose, vertices, light);
+      mesh.tile = tile;
+      mesh.frameHeight = height;
+      draw.accept(mesh);
     });
   }
 }

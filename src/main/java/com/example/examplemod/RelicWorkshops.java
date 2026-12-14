@@ -83,7 +83,9 @@ final class RelicWorkshops {
     trough("mossy_stone_bricks", "prismarine_bricks", "dark_prismarine");
     use("mossy_stone_bricks");
     pair(24, 0, 8, 39, 24, 54);
-    pair(8, 0, -6, 39, 14, 8);
+    pair(8, 0, -4, 39, 14, 8);
+    pair(9, 2, -6, 20, 13, -4);
+    pair(22, 1, -5, 37, 12, -4);
     use("dark_prismarine");
     pair(24, 24, 13, 39, 28, 54);
     pair(8, 14, -7, 39, 17, 8);
@@ -96,17 +98,29 @@ final class RelicWorkshops {
     pair(31, 30, 44, 38, 31, 51);
     pair(11, 21, 0, 23, 23, 9);
 
-    // A few different sizes of open blossom. Do not cover the spring water.
+    // Moss creeps down to the waterline between the masonry joints.
+    cut(-36, 9, -7, -33, 14, -5);
+    cut(-33, 12, -7, -29, 14, -5);
+    cut(-32, 5, -6, -30, 12, -5);
+    cut(27, 10, -6, 32, 14, -5);
+    cut(29, 7, -6, 31, 10, -5);
+    cut(13, 10, -7, 16, 14, -6);
+    cut(11, 8, -7, 13, 12, -6);
+    // Small blossoms act as highlights. Keep the spring water visible.
     bloom(-32, 20, -1);
     bloom(-28, 30, 19);
     bloom(30, 30, 34);
     use("cherry_planks");
     cut(-13, 32, 42, 13, 45, 53);
     cut(-10, 45, 43, 10, 46, 51);
-    pair(8, 23, -4, 22, 27, 0);
-    pair(8, 27, -3, 22, 29, 1);
+    // Carved forepaws clutch the lip on either side of the spout.
+    pair(10, 23, -2, 21, 27, 0);
+    pair(12, 27, -1, 21, 29, 1);
     pair(10, 23, 0, 20, 26, 5);
     use("pink_wool");
+    pair(11, 22, -5, 13, 26, -2);
+    pair(15, 21, -6, 17, 26, -2);
+    pair(19, 22, -5, 21, 26, -2);
     pair(5, 33, 41, 11, 35, 42);
     cut(-4, 35, 41, 4, 36, 42);
     use("black_concrete");
@@ -122,8 +136,8 @@ final class RelicWorkshops {
     use("pink_wool");
     pair(18, 43, 44, 21, 47, 47);
     pair(19, 32, 44, 22, 34, 47);
-    use("prismarine_bricks");
     float drop = active ? 0 : 1;
+    use("packed_ice");
     mesh.glow(0x62dcff, -3, 32+drop, 40, 3, 35, 42);
     // Raised sluice lever over the chain. A carved flower marks the working end.
     use("dark_prismarine");
@@ -162,6 +176,8 @@ final class RelicWorkshops {
     }
     use("copper_block");
     pair(8, 4, -7, 39, 7, 8);
+    pair(24, 15, -1, 26, 19, 3);
+    pair(23, 16, 0, 24, 18, 2);
     pair(10, 11, -7, 39, 13, 8);
     pair(10, 22, -6, 24, 24, 8);
     pair(25, 22, -6, 38, 24, 8);
@@ -174,6 +190,27 @@ final class RelicWorkshops {
     pair(11, 24, -5, 22, 26, 6);
     pair(26, 24, -4, 37, 26, 7);
     cut(-14, 39, 45, 14, 43, 49);
+    // Recessed inspection ports show the water level between the copper straps.
+    pair(13, 14, -6, 21, 21, -5);
+    pair(28, 14, -6, 35, 21, -5);
+    pair(26, 7, -7, 28, 11, -6);
+    pair(17, 7, -7, 19, 11, -6);
+    pair(24, 30, 22, 38, 32, 26);
+    pair(24, 30, 35, 38, 32, 39);
+    use("packed_ice");
+    for (int side = -1; side <= 1; side += 2) {
+      float fill = active ? 3 - 2*side*(float)Math.sin(time*.36F) : 3;
+      int dial = side*17;
+      mesh.glow(0x40ccff, dial-2, 15, -7, dial+2, 15+fill, -6);
+    }
+    use("iron_block");
+    for (int i = 0; i < 3; i++) pair(29+2*i, 15, -7, 30+2*i, 20, -6);
+    pair(10, 5, -8, 12, 6, -7);
+    pair(35, 5, -8, 37, 6, -7);
+    // Two visible drums along the lifting axle.
+    pair(4, 38, 45, 7, 39, 49);
+    pair(4, 43, 45, 7, 44, 49);
+    pair(4, 38, 44, 7, 44, 45);
 
     // Hoist cables and the staved floodgate they lift.
     float rise = active ? 3 + (float)Math.sin(time*.19F) : 0;
@@ -181,7 +218,7 @@ final class RelicWorkshops {
     pair(8, 37+rise, 42, 10, 44, 44);
     pair(8, 42, 44, 10, 44, 45);
     use("spruce_planks");
-    cut(-13, 32+rise, 41, 13, 37+rise, 45);
+    cut(-13, 32+rise, 41, 13, 37+rise, 44);
     use("gold_block");
     pair(7, 33+rise, 40, 11, 36+rise, 41);
     for (int side = -1; side <= 1; side += 2) {
@@ -209,7 +246,10 @@ final class RelicWorkshops {
     trough("dark_prismarine", "blue_ice", "calcite");
     use("dark_prismarine");
     pair(24, 0, 8, 39, 18, 54);
-    pair(8, 0, -6, 39, 9, 8);
+    pair(8, 0, -3, 39, 9, 8);
+    pair(8, 0, -5, 39, 2, -3);
+    pair(8, 2, -5, 14, 9, -3);
+    pair(34, 2, -5, 39, 9, -3);
     use("blue_ice");
     pair(24, 18, 8, 37, 26, 54);
     pair(8, 9, -6, 38, 13, 8);
@@ -223,6 +263,23 @@ final class RelicWorkshops {
     pair(25, 29, 38, 36, 30, 52);
     pair(25, 13, -6, 37, 14, 8);
     pair(10, 19, -2, 21, 20, 3);
+    // A curtain of tapering icicles hangs over the sill.
+    for (int index = 0; index < 5; index++) {
+      int x = 15 + 4*index;
+      int y = 5 + (index*3)%4;
+      use("packed_ice");
+      pair(x, y, -6, x+3, 9, -3);
+      use("snow");
+      pair(x+1, y-2, -5, x+2, y, -4);
+    }
+    // Thin bands of snow collect on the basin steps.
+    pair(12, 31, 16, 23, 32, 23);
+    pair(4, 31, 16, 12, 32, 20);
+    cut(-38, 18, 8, -37, 21, 23);
+    cut(37, 18, 33, 38, 20, 54);
+    use("packed_ice");
+    pair(37, 18, 23, 38, 25, 33);
+    pair(38, 18, 26, 39, 22, 30);
     shard(-33, 14, 1, 18);
     shard(-27, 14, -3, 10);
     shard(33, 14, 1, 12);
@@ -247,6 +304,10 @@ final class RelicWorkshops {
     cut(-1, 45+bob, 46, 1, 47+bob, 48);
     cut(14, 34, -23, 18, 38, -22);
     use("packed_ice");
+    // Pointed gem on the overhanging lip echoes the one above the pedestal.
+    cut(-19, 22, -4, -11, 24, -3);
+    mesh.glow(0x74caff, -17, 20, -4, -13, 22, -3);
+    mesh.glow(0x74caff, -16, 18, -5, -14, 21, -4);
     shard(16, 39, -12, 9);
   }
 
@@ -280,6 +341,9 @@ final class RelicWorkshops {
     use("stripped_dark_oak_log");
     pair(20, 60, 11, 23, 64, 18);
     pair(17, 55, 10, 20, 60, 11);
+    pair(15, 57, 9, 18, 60, 10);
+    pair(18, 58, 9, 21, 62, 10);
+    pair(16, 56, 9, 19, 57, 10);
     use("birch_planks");
     // Stepped heart-shaped facial disk and three tiers of breast plumage.
     pair(2, 36, 10, 15, 52, 11);
@@ -309,10 +373,10 @@ final class RelicWorkshops {
     use("cut_copper");
     pair(17, 45, 10, 19, 47, 11);
     // Crown runs out from the centre to shade the workpiece.
-    cut(-7, 53, 3, 7, 57, 12);
-    cut(-5, 51, 0, 5, 53, 8);
+    cut(-6, 53, 5, 6, 57, 12);
+    cut(-4, 51, 3, 4, 53, 8);
     use("gold_block");
-    cut(-2, 49, 1, 2, 51, 6);
+    cut(-2, 49, 3, 2, 51, 6);
     pair(26, 12, -2, 35, 15, 5);
     for (int i = 0; i < 3; i++) pair(26+3*i, 12, -8, 28+3*i, 15, -2);
 
@@ -355,13 +419,22 @@ final class RelicWorkshops {
     pair(17, 61, 12, 21, 63, 18);
     pair(14, 32, -6, 22, 38, -2);
     cut(11, 32, -22, 21, 36, -16);
-    cut(-5, 54, -4, 5, 58, 13);
+    cut(-4, 54, 2, 4, 58, 13);
     use("yellow_wool");
-    mesh.glow(0xffea87, -3, 50, -2, 3, 54, 5);
+    mesh.glow(0xffea87, -2, 51, 3, 2, 54, 6);
     use("red_wool");
     cut(-14, 34, 12, 14, 54, 14);
-    cut(-15, 40, -4, -11, 46, 11);
-    cut(14, 38, -4, 18, 46, 11);
+    // Yarn runs from one wooden spindle to the opposing spindle over the heddle.
+    cut(-16, 41, -2, -12, 45, 10);
+    cut(14, 40, -2, 18, 44, 10);
+    use("birch_planks");
+    cut(-17, 40, 10, -11, 46, 11);
+    cut(-17, 40, -3, -11, 46, -2);
+    cut(13, 38, 10, 19, 45, 11);
+    cut(13, 38, -3, 19, 45, -2);
+    use("cut_copper");
+    cut(-15, 42, -4, -13, 44, -3);
+    cut(15, 40, -4, 17, 42, -3);
     use("stripped_spruce_log");
     cut(-19, 37, 5, -13, 40, 11);
     cut(13, 37, 6, 19, 38, 11);
@@ -434,22 +507,22 @@ final class RelicWorkshops {
     use("black_concrete");
     for (int row = 0; row < 7; row++) {
       int y = 54-4*row;
-      int ink = active && (int)(time*.18F)%7 == row ? -1 : 1;
-      if (ink < 0) use("yellow_wool");
+      boolean reading = active && (int)(time*.18F)%7 == row;
+      if (reading) use("yellow_wool");
       if (row > 1) cut(-15, y, 10, row%2 == 0 ? -9 : -11, y+1, 11);
       cut(-8, y, 10, -6, y+1, 11);
       cut(6, y, 10, row%3 == 0 ? 10 : 8, y+1, 11);
       if (row < 4) cut(11, y, 10, 15, y+1, 11);
-      if (ink < 0) use("black_concrete");
+      if (reading) use("black_concrete");
     }
     use("gold_block");
-    cut(-3, 50, 1, 3, 55, 12);
+    cut(-2, 50, 4, 2, 55, 12);
     cut(-2, 50, 12, 2, 55, 14);
-    cut(-2, 48, -1, 2, 55, 1);
+    cut(-2, 48, 1, 2, 55, 4);
     use("red_wool");
-    cut(-3, 50, -2, 3, 56, -1);
+    cut(-3, 50, 0, 3, 56, 1);
     use("yellow_wool");
-    mesh.glow(active ? 0xfff7b0 : 0xf7a14a, -1, 51, -3, 1, 55, -2);
+    mesh.glow(active ? 0xfff7b0 : 0xf7a14a, -1, 51, -1, 1, 55, 0);
 
     // Ink bottle, quill and two closed journals beside the dial.
     use("polished_blackstone");

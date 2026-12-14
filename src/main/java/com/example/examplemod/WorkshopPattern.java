@@ -184,9 +184,11 @@ public final class WorkshopPattern {
       var raw = cell.state(kind, front);
       var framed = WorkshopFrameBlock.formed(this, cell, front, design);
       var state = level.getBlockState(pos);
-      if (assemble && state == raw || state != framed && WorkshopFrameBlock.matches(state, this, cell, front)
-          || !assemble && state == framed)
-        level.setBlock(pos, assemble ? framed : raw, Block.UPDATE_CLIENTS);
+      boolean matches = WorkshopFrameBlock.matches(state, this, cell, front);
+      if (assemble && (state == raw || matches && state != framed))
+        level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
+      else if (!assemble && matches)
+        level.setBlock(pos, raw, Block.UPDATE_CLIENTS);
     }
   }
 

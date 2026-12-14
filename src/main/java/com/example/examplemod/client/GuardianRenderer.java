@@ -7,7 +7,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
 
 /** The hot stroke ends above the mould. Waiting on either valve holds the actual pose.
  * All motion follows the synchronized batch, including on reconnect or repair. */
@@ -44,8 +43,6 @@ final class GuardianRenderer {
       if (layer.part() == GuardianFoundryModel.Part.WATER && !cold
           || layer.part() == GuardianFoundryModel.Part.LAVA && !hot) continue;
       poses.pushPose();
-      boolean tile = !layer.texture().equals("metal");
-      var texture = tile ? Identifier.withDefaultNamespace("textures/block/"+layer.texture()+".png") : WorkshopMesh.TEXTURE;
       switch (layer.part()) {
         case WINCH -> spin(poses,64,52,-x*5+dip*9);
         case TRAY -> poses.translate(0,-dip,0);
@@ -59,11 +56,7 @@ final class GuardianRenderer {
           poses.rotateDegrees(Axis.ZP,tilt);
         }
       }
-      collector.submitCustomGeometry(poses,RenderTypes.entitySolid(texture),(p,v)->{
-        var m = new WorkshopMesh(p,v,light);
-        m.tile = tile;
-        layer.draw().accept(m);
-      });
+      WorkshopLayers.submitLayer(poses, collector, light, layer.texture(), m -> layer.draw().accept(m));
       poses.popPose();
     }
     if (finished) {
