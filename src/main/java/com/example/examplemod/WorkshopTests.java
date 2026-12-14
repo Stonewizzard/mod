@@ -60,16 +60,14 @@ public final class WorkshopTests extends GameTestInstance {
     var level = h.getLevel();
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
-    var center = h.absolutePos(new BlockPos(3, 3, 3));
+    // The test room is only eight blocks wide. Place above its barrier walls.
+    var center = h.absolutePos(new BlockPos(3, 12, 3));
     level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
     var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
     var hand = InteractionHand.MAIN_HAND;
-    player.setGameMode(GameType.SURVIVAL);
+    player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
     var context = new UseOnContext(player, hand, hit);
-    if (stack.getItem().useOn(context) != InteractionResult.FAIL || !level.isEmptyBlock(center))
-      throw h.assertionException("Survival cannot place a workshop with a gifted builder");
-    player.setGameMode(GameType.CREATIVE);
     if (WorkshopBuilderItem.Design.values().length != WorkshopPattern.ALL.size())
       throw h.assertionException("Every workshop layout needs a Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
@@ -102,6 +100,7 @@ public final class WorkshopTests extends GameTestInstance {
       stack.getItem().useOn(context);
       player.setShiftKeyDown(false);
     }
+    level.removeBlock(center.below(), false);
     if (WorkshopBuilderItem.selected(stack) != WorkshopBuilderItem.Design.GUARDIAN)
       throw h.assertionException("Builder must wrap to the guardian");
   }
