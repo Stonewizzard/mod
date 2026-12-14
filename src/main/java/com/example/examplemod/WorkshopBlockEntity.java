@@ -87,23 +87,35 @@ public final class WorkshopBlockEntity extends BlockEntity {
     }
   }
 
-  private boolean alternateLayout() {
-    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.SCULK || heavy();
+  private int options() {
+    if (kind == WorkshopKind.ARRAY) return WorkshopPattern.ARRAY_NAMES.size();
+    return heavy() || kind == WorkshopKind.SCULK ? 2 : 1;
   }
 
   boolean refresh(ServerLevel server) {
     if (isRemoved() || !server.hasChunkAt(worldPosition) || server.getBlockEntity(worldPosition) != this)
       return false;
-    boolean first = (!heavy() || legacy) && WorkshopPattern.of(kind, 0).missing(server, worldPosition, front(), null) == null;
-    boolean second = alternateLayout()
-        && WorkshopPattern.of(kind, 1).missing(server, worldPosition, front(), null) == null;
-    ambiguous = first && second;
-    boolean valid = first != second;
-    boolean changed = valid && layout != (second ? 1 : 0);
+    int match = -1;
+    ambiguous = false;
+    for (int i = heavy() && !legacy ? 1 : 0; i < options(); i++) {
+      var plan = WorkshopPattern.of(kind, i);
+      if (plan.missing(server, worldPosition, front(), null) != null) continue;
+      if (match >= 0) {
+        ambiguous = true;
+        break;
+      }
+      match = i;
+    }
+    boolean valid = match >= 0 && !ambiguous;
+    boolean changed = valid && layout != match;
     if (formed() && (!valid || changed))
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
-    if (valid) layout = second ? 1 : 0;
-    if (second) legacy = false;
+    if (valid) {
+      layout = match;
+      if (layout == 1) legacy = false;
+      var plan = WorkshopPattern.of(kind, layout);
+      if (plan.singleDesign()) design = plan.fixedDesign();
+    }
     if (valid && (!formed() || changed || reconcile)) {
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
       reconcile = false;
@@ -134,8 +146,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
         AnvilWork.message(player, "Two patterns overlap • Remove the extra ring or cross");
         return;
       }
-      if (alternateLayout() && !heavy() && player.isShiftKeyDown()) {
-        layout = 1 - layout;
+      if (options() > 1 && !heavy() && player.isShiftKeyDown()) {
+        layout = (layout + 1) % options();
         sync();
       }
       var missing = WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null);
@@ -146,7 +158,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         case 'w' -> "Water source";
         default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind == WorkshopKind.ARRAY ? (layout == 0 ? "Gleaning Circle" : "Whetstone Cross")
+      var name = kind == WorkshopKind.ARRAY ? WorkshopPattern.ARRAY_NAMES.get(layout)
           : kind == WorkshopKind.SCULK && layout == 1 ? "Sculk Temple" : kind.title;
       AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
       if (server.hasChunkAt(at))
@@ -159,8 +171,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (temple) {
       double height = player.getY() - worldPosition.getY();
       if (!player.onGround() || height < -.01 || height > 1.01
-          || Math.abs(player.getX() - worldPosition.getX() - .5) > 1.5
-          || Math.abs(player.getZ() - worldPosition.getZ() - .5) > 1.5) {
+          || Math.abs(player.getX() - worldPosition.getX() - .5) > 2.5
+          || Math.abs(player.getZ() - worldPosition.getZ() - .5) > 2.5) {
         AnvilWork.message(player, "Climb the steps to offer a component at the summit");
         return;
       }
@@ -225,7 +237,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
     legacy = heavy() && in.getIntOr("Layout", 0) == 0
         && in.getBooleanOr("LegacyFrame", true);
     layout = heavy() ? (legacy ? 0 : 1)
-        : alternateLayout() && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
+        : Math.clamp(in.getIntOr("Layout", 0), 0, options() - 1);
+    var plan = WorkshopPattern.of(kind, layout);
+    if (plan.singleDesign()) design = plan.fixedDesign();
   }
 
   @Override

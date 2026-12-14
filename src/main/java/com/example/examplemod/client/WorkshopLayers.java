@@ -19,8 +19,15 @@ final class WorkshopLayers implements WorkshopGeometry {
   private final Map<String, List<Consumer<WorkshopMesh>>> layers = new LinkedHashMap<>();
   private List<Consumer<WorkshopMesh>> current;
   private final int design, choice;
+  private final float progress;
+  @Override public float progress() { return progress; }
 
   WorkshopLayers(int design, int choice) {
+    this(design, choice, 0);
+  }
+
+  WorkshopLayers(int design, int choice, float progress) {
+    this.progress = progress;
     this.design = design;
     this.choice = choice;
     material("metal");

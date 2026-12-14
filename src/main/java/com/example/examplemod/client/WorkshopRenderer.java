@@ -50,7 +50,7 @@ public final class WorkshopRenderer
   @Override
   public AABB getRenderBoundingBox(WorkshopBlockEntity be) {
     if (be.kind() == WorkshopKind.SCULK && be.layout() == 1)
-      return new AABB(be.getBlockPos()).inflate(3, 3, 3);
+      return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, -5, 0).expandTowards(0, 2, 0);
     return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, 5, 0);
   }
 
@@ -163,7 +163,8 @@ public final class WorkshopRenderer
     }
     if (f.kind == WorkshopKind.SCULK && f.layout == 1) {
       var temple = new WorkshopLayers(0, 0);
-      temple.model(f.kind, f.layout, false, false, f.time, f.phase > 0);
+      com.example.examplemod.SculkTemple.build(temple, f.time, f.phase > 0, f.progress,
+          s.target != null && !s.corrupted);
       if (s.target != null) {
         float y = SculkOffering.bloom(temple, f.time, f.progress, f.phase > 0, s.corrupted);
         display(poses, collector, s.target, f.phase > 0 ? BRIGHT : f.light, 0, y, 12);
@@ -179,13 +180,17 @@ public final class WorkshopRenderer
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
       display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
     } else {
+      float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
+      poses.pushPose();
+      poses.translate(0, 2 * contact, 5 * contact);
       display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light, 0, 17, 10);
+      poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
           ? 1 - smooth(f.progress / .55F) : 1;
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
           29 + 3 * mass, 9 * mass);
     }
-    var layers = new WorkshopLayers(f.design, f.choice);
+    var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
     layers.submit(poses, collector, f.light);
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
@@ -425,10 +430,10 @@ public final class WorkshopRenderer
     }
 
     void array() {
-      boolean ring = f.layout == 0;
+      boolean ring = f.layout % 2 == 0;
       int color = ring ? DEW.lip : MAGMA.glint;
       valve(16, f.rightPull, -1, ring ? DEW : MAGMA);
-      if (f.phase == 0) return;
+      if (f.phase == 0 || f.design > 0) return;
       for (int arm = 0; arm < 4; arm++) {
         for (int i = 0; i < 5; i++) {
           float t = clamp(f.progress * 1.3F - i * .075F);

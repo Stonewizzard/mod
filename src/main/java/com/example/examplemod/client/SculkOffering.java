@@ -1,8 +1,17 @@
 package com.example.examplemod.client;
 
-/** The altar reaches for an offering as soon as it lands. Only a confirmed treatment
- * closes the shell. All motion follows the existing server timer, including on reload. */
+/** Branches reach up from the four corners of the tray. A confirmed offering
+ * contracts to a beating core, then splits open along the same fissures. */
 final class SculkOffering {
+  // The two forks travel a different route around the silhouette of the real item.
+  private static final String[] SHELL = {
+      "....x..........", "....xo...xo....", "..x..xooox..x..", "..xoxxxxxo.ox..",
+      "..oxxxxxxxxox..", ".oxxxaa.aaaxxo.", ".xxxahhaahhaxxx", "oxxxahhhhhaaxxo",
+      "xxxoxaahhaaxxxx", "oxxoxxaahaxxxox", ".xoxxxxaaxxxox.", ".xxxxxoxxxoxox.",
+      "xoxxxoxxxoxxxox", "xxxoxxx.xxxoxxx", "xxoxx.....xxoxx", "oxxx.......xxxo",
+      "xxx.........xxx"
+  };
+
   private static float ease(float t) {
     t = Math.clamp(t, 0F, 1F);
     return t * t * (3 - 2 * t);
@@ -10,36 +19,44 @@ final class SculkOffering {
 
   static float bloom(WorkshopLayers m, float time, float t, boolean active, boolean corrupted) {
     float beat = .5F + .5F * (float) Math.sin(time * .18F);
-    float lift = active ? ease(t / .32F) * ease((1 - t) / .25F) : 0;
-    float y = 21 + .7F * beat + 4 * lift;
+    float lift = active ? ease(t / .37F) * ease((1 - t) / .27F) : 0;
+    float y = 21 + .7F * beat + 3.5F * lift;
     if (corrupted && !active) return y;
-    // Two rows of uneven fingers close from outside in. The item leans 30 degrees,
-    // so the front skin travels toward the player as it climbs the offering.
-    float growth = active ? ease(t / .59F) * ease((1 - t) / .32F) : 0;
-    for (int col = 0; col < 7; col++) {
-      int x = 2 * col - 7;
-      int edge = Math.abs(col - 3);
-      int reach = edge == 3 ? 3 + Math.round(2 * beat) : 1;
-      int h = reach + Math.round(growth * (16 - reach + edge) - (1 - growth) * (3-edge));
-      int split = (col % 2 == 0 ? 9 : 7);
-      for (int row = 0; row < h; row++) {
-        int z = row < split ? -5 : row < 12 ? -6 : -7;
+    float spread = active ? ease((t-.06F) / .49F) * ease((1-t) / .33F) : 0;
+    int tint = t > .60F && t < .70F ? 0xeaffeb : 0x53ffdf;
+    for (int r = 0; r < SHELL.length; r++) {
+      String row = SHELL[SHELL.length-1-r];
+      for (int i = 0; i < row.length(); i++) {
+        char pixel = row.charAt(i);
+        if (pixel == '.') continue;
+        int x = i - 7;
+        float distance = r + (7 - Math.abs(x))*.75F + (x < 0 ? 1 : 0);
+        float wave = 3 + beat*2 + 18*spread - distance;
+        if (wave < 0) continue;
+        // The sides turn back around the offering. A bright tip marks each advancing branch.
+        int z = -4 - (r/6) + Math.max(0, Math.abs(x)-5);
+        float left = x-.5F;
         m.material("sculk");
-        m.box(0xffffff, x, 15+row, z, x+2, 16+row, edge == 3 || row < 3 ? 4 : z+2);
-        if (row == h-1 || (row + col*3) % 7 == 1) {
+        m.box(0xffffff, left, 15+r, z, left+1, 16+r, Math.abs(x) >= 6 ? 4 : z+2);
+        int light = switch (pixel) {
+          case 'h' -> tint;
+          case 'a' -> 0x009692;
+          case 'o' -> wave < 3 ? 0x41daca : 0x116771;
+          default -> wave < 1 && spread < .96F ? 0x34c9bb : 0;
+        };
+        if (light != 0) {
           m.material("white_concrete");
-          m.glow(row == h-1 ? 0x65f5db : 0x139896, x, 15+row, z-.33F, x+1, 16+row, z);
+          m.glow(light, left, 15+r, z-.32F, left+1, 16+r, z);
         }
       }
     }
     if (active) {
-      // The seed breaks into square spores when the shell splits.
       m.material("white_concrete");
-      for (int i = 0; i < 12; i++) {
-        float s = ease((t - .52F - .025F * (i%5)) / .34F);
+      for (int i = 0; i < 22; i++) {
+        float s = ease((t - .55F - .016F * (i%7)) / .34F);
         if (s <= 0 || s >= 1) continue;
-        float x = (i%2 == 0 ? -1 : 1) * (2 + s * (i%5 + 4));
-        float top = 24 + i%4 + s * 9, z = -7 + s * (i%3 * 3);
+        float x = (i%2 == 0 ? -1 : 1) * (1 + s * (i%5 + 5));
+        float top = 21 + i%7 + s * (3+i%9), z = -6 + s * (i%4 * 3 - 1);
         m.glow(i%3 == 0 ? 0xbbfffa : 0x0db7b2, x, top, z, x+1-s, top+1-s, z+1-s);
       }
     }

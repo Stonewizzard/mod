@@ -37,9 +37,13 @@ final class WorkshopFrameBlock extends Block {
   static {
     for (var plan : WorkshopPattern.ALL)
       for (var cell : plan.cells)
-        if (cell.frame()) PARTS.add(new Part(plan, cell, new WorkshopBounds[] {
-            new WorkshopBounds(plan, cell, 0), new WorkshopBounds(plan, cell, 1),
-            new WorkshopBounds(plan, cell, 2)}));
+        if (cell.frame()) {
+          var bounds = new WorkshopBounds[3];
+          if (plan.singleDesign())
+            java.util.Arrays.fill(bounds, new WorkshopBounds(plan, cell, plan.fixedDesign()));
+          else for (int i = 0; i < bounds.length; i++) bounds[i] = new WorkshopBounds(plan, cell, i);
+          PARTS.add(new Part(plan, cell, bounds));
+        }
   }
 
   // Save format: append new patterns after the original nine. Never reorder old cells.
@@ -89,7 +93,7 @@ final class WorkshopFrameBlock extends Block {
   private static boolean interactive(BlockState state) {
     var part = PARTS.get(state.getValue(PIECE));
     return part.plan.guardian() || part.plan.press()
-        || part.plan.temple() && part.cell.y() == 0 && part.cell.x() == 1;
+        || part.plan.temple() && part.cell.y() == 0 && part.cell.x() == 1 && part.cell.z() == 0;
   }
 
   @Override

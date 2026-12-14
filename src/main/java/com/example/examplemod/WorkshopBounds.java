@@ -11,6 +11,8 @@ final class WorkshopBounds implements WorkshopGeometry {
   private final float left, floor, near, scale;
   private final int design;
   private int choice;
+  private float progress;
+  @Override public float progress() { return progress; }
   @Override public int choice() { return choice; }
   private final java.util.Set<Box> pieces = new java.util.LinkedHashSet<>();
   private record Box(int x, int y, int z, int X, int Y, int Z) {}
@@ -33,6 +35,18 @@ final class WorkshopBounds implements WorkshopGeometry {
     }
     model(plan.kind, plan.layout, false, false, 0, false);
     model(plan.kind, plan.layout, true, true, 16, true);
+    // The fangs move two pixels inward before they close. Include each position
+    // without resampling the hundreds of fixed terrace cells.
+    if (plan.temple() && cell.y() >= 0) {
+      SculkTemple.build(this, 7, true, .34F, true);
+      SculkTemple.build(this, 8, true, .39F, true);
+    }
+    if (plan.kind == WorkshopKind.ARRAY) {
+      for (int tick = 1; tick <= 24; tick++) {
+        progress = tick / 24F;
+        model(plan.kind, plan.layout, false, false, tick, true);
+      }
+    }
     if (plan.kind == WorkshopKind.INFLUENCE) {
       choice = 1;
       model(plan.kind, plan.layout, true, true, 16, true);

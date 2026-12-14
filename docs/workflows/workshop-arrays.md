@@ -2,7 +2,7 @@
 
 Build a Gleaning Circle to collect loose XP from your workshop floor. Rearrange the same blocks into a Whetstone Cross to spend banked points on excavation tools. Both arrays run on demand. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
 
-## Build the floor
+## Build the floor plans for A
 
 Use eleven Runestone blocks, four clear Runeglass blocks, a Rune of Resonance and one Runic Valve. Face the rune and the valve toward you. Read the following floor plans from above, with the front edge at the bottom. Each `#` is Runestone, `g` is clear Runeglass, and `@` is the Rune of Resonance. Leave the dots free of additional pattern stones.
 
@@ -18,6 +18,62 @@ Gleaning Circle      Whetstone Cross
 Leave the space directly above the rune open. Place the valve one block up, one block to the right and one block toward you from the rune. Place a Runestone block directly over the valve, then another one touching the back of that block and a support beneath the rear block.
 
 To change effects, move the eight floor stones between the outer ring and the inner square. Leave the glass, rune and valve assembly in place. A floor containing both patterns cannot operate.
+
+## Tall arrays
+
+Each of these four builds uses a Rune of Resonance at `@` and a valve at `P`. The valve faces you at the front of the structure. Sneak-use the unfinished rune to change its building hints. Read the layers bottom to top, with the front edge at the bottom of each picture. For materials use Runestone at `#`, clear Runeglass at `g`, cyan at `a` and red at `r`. Keep `_` clear. Dots mark unused space.
+
+### 8B · Soul Willow
+
+Collect XP with the same Linking Rod. [Creative shortcut](../playtest/README.md) `/function ad:willow`.
+
+```text
+Layer 0    Layer 1    Layer 2    Layer 3    Layer 4
+..###..    ..###..    ...##..    ..###..    ..###..
+.#####.    ..###..    ...##..    .#####.    .#####.
+.g.@.g.    ..._...    .a...a.    a#####a    .#####.
+.#...#.    ....P..    ..a.a..    .#####.    ..###..
+..#g#..    .......    .......    .......    .......
+```
+
+### 8C · Sunwell Gate
+
+Collect XP with the same Linking Rod. [Creative shortcut](../playtest/README.md) `/function ad:sunwell`.
+
+```text
+Layer 0  Layer 1  Layer 2  Layer 3  Layer 4
+.###.    .....    .....    .....    .....
+#####    #aga#    #aga#    #aga#    .#g#.
+##@##    #._.#    #...#    #...#    .....
+#...#    #..P#    #..##    .....    .....
+.....    .....    .....    .....    .....
+```
+
+### 9B · Ember Mill
+
+Repair tools with the same Linking Rod. [Creative shortcut](../playtest/README.md) `/function ad:mill`.
+
+```text
+Layer 0  Layer 1  Layer 2  Layer 3
+..#..    .....    .....    .....
+#####    ##r##    #####    .###.
+g#@#g    .#_##    .#.##    .....
+..#..    ...P.    ...#.    .....
+..g..    .....    .....    .....
+```
+
+### 9C · Iron Mantis
+
+Repair tools with the same Linking Rod. [Creative shortcut](../playtest/README.md) `/function ad:mantis`.
+
+```text
+Layer 0  Layer 1  Layer 2  Layer 3
+.###.    .###.    .#r#.    ..#..
+#...#    #r#r#    #####    .#r#.
+##@##    #g_g#    .#.#.    .....
+#...#    #..P#    ##.##    .....
+.....    .....    .....    .....
+```
 
 ## Choose a bank
 

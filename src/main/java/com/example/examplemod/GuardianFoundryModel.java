@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /** One unit per Minecraft pixel. +X points to the operator's right, +Z away from them.
- * Lifting gear runs along the front edge of the central rail. */
+ * Each frame powers the same casting cycle through its own lifting mechanism. */
 public final class GuardianFoundryModel {
   public static final float SCALE = 1;
 
@@ -64,10 +64,10 @@ public final class GuardianFoundryModel {
     var model = new GuardianFoundryModel();
     switch (study) {
       case 0 -> model.wyrm();
-      case 1 -> model.kiln();
-      case 2 -> model.sun();
+      case 1 -> model.blastTram();
+      case 2 -> model.sky();
     }
-    model.rig(study);
+    if (study==0) model.wyrmRig();
     return model.batches.entrySet().stream().map(entry -> {
       Skin key = entry.getKey();
       var boxes = List.copyOf(entry.getValue());
@@ -157,152 +157,426 @@ public final class GuardianFoundryModel {
     box(BONE,42,37,9,45,40,12);
   }
 
-  // Kiln District. A brick smelter built beside a mill crane. The staggered chimneys
-  // are hollow, with a flue over the pouring hatch and a separate ash grate below.
-  private void kiln() {
-    String brick = "bricks", slate = "deepslate_tiles";
-    box("stone_bricks",-77,0,6,-9,6,49);
-    box(brick,-69,6,14,-13,43,48);
-    box(slate,-70,43,10,-12,47,49);
-    box(brick,-64,47,16,-17,55,45);
-    box(slate,-66,55,13,-15,59,46);
-    box(OAK,-62,59,16,-24,65,43);
-    chimney(-62,27,79);
-    chimney(-42,26,72);
-    // A shouldered furnace door, heat leaking between the shutters.
-    box(ROCK,-54,20,12,-30,39,14);
-    box(ROCK,-50,39,12,-34,43,14);
-    pair("granite",12,18,9,17,38,14);
-    pair("polished_granite",8,38,9,16,42,12);
-    pair("polished_granite",5,42,9,9,45,12);
-    box(COPPER,-47,41,8,-37,46,12);
-    box(IRON,-56,17,8,-28,21,13);
-    for (int x=-52; x<-33; x+=4) {
-      box(IRON,x,22,11,x+3,38,12);
-      lit(0xeb5112,x+3,23,11,x+4,35,12);
+  // The cup rides a narrow-gauge tram along the ground, with a sliding fork on a rack.
+  // The only connection at roof height is a sagging line of furnace guild pennants.
+  private void blastTram() {
+    String brick = "bricks", slab = "stone_bricks", slate = "deepslate_tiles";
+    String clay = "terracotta", oak = "oak_planks", rail = "iron_block";
+    box("cobblestone",-78,0,6,-10,5,51);
+    box(slab,-70,5,12,-12,16,47);
+    box(brick,-63,16,14,-22,44,46);
+    box(slate,-64,44,10,-21,48,47);
+    box("polished_granite",-60,48,16,-23,51,46);
+    box(brick,-56,51,18,-29,59,45);
+    // Twin open stacks, with heat bands rather than solid caps.
+    stack(-65,24,50,80);
+    stack(-42,26,57,70);
+    pair("smooth_sandstone",14,17,10,19,36,14);
+    pair("smooth_sandstone",9,36,10,17,42,14);
+    box(clay,-51,38,10,-33,44,14);
+    box("red_sandstone",-47,38,8,-37,44,10);
+    box(ROCK,-56,18,12,-28,36,14);
+    box(ROCK,-51,36,12,-33,38,14);
+    box(IRON,-56,16,8,-28,18,14);
+    // Tap hole above a glowing checkerboard of firebrick.
+    box(COPPER,-53,26,11,-31,29,12);
+    box("coal_block",-49,29,11,-35,35,12);
+    for(int i=0;i<7;i++) {
+      int x=-56+4*i;
+      int h=21+((11*i+3)%5);
+      lit(0xe95513,x,18,11,x+4,h,12);
+      lit(0xffb62a,x+1,18,10,x+3,h-2,11);
+      box(IRON,x,18,9,x+1,25,11);
     }
-    lit(0xf36c22,-54,8,12,-30,16,14);
-    for (int x=-54; x<-29; x+=5) box(ROCK,x,7,10,x+3,16,12);
-    pair(COPPER,19,6,9,23,46,14);
-    pair("exposed_copper",18,16,8,24,20,15);
-    pair("exposed_copper",18,34,8,24,38,15);
-    // Timber bridge supported by a forked post and a slatted counterweight.
-    box(OAK,-69,66,-4,82,74,4);
-    box("spruce_planks",-69,74,-4,82,76,5);
-    box(IRON,-69,65,-3,82,66,3);
-    box(WOOD,-51,61,4,-33,74,16);
-    for (int i : new int[]{-60,-48,-39,-18,14,43,58,67,78}) {
-      box(IRON,i,67,-5,i+3,77,6);
-      box(COPPER,i,69,-6,i+3,72,-5);
+    // Floor hatch and ash pans.
+    box("gravel",-56,6,10,-28,15,12);
+    for (int x : new int[]{-55,-41}) {
+      box(IRON,x,7,9,x+12,14,10);
+      box(ROCK,x+3,10,8,x+9,12,9);
     }
-    box(OAK,60,6,0,68,65,4);
-    box(WOOD,60,6,16,68,64,24);
-    box(IRON,58,0,0,72,6,29);
-    box(IRON,60,6,24,68,54,30);
-    box(WOOD,57,57,4,71,63,16);
-    for (int i=0;i<4;i++) box(WOOD,57-5*i,45+5*i,-3,60,50+5*i,3);
-    box(OAK,68,14,0,80,45,14);
-    for(int i=0; i<5;i++) box(IRON,69,16+i*6,-3,79,20+i*6,0);
-    box("stone_bricks",25,0,-16,58,6,30);
-    box("spruce_planks",26,6,-14,58,8,14);
-    box(OAK,26,6,14,58,14,28);
-    box(WOOD,30,14,15,55,23,27);
-    box(OAK,29,23,14,56,26,28);
-    for (int x : new int[]{27,54}) box(IRON,x,2,-18,x+3,15,-14);
-    box(COPPER,41,3,-17,46,5,-16);
-    box(COPPER,33,10,-13,52,14,-12);
-    box(OAK,34,11,-14,51,13,-13);
-    for (int x : new int[]{-55,-44,-33}) {
-      box(ROCK,x,48,14,x+5,54,16);
-      lit(0xeb5112,x+1,49,13,x+4,53,14);
-      box(COPPER,x-1,54,12,x+6,55,16);
+    // Bellows on the cooler side, with the leather folds exposed.
+    box(OAK,-22,16,19,-12,20,44);
+    box("brown_wool",-21,20,20,-13,37,43);
+    for(int i=0;i<4;i++) box(WOOD,-22,21+4*i,19,-12,23+4*i,44);
+    box(OAK,-22,37,17,-11,41,44);
+    box(COPPER,-20,41,21,-15,49,26);
+    box(COPPER,-25,49,20,-15,53,26);
+
+    // Small cantilever over the hot valve. Copper flashing wraps the eaves.
+    box(OAK,-70,16,3,-64,72,10);
+    box(OAK,-22,42,4,-16,71,10);
+    box(WOOD,-69,49,5,-17,54,12);
+    box("weathered_cut_copper",-72,54,-5,-13,57,6);
+    box("cut_copper",-71,57,2,-14,60,12);
+    box("exposed_cut_copper",-71,60,7,-15,65,20);
+    box("cut_copper",-69,65,16,-15,68,23);
+    for(int x : new int[]{-65,-22}) box(COPPER,x,71,2,x+5,75,8);
+    box(WOOD,-65,66,4,-61,71,7);
+    box(OAK,-71,35,-3,-60,40,5);
+    box(IRON,-68,34,-5,-60,39,-3);
+    chain(-64,26,34,-2,IRON,rail);
+    box(slab,-77,0,-7,-55,6,6);
+    box("polished_granite",-72,6,-5,-56,14,6);
+    box(IRON,-70,8,-6,-58,13,-5);
+    rim(COPPER,-72,14,-6,-56,16,7,2);
+
+    // The millrace. Back posts stand on separate rubble footings. The wheel turns
+    // in front of the support, taking up the cable which runs down to the tram.
+    box("mossy_cobblestone",28,0,-15,79,5,22);
+    box(slab,31,0,22,69,8,35);
+    box(slab,57,5,1,76,19,22);
+    box(WOOD,57,19,3,69,74,8);
+    box(OAK,58,8,25,68,57,33);
+    box(IRON,56,45,11,70,55,25);
+    box(OAK,43,8,14,51,45,22);
+    box(WOOD,50,38,13,66,44,20);
+    box("mossy_stone_bricks",56,15,22,71,30,34);
+    box("mossy_stone_bricks",31,8,23,54,21,32);
+    box(OAK,70,19,11,76,44,16);
+    box(IRON,47,35,-11,79,38,-8);
+    box(WOOD,60,34,-12,68,44,-11);
+    box(IRON,62,44,-11,66,47,-9);
+    box(OAK,42,73,-6,83,77,7);
+    box(oak,42,77,-6,83,79,-3);
+    box(oak,42,77,4,83,79,7);
+    box(WOOD,56,74,7,70,78,8);
+    box(OAK,60,47,0,68,56,3);
+    box(OAK,58,5,-8,69,30,1);
+    box(IRON,58,30,-11,69,35,-8);
+    box(COPPER,59,31,-12,69,34,-11);
+    chain(64,24,30,-10,IRON,rail);
+
+    // Hang the three emblems independently, so daylight shows between the flags.
+    int[] x = {-17,-9,1,10,20,30,38,45};
+    int[] y = {73,71,69,67,68,70,72};
+    for(int i=0;i<y.length;i++) {
+      box(OAK,x[i],y[i],2,x[i+1],y[i]+2,4);
+      if(i>0) box(WOOD,x[i]-1,Math.min(y[i-1],y[i]),1,x[i]+1,Math.max(y[i-1],y[i])+2,2);
     }
+    flag(-5,70,"fire","red_wool");
+    flag(13,67,"hammer","yellow_wool");
+    flag(31,70,"drop","cyan_wool");
+
+    // Open, tub-shaped quench tank. Iron hoops wrap the staves.
+    box(WOOD,28,5,-14,57,9,13);
+    rim("spruce_planks",28,9,-14,57,18,13,2);
+    box(IRON,27,6,-15,58,8,-14);
+    box(IRON,27,14,-15,58,16,-14);
+    for(int i : new int[]{44,53}) box(IRON,i,6,-16,i+3,17,-15);
+    box(rail,35,18,-14,51,19,-12);
+    box(COPPER,30,11,8,55,24,11);
+    box(IRON,32,21,7,54,23,8);
+    box(IRON,33,16,6,35,21,7);
+    box(IRON,51,16,6,53,21,7);
+
+    // A narrow track in front of the loading stone. The basalt sill behind it
+    // catches drips without bridging across the rune.
+    box(slab,-52,0,-8,-8,4,6);
+    box(slab,8,0,-8,28,4,8);
+    box("coarse_dirt",-9,0,8,28,2,15);
+    for(int i=-54;i<42;i+=8) box(OAK,i,0,-23,i+4,2,-15);
+    box(rail,-55,2,-22,44,4,-21);
+    box(rail,-55,2,-17,44,4,-16);
+    for(int i : new int[]{-55,42}) box(IRON,i,4,-23,i+2,11,-15);
+
+    part=Part.LAVA;
+    lit(0xff511d,-70,14,-4,-58,15,5);
+    lit(0xffc149,-68,15,-3,-65,16,1);
+    part=Part.WATER;
+    lit(0x1f6f94,30,10,-12,55,15,8);
+    lit(0x57cdf9,32,15,-10,38,16,-9);
+    lit(0x57cdf9,47,15,-8,51,16,-7);
+    lit(0x1f8eb2,43,77,-3,83,78,4);
+
+    part=Part.WINCH;
+    // Eight square scoops carried by a stepped oak frame.
+    for(int i=0;i<4;i++) {
+      paddle(i,OAK,-2,4,2,12,-4);
+      paddle(i,oak,-6,15,6,19,-7);
+      paddle(i,WOOD,6,13,10,17,-5);
+      paddle(i,WOOD,9,9,13,13,-6);
+      paddle(i,oak,10,10,14,14,-8);
+      paddle(i,IRON,-3,12,3,15,-6);
+      paddle(i,COPPER,-2,16,2,18,-8);
+    }
+    box(OAK,60,48,-7,68,56,0);
+    box(IRON,59,47,-9,69,57,-7);
+    box(COPPER,61,49,-11,67,55,-9);
+    box(rail,63,51,-13,65,53,-11);
+
+    part=Part.TRAY;
+    box(IRON,33,17,-6,53,20,6);
+    rim(clay,33,20,-6,53,22,6,2);
+    box(rail,31,18,-3,33,21,3);
+    box(rail,53,18,-3,55,21,3);
+
+    part=Part.TROLLEY;
+    box(IRON,-10,6,-23,10,10,-15);
+    for (int i : new int[]{-9,4}) {
+      box(ROCK,i,4,-23,i+5,6,-15);
+      box(COPPER,i+1,5,-24,i+4,8,-23);
+    }
+    box(rail,-9,10,-21,-5,39,-17);
+    for(int i=0;i<8;i++) box(IRON,-8,11+3*i,-22,-6,13+3*i,-21);
+    box(COPPER,-10,39,-22,-4,42,-16);
+    box(OAK,2,10,-22,9,13,-16);
+    part=Part.HOIST;
+    box(IRON,-9,-2,-17,2,2,-14);
+    box(IRON,-2,-2,-14,2,2,-8);
+    box(COPPER,-10,-3,-22,-9,3,-16);
+    part=Part.BUCKET;
+    box(ROCK,-8,-6,-5,8,-4,5);
+    rim("polished_granite",-10,-4,-6,10,4,6,2);
+    rim(IRON,-11,4,-7,11,6,7,3);
+    box(COPPER,11,3,-3,14,6,3);
+    box(IRON,-4,-3,-8,4,3,-6);
   }
 
-  private void chimney(int x, int z, int top) {
-    box("bricks",x,65,z,x+14,top-4,z+14);
-    box(ROCK,x-1,top-4,z-1,x+15,top-2,z+15);
-    box("bricks",x-1,top-2,z-1,x+15,top,z+3);
-    box("bricks",x-1,top-2,z+11,x+15,top,z+15);
-    box("bricks",x-1,top-2,z+3,x+3,top,z+11);
-    box("bricks",x+11,top-2,z+3,x+15,top,z+11);
+  private void paddle(int turn,String material,int x,int y,int X,int Y,int z) {
+    for(int i=0;i<turn;i++) {
+      int a=-Y,b=-y;
+      y=x; Y=X; x=a; X=b;
+    }
+    int Z = z == -8 ? -6 : 0;
+    box(material,64+x,52+y,z,64+X,52+Y,Z);
   }
 
-  // Sunken Sun. Stepped sandstone terraces, a solar eye and a patinated lintel.
-  private void sun() {
-    box(TILE,-76,0,6,-10,4,50);
-    box("sandstone",-70,4,14,-12,42,49);
-    box(SAND,-68,42,16,-14,55,47);
-    box(SAND,-64,55,19,-16,63,45);
-    box(TILE,-59,63,20,-24,68,43);
-    box(SAND,-55,68,22,-26,73,42);
-    box(GOLD,-50,73,25,-32,76,40);
-    pair("chiseled_sandstone",20,4,9,29,36,14);
-    pair(TILE,19,36,8,27,41,15);
-    pair(JADE,21,42,9,25,51,16);
-    pair(SAND,17,51,11,23,59,18);
-    pair(TILE,14,59,12,19,65,20);
-    box(TILE,-60,15,12,-24,42,14);
-    box(ROCK,-53,25,11,-31,36,12);
-    pair(GOLD,11,25,10,13,35,12);
-    box(GOLD,-55,23,9,-29,25,12);
-    box("red_sandstone",-61,4,10,-23,15,14);
-    for (int x=-59; x<-24; x+=7) box(GOLD,x,7,9,x+3,15,10);
-    // The amber pupil is built in contiguous courses, each inset from the next.
-    box(TILE,-58,42,9,-26,56,16);
-    box(TILE,-53,56,10,-31,62,19);
-    box(TILE,-48,62,10,-36,66,20);
-    for (int i=0; i<5; i++) {
-      int width=3+3*i;
-      box(JADE,-42-width,58-i*3,6,-42+width,61-i*3,9);
-      pair(GOLD,width,58-i*3,6,width+3,61-i*3,10);
-      pair(GOLD,15-3*i,43-i*2,7,18-3*i,45-i*2,10);
+  private void flag(int x,int y,String motif,String wool) {
+    box("workshop/foundry_"+motif,x-8,y-16,0,x+8,y,1);
+    for(int i : new int[]{-7,5}) {
+      box(wool,x+i,y,0,x+i+2,y+3,1);
+      box(wool,x+i,y-19,0,x+i+2,y-16,1);
     }
-    box(GOLD,-45,61,6,-39,64,10);
-    box(GOLD,-45,35,7,-39,37,10);
-    box(GOLD,-49,44,5,-35,52,6);
-    box(GOLD,-46,52,5,-38,55,6);
-    lit(0xffa724,-48,45,4,-36,51,5);
-    lit(0xffdd66,-45,51,4,-39,54,5);
-    box("obsidian",-44,45,3,-40,52,4);
-    box(JADE,-66,66,-3,81,73,4);
-    box(TILE,-66,73,-4,81,76,5);
-    box(GOLD,-66,65,-4,81,66,5);
-    box(SAND,-52,66,4,-32,74,22);
-    for (int x=-61; x<=71; x+=16) {
-      box(TILE,x,67,-4,x+9,72,-3);
-      box(GOLD,x+3,68,-5,x+6,71,-4);
-      box(SAND,x+1,76,-3,x+8,78,4);
+    box(wool,x-4,y-18,0,x+4,y-16,1);
+  }
+
+  private void stack(int x,int z,int low,int top) {
+    box("bricks",x,low,z,x+16,top-7,z+17);
+    box(IRON,x-1,top-7,z-1,x+17,top-5,z+18);
+    rim("bricks",x,top-5,z,x+16,top,z+17,3);
+    box(ROCK,x+3,top-5,z+3,x+13,top-4,z+14);
+  }
+
+  // The paired furnaces of the Sunbird and Moonbird. Their pinions frame three
+  // suspended stars. No gantry or running gear crosses the space between them.
+  private void sky() {
+    String white = "quartz_block_side", gold = GOLD;
+    String lapis = "lapis_block", tile = "prismarine_bricks", rock = "tuff_bricks";
+    String rust = "red_sandstone", red = "red_terracotta", ash = "gray_terracotta";
+
+    // The firebird's nest. A cleft between the stones reveals the fire inside.
+    box(ash,-79,0,6,-10,4,49);
+    box(rock,-66,4,16,-15,11,47);
+    box(ash,-61,11,22,-24,18,45);
+    box("gilded_blackstone",-58,18,21,-27,23,43);
+    pair("polished_tuff",15,4,9,26,12,16);
+    pair(ROCK,11,12,11,23,18,22);
+    pair(COPPER,10,18,14,20,25,21);
+    box(ROCK,-55,4,11,-29,11,16);
+    lit(0xf5430f,-52,5,10,-32,10,11);
+    lit(0xffaa1a,-48,6,9,-36,10,10);
+    for(int x=-52; x<=-34; x+=6) box(ash,x,4,8,x+2,10,9);
+    // Layered pinions. The outer feathers are higher than the crown.
+    pair(red,12,22,20,22,55,44);
+    pair(rust,20,27,24,29,48,43);
+    pair(red,23,48,26,29,61,44);
+    pair(rust,17,41,14,25,57,23);
+    pair(COPPER,19,43,10,22,58,14);
+    pair("orange_terracotta",17,42,5,23,49,10);
+    box(red,-70,58,23,-59,72,43);
+    box(ROCK,-68,61,34,-52,69,48);
+    box(red,-29,55,16,-12,67,22);
+    for(int i=0;i<3;i++) {
+      int d=12+6*i, h=59+6*i;
+      pair("orange_terracotta",d,48+3*i,9,d+5,h,15);
+      pair("yellow_terracotta",d,h,8,d+5,h+4,16);
+      pair("red_sandstone",d+1,49+3*i,7,d+4,h,9);
+      pair(gold,d+2,h+4,8,d+5,h+7,13);
+      pair(red,d+3,h+6,4,d+5,h+7,8);
+      pair(gold,d+4,h+7,4,d+6,h+9,8);
     }
-    box(SAND,59,0,0,70,65,8);
-    box(SAND,59,0,8,70,64,24);
-    box(TILE,60,0,24,68,55,30);
-    box(TILE,46,38,0,58,55,16);
-    box(JADE,50,55,1,58,63,8);
-    box(TILE,48,36,1,56,38,11);
-    box(GOLD,50,34,2,54,36,9);
-    box(JADE,51,30,3,53,34,8);
-    box(GOLD,42,55,0,50,58,8);
-    box(SAND,56,58,-4,71,64,4);
-    box(TILE,70,0,0,78,38,14);
-    box(JADE,71,38,-3,76,44,12);
-    box(SAND,25,0,-17,58,8,29);
-    box(TILE,27,8,14,58,16,26);
-    box(SAND,29,16,15,56,21,25);
-    box(JADE,33,21,16,52,25,24);
-    box(TILE,39,25,17,48,30,24);
-    box(GOLD,41,30,18,46,32,23);
+    // An angular hooked bill opens into the stream at X=-42, Y=32.
+    box(red,-58,24,17,-26,54,43);
+    box(rust,-54,53,19,-30,61,42);
+    box("red_sandstone",-50,61,22,-34,71,45);
+    box(COPPER,-47,71,24,-37,75,43);
+    box(gold,-44,75,25,-40,79,42);
+    box("orange_terracotta",-57,37,11,-27,53,17);
+    box(ROCK,-53,28,11,-31,36,17);
+    box(COPPER,-52,25,8,-32,28,18);
+    box(gold,-48,27,7,-36,29,11);
+
+    pair("orange_terracotta",11,29,10,15,36,16);
+    pair(gold,13,26,9,15,30,10);
+    box(gold,-50,36,7,-34,41,14);
+    box("yellow_terracotta",-46,41,6,-38,47,11);
+    pair(ROCK,4,41,9,14,48,12);
+    pair(red,3,47,7,10,52,10);
+    pair(COPPER,8,50,6,15,55,11);
+    for (int x : new int[]{-51,-33}) {
+      lit(0xff6a16,x-4,42,8,x+4,46,9);
+      lit(0xffdf74,x-2,42,7,x+2,46,8);
+      box(ROCK,x-1,42,6,x+1,45,7);
+    }
+    box(gold,-44,48,8,-40,55,12);
+    box("yellow_terracotta",-46,55,10,-38,61,19);
+    box("red_sandstone",-49,61,10,-35,67,22);
+    box(COPPER,-48,65,6,-36,70,10);
+    box(gold,-45,70,5,-39,74,10);
+    lit(0xffde7b,-43,66,5,-41,69,6);
+
+    // The left chain descends from the bird's talon to the hot intake.
+    box("orange_terracotta",-68,35,4,-60,42,17);
+    box(COPPER,-69,34,-3,-59,39,4);
+    box(gold,-67,33,-4,-61,38,-3);
+    chain(-64,26,34,-1,ROCK,gold);
+    box(rock,-78,0,-7,-54,4,6);
+    box("gilded_blackstone",-73,4,-5,-55,8,6);
+    box(red,-71,8,-5,-57,13,6);
+    box(ROCK,-69,9,-6,-59,12,-5);
+    rim(COPPER,-72,13,-6,-56,16,7,2);
+
+    // Individual stars follow the arc traversed by the cup. The center star has a
+    // long falling point. Its smaller satellites mark the two ends of the arc.
+    star(-4,69,6);
+    star(17,74,4);
+    star(32,66,3);
+
+    // The moonbird is a long-necked heron in profile. Its crest sweeps back over
+    // the reservoir. The head and counterweighted tail enclose a crescent of sky.
+    box(rock,26,0,-16,77,4,22);
+    box(tile,29,4,-14,57,8,14);
+    box("mossy_stone_bricks",31,0,22,70,10,35);
+    box(TILE,32,10,23,67,20,32);
+    box(lapis,50,20,20,69,29,30);
+    box(tile,38,20,21,50,25,29);
+    box(white,57,4,-7,75,17,20);
+    box(TILE,57,17,-3,71,33,20);
+    box(tile,58,33,3,70,58,21);
+    box(lapis,59,31,21,69,54,28);
+    box("light_blue_terracotta",57,29,20,69,31,32);
+    box(white,67,42,0,72,60,14);
+    // Tail feathers curl over the right-hand edge of the plinth.
+    for (int i=0;i<3;i++) {
+      int x=71+i*4, y=25+6*i;
+      box(TILE,x,y-8,4,x+4,y+2,19);
+      box(lapis,x,y+2,3,x+4,y+6,17);
+      box(white,x+1,y+6,4,x+4,y+9,12);
+    }
+    box(white,73,34,10,78,39,16);
+    box(lapis,75,39,8,78,44,15);
+    box(tile,47,32,9,58,43,18);
+    box(white,48,43,11,58,47,17);
+    box(lapis,45,37,10,51,42,13);
+    box(white,45,33,12,48,37,14);
+    // Bent neck, dark eye stripe and long gold bill above the mould.
+    box(white,54,52,0,67,61,15);
+    box(white,45,57,-3,60,66,8);
+    box(lapis,43,60,-4,62,65,-3);
+    box(ROCK,46,59,-5,52,64,-4);
+    lit(0x67f7ff,47,60,-6,50,63,-5);
+    box(white,47,66,-2,64,70,7);
+    box(lapis,55,70,-1,70,74,6);
+    box(tile,65,74,0,79,77,5);
+    box(white,72,77,0,84,79,4);
+    box(white,64,66,1,75,69,5);
+    box(gold,37,56,-3,45,60,5);
+    box("yellow_terracotta",35,54,-2,42,58,4);
+    box(gold,35,51,-1,38,54,3);
+    box(white,39,55,5,45,58,7);
+
+    box(TILE,59,27,-11,69,34,-3);
+    box(white,58,30,-12,70,35,-11);
+    box(tile,58,17,-7,68,27,-3);
+    chain(64,23,27,-10,lapis,gold);
+    // Two sharply cut wings fold down across the arms of the valve.
     for (int i=0; i<3; i++) {
-      box(TILE,28+i*10,3,-18,35+i*10,7,-17);
-      box(JADE,30+i*10,4,-19,33+i*10,6,-18);
+      int x=48+i*4;
+      box(white,x,42-i*4,-11,x+4,47-i*4,-8);
+      box(tile,x,38-i*4,-10,x+3,42-i*4,-8);
+      box(white,124-x,42-i*4,-11,128-x,47-i*4,-8);
+      box(tile,125-x,38-i*4,-10,128-x,42-i*4,-8);
+    }
+    box(lapis,60,48,-9,68,56,3);
+    box(lapis,46,41,0,56,47,9);
+    box(tile,53,40,-8,56,45,0);
+    box(tile,72,40,-8,75,45,3);
+    box(white,58,47,-10,70,56,-9);
+
+    // Broad pale lip with two staggered courses suggesting a scallop shell.
+    rim("prismarine_bricks",29,8,-14,57,16,14,2);
+    rim(white,28,16,-15,58,18,15,3);
+    box(gold,37,18,-15,50,19,-12);
+    for(int i=0;i<3;i++) {
+      int a=30+4*i;
+      box(white,a,7+i*2,-16,a+4,12+i*2,-14);
+      box(white,82-a,7+i*2,-16,86-a,12+i*2,-14);
+    }
+    box(lapis,41,11,-17,45,16,-16);
+    box(white,30,8,15,54,13,21);
+    box(TILE,32,13,16,54,21,22);
+    box(lapis,36,21,16,50,24,20);
+    box(white,40,24,16,46,28,19);
+    // Single, broken pavement of stars in front of the controller.
+    for(int x : new int[]{-32,-16,0,16}) {
+      box(TILE,x-6,0,-16,x+6,2,-8);
+      box(lapis,x-3,2,-15,x+3,3,-9);
+      box(gold,x-2,3,-14,x+2,4,-10);
+    }
+    box(rock,-53,0,-7,-9,3,6);
+    box(tile,9,0,-6,24,3,14);
+    box(lapis,-10,0,9,9,3,14);
+    box(TILE,16,0,14,26,2,20);
+    box(tile,60,0,-18,76,5,-16);
+
+    part=Part.LAVA;
+    lit(0xf93f15,-70,13,-4,-58,15,5);
+    lit(0xffb855,-65,15,0,-59,16,3);
+    part=Part.WATER;
+    lit(0x218fb9,31,9,-12,55,15,12);
+    lit(0x78f6ff,33,15,-11,39,16,-10);
+    lit(0x78f6ff,44,15,8,52,16,9);
+
+    part=Part.WINCH;
+    box(lapis,60,48,-13,68,56,-10);
+    box(gold,62,56,-13,66,62,-10);
+    box(gold,62,42,-13,66,48,-10);
+    box(gold,56,50,-13,60,54,-10);
+    box(gold,68,50,-13,72,54,-10);
+    lit(0x85faff,62,50,-14,66,54,-13);
+
+    part=Part.TRAY;
+    box(TILE,34,17,-5,52,20,5);
+    rim(gold,33,20,-6,53,22,6,2);
+    box(white,31,19,-3,34,21,3);
+    box(white,52,19,-3,55,21,3);
+    part=Part.BUCKET;
+    // Floating crucible: no solid connection to the bridge or to the loading rune.
+    box(TILE,-6,-5,-5,6,-3,5);
+    rim(white,-10,-3,-6,10,3,6,2);
+    rim(gold,-11,3,-7,11,6,7,3);
+    box(gold,11,4,-3,14,6,3);
+    box(lapis,-4,-2,-7,4,3,-6);
+    lit(0x59e6fd,-2,-1,-8,2,2,-7);
+    box(gold,-4,-6,-3,4,-5,3);
+    for(int x : new int[]{-9,6}) {
+      box(TILE,x,-4,-6,x+3,-3,6);
+      box(gold,x,-3,-7,x+3,2,-6);
     }
   }
 
-  private void rig(int study) {
-    String lining = switch (study) { case 0 -> ROCK; case 1 -> OAK; default -> TILE; };
-    String pin = switch (study) { case 0 -> "exposed_copper"; case 1 -> COPPER; default -> GOLD; };
-    String beam = switch (study) { case 0 -> IRON; case 1 -> WOOD; default -> SAND; };
-    String band = switch (study) { case 0 -> "red_nether_bricks"; case 1 -> IRON; default -> JADE; };
+  private void star(int x,int y,int radius) {
+    box(TILE,x-radius,y-radius,0,x+radius,y+radius,5);
+    box(GOLD,x-radius,y-1,-1,x+radius,y+1,0);
+    box(GOLD,x-1,y-radius,-1,x+1,y-1,0);
+    box(GOLD,x-1,y+1,-1,x+1,y+radius,0);
+    box(GOLD,x-1,y-2*radius,1,x+1,y-radius,4);
+    box(GOLD,x-1,y+radius,1,x+1,y+radius+2,4);
+    lit(0x99fcff,x-1,y-1,-2,x+1,y+1,-1);
+  }
+
+  private void wyrmRig() {
+    String lining = ROCK, pin = "exposed_copper", beam = IRON, band = "red_nether_bricks";
 
     // Floor rails stop at the rune's edges. The player can see the point of loading.
     for (int x=-34; x<=14; x+=8) {
@@ -402,14 +676,7 @@ public final class GuardianFoundryModel {
     box(IRON,-2,-2,-8,2,0,-6);
 
     box(IRON,11,3,-3,14,6,3);
-    if (study == 0) {
-      for (int x : new int[]{-7,4}) box(BONE,x,-5,-8,x+3,0,-7);
-    } else if (study == 1) {
-      box(COPPER,-8,-6,-6,8,-4,-5);
-    } else {
-      box(GOLD,-5,-5,-7,5,-3,-6);
-      box(JADE,-3,-6,-7,3,-5,-6);
-    }
+    for (int x : new int[]{-7,4}) box(BONE,x,-5,-8,x+3,0,-7);
   }
 
   private void rim(String material, int x,int y,int z,int X,int Y,int Z,int w) {
@@ -435,12 +702,24 @@ public final class GuardianFoundryModel {
       if (layer.part == Part.FIXED || layer.part == Part.LAVA || layer.part == Part.WATER)
         layer.draw.accept(g);
     }
-    // Moving pieces reserve the winch sweep, mould, connector, carriage and cup path.
-    g.box(0,53,41,-20,75,63,-11);
+    // The mould and item use a common opening. Each power train has its own moving envelope.
     g.box(0,31,9,-6,55,22,6);
     g.box(0,36,20,-4,50,30,4);
-    g.box(0,-54,59,-9,42,74,8);
-    g.box(0,-44,17,-8,32,61,8);
     g.box(0,-53,10,-9,45,46,9);
+    switch (design) {
+      case 0 -> {
+        g.box(0,53,41,-20,75,63,-11);
+        g.box(0,-54,59,-9,42,74,8);
+        g.box(0,-44,17,-8,32,61,8);
+      }
+      case 1 -> {
+        g.box(0,44,32,-8,84,72,0);
+        g.box(0,56,44,-13,72,60,-8);
+        g.box(0,-52,4,-24,40,10,-15);
+        g.box(0,-52,10,-22,26,42,-16);
+        g.box(0,-51,13,-17,32,39,-8);
+      }
+      case 2 -> g.box(0,53,41,-14,75,63,-10);
+    }
   }
 }

@@ -25,9 +25,18 @@ public final class WorkshopArrayTests {
   public static void run(GameTestHelper h) {
     var level = h.getLevel();
     var at = h.absolutePos(new BlockPos(3, 2, 3));
-    var core = at.above(4);
-    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 0);
-    check(h, ring.formed() && ring.layout() == 0, "Form Gleaning Circle");
+    for (int layout = 0; layout <= 4; layout += 2) {
+      testPair(h, at, layout);
+      for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 6, 3)))
+        if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
+    }
+  }
+
+  private static void testPair(GameTestHelper h, BlockPos at, int layout) {
+    var level = h.getLevel();
+    var core = at.above(6);
+    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout);
+    check(h, ring.formed() && ring.layout() == layout, "Form Gleaning Circle");
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 2.5);
@@ -61,10 +70,10 @@ public final class WorkshopArrayTests {
         "An empty ring cannot replay a deposit");
 
     // Leave the bank overhead, clear the floor and rebuild the same parts in the second pattern.
-    for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 3, 3)))
+    for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 5, 3)))
       if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
-    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 1);
-    check(h, cross.formed() && cross.layout() == 1, "Form Whetstone Cross");
+    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout + 1);
+    check(h, cross.formed() && cross.layout() == layout + 1, "Form Whetstone Cross");
     pull(cross, player);
     check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
     var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());

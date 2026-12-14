@@ -36,14 +36,30 @@ final class WorkshopBuilderItem extends BlockItem {
     CIRCLE(WorkshopKind.ARRAY, 0, "Gleaning Circle"),
     CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross");
 
-    final WorkshopPattern pattern;
     final String title;
-    final int minX, maxX, minZ, maxZ, bottom, top;
+    private final Footprint[] styles = new Footprint[3];
 
     Design(WorkshopKind kind) { this(kind, 0, kind.title); }
 
     Design(WorkshopKind kind, int layout, String title) {
-      pattern = WorkshopPattern.of(kind, layout);
+      this.title = title;
+      for (int i = 0; i < styles.length; i++) {
+        int plan = kind == WorkshopKind.ARRAY ? layout + 2 * i : layout;
+        styles[i] = new Footprint(WorkshopPattern.of(kind, plan),
+            kind == WorkshopKind.ARRAY ? WorkshopPattern.ARRAY_NAMES.get(plan) : title);
+      }
+    }
+
+    Footprint footprint(int style) { return styles[style]; }
+  }
+
+  static final class Footprint {
+    final WorkshopPattern pattern;
+    final String title;
+    final int minX, maxX, minZ, maxZ, bottom, top;
+
+    Footprint(WorkshopPattern pattern, String title) {
+      this.pattern = pattern;
       this.title = title;
       var x = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::x).summaryStatistics();
       var z = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::z).summaryStatistics();
@@ -82,7 +98,7 @@ final class WorkshopBuilderItem extends BlockItem {
   }
 
   private static String label(ItemStack stack) {
-    return selected(stack).label() + " • " + letter(stack);
+    return selected(stack).footprint(style(stack)).label() + " • " + letter(stack);
   }
 
   private static char letter(ItemStack stack) {
@@ -92,7 +108,7 @@ final class WorkshopBuilderItem extends BlockItem {
   @Override
   public Component getName(ItemStack stack) {
     return Component.translatable("block.examplemod.workshop_builder")
-        .append(" • " + selected(stack).title + " " + letter(stack));
+        .append(" • " + selected(stack).footprint(style(stack)).title + " " + letter(stack));
   }
 
   private static boolean allowed(Player player) {
@@ -136,7 +152,7 @@ final class WorkshopBuilderItem extends BlockItem {
     if (player.isShiftKeyDown()) return cycle(player, stack);
     if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
     if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
-    var design = selected(stack);
+    var design = selected(stack).footprint(style(stack));
     var front = context.getHorizontalDirection().getOpposite();
     var origin = design.origin(context.getClickedPos(), front);
     var right = front.getCounterClockWise();
@@ -159,7 +175,7 @@ final class WorkshopBuilderItem extends BlockItem {
       AnvilWork.message(server, "Could not place the workshop here");
       return InteractionResult.FAIL;
     }
-    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(design == Design.TEMPLE ? 0 : style(stack));
+    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(design.pattern.temple() ? 0 : style(stack));
     AnvilWork.message(server, label(stack));
     return InteractionResult.SUCCESS;
   }

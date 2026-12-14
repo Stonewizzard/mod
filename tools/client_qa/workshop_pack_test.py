@@ -24,24 +24,24 @@ def run(root, qa, process, native_chat_command, expect, capture, prepared=False)
     chat("time set noon")
     chat("tp @s ~ ~ ~ 180 0")
     # Block the last machine, verify that the first one was untouched.
-    chat("setblock ~12 ~ ~-27 stone")
+    chat("setblock ~11 ~ ~-29 stone")
     chat("function ad:all")
     chat("execute if block ~-6 ~ ~-4 air run say FIRST_EMPTY")
-    chat("setblock ~12 ~ ~-27 air")
+    chat("setblock ~11 ~ ~-29 air")
     chat("function ad:all")
     chat("function ad:check")
-    # The temple sits behind the still. Check its summit separately from the old chamber.
-    chat("execute if block ~6 ~3 ~-11 examplemod:binding_rune[formed=true,facing=south] run say SUMMIT_OK")
+    # The temple occupies the middle of the yard. Check its summit separately from the old chamber.
+    chat("execute if block ~ ~5 ~-16 examplemod:binding_rune[formed=true,facing=south] run say SUMMIT_OK")
     capture("workshop-pack-check", .5)
     chat("gamemode spectator")
-    chat("tp @s ~ ~14 ~6 180 36")
+    chat("tp @s ~ ~20 ~8 180 44")
     process("xdotool", "key", "F1")
     capture("workshop-pack-gallery", 1.5)
     process("xdotool", "key", "F1")
     log = (qa / "client.log").read_text(errors="replace")
-    for marker in ("No room for cross", "FIRST_EMPTY", "All 10 workshops formed.", "SUMMIT_OK"):
+    for marker in ("No room for mantis", "FIRST_EMPTY", "All 14 workshops formed.", "SUMMIT_OK"):
         assert marker in log, marker
     result = qa / "result.json"
     report = json.loads(result.read_text()) if prepared else {}
-    report.update({"pass": True, "layouts": 10, "blocked": True, "yard": True})
+    report.update({"pass": True, "layouts": 14, "blocked": True, "yard": True})
     result.write_text(json.dumps(report))

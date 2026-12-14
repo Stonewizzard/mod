@@ -33,7 +33,7 @@ def gallery(process, command, expect, capture):
                 for second in (False, True):
                     command('shop_gallery', index=index, second=second)
                     expect(shopScene=f'gallery_{index}_{str(second).lower()}', shopFormed=True,
-                           shopDesign=style, shopLayout=int(i in (0, 1, 8)))
+                           shopDesign=style, shopLayout=(2*style + i-7 if i >= 7 else int(i in (0, 1))))
                     label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
                     capture(label, .62 if second else 3.1)
                 for detail in {3: ('roof', 'axle'), 15: ('realms',), 18: ('reference',)}.get(index, ()):
@@ -96,7 +96,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         key('F1')
         command('shop_stairs')
         key(1)
-        expect(shopScene='shop_stairs', shopHandEmpty=False, shopAltitude=-3)
+        expect(shopScene='shop_stairs', shopHandEmpty=False, shopAltitude=-5)
         with temple_clip(qa):
             capture('workshop-temple-base', .4)
             process('xdotool', 'keydown', 'w')
@@ -124,6 +124,22 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
             aim('temple_target')
             use()
             expect(shopCollected=True, shopTarget=False)
+        # Repeat with a different part. Only move the camera away after the player confirms.
+        key(2)
+        aim('temple_target')
+        use()
+        expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
+        aim('temple_pull')
+        key('F1')
+        confirm()
+        expect(shopCorrupt=True, shopPhase=5)
+        command('shop_temple_pulse')
+        expect(shopScene='shop_temple_pulse')
+        for ticks, label in ((41, 'stairlight'), (28, 'heartlight')):
+            wait_for(lambda s: s.get('shopTicks', 0) <= ticks, label)
+            capture('workshop-temple-'+label, .04)
+        expect(shopPhase=0, shopCorrupt=True)
+        key('F1')
     command('shop_guardian')
     expect(shopScene='shop_guardian', shopFormed=False, shopKind='FOUNDRY')
     key('F1')
@@ -237,7 +253,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     expect(shopTarget=False, shopHandEmpty=False)
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
-        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'layouts': 10, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
+        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'layouts': 14, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
 def previews(qa, process):

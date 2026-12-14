@@ -2,6 +2,7 @@ package com.example.examplemod;
 
 /** Shared by the tessellator and the server-side collision calculations. No client references. */
 public interface WorkshopGeometry {
+  default float progress() { return 0; }
   default int design() { return 0; }
   default int choice() { return 0; }
   /** Subsequent surfaces use this block texture at one texel per pixel. */
@@ -15,7 +16,7 @@ public interface WorkshopGeometry {
   default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active) {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
-      case ARRAY -> WorkshopCircuit.build(this, layout == 0, time, active);
+      case ARRAY -> WorkshopCircuit.build(this, layout % 2 == 0, time, active);
       case INFLUENCE, SCULK -> {
         if (kind == WorkshopKind.SCULK && layout == 1) SculkTemple.build(this, time, active);
         else DeepWorkshops.build(this, kind, time, active);

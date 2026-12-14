@@ -14,14 +14,18 @@ PACK = ROOT / "docs/playtest/workshops.zip"
 COURT = {
     ("FOUNDRY", 1): ("foundry", -6, 3),
     ("STILL", 1): ("still", 6, 3),
-    ("BATH", 0): ("bath", -11, 17),
-    ("UNVEILER", 0): ("unveil", -3, 17),
-    ("TRANSFER", 0): ("transfer", 6, 17),
-    ("INFLUENCE", 0): ("influence", -12, 25),
-    ("SCULK", 0): ("sculk", -4, 25),
-    ("SCULK", 1): ("temple", 6, 8),
-    ("ARRAY", 0): ("circle", 4, 25),
-    ("ARRAY", 1): ("cross", 12, 25),
+    ("BATH", 0): ("bath", -11, 9),
+    ("UNVEILER", 0): ("unveil", -11, 15),
+    ("TRANSFER", 0): ("transfer", 11, 7),
+    ("INFLUENCE", 0): ("influence", -11, 19),
+    ("SCULK", 0): ("sculk", 11, 11),
+    ("SCULK", 1): ("temple", 0, 10),
+    ("ARRAY", 0): ("circle", 11, 15),
+    ("ARRAY", 1): ("cross", 11, 21),
+    ("ARRAY", 2): ("willow", -11, 26),
+    ("ARRAY", 3): ("mill", -4, 26),
+    ("ARRAY", 4): ("sunwell", 4, 26),
+    ("ARRAY", 5): ("mantis", 11, 27),
 }
 BLOCKS = {
     "#": "runestone", "g": "runeglass", "r": "red_runeglass", "b": "blue_runeglass",
@@ -42,7 +46,7 @@ def plans():
         numbers = [int(n) for n in re.findall(r'\d+', args.split('"')[0])]
         layout, left, front = ([0] + numbers if len(numbers) == 2 else numbers)
         layers = [s.split("/") for s in re.findall(r'"([^"]+)"', args)]
-        # The temple controller sits three blocks above the foot of its staircase.
+        # The temple controller sits five blocks above the foot of its staircase.
         # Keep the pack anchored at ground level even when the rune is elevated.
         assert any(rows[front][left] == "@" for rows in layers)
         assert len({len(rows) for rows in layers}) == len({len(row) for rows in layers for row in rows}) == 1

@@ -33,7 +33,8 @@ final class WorkshopVisualQa {
       for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-5), at.offset(7,6,4)))
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
-      int layout = kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL || index >= 24 ? 1 : 0;
+      int layout = kind == WorkshopKind.ARRAY ? (index % 3) * 2 + (index >= 24 ? 1 : 0)
+          : kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL ? 1 : 0;
       var be = WorkshopPattern.build(level, at, Direction.SOUTH, kind, layout);
       be.setDesign(index % 3);
     }
@@ -43,7 +44,7 @@ final class WorkshopVisualQa {
       case FOUNDRY -> base.add(0, 2.3, -.6);
       case BATH -> base.add(0, 1.18, -.45);
       case TRANSFER -> base.add(-1, 1.45, 0);
-      case ARRAY -> base.add(0, .56, .17);
+      case ARRAY -> base.add(0, index % 3 == 0 ? .88 : index == 22 ? 2.34 : 1.95, -.18);
       default -> base.add(0, 1.86, -.3);
     };
     var eye = switch (kind) {
@@ -51,7 +52,9 @@ final class WorkshopVisualQa {
       case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.25, 3.45, 5.65);
       case BATH -> second ? base.add(-2.5, 2.52, 3.95) : base.add(-.85, 3.73, 3.52);
       case TRANSFER -> second ? base.add(1.7, 4.3, 3.9) : base.add(-2.7, 2.22, 3.87);
-      case ARRAY -> second ? base.add(-2.2, 3.9, 3.8) : base.add(-.18, 5.33, 1.85);
+      case ARRAY -> second ? base.add(-1.1, index % 3 == 0 ? 5.5 : 7.55, 2.2)
+          : index % 3 == 0 ? base.add(-1.18, 2.37, 4.12) : index == 22 ? base.add(-.55, 3.05, 5.38)
+          : index == 25 ? base.add(-.96, 3.12, 4.7) : base.add(-1.72, 2.55, 5.3);
       default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.27, 3.91);
     };
     RegionalVisualQa.look(p, eye, target);
@@ -65,33 +68,35 @@ final class WorkshopVisualQa {
       for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-5), at.offset(7,6,5)))
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
-      at = at.above(3);
+      at = at.above(5);
       WorkshopPattern.build(level, at, Direction.SOUTH, WorkshopKind.SCULK, 1);
     }
     if (action.startsWith("shop_temple") || action.equals("shop_stairs")) {
       var base = Vec3.atBottomCenterOf(at);
       aim = null;
       switch (action) {
-        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-2.5,1.9,6.85), base.add(0,-1.15,0));
-        case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(-5.5,4.1,4.7), base.add(0,-1.28,0));
+        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-3.85,3.45,12.95), base.add(0,-1.42,.35));
+        case "shop_temple_pulse" -> RegionalVisualQa.look(p, base.add(.15,1.3,13.6), base.add(0,-1.45,0));
+        case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(10.8,7.6,10.9), base.add(0,-1.6,0));
         case "shop_stairs" -> {
           p.setGameMode(GameType.SURVIVAL);
           p.getInventory().clearContent();
           p.getInventory().setItem(0, StrengthViseTests.target());
+          p.getInventory().setItem(1, StrengthViseTests.donor());
           p.inventoryMenu.broadcastChanges();
-          p.giveExperiencePoints(150);
+          p.giveExperiencePoints(250);
           p.getAbilities().flying = false;
           p.onUpdateAbilities();
           p.setDeltaMovement(Vec3.ZERO);
-          p.connection.teleport(base.x, base.y-3, base.z+5, 180, -1);
+          p.connection.teleport(base.x, base.y-5, base.z+9.75, 180, -12);
         }
         default -> {
           // Reframe on the landing after the walk. The crosshair must hit with both eye heights.
           boolean sensor = action.equals("shop_temple_pull");
           aim = sensor ? at.east() : at;
           p.setDeltaMovement(Vec3.ZERO);
-          p.connection.teleport(base.x, base.y, base.z+1.12, sensor ? 225 : 180,
-              sensor ? 36 : action.equals("shop_temple_view") ? 11 : 46);
+          p.connection.teleport(base.x, base.y, base.z + (action.equals("shop_temple_view") ? 1.8 : 1.12), sensor ? 225 : 180,
+              sensor ? 36 : action.equals("shop_temple_view") ? 6 : 46);
         }
       }
       scene = action;

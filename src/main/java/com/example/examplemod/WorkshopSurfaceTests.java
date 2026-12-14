@@ -18,6 +18,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   private final List<Box> boxes = new ArrayList<>();
   private final String name;
   private int choice, offset;
+  private float progress;
+  @Override public float progress() { return progress; }
 
   private WorkshopSurfaceTests(WorkshopPattern plan, int design) {
     this.design = design;
@@ -25,7 +27,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   }
 
   static void check(WorkshopPattern plan) {
-    for (int style = 0; style < (plan.temple() ? 1 : 3); style++) {
+    for (int style = plan.fixedDesign(); style <= (plan.singleDesign() ? plan.fixedDesign() : 2); style++) {
       var test = new WorkshopSurfaceTests(plan, style);
       if (plan.guardian()) {
         for (var layer : GuardianFoundryModel.layers(style)) {
@@ -41,6 +43,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         test.model(plan.kind, plan.layout, false, false, 0, false);
         test.boxes.clear();
         test.choice = 1;
+        test.progress = 16F / 24;
         test.model(plan.kind, plan.layout, false, false, 16, true);
       }
     }
