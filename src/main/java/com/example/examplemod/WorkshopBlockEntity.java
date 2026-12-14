@@ -220,7 +220,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.choice = in.getIntOr("Choice", 0);
     design = Math.clamp(in.getIntOr("Design", 0), 0, 2);
     legacy = heavy() && in.getIntOr("Layout", 0) == 0
-        && in.getBooleanOr("LegacyFrame", formed() || p.ticks > 0);
+        && in.getBooleanOr("LegacyFrame", true);
     layout = heavy() ? (legacy ? 0 : 1)
         : alternateLayout() && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
   }

@@ -163,6 +163,7 @@ public final class WorkshopTests extends GameTestInstance {
           level.setBlock(c.at(pos, front), Blocks.AIR.defaultBlockState(), 2);
       }
     }
+    var pos = h.absolutePos(new BlockPos(3, 2, 3));
     var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
     for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 1).cells) {
       var at = c.at(pos, Direction.NORTH);
@@ -177,6 +178,10 @@ public final class WorkshopTests extends GameTestInstance {
     var saved = be.getUpdateTag(level.registryAccess());
     saved.putInt("Layout", 0);
     saved.remove("LegacyFrame");
+    saved.putInt("Distillate", 2);
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+    if (be.layout() != 0 || be.process().fluid != 2)
+      throw h.assertionException("Lost old unformed still with a banked balance");
     saved.putInt("Ticks", 60);
     saved.putInt("Duration", 60);
     saved.putInt("Phase", WorkshopProcess.INFUSE);
