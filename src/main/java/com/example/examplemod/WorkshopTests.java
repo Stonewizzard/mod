@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -54,6 +55,54 @@ public final class WorkshopTests extends GameTestInstance {
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
     h.succeed();
+  }
+
+  /** Drive the gallery from its fixed camera in the disposable client QA world.
+   * Use actual operations and payments so the motion comes from server ticks. */
+  public static void galleryCycle(ServerPlayer player, BlockPos at) {
+    var level = player.level();
+    if (!(level.getBlockEntity(at) instanceof WorkshopBlockEntity be) || !be.formed()) return;
+    var hand = InteractionHand.MAIN_HAND;
+    var held = player.getItemInHand(hand);
+    var mode = player.gameMode.getGameModeForPlayer();
+    try {
+      player.setGameMode(GameType.CREATIVE);
+      if (!be.process().target.isEmpty()) {
+        // Retrieve the finished piece before changing exhibits to avoid drops in the next shot.
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        be.use(level, player, hand, WorkshopPort.TARGET);
+      } else if (be.kind() == WorkshopKind.ARRAY) {
+        var core = at.south(10).above(4);
+        var bank = WorkshopArrayTests.bank(level, core);
+        var rod = new ItemStack(RunicContent.ROD.get());
+        RunicLink.select(player, core).write(rod);
+        if (be.layout() == 2) {
+          level.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(level,
+              at.getX() + .5, at.getY() + 1.2, at.getZ() + .5, 3));
+        } else {
+          bank.insertExperience(4, false);
+          var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          tool.setDamageValue(21);
+          player.setItemInHand(hand, tool);
+          be.use(level, player, hand, WorkshopPort.TARGET);
+        }
+        player.setItemInHand(hand, rod);
+        be.use(level, player, hand, WorkshopPort.PULL);
+        bank.extractExperience(bank.storedExperience(), false);
+        level.removeBlock(core, false);
+      } else if (be.kind() == WorkshopKind.BATH || be.kind() == WorkshopKind.UNVEILER) {
+        player.setItemInHand(hand, be.kind() == WorkshopKind.BATH ? StrengthViseTests.target()
+            : ComponentWorkTests.ancient(ArtifactProfile.Find.PICKAXE_LEFT, 4));
+        be.use(level, player, hand, WorkshopPort.TARGET);
+        be.use(level, player, hand, WorkshopPort.PULL);
+        player.setShiftKeyDown(true);
+        be.use(level, player, hand, WorkshopPort.PULL);
+      }
+    } finally {
+      player.setShiftKeyDown(false);
+      player.setItemInHand(hand, held);
+      player.setGameMode(mode);
+    }
   }
 
   private void builder(GameTestHelper h) {

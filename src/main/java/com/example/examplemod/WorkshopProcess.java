@@ -29,6 +29,14 @@ public final class WorkshopProcess {
     this.kind = kind;
   }
 
+  public static String offeringHint(boolean creative) {
+    return creative ? "Place to corrupt permanently" : "Place to corrupt permanently • 100 XP points";
+  }
+
+  public static boolean offeringEligible(ItemStack stack) {
+    return WorkshopTreatments.valid(stack, false);
+  }
+
   /** Summit only. The old chamber keeps its two-step control, including on old saves.
    * Commit the result and the cost together before the first visible tick. */
   String offer(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
@@ -38,12 +46,11 @@ public final class WorkshopProcess {
     if (phase != IDLE) return "The sculk is feeding • Wait for the chime";
     var held = player.getItemInHand(hand);
     if (port != WorkshopPort.TARGET || held.isEmpty() && target.isEmpty())
-      return "Placing a component spends 100 XP immediately • Corruption is permanent";
+      return offeringHint(player.getAbilities().instabuild) + " • Stats may worsen";
     // A component left unconfirmed by an older build can be lifted safely.
     if (held.isEmpty()) return seat(player, hand, false);
     if (!target.isEmpty()) return "Take the previous offering with an empty hand";
-    if (!WorkshopTreatments.valid(held, false))
-      return "Use one recovered, uncorrupted component";
+    if (!offeringEligible(held)) return "Use one recovered, uncorrupted component";
     if (!player.getAbilities().instabuild && AnvilExperience.available(player) < 100)
       return "Need 100 XP points to corrupt";
     var result = held.copy();

@@ -1,5 +1,8 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.WorkshopBlockEntity;
+import com.example.examplemod.WorkshopKind;
+import com.example.examplemod.WorkshopProcess;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -11,22 +14,52 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Use the actual offering as the surface of the infection. The temple controls
  * the larger motion. The small growth here never hides the relic inside a box. */
-final class SculkOffering {
+public final class SculkOffering {
+
+  // The first interaction is final. Show the price while aiming, with no extra input.
+  private static int hintDelay;
+
+  public static void hint(ClientTickEvent.Post event) {
+    var mc = Minecraft.getInstance();
+    if (mc.gui.screen() != null || mc.level == null || mc.player == null || mc.player.isSpectator()
+        || mc.player.getMainHandItem().isEmpty() || !(mc.hitResult instanceof BlockHitResult hit)
+        || !(mc.level.getBlockEntity(hit.getBlockPos()) instanceof WorkshopBlockEntity be)
+        || be.kind() != WorkshopKind.SCULK || be.layout() != 1 || !be.formed()
+        || !be.process().target.isEmpty()) {
+      hintDelay = 0;
+      return;
+    }
+    if (hintDelay > 0) {
+      hintDelay--;
+      return;
+    }
+    hintDelay = 35;
+    if (WorkshopProcess.offeringEligible(mc.player.getMainHandItem())) {
+      var text = Component.literal(WorkshopProcess.offeringHint(mc.player.getAbilities().instabuild));
+      // Deliver the same action bar event as the server hint, entirely locally.
+      new ClientboundSetActionBarTextPacket(text).handle(mc.player.connection);
+    }
+  }
+
   static final int SIZE = 14;
   private static final int MINT = 0x73ffdf, BONE = 0xdef9d4;
   private static final int[] RIND = {0x001721,0x062731,0x081e2b,0x10363c,0x005157,0x016568};
-  private static final Map<Identifier, Skin> SKINS = new HashMap<>();
+  private final Map<Identifier, Skin> skins = new HashMap<>();
   private record Cell(float x, float y, int seed, boolean edge) {}
   record Skin(List<Cell> cells, float size) {}
 
-  static Skin skin(ItemStack item) {
+  Skin skin(ItemStack item) {
     var id = BuiltInRegistries.ITEM.getKey(item.getItem());
-    return SKINS.computeIfAbsent(id, SculkOffering::read);
+    return skins.computeIfAbsent(id, SculkOffering::read);
   }
 
   private static Skin read(Identifier id) {

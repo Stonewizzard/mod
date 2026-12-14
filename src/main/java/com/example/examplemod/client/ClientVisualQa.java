@@ -338,7 +338,7 @@ public final class ClientVisualQa {
                         }
                         case "shop_press","shop_press_view","shop_press_gap","shop_press_donor","shop_press_target","shop_press_dial","shop_guardian","shop_casting","shop_crucible","shop_result","shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
                              "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
-                             "shop_sanctuary","shop_roof","shop_axle","shop_realms","shop_river","shop_reference","shop_temple","shop_temple_side","shop_stairs",
+                             "shop_sanctuary","shop_gallery_cycle","shop_roof","shop_axle","shop_realms","shop_river","shop_reference","shop_temple","shop_temple_side","shop_stairs",
                              "shop_temple_scream","shop_temple_fault","shop_temple_sun",
                              "shop_temple_target","shop_temple_pull","shop_temple_view","shop_temple_pulse","shop_transfer_pull","shop_transfer","shop_brassworks","shop_wraith","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
                             var action=command.get("action").getAsString();

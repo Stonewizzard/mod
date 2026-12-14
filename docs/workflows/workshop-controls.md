@@ -34,7 +34,7 @@ For example, a donor with D and S yields three measures. That pays for one A →
 
 ## Other component workshops
 
-Place a recovered component on the central work surface. Turn the dial where present. With both hands empty, **pull standing to preview, then sneak and pull to confirm**. Only the player who saw the preview can confirm it. Changing a piece or selection cancels the preview. It also expires after 15 seconds. Wait for the chime and lift the piece with an empty hand.
+Place a recovered component on the central work surface. Turn the dial where present. On the Unveiling Table, the selector is left of the item and the pull is on the right. With both hands empty, **pull standing to preview, then sneak and pull to confirm**. Only the player who saw the preview can confirm it. Changing a piece or selection cancels the preview. It also expires after 15 seconds. Wait for the chime and lift the piece with an empty hand.
 
 | Workshop | What to try |
 | --- | --- |
@@ -46,17 +46,19 @@ Place a recovered component on the central work surface. Turn the dial where pre
 
 ## Sculk Temple
 
-[Build the five terraces](workshop-plans.md#sculk-temple). Walk up the front staircase. Stand on the top landing facing the central rune. The summit holds a mask, a bell or a flower. The cyan sensor is on your right.
+**Placing a valid component immediately starts permanent corruption.** The temple charges 100 XP points in Survival. There is no second click or cancellation. The result can improve the piece, weaken it or leave its stats unchanged. Corruption ends further component work in all three cases.
 
-1. Place a recovered component on the rune. The growth stirs around the offering. You can still take it back.
-2. With both hands empty, tap the sensor standing to review the risk. **Sneak and tap the sensor to spend 100 XP and permanently corrupt the piece.** The result can improve the item, weaken it or leave its stats unchanged. Corruption permanently ends component work.
-3. Watch the sculk envelop the piece and split apart. After the chime, take the piece from the rune with an empty hand. Stay at the summit for each interaction.
+1. [Build the five terraces](workshop-plans.md#sculk-temple). Climb the front staircase and stand on the top landing. Tap the cyan sensor on your right to read the warning safely.
+2. Use one recovered, uncorrupted component on the central tool bed. If you lack the XP, the piece stays in your hand. Otherwise, the temple takes it and the sculk spreads over it.
+3. Stay on the summit. After the chime, use an empty hand on the bed to take the piece. The animation lasts 50 ticks, about 2½ seconds.
+
+An unconfirmed offering saved in an earlier build can still be lifted safely with an empty hand. The retired Sculk Chamber keeps its own two-step controls.
 
 ## Runic arrays
 
-Use a Linking Rod on an expanded Ancient Anvil first. Keep the anvil loaded within 64 blocks. Use the linked rod in your main hand on the pull at the front right. See the [four plans](workshop-arrays.md) for each arrangement around the Rune of Resonance. Keep only one pattern complete at a time.
+Use a Linking Rod on an expanded Ancient Anvil first. Keep the anvil loaded within 64 blocks. Use the linked rod in your main hand on the pull at the front right. See the [two plans](workshop-arrays.md) for each arrangement around the Rune of Resonance. Keep only one pattern complete at a time.
 
 - **Soul Willow** banks the nearest eligible XP orb over the array. Leave the center empty.
-- Each of **The Bookbinder**, **Spindle Hollow** and **Dragon’s Breath** repairs a worn excavation drill, hammer or brush on the center. Each pull restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
+- Each of **Silkweaver’s Loom**, **Spindle Hollow** and **Broodstone** repairs a worn excavation drill, hammer or brush on the center. Each pull restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
 
 See [the earlier single-block trials](workshop-review.md) for the existing Strength Vise and Casting Bench.

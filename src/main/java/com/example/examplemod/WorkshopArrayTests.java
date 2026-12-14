@@ -126,7 +126,7 @@ public final class WorkshopArrayTests {
     for (int i = 0; i < 24; i++) WorkshopArray.tick(be, level);
   }
 
-  private static AncientAnvilBlockEntity bank(ServerLevel level, BlockPos pos) {
+  static AncientAnvilBlockEntity bank(ServerLevel level, BlockPos pos) {
     level.setBlockAndUpdate(pos, AncientAnvilContent.ANVIL.get().defaultBlockState());
     AncientAnvilBlockEntity.refresh(level, pos, level.getBlockState(pos));
     return (AncientAnvilBlockEntity) level.getBlockEntity(pos);

@@ -1,6 +1,6 @@
 # Rune of Resonance arrays
 
-The [three Soul Willows](workshop-review-2.md#08-soul-willow) collect loose XP. The [three repair stations](workshop-review-2.md#09-tool-repair) spend it on worn tools. They draw on the same bank. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
+The [three Soul Willows](workshop-review-3.md#08-soul-willow) collect loose XP. The [three repair stations](workshop-review-3.md#09-tool-repair) spend it on worn tools. They draw on the same bank. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
 
 ## Build an array
 
@@ -9,9 +9,7 @@ Face the rune and valve toward you. Sneak-use an unfinished Rune of Resonance to
 | Design | Runestone | Clear Runeglass | Cyan Runeglass | Red Runeglass |
 | --- | ---: | ---: | ---: | ---: |
 | 08 A–C · Soul Willow | 56 | 3 | 6 | 0 |
-| 09A · The Bookbinder | 11 | 4 | 0 | 0 |
-| 09B · Spindle Hollow | 28 | 3 | 0 | 2 |
-| 09C · Dragon’s Breath | 49 | 2 | 0 | 5 |
+| 09 A–C · Tool repair | 28 | 3 | 0 | 2 |
 
 ### 08 A–C · Soul Willow
 
@@ -26,22 +24,9 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 ..#g#..   .......   .......   .......   .......
 ```
 
-### 09A · The Bookbinder
+### 09 A–C · Tool repair
 
-[Creative shortcut](../playtest/README.md) `/function ad:cross`
-
-```text
-Layer 0   Layer 1   Layer 2
-..g..     .....     .....
-.###.     .....     .....
-g#@#g     .._#.     ...#.
-.###.     ...P.     ...#.
-..g..     .....     .....
-```
-
-### 09B · Spindle Hollow
-
-[Creative shortcut](../playtest/README.md) `/function ad:spindle`
+[Creative shortcut](../playtest/README.md) `/function ad:spindle`. The older name `/function ad:cross` works too. Build the frame for Silkweaver’s Loom. The Workshop Builder also offers Spindle Hollow and Broodstone on this frame.
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3
@@ -50,19 +35,6 @@ Layer 0   Layer 1   Layer 2   Layer 3
 g#@#g     .#_##     .#r##     .....
 ..#..     ...P.     ...#.     .....
 ..g..     .....     .....     .....
-```
-
-### 09C · Dragon’s Breath
-
-[Creative shortcut](../playtest/README.md) `/function ad:dragon`
-
-```text
-Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
-.###.     .###.     .#r#.     .###.     .#.#.
-#####     #r#r#     #####     .#r#.     .#.#.
-##@##     #g_g#     .#r#.     .###.     .....
-#...#     #..P#     ##.##     .....     .....
-.....     .....     .....     .....     .....
 ```
 
 ## Choose a bank
@@ -87,4 +59,4 @@ Each station preserves the tool’s name, enchantments and tier. Only the select
 
 ## Development checks
 
-[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil and all four layouts. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. The server resolves the layout before activation and commits the effect on the pull. The remaining ticks control feedback only.
+[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil and both layouts and all six designs. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. The server resolves the layout before activation and commits the effect on the pull. The remaining ticks control feedback only.

@@ -36,6 +36,17 @@ def gallery(qa, process, command, expect, capture):
                            shopDesign=style, shopLayout=(7 if i == 8 else 2 if i == 7 else int(i != 5)))
                     label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
                     capture(label, .75 if second else 3.1)
+                    if i in (2, 3, 7, 8) and not second:
+                        # Keep the camera fixed while the integrated server runs the operation.
+                        with record_clip(qa, 'workshop-live-' + str(i+1) + 'ABC'[style]):
+                            time.sleep(.45)
+                            command('shop_gallery_cycle')
+                            expect(shopScene='shop_gallery_cycle', shopPhase={7: 1, 8: 2}.get(i, 5))
+                            expect(shopPhase=0)
+                            time.sleep(.25)
+                        if i != 7:
+                            command('shop_gallery_cycle')
+                            expect(shopTarget=False, shopPhase=0)
                     if i == 5 and not second and style == 0:
                         command('shop_river')
                         expect(shopScene='shop_river', shopFormed=True)

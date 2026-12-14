@@ -264,8 +264,8 @@ final class TransferDesigns {
           float x = -39 + 15*ramp(.18F,.375F);
           glow(0xffe27e, x,31,-2, x+2,32,4);
         } else if (t < .48F) {
-          float h = 29 - 12 * ramp(.375F,.48F);
-          glow(0xffe27e, -26,h,-3, -22,h+2,-2);
+          float h = 27 - 11 * ramp(.375F,.47F);
+          glow(0xffe27e, -26,h,-3, -22,h+4,-2);
         } else {
           float x = -22 + 9*ramp(.48F,.60F);
           glow(0xffe27e, x,16,-2, x+2,17,4);
@@ -466,9 +466,9 @@ final class TransferDesigns {
     // suspension frees a channel through the center for the hot charge.
     part(STRAP, x-8,51,-7, x+8,55,7);
     part(BELL, x-4,52,-8, x+4,54,-7);
-    for (int k : new int[]{-7,5}) {
-      part(STEEL, x+k,46,-4, x+k+2,51,4);
-      part(BELL, x+k,47,-5, x+k+2,50,-4);
+    for (int k : new int[]{-8,4}) {
+      part(STEEL, x+k,46,-4, x+k+4,51,4);
+      part(BELL, x+k,47,-5, x+k+4,50,-4);
     }
     part(HEARTH, x-7,41,-5, x+7,46,6);
     part(COPPER, x-5,38,-4, x+5,41,5);
@@ -476,8 +476,8 @@ final class TransferDesigns {
     part(BELL, x-3,36,0, x+3,37,8);
     part(STRAP, x-7,41,-7, x+7,43,-5);
     boolean hot = !annul && t>.18F && t<.78F;
-    if (hot) light(POOL, 0xffffff, x-5,46,-4, x+5,48,5);
-    else part(ASH, x-5,46,-4, x+5,47,5);
+    if (hot) light(POOL, 0xffffff, x-4,46,-4, x+4,48,5);
+    else part(ASH, x-4,46,-4, x+4,47,5);
     if (hot) light(FLOW, 0xffffff, x-3,43,-6, x+3,46,-5);
     else part(STEEL, x-3,43,-6, x+3,46,-5);
     if (active && !annul && t>.11F && t<.32F)

@@ -61,7 +61,7 @@ final class WorkshopVisualQa {
       case SCULK -> second ? base.add(10.8,12.6,10.9) : base.add(-3.85,8.45,13.3);
       case TRANSFER -> second ? base.add(2.7, 5.8, 4.8) : base.add(-2.4, 3.13, 5.47);
       case ARRAY -> index < 24
-          ? second ? base.add(-4.7, 4.3, 4.7) : base.add(-.6, 3.1, 5.95)
+          ? second ? base.add(-4.7, 4.3, 4.7) : base.add(-.6, 3.1, 5.78)
           : second ? base.add(-2.2, 6.6, 3.1) : base.add(-1.2, 3.21, 5.48);
       default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.27, 3.91);
     };
@@ -70,6 +70,11 @@ final class WorkshopVisualQa {
   }
 
   static void command(ServerPlayer p, String action) {
+    if (action.equals("shop_gallery_cycle")) {
+      WorkshopTests.galleryCycle(p, at);
+      scene = action;
+      return;
+    }
     if (action.equals("shop_sanctuary")) {
       var altar = Vec3.atBottomCenterOf(at.above(5));
       RegionalVisualQa.look(p, altar.add(-.4, 2, 3.9), altar.add(0, 1.55, 0));

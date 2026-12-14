@@ -258,7 +258,7 @@ public final class WorkshopPattern {
     return switch (layout) {
       case 2 -> "Soul Willow";
       case 1 -> "The Bookbinder";
-      case 7 -> "Spindle Hollow";
+      case 7 -> "Tool Repair";
       case 9 -> "Dragon's Breath";
       default -> layout % 2 == 0 ? "Gleaning Circle" : "Whetstone Cross";
     };

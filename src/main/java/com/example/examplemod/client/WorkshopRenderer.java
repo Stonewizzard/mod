@@ -41,6 +41,8 @@ public final class WorkshopRenderer
   private record Dye(int body, int lip, int glint) {}
 
   private final ItemModelResolver resolver;
+  // Rebuild the sprite masks when Minecraft recreates renderers on resource reload.
+  private final SculkOffering offerings = new SculkOffering();
   private final WeakHashMap<WorkshopBlockEntity, Motion> motions = new WeakHashMap<>();
 
   public WorkshopRenderer(BlockEntityRendererProvider.Context context) {
@@ -132,7 +134,7 @@ public final class WorkshopRenderer
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
     s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
-        ? SculkOffering.skin(p.target) : null;
+        ? offerings.skin(p.target) : null;
     s.target = item(be, p.target, 0);
     s.donor = item(be, p.donor, 1);
   }

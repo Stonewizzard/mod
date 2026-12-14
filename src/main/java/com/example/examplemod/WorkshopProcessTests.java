@@ -131,6 +131,17 @@ public final class WorkshopProcessTests {
     check(h, temple.target.isEmpty() && ItemStack.matches(offering, p.getMainHandItem())
         && AnvilExperience.available(p) == 5, "Insufficient XP must leave the item in hand");
     p.giveExperiencePoints(200);
+    var invalid = new ItemStack(Items.IRON_INGOT, 2);
+    p.setItemInHand(MAIN_HAND, invalid.copy());
+    temple.offer(p, MAIN_HAND, TARGET);
+    check(h, temple.target.isEmpty() && ItemStack.matches(invalid, p.getMainHandItem())
+        && AnvilExperience.available(p) == 205, "An invalid offering costs nothing");
+    // A player upgrades from a build that still required a separate confirmation.
+    temple.target = offering.copy();
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    temple.offer(p, MAIN_HAND, TARGET);
+    check(h, temple.target.isEmpty() && ItemStack.matches(offering, p.getMainHandItem())
+        && AnvilExperience.available(p) == 205, "Allow collection of legacy unconfirmed offerings");
     temple.offer(p, MAIN_HAND, PULL);
     check(h, temple.target.isEmpty() && AnvilExperience.available(p) == 205, "Sensor only explains the cost");
     temple.offer(p, MAIN_HAND, TARGET);

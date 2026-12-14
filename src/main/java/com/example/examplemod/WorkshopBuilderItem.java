@@ -34,7 +34,7 @@ final class WorkshopBuilderItem extends BlockItem {
     INFLUENCE(WorkshopKind.INFLUENCE),
     TEMPLE(WorkshopKind.SCULK, 1, "Sculk Temple"),
     CIRCLE(WorkshopKind.ARRAY, 2, "Soul Willow"),
-    CROSS(WorkshopKind.ARRAY, 7, "Spindle Hollow");
+    CROSS(WorkshopKind.ARRAY, 7, "Tool Repair");
 
     final String title;
     private final Footprint footprint;

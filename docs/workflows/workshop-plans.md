@@ -18,7 +18,7 @@ Each drawing shows one layer from above. **Start at layer 0 with the front edge 
 | `w` `s` | Water source and sculk block |
 | `_` `.` | Required air and unused space |
 
-If a frame breaks, rebuild the missing section to resume the batch. Mining the central rune returns the physical contents separately. The Rune of Distillation carries the stored measures when mined. The distiller and transfer forge consume their donors when a pour finishes. For instant treatments, the confirmation commits the change before the animation ends.
+If a frame breaks, rebuild the missing section to resume the batch. Mining the central rune returns the physical contents separately. The Rune of Distillation carries the stored measures when mined. The distiller and transfer forge consume their donors when a pour finishes. Treatments commit before the animation ends. The Sculk Temple commits on placement.
 
 ## Alloy Foundry
 
@@ -70,32 +70,25 @@ Layer 3     Layer 4     Layer 5
 
 ## Restoration Bath
 
-Use the **Rune of Cleansing**. Gather 29 × `#`, 1 × `P`, 2 × `a`, 3 × `b`, 6 × `g`, 3 × `w`.
-Build all four basin walls before adding the water.
+Use the **Rune of Cleansing**. Allow **5 × 5 blocks, five blocks tall**. Gather 36 Runestone, one Runic Valve, ten clear Runeglass, nine cyan Runeglass, three blue Runeglass and three water sources. Fill the channel after placing the walls. Leave air above the rune.
 
 ```text
-Layer 0  Layer 1  Layer 2
-#####    #####    .aga.
-#bbb#    #www#    .....
-#####    #ggg#    .....
-##@##    #g_g#    ...#.
-.....    ...P.    ...#.
+Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
+#####     #####     #aga#     #a#a#     #aga#
+#bbb#     #www#     .aaa.     .ggg.     .....
+#####     #ggg#     .....     .....     .....
+##@##     #g_g#     ...#.     .....     .....
+.....     ...P.     ...#.     .....     .....
 ```
 
 ## Unveiling Table
 
-Use the **Rune of Unveiling**. Gather 16 × `#`, 1 × `D`, 1 × `P`, 4 × `g`, 1 × `v`.
+Use the **Rune of Unveiling**. Allow **5 × 2 blocks, four blocks tall**. Gather 18 Runestone, one Runic Dial, one Runic Valve, seven clear Runeglass and one purple Runeglass. Stand at the front to place the dial on the left and the valve on the right.
 
 ```text
-Layer 0  Layer 1  Layer 2
-.###.    .#g#.    .#v#.
-##@##    .D_#.    .g.g.
-.....    ...P.    ...#.
-
-Layer 3
-.###.
-..g..
-.....
+Layer 0   Layer 1   Layer 2   Layer 3
+#####     #ggg#     ##v##     .###.
+##@##     .D_P.     .ggg.     ..g..
 ```
 
 ## Transfer Forge
@@ -164,10 +157,10 @@ Layer 4          Layer 5          Layer 6          Layer 7
 ...._____....    .............    .............    .............
 ```
 
-Climb the front steps. Place an offering on the summit rune and [use the cyan sensor](workshop-controls.md#sculk-temple). **Corruption permanently ends all work on the piece.**
+Climb the front steps. Tap the cyan sensor to read the cost. **Placing a valid offering immediately spends 100 XP in Survival and permanently corrupts the component.** [How to make an offering](workshop-controls.md#sculk-temple)
 
 ## Minecraft gallery
 
-[Compare all 25 designs](workshop-review-2.md). Use the Workshop Builder for alternate finishes on a shared frame. Building that frame by hand gives you A. The [three repair stations](workshop-arrays.md) each have their own construction plan.
+[Compare all 25 designs](workshop-review-3.md). Use the Workshop Builder to switch styles. A hand-built frame gives you A. All three [tool repair designs](workshop-arrays.md) use the same Spindle Hollow frame.
 
-Previously built machines can resume on their old frames. Keep their central rune in place when repairing them. A fresh rune uses the plans in this guide.
+Previously built workshops can resume on their old frames. Keep the central rune in place when repairing them. A fresh rune uses the plans in this guide.
