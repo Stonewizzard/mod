@@ -475,14 +475,119 @@ def clockwall():
                 rope(x,-7,59+i*4,81)
                 vine(x,64+i*4,-8,11-i*2)
 
+# Alternate supports for the same glass, pressure valve, condenser and offset hearth.
+def frame():
+    if site==2:
+        clockwall()
+        return
+    if site==3:
+        # Joiner's frame. Anchored posts with scarf braces, lantern and a shelf of vessels.
+        for x in [-46,-6]:
+            box(D,x,12,4,14,9,17)
+            box(B,x,21,4,9,61,10)
+            for y in [20,69]:box(C,x,y,4,11,4,12)
+            box(K,x,23,4,10,3,11)
+            line(U,x,44,6,x,12,21,5)
+            line(B,x,57,5,x+(-12 if x==-6 else 12),78,5,6)
+        box(B,-26,76,4,60,8,15)
+        box(U,-26,84,4,61,3,15)
+        for x in [-46,-6]:
+            box(K,x,76,4,6,11,17)
+            box(G,x,79,-5,3,3,2)
+        box(B,-49,17,-8,15,4,15)
+        amphora(-48,21,-8,N)
+        line(B,-45,72,-3,-55,72,-10,4)
+        rope(-54,-10,57,72)
+        lamp(-54,45,-10)
+        return
+    if site==4:
+        # Deep lintel of a dwarf hall. Cut-back shoulders open around the glass.
+        box(O,-26,12,19,52,65,10)
+        box(K,-26,20,12,22,53,8)
+        for s in [-1,1]:
+            x=-26+s*21
+            box(D,x,12,1,17,9,22)
+            box(I,x,21,1,15,5,20)
+            box(O,x,26,2,12,37,15)
+            box(K,x,28,-6,8,33,3)
+            box(C,x,30,-8,2,28,2)
+            box(G,x,34,-9,4,4,2)
+            box(I,x,60,1,15,6,18)
+            box(D,x,66,1,18,11,22)
+            box(S,x,65,-10,13,12,3)
+            line(I,x+s*3,56,-5,x+s*13,74,-5,6)
+            line(D,x+s*2,35,1,x+s*9,12,1,9)
+        box(K,-26,77,1,68,5,24)
+        box(C,-26,82,1,69,2,25)
+        box(D,-26,84,1,64,7,23)
+        box(I,-26,91,1,49,4,21)
+        box(K,-26,95,1,32,4,21)
+        box(O,-26,99,1,20,5,20)
+        for s in [-1,1]:
+            for i in range(3):
+                box(G,-26+s*(13+4*i),85,-11,3,10-3*i,2)
+        box(K,-26,76,-11,19,21,6)
+        tile(-26,92,-15,1,-0xffca60,3)
+        return
+    # The copper hood is open beneath its rolled edge to leave room for the channel.
+    for x in [-46,-6]:
+        box(I,x,12,4,16,8,21)
+        box(P,x,20,4,12,51,16)
+        box(S,x,26,-5,11,11,4)
+        box(S,x,52,-5,11,11,4)
+        for y in [21,65]:box(T,x,y,4,14,5,19)
+        line(C,x,56,-4,x,78,-19,4)
+    box(O,-26,72,2,61,5,30)
+    for i,(col,w,h) in enumerate([(T,68,41),(V,62,36),(M,49,29),(V,35,21),(T,24,17)]):
+        box(col,-26,77+4*i,2,w,5,h)
+    box(C,-26,76,2,70,3,43)
+    for x in [-51,-1]:
+        box(C,x,72,-18,5,9,6)
+        rope(x,-18,63,75)
+        lamp(x,51,-18)
+    box(O,-26,97,3,17,10,14)
+    box(C,-26,106,3,20,3,16)
+    box(K,-26,109,3,14,1,10)
+
+def link():
+    if site==3:
+        box(B,9,64,4,75,7,8)
+        line(U,-6,43,3,18,66,4,5)
+        amphora(15,0,-12,N,1.25)
+        lamp(56,10,1)
+    if site==4:
+        box(D,9,64,5,69,6,12)
+        line(I,-3,47,4,16,66,4,7)
+        stack(37,19,2,(K,16,5),(I,15,4),(C,14,2),(D,13,4))
+        for s in [-1,1]:
+            box(O,37+11*s,35,3,5,28,8)
+            for y in [34,61]:box(G,37+11*s,y,3,6,4,9)
+        for x in [20,54]:
+            box(D,x,10,2,7,13,21)
+            box(I,x,23,2,8,4,19)
+            box(C,x,14,-9,4,6,3)
+        for x in [32,37,42]:box(K,x,6,-20,1.5,10,1)
+        box(K,37,16,-18,21,4,5)
+    if site==5:
+        box(T,9,64,4,73,6,10)
+        for x in [-1,4,8]:
+            box(I,x,55+x,5,8,66-(55+x),9)
+        pot(V,37,31,0,14,4)
+        pot(V,37,62,0,13,4)
+        pot(M,37,66,0,11,4)
+        box(T,37,17,-16,21,4,6)
+        amphora(17,0,-12,V)
+        amphora(55,0,-14,C,.7)
+    hook(-6,45,-9)
+
 def still():
-    c=[O,W,J][site]
-    trim=[I,Z,B][site]
+    c=[O,W,J,P,O,P][site]
+    trim=[I,Z,B,B,D,T][site]
     # Recovered altar and a separate clay-lined fire pit.
     box(c,-26,0,1,58,9,46)
     box(trim,-26,9,1,60,3,46)
     box(K,-26,12,0,19,.6,19)
-    clockwall()
+    frame()
     box(c,37,0,3,42,6,36)
     box(trim,37,6,3,39,4,33)
     box(K,37,10,2,31,2,26)
@@ -516,7 +621,7 @@ def still():
     else:
         for y in [34,57]:
             box(C,-26,y,0,24,2,19)
-            box(U,-26,y+2,0,24,2,19)
+            box(K if site==4 else V if site==5 else U,-26,y+2,0,24,2,19)
             box(K,-18,y,-10,4,4,2)
             box(G,-18,y+1,-11,2,2,1)
     box(B,-26,28,0,23,5,19)
@@ -527,7 +632,7 @@ def still():
     box(B,-26,72,3,23,4,12)
     box(T,-26,12.5,0,16,1,15)
     box(G,-26,13,-2,10,1,4)
-    box(U,-26,2,-22,18,9,3)
+    box(D if site>=4 else U,-26,2,-22,18,9,3)
     tile(-26,9,-24,1,-0x9ef5af,1.6)
     # Recommissioned boiler, stoked from the front. Hand-bent copper condensing worm.
     stack(37,10,2,(N,17,5),(R,15,9),(N,13,5),(C,9,4))
@@ -547,7 +652,8 @@ def still():
         line(C,*pt(i),*pt(i+1),2.6)
     pot(T,37,65,0,11,4)
     pot(C,37,69,0,7,3)
-    if site==0:
+    if site>=3: link()
+    elif site==0:
         box(B,8,66,1,65,5,12)
         line(B,6,47,13,27,65,1,6)
         box(D,8,0,14,12,65,15)
@@ -700,21 +806,20 @@ def review(qa,process,native_chat_command,command,expect,capture):
     native_chat_command("time set 11800")
     process("xdotool","key","F1")
     count=0
-    def shoot(phase,label,camera,delay=.8):
+    def shoot(i,phase,label,camera,delay=.8):
         nonlocal count
         count+=1
-        command("foundry_study",number=count,camera=camera,phase=phase,still=False,
-                parts=scene(revised,0,True))
+        command("foundry_study",number=count,camera=camera,phase=phase,still=True,
+                parts=scene(still,i,True))
         expect(study=count)
         capture("workshop-"+label,delay)
-    wide=[1.88,5.59,11.02,0,3.07,.43]
-    high=[-2.6,7.08,10.38,0,2.99,.55]
-    shoot(0,'warmup',wide,1.5)
-    for t,name in [(0,'ready'),(1.95,'loaded'),(5.25,'lava'),(8.13,'carry'),(10.83,'cast'),(12.4,'steam'),(14.8,'bar')]:
-        shoot(t,name,wide)
-    shoot(4.85,'mouth',[.45,4.63,6.9,3.12,2.43,1])
-    shoot(10.65,'mould',[-1,5.21,6.72,-3.25,2.26,1])
-    for name,cam in [('wide',wide),('high',high)]:
-        shoot(-1,'roll-'+name,cam,.25)
-        time.sleep(16.5)
-    (qa/"result.json").write_text(json.dumps({"pass":True,"scope":"guardian pour","shots":count}))
+    wide=[-2.45,4.75,9.15,0,3.08,0]
+    second=[3.3,3.23,8.85,0,3.04,.15]
+    shoot(2,2,'warmup',wide,1.55)
+    for i in range(2,6):
+        shoot(i,6.75,f'frame-{i}',wide)
+        shoot(i,2.95,f'angle-{i}',second)
+    for i in [3,4,5]:
+        shoot(i,-1,f'roll-{i}',wide,.25)
+        time.sleep(11.32)
+    (qa/"result.json").write_text(json.dumps({"pass":True,"scope":"still frames","shots":count}))

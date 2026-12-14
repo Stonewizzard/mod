@@ -116,10 +116,10 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
   }
 
   void submit(PoseStack poses, SubmitNodeCollector collector) {
-    float t = phase < 0 ? ((System.nanoTime()-start)*1e-9F)%16 : phase;
-    float left=ease(t,2.05F,3.94F), cross=ease(t,6.52F,9.45F), home=ease(t,12.12F,14.9F);
-    float x = -53*left+90*cross-37*home;
-    float y = 26 - 4*left+21*(ease(t,6.25F,7.66F)-ease(t,13.02F,14.74F))+4*home;
+    float t = phase < 0 ? ((System.nanoTime()-start)*1e-9F)%(still?11:16) : phase;
+    float toFace=ease(t,2.05F,3.94F), cross=ease(t,6.52F,9.45F), home=ease(t,12.12F,14.9F);
+    float x = -53*toFace+90*cross-37*home;
+    float y = 26 - 4*toFace+21*(ease(t,6.25F,7.66F)-ease(t,13.02F,14.74F))+4*home;
     float tilt = 44*(ease(t,9.48F,10.35F)-ease(t,11.24F,12.11F));
     float dip=10*(ease(t,11.64F,12.24F)-ease(t,13.64F,14.51F));
     for (var layer : layers) {
@@ -153,6 +153,34 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
     }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p,v)->{
       var m=new WorkshopMesh(p,v,0xf000d0);
+      if(still && t<11) {
+        float fillHeight=12+21*(ease(t,2,4.5F)-ease(t,6.2F,8.4F));
+        m.glow(0x127b6e,-34,33,-7,-18,33+fillHeight,6);
+        m.glow(0x4bdda0,-34,32+fillHeight,-7.5F,-18,34+fillHeight,6);
+        m.glow(0x93f7b5,-33,34,-7.4F,-32,33+fillHeight,-7);
+        float rise=39*ease(t,0,1.85F);
+        if(t<2.5F) {
+          float bottom=32+39*ease(t,1.9F,2.5F);
+          m.glow(0x36c589,34,bottom,-3,40,32+rise,3);
+        }
+        if(t>=1.55F && t<4.6F) {
+          float left=37-63*ease(t,1.55F,2.65F),right=37-63*ease(t,3.5F,4.6F);
+          m.glow(0x56efbb,left,71,-4.5F,right,74,3);
+          m.glow(0xcaff9c,left,73,-4.6F,right,74,2);
+        }
+        if(t>6 && t<8.75F) {
+          float lo=26-13*ease(t,6,6.3F), hi=26-13*ease(t,8.45F,8.75F);
+          m.glow(0x37d694,-29,lo,-3,-23,hi,2);
+          m.glow(0xb6ffad,-28,lo,-3.5F,-26,hi,1);
+          for(int i=0;i<9;i++) {
+            float f=(t*1.5F+i*.13F)%1, u=-26+((i*13)%17-8)*f;
+            float h=lo+f*9;
+            m.glow(0xbaff91,u,h,-4+i%3,u+1.4F,h+1.6F,-2+i%3);
+          }
+        }
+        shown = number;
+        return;
+      }
       // Iron and copper enter through the open side at the loading stop.
       float melt=ease(t,4.42F,5.85F);
       for(int i=0;i<3;i++){
