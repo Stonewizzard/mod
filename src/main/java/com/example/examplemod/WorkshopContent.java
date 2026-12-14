@@ -25,6 +25,7 @@ public final class WorkshopContent {
       "workshop_builder", p -> new WorkshopBuilderItem(BUILDER.get(), p),
       p -> p.stacksTo(1).component(DataComponents.LORE, new ItemLore(List.of(
           Component.literal("Creative only • Sneak + use to cycle layouts"),
+          Component.literal("Use in air to cycle A / B / C"),
           Component.literal("Place at the front center on clear ground")))));
   static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
       "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).randomTicks());

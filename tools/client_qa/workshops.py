@@ -3,7 +3,24 @@ import json
 import time
 
 
-def run(qa, process, native_chat_command, command, expect, capture, wait_for):
+def gallery(process, command, expect, capture):
+    process('xdotool', 'key', 'F1')
+    try:
+        machines = ('foundry', 'still', 'bath', 'unveiler', 'transfer', 'influence', 'sculk', 'circle', 'cross')
+        for i, machine in enumerate(machines):
+            for style in range(3):
+                index = 3*i + style
+                for second in (False, True):
+                    command('shop_gallery', index=index, second=second)
+                    expect(shopScene=f'gallery_{index}_{str(second).lower()}', shopFormed=True,
+                           shopDesign=style, shopLayout=int(i in (0, 1, 8)))
+                    label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
+                    capture(label, .55 if second else 1.2)
+    finally:
+        process('xdotool', 'key', 'F1')
+
+
+def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False):
     def key(k):
         process('xdotool', 'key', str(k))
 
@@ -39,92 +56,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         finally:
             key('F1')
 
-    key('Escape')
-    expect(screen='InGame')
-    native_chat_command('time set noon')
+    if not prepared:
+        key('Escape')
+        expect(screen='InGame')
+        native_chat_command('time set noon')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
-    command('shop_setup')
-    expect(shopFormed=False, shopKind='FOUNDRY', shopScene='shop_setup')
-    key('F1')
-    try:
-        capture('workshop-00-frame', .9)
-    finally:
-        key('F1')
-    key(8)
-    aim('gap')
-    use()
-    expect(shopFormed=True, shopHandEmpty=True)
-    view('wide', '00-formed')
-    for slot, (place, flag) in enumerate((('hot', 'Hot'), ('cold', 'Cold'),
-                                          ('target', 'Target'), ('target', 'Donor')), 1):
-        key(slot)
-        aim(place)
-        use()
-        expect(shopHandEmpty=True, **{'shop'+flag: True})
-    aim('left')
-    use()
-    expect(shopPhase=1)
-    view('wide', '01-melting', 1)
-    expect(shopPhase=2, shopTicks=80)
-    aim('right')
-    use()
-    view('wide', '02-quench', 2)
-    expect(shopPhase=0, shopTarget=True, shopDonor=False, shopCold=False)
-    aim('target')
-    use()
-    expect(shopConnector=True, shopTarget=False)
-    # Empty both intakes so the old fixture cannot leave buckets in the next scene.
-    key(8)
-    aim('hot')
-    use()
-    expect(shopHot=False, shopHandEmpty=False)
-    key(9)
-    aim('cold')
-    use()
-    expect(shopHandEmpty=False)
-    view('still', '03-still')
-    key(5)
-    aim('donor')
-    use()
-    expect(shopHandEmpty=True, shopDonor=True)
-    confirm()
-    expect(shopPhase=3)
-    view('column', '04-distillation', 3)
-    expect(shopPhase=0, shopTank=3, shopDonor=False)
-    view('column', '04-filled')
-    key(6)
-    aim('target')
-    use()
-    expect(shopHandEmpty=True, shopTarget=True, shopGrade='A')
-    aim('pull')
-    confirm()
-    expect(shopPhase=4)
-    view('nozzle', '05-infusion', 4)
-    expect(shopPhase=0, shopGrade='S', shopTank=0, shopTarget=True)
-    aim('target')
-    use()
-    expect(shopHandEmpty=False, shopTarget=False)
-    view('transfer', 'transfer')
-    key(6)
-    aim('target')
-    use()
-    expect(shopTarget=True, shopGrade='S', shopTier=6, shopHandEmpty=True)
-    key(7)
-    aim('cup')
-    use()
-    expect(shopDonor=True, shopHandEmpty=True)
-    aim('pull')
-    confirm()
-    expect(shopPhase=5)
-    view('spill', '06-transfer', 5)
-    expect(shopPhase=0, shopDonor=False, shopGrade='S', shopTier=3)
-    aim('target')
-    use()
-    expect(shopTarget=False, shopHandEmpty=False)
-    for label in ('bath', 'unveil', 'influence', 'sculk', 'ring', 'cross'):
-        view(label, label)
-    expect(shopLayout=1, shopKind='ARRAY')
-    # Same Survival inventory and native clicks, now through the guardian's formed frame.
     command('shop_guardian')
     expect(shopScene='shop_guardian', shopFormed=False, shopKind='FOUNDRY')
     key('F1')
@@ -219,4 +155,4 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     expect(shopHandEmpty=False, shopTarget=False)
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
-        'distillate': 3, 'tier': 'T6 to T3', 'layouts': 11, 'ironPress': 'A to S', 'guardianConnector': 1}))
+        'distillate': 3, 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))

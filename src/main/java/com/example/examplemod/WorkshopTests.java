@@ -68,7 +68,7 @@ public final class WorkshopTests extends GameTestInstance {
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
     var context = new UseOnContext(player, hand, hit);
-    if (WorkshopBuilderItem.Design.values().length != WorkshopPattern.ALL.size())
+    if (WorkshopBuilderItem.Design.values().length != 9)
       throw h.assertionException("Every workshop layout needs a Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
@@ -109,6 +109,12 @@ public final class WorkshopTests extends GameTestInstance {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 2, 3));
     for (var pattern : WorkshopPattern.ALL) {
+      if ((pattern.kind == WorkshopKind.FOUNDRY || pattern.kind == WorkshopKind.STILL) && pattern.layout == 0) {
+        var retired = WorkshopPattern.build(level, pos, Direction.NORTH, pattern.kind, 0);
+        if (retired.formed()) throw h.assertionException("Retired layout still forms");
+        for (var c : pattern.cells) level.setBlock(c.at(pos, Direction.NORTH), Blocks.AIR.defaultBlockState(), 2);
+        continue;
+      }
       for (var front : Direction.Plane.HORIZONTAL) {
         var be = WorkshopPattern.build(level, pos, front, pattern.kind, pattern.layout);
         String label = pattern.kind + " " + pattern.layout + " " + front;
@@ -141,6 +147,12 @@ public final class WorkshopTests extends GameTestInstance {
       level.removeBlock(at.immutable(), false);
     // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.
     var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.STILL, 0);
+    var saved = be.getUpdateTag(level.registryAccess());
+    saved.putInt("Layout", 0);
+    saved.remove("LegacyFrame");
+    saved.putInt("Ticks", 60);
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+    if (!be.refresh(level)) throw h.assertionException("Existing Still should resume");
     var p = be.process();
     p.fluid = 3;
     p.target = StrengthViseTests.target();

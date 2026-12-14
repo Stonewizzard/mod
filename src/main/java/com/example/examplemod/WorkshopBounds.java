@@ -5,23 +5,28 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A conservative local envelope for each occupied frame cell. Sample moving pieces at rest and
- * in motion so a turning gear never pushes the player. Cached by the frame block at registration. */
+/** Clip each piece to its own cell before taking the union. Keep air between the grip,
+ * upright and bench. Moving parts use their sweep so animation cannot push a player. */
 final class WorkshopBounds implements WorkshopGeometry {
   private final float left, floor, near, scale;
-  private float x0 = 16, y0 = 16, z0 = 16, x1, y1, z1;
+  private final int design;
+  private final java.util.Set<Box> pieces = new java.util.LinkedHashSet<>();
+  private record Box(int x, int y, int z, int X, int Y, int Z) {}
 
-  WorkshopBounds(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+  @Override public int design() { return design; }
+
+  WorkshopBounds(WorkshopPattern plan, WorkshopPattern.Cell cell, int design) {
+    this.design = design;
     scale = plan.guardian() ? GuardianFoundryModel.SCALE : 1;
     left = 16 * cell.x() - 8;
     floor = 16 * cell.y();
     near = 16 * cell.z() - 8;
     if (plan.press()) {
-      IronPressModel.bounds(this);
+      IronPressModel.bounds(this, design);
       return;
     }
     if (plan.guardian()) {
-      GuardianFoundryModel.bounds(this);
+      GuardianFoundryModel.bounds(this, design);
       return;
     }
     model(plan.kind, plan.layout, false, false, 0, false);
@@ -34,12 +39,10 @@ final class WorkshopBounds implements WorkshopGeometry {
     X *= scale; Y *= scale; Z *= scale;
     if (X <= left || x >= left + 16 || Y <= floor || y >= floor + 16
         || Z <= near || z >= near + 16) return;
-    x0 = Math.min(x0, Math.max(0, x - left));
-    y0 = Math.min(y0, Math.max(0, y - floor));
-    z0 = Math.min(z0, Math.max(0, z - near));
-    x1 = Math.max(x1, Math.min(16, X - left));
-    y1 = Math.max(y1, Math.min(16, Y - floor));
-    z1 = Math.max(z1, Math.min(16, Z - near));
+    // Round out only to the pixel grid, bounding the complexity of the voxel union.
+    pieces.add(new Box((int)Math.max(0, Math.floor(x-left)), (int)Math.max(0, Math.floor(y-floor)),
+        (int)Math.max(0, Math.floor(z-near)), (int)Math.min(16, Math.ceil(X-left)),
+        (int)Math.min(16, Math.ceil(Y-floor)), (int)Math.min(16, Math.ceil(Z-near))));
   }
 
   @Override
@@ -65,13 +68,19 @@ final class WorkshopBounds implements WorkshopGeometry {
   }
 
   VoxelShape shape(Direction facing) {
-    if (x0 >= x1 || y0 >= y1 || z0 >= z1) return Shapes.empty();
-    return switch (facing) {
-      case NORTH -> Block.box(16-x1, y0, z0, 16-x0, y1, z1);
-      case SOUTH -> Block.box(x0, y0, 16-z1, x1, y1, 16-z0);
-      case EAST -> Block.box(16-z1, y0, 16-x1, 16-z0, y1, 16-x0);
-      case WEST -> Block.box(z0, y0, x0, z1, y1, x1);
-      default -> throw new IllegalArgumentException("Workshop requires a horizontal front");
-    };
+    VoxelShape shape = Shapes.empty();
+    for (Box b : pieces) {
+      int x0 = b.x, y0 = b.y, z0 = b.z, x1 = b.X, y1 = b.Y, z1 = b.Z;
+      if (x0 >= x1 || y0 >= y1 || z0 >= z1) continue;
+      var piece = switch (facing) {
+        case NORTH -> Block.box(16-x1, y0, z0, 16-x0, y1, z1);
+        case SOUTH -> Block.box(x0, y0, 16-z1, x1, y1, 16-z0);
+        case EAST -> Block.box(16-z1, y0, 16-x1, 16-z0, y1, 16-x0);
+        case WEST -> Block.box(z0, y0, x0, z1, y1, x1);
+        default -> throw new IllegalArgumentException("Workshop requires a horizontal front");
+      };
+      shape = Shapes.or(shape, piece);
+    }
+    return shape.optimize();
   }
 }

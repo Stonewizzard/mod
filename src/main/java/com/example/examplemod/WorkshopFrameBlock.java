@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A formed frame remembers exactly which construction block it covers. Its coordinate, material
  * and controller offset are encoded by the recipe. No inventory or duplicate item on dismantling. */
 final class WorkshopFrameBlock extends Block {
-  private record Part(WorkshopPattern plan, WorkshopPattern.Cell cell, WorkshopBounds bounds) {
+  private record Part(WorkshopPattern plan, WorkshopPattern.Cell cell, WorkshopBounds[] bounds) {
     BlockState original(BlockState framed) {
       return cell.state(plan.kind, framed.getValue(WorkshopBlock.FACING));
     }
@@ -37,18 +37,22 @@ final class WorkshopFrameBlock extends Block {
   static {
     for (var plan : WorkshopPattern.ALL)
       for (var cell : plan.cells)
-        if (cell.frame()) PARTS.add(new Part(plan, cell, new WorkshopBounds(plan, cell)));
+        if (cell.frame()) PARTS.add(new Part(plan, cell, new WorkshopBounds[] {
+            new WorkshopBounds(plan, cell, 0), new WorkshopBounds(plan, cell, 1),
+            new WorkshopBounds(plan, cell, 2)}));
   }
 
   // Save format: append new patterns after the original nine. Never reorder old cells.
   private static final IntegerProperty PIECE = IntegerProperty.create("piece", 0, PARTS.size() - 1);
+  private static final IntegerProperty DESIGN = IntegerProperty.create("design", 0, 2);
+
   WorkshopFrameBlock(Properties p) {
     super(p);
   }
 
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(PIECE, WorkshopBlock.FACING);
+    builder.add(PIECE, WorkshopBlock.FACING, DESIGN);
   }
 
   @Override
@@ -56,9 +60,9 @@ final class WorkshopFrameBlock extends Block {
     return RenderShape.INVISIBLE;
   }
 
-  static BlockState formed(WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front) {
+  static BlockState formed(WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front, int design) {
     return WorkshopContent.FRAME.get().defaultBlockState()
-        .setValue(PIECE, plan.frameIndex(cell)).setValue(WorkshopBlock.FACING, front);
+        .setValue(PIECE, plan.frameIndex(cell)).setValue(DESIGN, design).setValue(WorkshopBlock.FACING, front);
   }
 
   static boolean matches(BlockState state, WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front) {
@@ -79,7 +83,7 @@ final class WorkshopFrameBlock extends Block {
   @Override
   protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext c) {
     var part = PARTS.get(state.getValue(PIECE));
-    return part.bounds.shape(state.getValue(WorkshopBlock.FACING));
+    return part.bounds[state.getValue(DESIGN)].shape(state.getValue(WorkshopBlock.FACING));
   }
 
   private static boolean interactive(BlockState state) {

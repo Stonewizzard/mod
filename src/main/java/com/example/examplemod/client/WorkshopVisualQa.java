@@ -20,6 +20,45 @@ final class WorkshopVisualQa {
   private static volatile String scene;
   private static boolean guardian;
 
+  /** Same sunlight and camera for each design, in the disposable Creative world. */
+  static void gallery(ServerPlayer p, int index, boolean second) {
+    var level = p.level();
+    var kind = WorkshopKind.values()[Math.min(index / 3, WorkshopKind.ARRAY.ordinal())];
+    if (at == null) {
+      at = p.blockPosition().above(6);
+      for (var cell : BlockPos.betweenClosed(at.offset(-15,-1,-14), at.offset(15,-1,14)))
+        level.setBlock(cell.immutable(), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+    }
+    if (!second) {
+      level.removeBlock(at, false);
+      for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-5), at.offset(7,6,4)))
+        if (!level.getBlockState(cell).isAir())
+          level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
+      int layout = kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL || index >= 24 ? 1 : 0;
+      var be = WorkshopPattern.build(level, at, Direction.SOUTH, kind, layout);
+      be.setDesign(index % 3);
+    }
+    var base = Vec3.atBottomCenterOf(at);
+    var target = switch (kind) {
+      case STILL -> base.add(1.9, 2.63, 0);
+      case FOUNDRY -> base.add(0, 2.3, -.6);
+      case BATH -> base.add(0, 1.3, -1);
+      case TRANSFER -> base.add(-1, 1.45, 0);
+      case ARRAY -> base.add(0, .7, 0);
+      default -> base.add(0, 1.86, -.3);
+    };
+    var eye = switch (kind) {
+      case STILL -> second ? base.add(6, 6.65, 5.8) : base.add(.4, 3.5, 5.75);
+      case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.5, 3.75, 6.15);
+      case BATH -> second ? base.add(2, 2.35, 4.5) : base.add(-1.5, 4.3, 4.6);
+      case TRANSFER -> second ? base.add(1.5, 4.95, 4.4) : base.add(-1.7, 2.95, 4.2);
+      case ARRAY -> second ? base.add(-2.7, 4.3, 4.3) : base.add(-.3, 6, 2.8);
+      default -> second ? base.add(2.8, 4.85, 4.1) : base.add(-.7, 2.65, 4.18);
+    };
+    RegionalVisualQa.look(p, eye, target);
+    scene = "gallery_" + index + "_" + second;
+  }
+
   static void command(ServerPlayer p, String action) {
     var level = p.level();
     if (action.equals("shop_setup") || action.equals("shop_guardian") || action.equals("shop_press")) {
@@ -125,6 +164,7 @@ final class WorkshopVisualQa {
     state.addProperty("shopKind", be.kind().name());
     state.addProperty("shopFormed", be.formed());
     state.addProperty("shopLayout", be.layout());
+    state.addProperty("shopDesign", be.design());
     state.addProperty("shopPhase", p.phase);
     state.addProperty("shopTicks", p.ticks);
     state.addProperty("shopTank", p.fluid);

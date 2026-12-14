@@ -53,7 +53,7 @@ public final class WorkshopRenderer
   }
 
   /** Snapshot all mutable process data before the deferred geometry pass. */
-  private record Frame(WorkshopKind kind, int phase, int layout, int choice, int heat, int chill,
+  private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
       float time, float progress, float leftPull, float rightPull, float level,
       boolean hot, boolean cold, int light) {}
 
@@ -93,7 +93,7 @@ public final class WorkshopRenderer
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
-      return new Frame(be.kind(), phase, be.layout(), p.choice, heat, chill, now % 65536 + partial,
+      return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill, now % 65536 + partial,
           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
           p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), light);
     }
@@ -147,13 +147,13 @@ public final class WorkshopRenderer
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
     if (f.kind == WorkshopKind.STILL && f.layout == 1) {
       IronPressRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.rightPull,
-          f.level, f.choice, s.target, s.donor);
+          f.level, f.choice, s.target, s.donor, f.design);
       poses.popPose();
       return;
     }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
-          s.target, s.donor, s.finished, f.heat, f.chill);
+          s.target, s.donor, s.finished, f.heat, f.chill, f.design);
       poses.popPose();
       return;
     }
@@ -170,10 +170,9 @@ public final class WorkshopRenderer
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
           29 + 3 * mass, 9 * mass);
     }
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p, v) -> {
-      var mesh = new WorkshopMesh(p, v, f.light);
-      mesh.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
-    });
+    var layers = new WorkshopLayers(f.design, f.choice);
+    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
+    layers.submit(poses, collector, f.light);
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       var effects = new Effects(p, v, f);
       effects.selection();

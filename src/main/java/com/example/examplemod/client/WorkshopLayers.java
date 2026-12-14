@@ -1,0 +1,85 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.WorkshopGeometry;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+
+/** Collect one pass per material. The server samples the very same boxes without textures. */
+final class WorkshopLayers implements WorkshopGeometry {
+  private final Map<String, List<Consumer<WorkshopMesh>>> layers = new LinkedHashMap<>();
+  private List<Consumer<WorkshopMesh>> current;
+  private final int design, choice;
+
+  WorkshopLayers(int design, int choice) {
+    this.design = design;
+    this.choice = choice;
+    material("metal");
+  }
+
+  @Override public int design() { return design; }
+  @Override public int choice() { return choice; }
+
+  @Override public void material(String texture) {
+    current = layers.computeIfAbsent(texture, k -> new ArrayList<>());
+  }
+
+  @Override public void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    current.add(m -> m.box(rgb, x, y, z, X, Y, Z));
+  }
+
+  @Override public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    current.add(m -> m.glow(rgb, x, y, z, X, Y, Z));
+  }
+
+  @Override public void drum(int rgb, float x, float z, float bottom, float top, float radius) {
+    current.add(m -> m.drum(rgb, x, z, bottom, top, radius));
+  }
+
+  @Override public void wheel(int rgb, float x, float y, float front, float back, float radius) {
+    current.add(m -> m.wheel(rgb, x, y, front, back, radius));
+  }
+
+  @Override public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float w) {
+    current.add(m -> m.beam(rgb, x, y, z, X, Y, Z, w));
+  }
+
+  // Standalone textures include all frames in a vertical strip. Sample one full square
+  // instead of squeezing the entire sculk animation onto each block face.
+  private static final Identifier SCULK = Identifier.withDefaultNamespace("textures/block/sculk.png");
+  private static final float SCULK_HEIGHT = frameHeight(SCULK);
+
+  private static float frameHeight(Identifier id) {
+    try (var in = new DataInputStream(Minecraft.getInstance().getResourceManager().getResourceOrThrow(id).open())) {
+      in.skipNBytes(16);
+      int width = in.readInt(), height = in.readInt();
+      return width > 0 && height >= width ? (float)width / height : 1;
+    } catch (IOException missing) {
+      return 1;
+    }
+  }
+
+  void submit(PoseStack poses, SubmitNodeCollector collector, int light) {
+    layers.forEach((name, draw) -> {
+      if (draw.isEmpty()) return;
+      boolean tile = !name.equals("metal");
+      var texture = tile ? Identifier.withDefaultNamespace("textures/block/" + name + ".png")
+          : WorkshopMesh.TEXTURE;
+      collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
+        var mesh = new WorkshopMesh(pose, vertices, light);
+        mesh.tile = tile;
+        if (texture.equals(SCULK)) mesh.frameHeight = SCULK_HEIGHT;
+        for (var part : draw) part.accept(mesh);
+      });
+    });
+  }
+}

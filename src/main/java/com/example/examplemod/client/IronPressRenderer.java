@@ -15,15 +15,15 @@ final class IronPressRenderer {
   private IronPressRenderer() {}
 
   static void submit(PoseStack poses, SubmitNodeCollector collector, int phase, float t, int light,
-      float pull, float level, int choice, ItemStackRenderState target, ItemStackRenderState donor) {
+      float pull, float level, int choice, ItemStackRenderState target, ItemStackRenderState donor, int design) {
     boolean distill = phase == WorkshopProcess.DISTILL;
     boolean infuse = phase == WorkshopProcess.INFUSE;
     float close = distill ? ease(t, .06F, .31F) - ease(t, .66F, .94F) : 0;
-    for (var layer : IronPressModel.LAYERS) {
+    for (var layer : IronPressModel.layers(design)) {
       poses.pushPose();
       switch (layer.part()) {
         case HOOD -> poses.translate(0, -19 * close, 0);
-        case RATCHET -> GuardianRenderer.spin(poses, 85, 51, -143 * close);
+        case RATCHET -> GuardianRenderer.spin(poses, 80, 51, -143 * close);
         case PULL -> poses.translate(0, -5 * pull, 0);
       }
       boolean tile = !layer.texture().equals("metal");
@@ -32,7 +32,7 @@ final class IronPressRenderer {
       collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (p, v) -> {
         var m = new WorkshopMesh(p, v, light);
         m.tile = tile;
-        layer.draw().accept(m);
+        layer.draw(m);
       });
       poses.popPose();
     }
@@ -41,14 +41,14 @@ final class IronPressRenderer {
     WorkshopRenderer.display(poses, collector, target, infuse ? 0xf000f0 : light, 0, 21, 10);
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p, v) -> {
       var m = new WorkshopMesh(p, v, light);
-      float angle = choice * .7853982F;
-      float x = -19 + 3 * (float)Math.sin(angle), y = 26 + 3 * (float)Math.cos(angle);
-      m.glow(0xffdc75, x-1, y-1, -9.5F, x+1, y+1, -8);
+      int tooth = Math.floorMod(choice, 8);
+      float x = -22 + 2*(tooth%4), y = tooth < 4 ? 26 : 23;
+      m.glow(0xffdc75, x, y, -13, x+2, y+2, -12);
       if (level > 0) {
-        float top = 33 + 33 * level;
-        m.glow(0x127b6e, -8, 33, -7, 8, top, 6);
-        m.glow(0x4bdda0, -8, Math.max(33, top-1), -7.5F, 8, top+.5F, 6);
-        if (top > 34) m.glow(0x93f7b5, -7, 34, -7.4F, -6, top, -7);
+        float top = 33 + 36 * level;
+        m.glow(0x127b6e, -8, 33, -7, 7, top, 6);
+        m.glow(0x4bdda0, -8, Math.max(33, top-1), -7.5F, 7, top, -7);
+        if (top > 34) m.glow(0x93f7b5, -6, 34, -7.4F, -5, top-1, -7);
       }
       if (distill) melt(m, t);
       if (infuse) pour(m, t);
@@ -68,7 +68,7 @@ final class IronPressRenderer {
     float left = 63 * (1 - ease(t, .44F, .63F)), right = 63 * (1 - ease(t, .76F, .96F));
     if (right > left) {
       m.glow(0x56efbb, left, 71, -4.5F, right, 74, 3);
-      m.glow(0xcaff9c, left, 73, -4.6F, right, 74, 2);
+      m.glow(0xcaff9c, left, 73, -4.8F, right, 74, -4.5F);
     }
   }
 

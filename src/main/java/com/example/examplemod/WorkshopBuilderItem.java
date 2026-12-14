@@ -28,13 +28,12 @@ final class WorkshopBuilderItem extends BlockItem {
 
   // Explicit selection order, independent of the append-only frame indices in world saves.
   enum Design {
-    GUARDIAN(WorkshopKind.FOUNDRY, 1, "Guardian Foundry"),
-    PRESS(WorkshopKind.STILL, 1, "Iron Press Still"),
+    GUARDIAN(WorkshopKind.FOUNDRY, 1, WorkshopKind.FOUNDRY.title),
+    PRESS(WorkshopKind.STILL, 1, WorkshopKind.STILL.title),
     BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER),
     INFLUENCE(WorkshopKind.INFLUENCE), SCULK(WorkshopKind.SCULK),
     CIRCLE(WorkshopKind.ARRAY, 0, "Gleaning Circle"),
-    CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross"),
-    FOUNDRY(WorkshopKind.FOUNDRY), STILL(WorkshopKind.STILL);
+    CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross");
 
     final WorkshopPattern pattern;
     final String title;
@@ -71,13 +70,22 @@ final class WorkshopBuilderItem extends BlockItem {
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var id = data.getStringOr(KEY, "");
     for (var design : Design.values()) if (design.name().equals(id)) return design;
-    return Design.GUARDIAN;
+    return id.equals("STILL") ? Design.PRESS : Design.GUARDIAN;
+  }
+
+  static int style(ItemStack stack) {
+    var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    return Math.clamp(data.getIntOr("examplemod:workshop_design", 0), 0, 2);
+  }
+
+  private static String label(ItemStack stack) {
+    return selected(stack).label() + " • " + (char)('A' + style(stack));
   }
 
   @Override
   public Component getName(ItemStack stack) {
     return Component.translatable("block.examplemod.workshop_builder")
-        .append(" • " + selected(stack).title);
+        .append(" • " + selected(stack).title + " " + (char)('A' + style(stack)));
   }
 
   private static boolean allowed(Player player) {
@@ -92,7 +100,7 @@ final class WorkshopBuilderItem extends BlockItem {
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
       data.putString(KEY, next.name());
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-      AnvilWork.message(server, next.label());
+      AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
     }
     return InteractionResult.SUCCESS;
@@ -103,7 +111,13 @@ final class WorkshopBuilderItem extends BlockItem {
     if (!allowed(player)) return InteractionResult.FAIL;
     var stack = player.getItemInHand(hand);
     if (player.isShiftKeyDown()) return cycle(player, stack);
-    AnvilWork.message(player, selected(stack).label() + " • Sneak + use to change");
+    if (player instanceof ServerPlayer server) {
+      var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+      data.putInt("examplemod:workshop_design", (style(stack) + 1) % 3);
+      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+      AnvilWork.message(server, label(stack));
+      server.getCooldowns().addCooldown(stack, 4);
+    }
     return InteractionResult.SUCCESS;
   }
 
@@ -138,7 +152,8 @@ final class WorkshopBuilderItem extends BlockItem {
       AnvilWork.message(server, "Could not place the workshop here");
       return InteractionResult.FAIL;
     }
-    AnvilWork.message(server, design.label());
+    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(style(stack));
+    AnvilWork.message(server, label(stack));
     return InteractionResult.SUCCESS;
   }
 

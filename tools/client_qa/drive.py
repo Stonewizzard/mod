@@ -373,7 +373,10 @@ def run():
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
-        return workshop_builder.run(QA, process, native_chat_command, expect, capture)
+        workshop_builder.run(QA, process, native_chat_command, expect, capture)
+        import workshops
+        workshops.gallery(process, command, expect, capture)
+        return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for, prepared=True)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)

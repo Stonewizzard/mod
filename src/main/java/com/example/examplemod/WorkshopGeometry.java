@@ -2,6 +2,10 @@ package com.example.examplemod;
 
 /** Shared by the tessellator and the server-side collision calculations. No client references. */
 public interface WorkshopGeometry {
+  default int design() { return 0; }
+  default int choice() { return 0; }
+  /** Subsequent surfaces use this block texture at one texel per pixel. */
+  default void material(String texture) {}
   void box(int rgb, float x, float y, float z, float X, float Y, float Z);
   void glow(int rgb, float x, float y, float z, float X, float Y, float Z);
   void drum(int rgb, float x, float z, float bottom, float top, float radius);
@@ -12,7 +16,9 @@ public interface WorkshopGeometry {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
       case ARRAY -> WorkshopCircuit.build(this, layout == 0, time, active);
-      default -> WorkshopSpecialty.build(this, kind, time, active);
+      case INFLUENCE, SCULK -> DeepWorkshops.build(this, kind, time, active);
+      case BATH, UNVEILER -> RelicWorkshops.build(this, kind, time, active);
+      case TRANSFER -> TransferDesigns.build(this, time, active);
     }
   }
 }

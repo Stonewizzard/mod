@@ -176,13 +176,16 @@ public final class WorkshopPattern {
   }
 
   void assemble(ServerLevel level, BlockPos origin, Direction front, boolean assemble) {
+    int design = level.getBlockEntity(origin) instanceof WorkshopBlockEntity be ? be.design() : 0;
     for (var cell : cells) {
       if (!cell.frame()) continue;
       var pos = cell.at(origin, front);
       if (!level.hasChunkAt(pos)) continue;
       var raw = cell.state(kind, front);
-      var framed = WorkshopFrameBlock.formed(this, cell, front);
-      if (level.getBlockState(pos) == (assemble ? raw : framed))
+      var framed = WorkshopFrameBlock.formed(this, cell, front, design);
+      var state = level.getBlockState(pos);
+      if (assemble && state == raw || state != framed && WorkshopFrameBlock.matches(state, this, cell, front)
+          || !assemble && state == framed)
         level.setBlock(pos, assemble ? framed : raw, Block.UPDATE_CLIENTS);
     }
   }

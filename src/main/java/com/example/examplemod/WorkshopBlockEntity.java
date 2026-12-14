@@ -25,7 +25,19 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class WorkshopBlockEntity extends BlockEntity {
   private final WorkshopKind kind;
   private final WorkshopProcess process;
-  private int layout;
+  private int layout, design;
+  // Only controllers saved with the retired footprint can keep running that footprint.
+  private boolean legacy;
+  public int design() { return design; }
+  public void setDesign(int style) {
+    design = Math.clamp(style, 0, 2);
+    reconcile = true;
+    sync();
+  }
+
+  private boolean heavy() {
+    return kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL;
+  }
   private boolean ambiguous;
   private boolean reconcile = true;
 
@@ -33,6 +45,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     super(WorkshopContent.ENTITY.get(), pos, state);
     kind = ((WorkshopBlock) state.getBlock()).kind;
     process = new WorkshopProcess(kind);
+    if (heavy()) layout = 1;
   }
 
   public WorkshopKind kind() { return kind; }
@@ -79,7 +92,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   boolean refresh(ServerLevel server) {
     if (isRemoved() || !server.hasChunkAt(worldPosition) || server.getBlockEntity(worldPosition) != this)
       return false;
-    boolean first = WorkshopPattern.of(kind, 0).missing(server, worldPosition, front(), null) == null;
+    boolean first = (!heavy() || legacy) && WorkshopPattern.of(kind, 0).missing(server, worldPosition, front(), null) == null;
     boolean second = alternateLayout()
         && WorkshopPattern.of(kind, 1).missing(server, worldPosition, front(), null) == null;
     ambiguous = first && second;
@@ -88,6 +101,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (formed() && (!valid || changed))
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
     if (valid) layout = second ? 1 : 0;
+    if (second) legacy = false;
     if (valid && (!formed() || changed || reconcile)) {
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
       reconcile = false;
@@ -118,7 +132,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         AnvilWork.message(player, "Two patterns overlap • Remove the extra ring or cross");
         return;
       }
-      if (alternateLayout() && player.isShiftKeyDown()) {
+      if (kind == WorkshopKind.ARRAY && player.isShiftKeyDown()) {
         layout = 1 - layout;
         sync();
       }
@@ -130,9 +144,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         case 'w' -> "Water source";
         default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind == WorkshopKind.FOUNDRY && layout == 1 ? "Guardian Foundry"
-          : kind == WorkshopKind.STILL && layout == 1 ? "Iron Press Still"
-          : kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
+      var name = kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
       AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
       if (server.hasChunkAt(at))
         server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + .5,
@@ -171,6 +183,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     out.putInt("Phase", p.phase);
     out.putInt("Choice", p.choice);
     out.putInt("Layout", layout);
+    out.putInt("Design", design);
+    out.putBoolean("LegacyFrame", legacy);
   }
 
   @Override
@@ -190,7 +204,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.ticks = Math.clamp(in.getIntOr("Ticks", 0), 0, p.duration);
     p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
     p.choice = in.getIntOr("Choice", 0);
-    layout = alternateLayout() && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
+    design = Math.clamp(in.getIntOr("Design", 0), 0, 2);
+    legacy = heavy() && in.getIntOr("Layout", 0) == 0
+        && in.getBooleanOr("LegacyFrame", formed() || p.ticks > 0);
+    layout = heavy() ? (legacy ? 0 : 1)
+        : kind == WorkshopKind.ARRAY && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
   }
 
   @Override
