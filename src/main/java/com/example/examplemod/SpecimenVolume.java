@@ -6,8 +6,8 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
- * One Minecraft texture pixel is one cell on each axis. Rebuild the shape from the saved crust
- * and pose, optional deposit and treatment, plus the removed cells (at most 512 bytes).
+ * The original 16³ grid keeps its cut addresses. A layered study adds up to three rows to
+ * that grid, fitting its collision and rendered geometry into the same block (608 bytes of cuts).
  */
 public final class SpecimenVolume {
   public enum Crust {
