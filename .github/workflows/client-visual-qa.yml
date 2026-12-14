@@ -211,7 +211,7 @@ jobs:
           elif paths and all(p.startswith(allowed) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=anvil-surfaces\n')
           # A child field route exercises the inherited excavation mechanics too.
-          for route in ('station', 'rootsnout', 'regional'):
+          for route in ('station', 'rootsnout', 'regional', 'large_geodes'):
               if f'tools/client_qa/{route}.py' in paths:
                   with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'CLIENT_QA_SCOPE={route}\n')
                   break

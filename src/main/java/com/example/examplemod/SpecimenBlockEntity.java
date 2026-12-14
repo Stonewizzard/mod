@@ -36,7 +36,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   static final String KEY = "examplemod:excavation_volume";
   private ItemStack sample = ItemStack.EMPTY;
   private SpecimenVolume volume = new SpecimenVolume();
-  private VoxelShape shape;
+  private VoxelShape[] shapes;
   private int strokes;
 
   int strokes() {
@@ -59,13 +59,36 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return volume;
   }
 
+  public int span() {
+    return GeodeFootprint.span(getBlockState());
+  }
+
+  BlockPos contact(Direction side) {
+    int last = span() - 1;
+    int x = side.getStepX(), z = side.getStepZ();
+    return worldPosition.offset((x + 1) * last / 2, 0, (z + 1) * last / 2);
+  }
+
+  boolean accessible(ServerLevel server, Player player) {
+    return span() == 1 ? player == null || server.mayInteract(player, worldPosition)
+        : GeodeFootprint.accessible(server, worldPosition, span(), player);
+  }
+
   public int target(BlockHitResult hit) {
-    return worldPosition.equals(hit.getBlockPos()) ? SpecimenShape.target(volume, hit) : OUTSIDE;
+    if (GeodeFootprint.index(worldPosition, hit.getBlockPos(), span()) < 0) return OUTSIDE;
+    return SpecimenShape.target(volume, hit, worldPosition, span());
   }
 
   VoxelShape shape() {
-    if (shape == null) shape = new SpecimenShape(volume);
-    return shape;
+    return shape(worldPosition);
+  }
+
+  VoxelShape shape(BlockPos pos) {
+    int n = span();
+    int i = GeodeFootprint.index(worldPosition, pos, n);
+    if (shapes == null) shapes = new VoxelShape[n * n * n];
+    if (shapes[i] == null) shapes[i] = new SpecimenShape(volume, n, i);
+    return shapes[i];
   }
 
   public static ItemStack hardenedSample() {
@@ -177,14 +200,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   private void readStudy() {
     volume = read(sample);
-    shape = null;
+    shapes = null;
     var data = sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     strokes = data.getCompoundOrEmpty(KEY).getIntOr("Strokes", 0);
   }
 
   private void update(SpecimenVolume next) {
     volume = next;
-    shape = null;
+    shapes = null;
     setChanged();
     level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
   }
@@ -222,7 +245,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         || server.getBlockEntity(worldPosition) != this
         || !player.isAlive()
         || player.isSpectator()
-        || !server.mayInteract(player, worldPosition)) return;
+        || !accessible(server, player)) return;
     var held = player.getItemInHand(hand);
     var tool = Tool.of(ArchaeologyContent.role(held));
     int i = target(hit);
@@ -235,7 +258,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         server.clip(
             new ClipContext(eye, into, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     if (first.getType() != HitResult.Type.BLOCK
-        || !first.getBlockPos().equals(worldPosition)
+        || !first.getBlockPos().equals(hit.getBlockPos())
         || first.getLocation().distanceToSqr(hit.getLocation()) > 1e-6) return;
     if (tool == Tool.LENS) {
       AnvilWork.message(p, inspect(i, hit));
@@ -313,7 +336,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         .025);
     server.playSound(
         null,
-        worldPosition,
+        hit.getBlockPos(),
         switch (tool) {
           case BRUSH -> SoundEvents.SAND_HIT;
           case DRILL -> SoundEvents.STONE_HIT;
