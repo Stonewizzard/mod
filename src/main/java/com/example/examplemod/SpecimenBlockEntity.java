@@ -117,7 +117,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
         data.getIntOr("Damage", 0),
         data.getBooleanOr("Hardened", false),
         "badlands".equals(data.getStringOr("Crust", "")) ? Crust.BADLANDS : Crust.STANDARD, pose,
-        deposit, data.getBooleanOr("BraidReleased", false));
+        deposit, data.getBooleanOr("BraidReleased", false),
+        RegionalStudies.parseLayers(data.getStringOr("Layers", "")));
   }
 
   static void write(ItemStack stack, SpecimenVolume volume) {
@@ -129,6 +130,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
     var data = new CompoundTag();
     data.putInt("Version", 1);
     data.putByteArray("Removed", volume.cuts());
+    if (!volume.shells().isEmpty())
+      data.putString("Layers", String.join("/", volume.shells().stream().map(Enum::name).toList()));
     data.putInt("Damage", 100 - volume.condition());
     data.putBoolean("Hardened", volume.hardened());
     if (volume.crust() == Crust.BADLANDS) data.putString("Crust", "badlands");
@@ -187,6 +190,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   String hint() {
+    if (volume.layerActive()) return volume.layerHint();
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return findName() + " exposed • Sneak + use with empty hands to collect";
     if (volume.deposit().challenge != null) return volume.deposit().challenge.hint(volume);
@@ -201,7 +205,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   private String inspect(int i, BlockHitResult hit) {
-    if (volume.hardened()) return hint();
+    if (volume.hardened() || volume.layerActive()) return hint();
     if (volume.complete()) return findName() + " • " + volume.condition() + "% condition";
     if (volume.finishing())
       return volume.remaining() + " px left • Check the highlighted stone and sand on every side";
@@ -261,6 +265,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
     var previous = volume;
     var next = previous.work(i, hit.getDirection(), tool);
     if (next == volume) {
+      if (volume.layerActive()) {
+        AnvilWork.message(p, hint());
+        return;
+      }
       AnvilWork.message(
           p,
           switch (volume.material(i)) {
@@ -314,7 +322,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
         SoundSource.BLOCKS,
         .65F,
         tool == Tool.DRILL ? 1.5F : .95F);
-    if (challenge == RegionalChallenge.WHISPERING && y(i) >= 13)
+    if (previous.activeShell() == GeodeShell.WHISPERING)
+      server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.BLOCKS, 1F, .75F + .35F * ((x(i) + 1) / 6));
+    else if (!previous.layerActive() && challenge == RegionalChallenge.WHISPERING && y(i) >= 13)
       server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
           SoundSource.BLOCKS, 1F, switch ((x(i) - 2) / 4) {
             case 0 -> .75F;
@@ -324,6 +335,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (next.complete()) {
       server.playSound(
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
+      AnvilWork.message(p, hint());
+    } else if (previous.layerActive()) {
+      if (!previous.layerHint().equals(hint()))
+        server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .8F, 1.2F);
       AnvilWork.message(p, hint());
     } else if (challenge != null && !challenge.hint(previous).equals(hint()))
       AnvilWork.message(p, hint());

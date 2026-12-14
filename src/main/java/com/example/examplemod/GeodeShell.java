@@ -42,7 +42,8 @@ public enum GeodeShell {
   PETRIFIED("petrified_geode", "item.examplemod.petrified_geode"),
   FULGURITE("fulgurite_geode", "item.examplemod.fulgurite_geode"),
   LODESTONE("lodestone_geode", "item.examplemod.lodestone_geode"),
-  MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode");
+  MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode"),
+  LAYERED("banded_geode", "item.examplemod.layered_geode");
 
   private static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;
@@ -54,11 +55,12 @@ public enum GeodeShell {
   }
 
   static GeodeShell of(SpecimenVolume volume) {
+    if (!volume.shells().isEmpty()) return LAYERED;
     if (volume.hardened()) return HARDENED;
     return volume.crust() == Crust.STANDARD ? SANDSTONE : regional(volume.deposit());
   }
 
-  private static GeodeShell regional(Deposit deposit) {
+  static GeodeShell regional(Deposit deposit) {
     return switch (deposit) {
       case PLAIN -> BANDED;
       case ERODED -> SPIRED;
@@ -92,6 +94,31 @@ public enum GeodeShell {
     };
   }
 
+  int bandColor(int tone) {
+    return switch (this) {
+      case SANDSTONE -> shade(tone, 0xb47759, 0xc58b66, 0xf4c778, 0xffdf98);
+      case HARDENED -> shade(tone, 0x392f31, 0x69555d, 0x846979, 0xd8b491);
+      case BANDED -> shade(tone, 0x883e36, 0xb54631, 0xd96139, 0xe48740);
+      case SPIRED -> shade(tone, 0x883e36, 0xd96139, 0xecd5b9, 0xfff6e2);
+      case RIPPLED -> shade(tone, 0xa56c47, 0xd89e65, 0xffda90, 0xffecae);
+      case MOSSY -> shade(tone, 0x51372c, 0x644230, 0x718540, 0xa7ac54);
+      default -> RegionalChallenge.valueOf(name()).bandColor(tone);
+    };
+  }
+
+  static int shade(int tone, int shadow, int stone, int ridge, int signal) {
+    return tone == 0 ? shadow : tone == 1 ? stone : tone == 2 ? ridge : signal;
+  }
+
+  public static ItemStack unopenedLayered() {
+    var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+    var data = new CompoundTag();
+    data.putString(UNOPENED, LAYERED.name());
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+    LAYERED.display(stack);
+    return stack;
+  }
+
   void display(ItemStack stack) {
     stack.set(DataComponents.ITEM_MODEL, model);
     stack.set(DataComponents.ITEM_NAME, Component.translatable(label));
@@ -114,6 +141,17 @@ public enum GeodeShell {
     if (!data.contains(UNOPENED) || data.contains(ArtifactProfile.KEY)
         || data.contains(SpecimenBlockEntity.KEY)) return stack;
     String name = data.getStringOr(UNOPENED, "");
+    if (name.equals(LAYERED.name())) {
+      String recipe = data.getStringOr("examplemod:layers", "");
+      var study = RegionalStudies.layered(random.nextLong(), recipe);
+      if (study.isEmpty()) return stack;
+      data.remove(UNOPENED);
+      data.remove("examplemod:layers");
+      data.merge(study.get(DataComponents.CUSTOM_DATA).copyTag());
+      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+      LAYERED.display(stack);
+      return stack;
+    }
     for (var deposit : Deposit.values()) {
       if (!deposit.name().equals(name)) continue;
       var study = RegionalStudies.sample(random.nextLong(), deposit);

@@ -73,6 +73,10 @@ public enum RegionalChallenge {
     this.guide = guide;
   }
 
+  int bandColor(int tone) {
+    return GeodeShell.shade(tone, shadow, stone, ridge, signal);
+  }
+
   private static int radius(int a) {
     return Math.max(7 - a, a - 8);
   }
@@ -263,7 +267,7 @@ public enum RegionalChallenge {
   }
 
   boolean ready(SpecimenVolume v) {
-    if (v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
+    if (v.layerActive() || v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
     return switch (this) {
       case AMBER -> !rock(v, 4, 14, 8) && !rock(v, 11, 14, 8);
       case BROOD -> !rock(v, 8, 12, 8);
@@ -286,8 +290,7 @@ public enum RegionalChallenge {
       };
       if (y(i) >= 12 || peel) removed.set(i);
     }
-    return new SpecimenVolume(removed.toByteArray(), 100 - v.condition(), false, v.crust(),
-        v.pose(), v.deposit(), false);
+    return v.withCuts(removed, 0, false);
   }
 
   String hint(SpecimenVolume v) {
