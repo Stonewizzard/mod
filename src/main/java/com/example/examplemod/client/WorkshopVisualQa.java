@@ -128,6 +128,7 @@ final class WorkshopVisualQa {
     state.addProperty("shopPhase", p.phase);
     state.addProperty("shopTicks", p.ticks);
     state.addProperty("shopTank", p.fluid);
+    state.addProperty("shopChoice", p.choice);
     state.addProperty("shopSneak", mc.player.isShiftKeyDown());
     state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(aim));
     state.addProperty("shopHot", p.hot.is(Items.LAVA_BUCKET));

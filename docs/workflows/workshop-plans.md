@@ -89,7 +89,7 @@ Layer 3     Layer 4     Layer 5
 ##g#.###_   ####.###.   .........
 ```
 
-[Operate the iron press](workshop-controls.md#scaling-still)
+[Operate the iron press](workshop-controls.md#scaling-still) · [See it in Minecraft](iron-press.md)
 
 ## Restoration Bath
 
