@@ -1,0 +1,171 @@
+package com.example.examplemod;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+
+/** Creative construction shortcut. The real frame replaces the placement, with no extra controller. */
+final class WorkshopBuilderItem extends BlockItem {
+  private static final String KEY = "examplemod:workshop_plan";
+
+  // Explicit selection order, independent of the append-only frame indices in world saves.
+  enum Design {
+    GUARDIAN(WorkshopKind.FOUNDRY, 1, "Guardian Foundry"),
+    PRESS(WorkshopKind.STILL, 1, "Iron Press Still"),
+    BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER),
+    INFLUENCE(WorkshopKind.INFLUENCE), SCULK(WorkshopKind.SCULK),
+    CIRCLE(WorkshopKind.ARRAY, 0, "Gleaning Circle"),
+    CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross"),
+    FOUNDRY(WorkshopKind.FOUNDRY), STILL(WorkshopKind.STILL);
+
+    final WorkshopPattern pattern;
+    final String title;
+    final int minX, maxX, minZ, maxZ, top;
+
+    Design(WorkshopKind kind) { this(kind, 0, kind.title); }
+
+    Design(WorkshopKind kind, int layout, String title) {
+      pattern = WorkshopPattern.of(kind, layout);
+      this.title = title;
+      var x = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::x).summaryStatistics();
+      var z = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::z).summaryStatistics();
+      minX = x.getMin();
+      maxX = x.getMax();
+      minZ = z.getMin();
+      maxZ = z.getMax();
+      top = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::y).max().orElseThrow();
+    }
+
+    String label() {
+      return title + " • " + (maxX-minX+1) + "×" + (maxZ-minZ+1) + "×" + (top+1);
+    }
+
+    BlockPos origin(BlockPos center, Direction front) {
+      return center.relative(front, minZ).relative(front.getClockWise(), (minX+maxX)/2);
+    }
+  }
+
+  WorkshopBuilderItem(Block block, Properties properties) {
+    super(block, properties);
+  }
+
+  static Design selected(ItemStack stack) {
+    var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    var id = data.getStringOr(KEY, "");
+    for (var design : Design.values()) if (design.name().equals(id)) return design;
+    return Design.GUARDIAN;
+  }
+
+  @Override
+  public Component getName(ItemStack stack) {
+    return Component.translatable("block.examplemod.workshop_builder")
+        .append(" • " + selected(stack).title);
+  }
+
+  private static boolean allowed(Player player) {
+    return player != null && player.isCreative() && player.isAlive()
+        && !player.isSpectator() && player.getAbilities().mayBuild;
+  }
+
+  private InteractionResult cycle(Player player, ItemStack stack) {
+    if (player instanceof ServerPlayer server) {
+      var designs = Design.values();
+      var next = designs[(selected(stack).ordinal() + 1) % designs.length];
+      var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+      data.putString(KEY, next.name());
+      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+      AnvilWork.message(server, next.label());
+      server.getCooldowns().addCooldown(stack, 4);
+    }
+    return InteractionResult.SUCCESS;
+  }
+
+  @Override
+  public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    if (!allowed(player)) return InteractionResult.FAIL;
+    var stack = player.getItemInHand(hand);
+    if (player.isShiftKeyDown()) return cycle(player, stack);
+    AnvilWork.message(player, selected(stack).label() + " • Sneak + use to change");
+    return InteractionResult.SUCCESS;
+  }
+
+  @Override
+  public InteractionResult place(BlockPlaceContext context) {
+    var player = context.getPlayer();
+    if (!allowed(player)) return InteractionResult.FAIL;
+    var stack = context.getItemInHand();
+    if (player.isShiftKeyDown()) return cycle(player, stack);
+    if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+    if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
+    var design = selected(stack);
+    var front = context.getHorizontalDirection().getOpposite();
+    var origin = design.origin(context.getClickedPos(), front);
+    var right = front.getCounterClockWise();
+    var a = origin.relative(right, design.minX).relative(front, -design.minZ);
+    var b = origin.relative(right, design.maxX).relative(front, -design.maxZ).above(design.top);
+    for (var at : BlockPos.betweenClosed(a, b)) {
+      if (!level.isInWorldBounds(at) || !level.hasChunkAt(at)
+          || !level.getWorldBorder().isWithinBounds(at) || !level.mayInteract(server, at)
+          || !server.mayUseItemAt(at, context.getClickedFace(), stack)
+          || !level.getBlockState(at).isAir()) {
+        AnvilWork.message(server, design.label() + " • Blocked at " + at.toShortString());
+        return InteractionResult.FAIL;
+      }
+    }
+    if (!level.isUnobstructed(null, Shapes.create(new AABB(a).minmax(new AABB(b))))) {
+      AnvilWork.message(server, "Stand clear of the workshop footprint");
+      return InteractionResult.FAIL;
+    }
+    if (!assemble(level, server, design.pattern, origin, front)) {
+      AnvilWork.message(server, "Could not place the workshop here");
+      return InteractionResult.FAIL;
+    }
+    AnvilWork.message(server, design.label());
+    return InteractionResult.SUCCESS;
+  }
+
+  private static boolean assemble(ServerLevel level, ServerPlayer player, WorkshopPattern plan,
+      BlockPos origin, Direction front) {
+    // Enclose the bath before adding water. Leave normal rune formation to the next server check,
+    // after NeoForge's item placement event has accepted the entire group.
+    var blocks = plan.cells.stream().filter(cell -> cell.symbol() != '_')
+        .sorted(Comparator.comparingInt(cell -> switch (cell.symbol()) {
+          case '@' -> 2;
+          case 'w' -> 1;
+          default -> 0;
+        })).toList();
+    List<BlockSnapshot> placed = new ArrayList<>();
+    boolean complete = false;
+    try {
+      for (var cell : blocks) {
+        var at = cell.at(origin, front);
+        if (!level.getBlockState(at).isAir()) return false;
+        placed.add(BlockSnapshot.create(level.dimension(), level, at));
+        if (!level.setBlock(at, cell.state(plan.kind, front), Block.UPDATE_CLIENTS)) return false;
+      }
+      complete = level.getBlockEntity(origin) instanceof WorkshopBlockEntity
+          && plan.missing(level, origin, front, player) == null;
+      return complete;
+    } finally {
+      if (!complete) for (var snapshot : placed.reversed()) snapshot.restore(Block.UPDATE_CLIENTS);
+    }
+  }
+}

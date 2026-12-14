@@ -9,7 +9,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -23,7 +29,7 @@ public final class WorkshopTests extends GameTestInstance {
   private final String scenario;
 
   public static void register(RegisterGameTestsEvent event) {
-    for (var name : new String[] {"workshop_shapes", "workshop_controls", "workshop_arrays"}) {
+    for (var name : new String[] {"workshop_shapes", "workshop_controls", "workshop_arrays", "workshop_builder"}) {
       var env = event.registerEnvironment(Identifier.parse("examplemod:" + name + "_env"));
       event.registerTest(Identifier.parse("examplemod:" + name), new WorkshopTests(
           new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
@@ -42,11 +48,61 @@ public final class WorkshopTests extends GameTestInstance {
   @Override
   public void run(GameTestHelper h) {
     switch (scenario) {
+      case "workshop_builder" -> builder(h);
       case "workshop_shapes" -> shapes(h);
       case "workshop_controls" -> WorkshopProcessTests.run(h);
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
     h.succeed();
+  }
+
+  private void builder(GameTestHelper h) {
+    var level = h.getLevel();
+    var player = h.makeMockServerPlayerInLevel();
+    var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
+    // The test room is only eight blocks wide. Place above its barrier walls.
+    var center = h.absolutePos(new BlockPos(3, 12, 3));
+    level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
+    var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
+    var hand = InteractionHand.MAIN_HAND;
+    player.setGameMode(GameType.CREATIVE);
+    player.setItemInHand(hand, stack);
+    var context = new UseOnContext(player, hand, hit);
+    if (WorkshopBuilderItem.Design.values().length != WorkshopPattern.ALL.size())
+      throw h.assertionException("Every workshop layout needs a Creative selection");
+    for (var design : WorkshopBuilderItem.Design.values()) {
+      if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
+      for (var front : Direction.Plane.HORIZONTAL) {
+        var eye = Vec3.atBottomCenterOf(center.relative(front, 3));
+        player.snapTo(eye.x, eye.y, eye.z, front.getOpposite().toYRot(), 28);
+        var origin = design.origin(center, front);
+        var plan = design.pattern;
+        var obstacle = plan.cells.getLast().at(origin, front);
+        level.setBlock(obstacle, Blocks.BARREL.defaultBlockState(), 2);
+        var barrel = level.getBlockEntity(obstacle);
+        if (stack.getItem().useOn(context) != InteractionResult.FAIL || level.getBlockEntity(obstacle) != barrel)
+          throw h.assertionException("Preserve obstructing barrel for " + design);
+        for (var cell : plan.cells) {
+          var at = cell.at(origin, front);
+          if (!at.equals(obstacle) && !level.isEmptyBlock(at))
+            throw h.assertionException("Partial build at " + at);
+        }
+        level.removeBlock(obstacle, false);
+        stack.getItem().useOn(context);
+        if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
+            || !be.refresh(level) || be.kind() != plan.kind || be.layout() != plan.layout
+            || be.front() != front || stack.getCount() != 1)
+          throw h.assertionException("Builder failed for " + design + " facing " + front);
+        level.removeBlock(origin, false);
+        for (var cell : plan.cells) level.setBlock(cell.at(origin, front), Blocks.AIR.defaultBlockState(), 2);
+      }
+      player.setShiftKeyDown(true);
+      stack.getItem().useOn(context);
+      player.setShiftKeyDown(false);
+    }
+    level.removeBlock(center.below(), false);
+    if (WorkshopBuilderItem.selected(stack) != WorkshopBuilderItem.Design.GUARDIAN)
+      throw h.assertionException("Builder must wrap to the guardian");
   }
 
   private void shapes(GameTestHelper h) {

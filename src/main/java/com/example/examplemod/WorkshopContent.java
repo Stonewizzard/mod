@@ -1,6 +1,9 @@
 package com.example.examplemod;
 
 import java.util.ArrayList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.component.ItemLore;
 import java.util.EnumMap;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
@@ -16,6 +19,13 @@ public final class WorkshopContent {
   static final List<DeferredItem<BlockItem>> ITEMS = new ArrayList<>();
   static final EnumMap<WorkshopKind, DeferredBlock<WorkshopBlock>> RUNES =
       new EnumMap<>(WorkshopKind.class);
+  private static final DeferredBlock<Block> BUILDER = ExampleMod.BLOCKS.registerBlock(
+      "workshop_builder", Block::new, p -> material(p).noLootTable());
+  public static final DeferredItem<BlockItem> BUILDER_ITEM = ExampleMod.ITEMS.registerItem(
+      "workshop_builder", p -> new WorkshopBuilderItem(BUILDER.get(), p),
+      p -> p.stacksTo(1).component(DataComponents.LORE, new ItemLore(List.of(
+          Component.literal("Creative only • Sneak + use to cycle layouts"),
+          Component.literal("Place at the front center on clear ground")))));
   static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
       "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).randomTicks());
   static final DeferredBlock<WorkshopFitting> INTAKE = fitting("runic_intake");
@@ -35,6 +45,7 @@ public final class WorkshopContent {
   }
 
   static {
+    ITEMS.add(BUILDER_ITEM);
     ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem("runic_sluice", SLUICE));
     for (var kind : WorkshopKind.values()) {
       var rune = ExampleMod.BLOCKS.registerBlock(kind.id, p -> new WorkshopBlock(kind, p),

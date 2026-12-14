@@ -1,5 +1,15 @@
 # Creative workshop shortcuts
 
+## Place with the Workshop Builder
+
+Find **Workshop Builder** in Creative. Start with **Guardian Foundry** or sneak-right-click once for **Iron Press Still**. Keep cycling to reach any of the eleven layouts below. Right-click in the air to check the name and dimensions.
+
+Right-click clear ground at the center of the front edge. The workshop extends away from you and forms with the controls facing you. Reuse the same block for another workshop. No commands or data pack required.
+
+[See the Guardian Foundry and Iron Press Still placed in Minecraft](workshop-builder.png) · [Client run](https://github.com/Stonewizzard/mod/actions/runs/49209031849)
+
+## Spawn a whole yard with commands
+
 Use the optional [**workshops.zip**](https://raw.githubusercontent.com/Stonewizzard/mod/8980bda3f155864090023ae1c44f11d4d9b9271c/docs/playtest/workshops.zip) with Ancient Discoveries for Minecraft 26.3, starting with the [combined build](https://github.com/Stonewizzard/mod/pull/121). It uses ordinary mod blocks. The machines stay in your save if you remove the pack.
 
 1. Copy the unopened ZIP into the test world's `datapacks` folder. From the world list, use **Edit → Open World Folder**. For a new world, add the ZIP under **Data Packs** during creation.
@@ -13,7 +23,7 @@ Each command always builds north of your feet, with the controls facing south. L
 
 [Formation check](workshop-pack-check.png) · [Minecraft client run](https://github.com/Stonewizzard/mod/actions/runs/49201462139)
 
-## Place just one
+## Layout sizes and individual pack commands
 
 | Command | Layout | Width × depth × height |
 | --- | --- | --- |

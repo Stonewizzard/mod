@@ -4,7 +4,11 @@
 
 ### Creative workshop shortcuts · 14 December
 
-The player wants to test prebuilt multiblocks. [#122](https://github.com/Stonewizzard/mod/pull/122) provides an [optional test pack](docs/playtest/README.md) for the existing #121 JAR. In Creative with commands enabled, use `/function ad:all` on a clear site or `/function ad:guardian` and `/function ad:press` individually. Preserve normal formation, material costs and Survival recipes. Regenerate the pack when workshop layouts change.
+[Workshop Builder in #123](https://github.com/Stonewizzard/mod/pull/123) is the preferred shortcut for the player's Creative test world. Search for **Workshop Builder**, sneak-use to cycle all eleven layouts, then click clear ground at the middle of the front edge. Guardian Foundry comes first, then Iron Press Still. The real frame forms facing you. Keep it simple and reuse the existing workshop patterns.
+
+The [cleanup shortlist](docs/workflows/cleanup-review.md) is for review only. Start with Creative tab clutter. Sniffer and Cruncher finds still depend on the Archaeology Table.
+
+For the entire test yard, [#122](https://github.com/Stonewizzard/mod/pull/122) provides an [optional test pack](docs/playtest/README.md) for the existing #121 JAR. In Creative with commands enabled, use `/function ad:all` on a clear site or `/function ad:guardian` and `/function ad:press` individually. Preserve normal formation, material costs and Survival recipes. Regenerate the pack when workshop layouts change.
 
 ### Combined in-game review · 14 December 2026
 
