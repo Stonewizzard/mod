@@ -212,9 +212,9 @@ def court_kiln():
         y=[0,14,28,56,64,69,78,86][i]
         box(c,x,y,21,w,h,w*.68)
     for s in [-1,1]:
-        box(Z,x+25*s,13,-1,6,42,5)
-        for y in [17,33,49]:tile(x+25*s,y,-4,2,Y,1)
-        box(W,x+29*s,24,0,6,27,7)
+        box(Z,x+25*s,13,-1.4,6,42,5.3)
+        for y in [17,33,49]:tile(x+25*s,y,-4.55,2,Y,1)
+        box(W,x+29*s,24,.5,6,27,7)
     # Flared arch inset with revolving sunstone.
     step(Z,x,44,-3,24,4)
     step(Y,x,44,-6,20,4)
@@ -222,14 +222,15 @@ def court_kiln():
     if restored:
         step(H,x,44,-8,12,2)
         for dx in [-9,-4,4,9]:box(K,x+dx,34,-10,2,20,3)
-    step(Z,x,73,-2,12,7)
+    box(W,x,70,-12,13,12,27)
+    step(Z,x,77,-32,12,9)
     save()
     if restored:
-        step(G,x,73,-4,8,3)
+        step(G,x,77,-34,8,3)
         for i in range(8):
             a=i*pi/4
-            line(Y,x+6*cos(a),73+6*sin(a),-5,x+10*cos(a),73+10*sin(a),-5,2)
-        step(F,x,73,-6,4,2)
+            line(Y,x+6*cos(a),77+6*sin(a),-35,x+10*cos(a),77+10*sin(a),-35,2)
+        step(F,x,77,-36,4,2)
         save('sun')
 
 def hearth():
@@ -274,17 +275,17 @@ def span():
             brazier(62,23,6)
     if site==1:
         column(82,-21,83,18)
-        box(W,-55,84,-9,18,8,37)
-        box(Y,-55,91,-18,23,7,18)
+        box(W,-55,84,-9,18,8,36)
+        box(Y,-55,91,-18,23,6.5,18)
         for x in [-69,-37]:
             box(W,x,69,-2,9,15,14)
             for i in range(3):
                 box(Y,x,69+i*5,-10-i*5,10,6,9)
-        box(Z,-53,80,-21,40,5,16)
+        box(Z,-53,80,-21,40,5,16.7)
         for s,x in [(1,-53),(-1,82)]:
-            box(W,x,85,-21,25,11,16)
+            box(W,x,85,-21,25,10,15.6)
             for i in range(3):box(Y,x+s*(9+i*5),76+i*4,-21,9,10,15)
-            box(Z,x,95,-21,23,3,16)
+            box(Z,x,95,-21,23,3.3,16.4)
         if not restored:
             box(W,-27,86,-22,13,6,14)
             box(Y,57,86,-22,11,7,15)
@@ -292,7 +293,7 @@ def span():
         if restored:
             box(W,14,86,-21,118,9,13)
             box(Y,14,95,-21,123,3,16)
-            box(Z,14,89,-28,116,3,2)
+            box(Z,14,89,-28.8,116,3,2)
             for x in [-31,59]:
                 box(C,x,85,-21,6,14,17)
                 box(G,x,90,-30,3,3,2)
@@ -506,12 +507,12 @@ def still():
             box(C,x,28,-10,3,5,2)
     elif site==1:
         for y in [30,65]:
-            box(Z,-26,y,0,26,5,19)
+            box(Z,-26,y,0,26,5,19.4)
             box(G,-26,y+2,-10,26,2,2)
         for x in [-36,-16]:
             box(Y,x,35,0,4,30,16)
             for y in [36,60]:
-                box(Z,x,y,-8,5,3,2)
+                box(Z,x,y,-8.3,5,3,2)
     else:
         for y in [34,57]:
             box(C,-26,y,0,24,2,19)
@@ -605,6 +606,7 @@ def review(qa,process,native_chat_command,command,expect,capture):
                 parts=scene(design,version,phase<11))
         expect(study=count)
         capture("workshop-"+label,delay)
+    shoot(forge,0,20,"warmup",1.6)
     for i in range(3):
         for design in [forge,still]:
             label=f"{i}-{design.__name__}"

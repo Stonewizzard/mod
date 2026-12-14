@@ -129,7 +129,7 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
       var texture = tile ? Identifier.withDefaultNamespace("textures/block/"+layer.material+".png") : WorkshopMesh.TEXTURE;
       switch (layer.group) {
         case "kiln" -> spin(poses,-53,56,t*360/11);
-        case "sun" -> spin(poses,-53,73,t*180/11);
+        case "sun" -> spin(poses,-53,77,t*180/11);
         case "light" -> {
           if (t>=11) {poses.popPose(); continue;}
         }
