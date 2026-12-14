@@ -8,6 +8,16 @@
 
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
+### Ember Vault · player revision, 14 December
+
+The player selected the guardian foundry in #113. Load metal into the central hanging crucible. Take it left to the stone face, which spews hot liquid directly onto the charge. Carry it right and pour into a mould, then quench below. Remove the three fires and permanent chute. [Review the new Minecraft cycle](docs/workflows/guardian-foundry.md). The roller trolley, side winch and dipping mould are proposed replacements for the marked areas. Confirm the look before wiring interactions. The staged cycle sets no recipes, timing or resource costs. Preserve the existing playable machines, batches and controls. The Still design is still open.
+
+The player likes parts of the Root Hall Still but wants it to fit a dwarven forge. The tree and red canopy should be optional. [Compare the woodland version with timber, a dwarven lintel and a copper hood](docs/workflows/still-frames.md). Try keeping the glass, coil and chain positions independent of the outer frame. Appearance tied to structural materials is a suggestion only. No mechanical variants were added.
+
+### Rebuilt workshops · 14 December
+
+The player passed on all four #112 finishes. The new direction is an ancient workshop the player has rebuilt. Design the surviving masonry first, with visible clues to how it once worked. Give the replacement parts a clear purpose and leave the old craft visible after repair. [Compare the three Minecraft studies from #113](docs/workflows/rebuilt-workshops.md). The hearths in this pass are stationary. Retain the earlier rotating kiln as an option. The guardian foundry was selected for revision. These visual mockups leave #108 and #110 playable. No new structure generation or repair mechanic has been requested yet.
+
 ### Sun Kiln and Casting Bridge · visual review
 
 The player chose the rotating Sun Kiln and travelling Casting Bridge from #111 to combine. Pour into a suspended crucible, move the crucible along the beam and tip into a separate cooling station. Keep the still's high glass tower, upper channel, coiled tube and offset firebox. The player wants both machines to look simpler and more like Minecraft. [#112 compares four finishes in game](docs/workflows/kiln-bridge.md). No finish has been approved. This is a visual study. Keep #108 and #110 playable until a replacement is selected and tested, including front reach, collision, broken frames and saved batches.
