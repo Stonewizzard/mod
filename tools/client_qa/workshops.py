@@ -156,3 +156,16 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
         'distillate': 3, 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
+
+
+def previews(qa, process):
+    # Keep the original full-colour PNGs with the video. The smaller workflow preview
+    # artifact has a 32 MiB review limit. Preserve the front views at native resolution.
+    originals = qa / 'full-size'
+    originals.mkdir(exist_ok=True)
+    for shot in sorted((qa / 'captures').glob('workshop-*.png')):
+        if shot.name.endswith('-1.png'):
+            continue
+        original = shot.replace(originals / shot.name)
+        process('convert', str(original), '-resize', '800x450', '+dither', '-colors', '256',
+                'PNG8:' + str(shot))

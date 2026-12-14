@@ -375,8 +375,11 @@ def run():
         import workshop_builder
         workshop_builder.run(QA, process, native_chat_command, expect, capture)
         import workshops
-        workshops.gallery(process, command, expect, capture)
-        return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for, prepared=True)
+        try:
+            workshops.gallery(process, command, expect, capture)
+            return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for, prepared=True)
+        finally:
+            workshops.previews(QA, process)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)
