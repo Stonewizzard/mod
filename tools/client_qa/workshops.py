@@ -15,7 +15,11 @@ def gallery(process, command, expect, capture):
                     expect(shopScene=f'gallery_{index}_{str(second).lower()}', shopFormed=True,
                            shopDesign=style, shopLayout=int(i in (0, 1, 8)))
                     label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
-                    capture(label, .55 if second else 1.2)
+                    capture(label, .62 if second else 3.1)
+                for detail in {3: ('roof', 'axle'), 15: ('realms',), 18: ('reference',)}.get(index, ()):
+                    command('shop_' + detail)
+                    expect(shopScene='shop_' + detail, shopFormed=True)
+                    capture('workshop-detail-' + detail)
     finally:
         process('xdotool', 'key', 'F1')
 
@@ -145,6 +149,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     use()
     expect(shopChoice=0)
     aim('pull')
+    capture('workshop-detail-grip')
     confirm()
     expect(shopPhase=4)
     view('press_view', 'press-infusion', 4)
@@ -153,9 +158,27 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     aim('press_target')
     use()
     expect(shopHandEmpty=False, shopTarget=False)
+    # Transfer the just-infused target to the forge and verify the grade survives.
+    view('transfer', 'transfer')
+    key(6)
+    aim('target')
+    use()
+    expect(shopTarget=True, shopGrade='S', shopTier=6, shopHandEmpty=True)
+    key(7)
+    aim('cup')
+    use()
+    expect(shopDonor=True, shopHandEmpty=True)
+    aim('transfer_pull')
+    confirm()
+    expect(shopPhase=5)
+    view('spill', '06-transfer', 5)
+    expect(shopPhase=0, shopDonor=False, shopGrade='S', shopTier=3)
+    aim('target')
+    use()
+    expect(shopTarget=False, shopHandEmpty=False)
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
-        'distillate': 3, 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
+        'distillate': 3, 'tier': 'T6 to T3', 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
 def previews(qa, process):

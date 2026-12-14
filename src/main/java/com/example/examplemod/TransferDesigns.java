@@ -341,11 +341,11 @@ final class TransferDesigns {
       part(m, BELT, 20,35,z, 21,41,z+3);
     }
     part(m, TIMBER, 11,32,-20, 21,35,-17);
-    part(m, BELT, 9,32,-21, 23,34,-20);
-    part(m, BELT, 9,34,-21, 11,40,-17);
-    part(m, BELT, 21,34,-21, 23,40,-17);
-    part(m, COPPER, 9,40,-21, 11,42,-17);
-    part(m, COPPER, 21,40,-21, 23,42,-17);
+    part(m, BELT, 11,32,-21, 21,34,-20);
+    part(m, BELT, 11,34,-21, 12,40,-20);
+    part(m, BELT, 20,34,-21, 21,40,-20);
+    part(m, COPPER, 11,40,-21, 12,42,-19);
+    part(m, COPPER, 20,40,-21, 21,42,-19);
     part(m, IRON, 12,36,-21, 20,40,-20);
     float latch = 2*(1-lift);
     part(m, BELT, 15,34,-23, 17,37-latch,-21);

@@ -142,11 +142,10 @@ final class RelicWorkshops {
     // Raised sluice lever over the chain. A carved flower marks the working end.
     use("dark_prismarine");
     cut(12, 26, 1, 20, 34, 6);
-    cut(11, 32, -21, 21, 37, 1);
-    cut(10, 37, -20, 22, 39, 0);
+    cut(13, 32, -20, 19, 35, 1);
     use("moss_block");
-    cut(10, 39, -19, 22, 41, -8);
-    bloom(16, 41, -14);
+    cut(12, 35, -19, 20, 36, -9);
+    bloom(16, 36, -14);
   }
 
   private void bloom(int x, int y, int z) {

@@ -117,6 +117,11 @@ final class DeepWorkshops {
     lit(SOUL, -8, 31, 10, 8, 35, 12);
     lit(beat, -4, 28, 10, 4, 31, 12);
     lit(0x0c9699, -2, 26, 10, 2, 28, 12);
+    // Split the heart like a damaged item. The silhouette alone can suggest healing.
+    block(ABYSS, 0, 34, 9, 2, 36, 10);
+    block(ABYSS, -1, 32, 9, 1, 34, 10);
+    block(ABYSS, 1, 30, 9, 3, 32, 10);
+    block(ABYSS, 0, 28, 9, 2, 30, 10);
     block(SCULK, -19, 53, -7, 19, 57, 14);
     block(SCULK, -15, 57, -5, 15, 61, 17);
     lit(ICE, -5, 34, 9, -2, 35, 10);

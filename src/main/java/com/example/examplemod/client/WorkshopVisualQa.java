@@ -25,9 +25,8 @@ final class WorkshopVisualQa {
     var level = p.level();
     var kind = WorkshopKind.values()[Math.min(index / 3, WorkshopKind.ARRAY.ordinal())];
     if (at == null) {
-      at = p.blockPosition().above(6);
-      for (var cell : BlockPos.betweenClosed(at.offset(-15,-1,-14), at.offset(15,-1,14)))
-        level.setBlock(cell.immutable(), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+      // Level grass east of the two Creative placements. Keep the horizon continuous.
+      at = p.blockPosition().east(18).below(4);
     }
     if (!second) {
       level.removeBlock(at, false);
@@ -42,18 +41,18 @@ final class WorkshopVisualQa {
     var target = switch (kind) {
       case STILL -> base.add(1.9, 2.63, 0);
       case FOUNDRY -> base.add(0, 2.3, -.6);
-      case BATH -> base.add(0, 1.3, -1);
+      case BATH -> base.add(0, 1.18, -.45);
       case TRANSFER -> base.add(-1, 1.45, 0);
-      case ARRAY -> base.add(0, .7, 0);
+      case ARRAY -> base.add(0, .56, .17);
       default -> base.add(0, 1.86, -.3);
     };
     var eye = switch (kind) {
       case STILL -> second ? base.add(6, 6.65, 5.8) : base.add(.4, 3.5, 5.75);
-      case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.5, 3.75, 6.15);
-      case BATH -> second ? base.add(2, 2.35, 4.5) : base.add(-1.5, 4.3, 4.6);
-      case TRANSFER -> second ? base.add(1.5, 4.95, 4.4) : base.add(-1.7, 2.95, 4.2);
-      case ARRAY -> second ? base.add(-2.7, 4.3, 4.3) : base.add(-.3, 6, 2.8);
-      default -> second ? base.add(2.8, 4.85, 4.1) : base.add(-.7, 2.65, 4.18);
+      case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.25, 3.45, 5.65);
+      case BATH -> second ? base.add(-2.5, 2.52, 3.95) : base.add(-.85, 3.73, 3.52);
+      case TRANSFER -> second ? base.add(1.7, 4.3, 3.9) : base.add(-2.7, 2.22, 3.87);
+      case ARRAY -> second ? base.add(-2.2, 3.9, 3.8) : base.add(-.18, 5.33, 1.85);
+      default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.27, 3.91);
     };
     RegionalVisualQa.look(p, eye, target);
     scene = "gallery_" + index + "_" + second;
@@ -61,6 +60,23 @@ final class WorkshopVisualQa {
 
   static void command(ServerPlayer p, String action) {
     var level = p.level();
+    // Revisit the roof seam, hub, opposing pillars and a native sculk reference.
+    if (action.equals("shop_roof") || action.equals("shop_axle")
+        || action.equals("shop_realms") || action.equals("shop_reference")) {
+      var center = Vec3.atBottomCenterOf(at);
+      switch (action) {
+        case "shop_roof" -> RegionalVisualQa.look(p, center.add(-2,7.6,-1.6), center.add(.3,5.1,0));
+        case "shop_axle" -> RegionalVisualQa.look(p, center.add(4.5,3.05,2.3), center.add(5,3.2,1));
+        case "shop_realms" -> RegionalVisualQa.look(p, center.add(-.35,1.63,3.5), center.add(0,1.94,0));
+        case "shop_reference" -> {
+          level.setBlock(at.offset(3,0,1), Blocks.SCULK.defaultBlockState(), 2);
+          level.setBlock(at.offset(3,1,1), Blocks.SCULK.defaultBlockState(), 2);
+          RegionalVisualQa.look(p, center.add(.6,1.66,4.1), center.add(.52,1.9,0));
+        }
+      }
+      scene = action;
+      return;
+    }
     if (action.equals("shop_setup") || action.equals("shop_guardian") || action.equals("shop_press")) {
       guardian = action.equals("shop_guardian");
       at = p.blockPosition().above(5);
@@ -122,7 +138,7 @@ final class WorkshopVisualQa {
       case "shop_right" -> guardian ? new BlockPos(4, 1, 1) : new BlockPos(2, 1, 1);
       case "shop_donor" -> new BlockPos(4, 1, 0);
       case "shop_cup" -> new BlockPos(-3, 1, 0);
-      case "shop_pull" -> new BlockPos(1, 1, 1);
+      case "shop_transfer_pull", "shop_pull" -> new BlockPos(1, 1, 1);
       default -> null;
     };
     if (offset != null) {
@@ -131,8 +147,15 @@ final class WorkshopVisualQa {
       p.getAbilities().flying = false;
       p.onUpdateAbilities();
       p.setDeltaMovement(Vec3.ZERO);
-      p.connection.teleport(target.x, at.getY(), target.z + 2.7, 180,
-          action.equals("shop_result") ? 9 : action.equals("shop_press_donor") ? 4 : offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
+      // Aim at the cap standing and the right side of the chain link when crouched.
+      float pitch = switch (action) {
+        case "shop_transfer_pull" -> -7.5F;
+        case "shop_result" -> 9;
+        case "shop_press_donor" -> 4;
+        default -> offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1;
+      };
+      double x = target.x + (action.equals("shop_transfer_pull") ? 1.5 / 16 : 0);
+      p.connection.teleport(x, at.getY(), target.z + 2.7, 180, pitch);
     } else {
       aim = null;
       if (action.equals("shop_casting") || action.equals("shop_guardian"))

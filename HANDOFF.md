@@ -2,13 +2,15 @@
 
 ## Pick up here
 
-### Creative workshop shortcuts · 14 December
+### Workshop design review · 14 December 2026
 
-[Workshop Builder in #123](https://github.com/Stonewizzard/mod/pull/123) is the preferred shortcut for the player's Creative test world. Search for **Workshop Builder**, sneak-use to cycle all eleven layouts, then click clear ground at the middle of the front edge. Guardian Foundry comes first, then Iron Press Still. The real frame forms facing you. Keep it simple and reuse the existing workshop patterns.
+[Draft #125](https://github.com/Stonewizzard/mod/pull/125) offers [three playable designs per machine](docs/workflows/workshop-studies.md). Wait for the player's choices. Track feedback by machine, letter and picture. Preserve unmarked features, question hard-to-reach controls and compare actual Minecraft captures from matching angles. Do not merge until requested.
 
-The [cleanup shortlist](docs/workflows/cleanup-review.md) is for review only. Start with Creative tab clutter. Sniffer and Cruncher finds still depend on the Archaeology Table.
+Use the **Workshop Builder** in Creative. Sneak-use changes the machine. Use in air changes the letter. Place at the center of the front edge. Each rune saves its own design, independent of the layout. The former Guardian Foundry and Iron Press Still footprints are now the **Alloy Foundry** and **Scaling Still**. Revisit [the two earlier models at f9fc42d](https://github.com/Stonewizzard/mod/tree/f9fc42dee01bb0cc546d39fbbdbf9a4fb7f9dd58/src/main/java/com/example/examplemod) if the player wants either back. Retired layout 0 footprints are for old saves only. Keep the frame indices in their original order.
 
-For the entire test yard, [#122](https://github.com/Stonewizzard/mod/pull/122) provides an [optional test pack](docs/playtest/README.md) for the existing #121 JAR. In Creative with commands enabled, use `/function ad:all` on a clear site or `/function ad:guardian` and `/function ad:press` individually. Preserve normal formation, material costs and Survival recipes. Regenerate the pack when workshop layouts change.
+The player's five reference pictures motivated level courses of block textures, square control hardware, separate silhouettes, real sculk and tighter shapes. Check WorkshopSurfaceTests for coincident faces, WorkshopBounds for the local union of parts, and WorkshopFitting for the valve and dial. Keep the shape of moving parts stable through their sweep. The client gallery and live cycles run from tools/client_qa/workshops.py after the Creative builder check. Run all server tests for shared changes. [Placement and yard pack](docs/playtest/README.md) · [Construction](docs/workflows/workshop-plans.md) · [Controls](docs/workflows/workshop-controls.md).
+
+No unrelated cleanup, geode changes, recipe changes or balancing in this review. Older notes below describe prior builds.
 
 ### Combined in-game review · 14 December 2026
 

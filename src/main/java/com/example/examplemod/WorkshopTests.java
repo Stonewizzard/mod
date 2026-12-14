@@ -71,6 +71,7 @@ public final class WorkshopTests extends GameTestInstance {
     if (WorkshopBuilderItem.Design.values().length != 9)
       throw h.assertionException("Every workshop layout needs a Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
+      WorkshopSurfaceTests.check(design.pattern);
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
       for (var front : Direction.Plane.HORIZONTAL) {
         var eye = Vec3.atBottomCenterOf(center.relative(front, 3));

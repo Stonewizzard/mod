@@ -348,6 +348,7 @@ public final class GuardianFoundryModel {
     box(beam,-26,52,14,-18,62,15);
     box(lining,-26,62,9,-16,66,15);
     box(lining,-67,45,1,-61,63,4);
+    box(band,-65,63,1,-61,65,3);
 
     part=Part.LAVA;
     lit(0xff6415,-69,14,-3,-59,16,5);
