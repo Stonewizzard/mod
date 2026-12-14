@@ -328,7 +328,6 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
-                        case "foundry_study" -> FoundryStudio.load(minecraft, command);
                         case "shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
                              "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
                              "shop_transfer","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
@@ -500,7 +499,6 @@ public final class ClientVisualQa {
             WindwellVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.batchPos!=null&&minecraft.level!=null&&minecraft.level.getBlockEntity(ForgeRuneVisualQa.batchPos) instanceof com.example.examplemod.ForgeRuneBlockEntity rune){state.addProperty("runeSneaking",minecraft.player.isShiftKeyDown());state.addProperty("runeTemplate",rune.recipeId);int n=0;for(int i=0;i<rune.getContainerSize();i++)n+=rune.getItem(i).getCount();state.addProperty("runeBuffer",n);}
             CastingVisualQa.observe(minecraft,state);
-            state.addProperty("study", FoundryStudio.shown);
             state.addProperty("sequence",++sequence);state.addProperty("frames",frames);state.addProperty("commandId",commandId);
             StationVisualQa.observe(minecraft,state);
             RegionalVisualQa.observe(minecraft,state);
