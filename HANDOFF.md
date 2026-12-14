@@ -2,6 +2,17 @@
 
 ## Pick up here
 
+### Workshop design review 3 · 14 December 2026
+
+Keep [draft #125](https://github.com/Stonewizzard/mod/pull/125) open until the player asks to merge. Use the letters in the [third gallery](docs/workflows/workshop-review-3.md). All images and clips come from the game. Preserve features the player has left alone. In particular, keep **01A** Basalt Wyrm with floor loading, **02C** Moonfall and **06A** Far Kingdoms. Moonfall is tentative until the player tests it.
+
+- **03, 04, 05** explore new springs, revealing tools and working transfer forges. **08** stays close to Lanternheart, especially A. **09** builds on Spindle Hollow. Every repair design now uses the same frame. The Builder supports all 25 choices on nine [plans](docs/workflows/workshop-plans.md) including [two arrays](docs/workflows/workshop-arrays.md).
+- **07** keeps the climb and lower terraces. The player wants the summit to look like a place people once worked tools, now overrun by sculk. A breaks a gilded anvil tablet, B opens shrieker ribs and C tears through a carved pick shrine. Preserve the first-person view of the item and the stair pulse.
+- **Placement is final by explicit request.** On the summit a valid component costs 100 XP points in Survival and corrupts on first use. The sensor gives information only. No second input. The result is committed before the 50-tick motion so breaking or unloading the temple cannot undo the roll. Old unconfirmed items can still be collected. Retired chambers retain their preview. See [controls](docs/workflows/workshop-controls.md#sculk-temple).
+- Preserve the saved frame indices in WorkshopPattern.ALL. The tall bath and shallow unveiling table append new frames. Prior components and controllers need their legacy render and shape paths. Check actual gameplay, texture flicker, tool visibility and hit surfaces in the Minecraft window. The new QA covers Moonfall infusion and each transfer forge, plus gallery cycles driven through the integrated server.
+
+The earlier dated reviews below record their original controls and options.
+
 ### Workshop design review 2 · 14 December 2026
 
 Keep [draft #125](https://github.com/Stonewizzard/mod/pull/125) open until the player requests a merge. Use the [second Minecraft gallery](docs/workflows/workshop-review-2.md) and its new letters. The [first gallery](docs/workflows/workshop-studies.md) records the earlier options. Preserve unmarked features. For the next batch, check what is visible at playing distance and what the crosshair actually hits. Show the player real client captures.

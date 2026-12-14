@@ -1,5 +1,7 @@
 # Ancient Discoveries · Workshop review 2
 
+**Archived build.** Use [review 3](workshop-review-3.md) for the current designs. The new summit permanently corrupts on placement.
+
 All 25 designs are playable. These are [Minecraft window captures](https://github.com/Stonewizzard/mod/actions/runs/49378512108). The comparisons use daylight and matching cameras within each family. The Foundry row shows one machine at three moments.
 
 **In Creative**, sneak-use the Workshop Builder to select a workshop. Use it in air to change the letter. Place it on clear ground at the front center. The Foundry has a single design. By hand, a shared frame forms as A. Each repair station has its own plan.
