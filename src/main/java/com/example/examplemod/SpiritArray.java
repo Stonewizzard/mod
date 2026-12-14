@@ -12,8 +12,10 @@ final class SpiritArray {
       SHALE = "deepslate_bricks", IRON = "polished_blackstone", BRASS = "gold_block",
       STEEL = "iron_block", JADE = "dark_prismarine";
   private static final String
-      MAPLE = "workshop/fox_canopy", SUN = "workshop/fox_gold", CEDAR = "dark_oak_log",
-      LILAC = "workshop/moon_leaf", BUD = "workshop/moon_bloom", SILVER = "workshop/moon_trunk";
+      SPRAY = "workshop/willow3_spray", TIP = "workshop/willow3_tips",
+      MIST = "workshop/willow3_mist", RIBBON = "workshop/willow3_ribbon",
+      GNARL = "workshop/willow3_bark", BRONZE = "workshop/willow3_bronze",
+      FRET = "workshop/willow3_stone", EMBER = "workshop/willow3_ember";
   private static final int WHITE = 0xffffff;
   private final WorkshopGeometry mesh;
   private final float time;
@@ -33,8 +35,8 @@ final class SpiritArray {
   static void willow(WorkshopGeometry mesh, float time, boolean active) {
     var tree = new SpiritArray(mesh, time, active);
     switch (mesh.design()) {
-      case 1 -> tree.foxfire();
-      case 2 -> tree.moonwell();
+      case 1 -> tree.twinroot();
+      case 2 -> tree.ghostwater();
       default -> tree.lanternheart();
     }
     if (active) tree.gather();
@@ -64,9 +66,9 @@ final class SpiritArray {
     crown();
 
     // Four differently hung lights, each on the end of an actual bough.
-    lantern(-30, 33, 0, 54, false);
+    lantern(-34, 37, 3, 54, false);
     lantern(34, 39, 0, 53, false);
-    lantern(-18, 35, -16, 56, false);
+    lantern(-15, 38, -16, 56, false);
     lantern(16, 32, -16, 51, true);
   }
 
@@ -95,8 +97,8 @@ final class SpiritArray {
     pair(BONE, 5,10,-6, 6,14,-3);
     pair(BONE, 4,10,4, 6,15,7);
     block(BRASS, -5,10,-6, 5,11,4);
-    glow(active ? 0xffff97 : 0x64ebbb, -4,11,-5, 4,12,3);
-    glow(active ? 0xb4ff43 : 0x29876f, -2,12,-3, 2,13,1);
+    glow(surge(.81F,0x64ebbb), -4,11,-5, 4,12,3);
+    glow(surge(.96F,0x29876f), -2,12,-3, 2,13,1);
     block(JADE, -3,4,-6, 3,8,-5);
     glow(0x91ffd3, -1,4,-7, 1,8,-6);
     glow(0x91ffd3, -2,6,-7, -1,7,-6);
@@ -129,8 +131,18 @@ final class SpiritArray {
     pair(BRASS, 29,11,-4, 36,12,4);
     for (int s = -1; s <= 1; s += 2) {
       int x = 32*s;
-      glow(active ? 0xfbff85 : 0x62ff9e, x-2,12,-3, x+3,14,2);
+      glow(surge(.33F,0x62ff9e), x-2,12,-3, x+3,14,2);
     }
+
+    // A second shoot curls around each buried seed.
+    pair(BARK, 36,5,-5, 39,9,3);
+    pair(GNARL, 32,9,-10, 38,12,-5);
+    pair(MOSS, 36,6,-17, 39,9,-11);
+    pair(TIP, 30,9,-14, 36,11,-10);
+    pair(SPRAY, 24,9,-22, 28,11,-18);
+    pair(BONE, 27,12,-4, 29,14,3);
+    pair(GNARL, 35,12,-3, 37,14,2);
+    pair(BONE, 29,12,3, 34,14,5);
 
     // A broken root at the front has sprouted around an exposed seed.
     block(MOSS, -19,0,-37, 19,3,-26);
@@ -142,7 +154,12 @@ final class SpiritArray {
     pair(MOSS, 13,3,-37, 18,6,-33);
     block(JADE, -8,6,-35, 8,7,-25);
     block(COPPER, -6,7,-34, 6,8,-27);
-    glow(active ? 0xfffd94 : 0x8dff62, -4,8,-34, 4,9,-27);
+    glow(surge(.14F,0x67e584), -4,8,-34, 4,9,-27);
+    glow(surge(.19F,0xabff7b), -3,9,-33, 3,11,-28);
+    glow(surge(.24F,0xe6ff8a), -2,11,-32, 2,12,-29);
+    pair(GNARL, 7,7,-35, 8,11,-28);
+    pair(BONE, 3,9,-32, 5,12,-28);
+    pair(BARK, 16,9,-33, 20,11,-26);
     pair(BONE, 5,8,-34, 7,10,-28);
     pair(LEAF, 8,5,-37, 13,10,-34);
   }
@@ -177,7 +194,7 @@ final class SpiritArray {
       int x = i < 3 ? -1 : i < 6 ? 1 : 0;
       int y = 6+3*i;
       int tint = (i+(int)(time*(active ? .42F : .08F)))%8;
-      glow(tint < 2 ? 0xedff88 : 0x53efa2, x-1,y,8, x+2,y+3,9);
+      glow(surge(.7F-.034F*i, tint < 2 ? 0xedff88 : 0x53efa2), x-1,y,8, x+2,y+3,9);
     }
     // The mask is let into the heartwood. Roots form the two inward-turning antlers.
     block(IRON, -6,30,10, 8,43,13);
@@ -198,8 +215,26 @@ final class SpiritArray {
     block(BONE, 3,49,8, 7,51,11);
     block(JADE, -4,43,10, 6,47,13);
     glow(active ? 0xffed79 : 0x47e9ac, -1,43,9, 3,47,10);
+    // The white antlers grow from the mask into crooked branches.
+    block(BONE, -8,43,8, -6,47,10);
+    block(BONE, -13,48,8, -10,52,10);
+    block(BONE, -10,48,8, -8,50,10);
+    block(BONE, 10,43,8, 13,49,10);
+    block(BONE, 13,48,8, 16,51,10);
+    block(BONE, 16,46,8, 18,49,10);
+    block(GNARL, -13,26,10, -9,31,14);
+    block(BARK, -8,31,11, -6,36,16);
+    block(GNARL, -8,36,12, -6,43,16);
+    block(BARK, 8,22,9, 13,34,11);
+    block(GNARL, 13,23,10, 16,29,11);
     block(MOSS, 9,35,11, 14,42,13);
     block(LEAF, 11,38,10, 15,41,11);
+    block(SPRAY, -12,26,9, -8,30,10);
+    block(TIP, 9,17,9, 16,19,10);
+    block(JADE, -6,21,8, -3,24,9);
+    block(JADE, 4,24,8, 6,28,9);
+    block(BONE, -5,25,8, -4,28,9);
+    block(BONE, 5,28,8, 6,30,9);
   }
 
   private void crown() {
@@ -217,7 +252,7 @@ final class SpiritArray {
     block(LEAF, -50,56,-5, -39,64,8);
     block(LEAF, -39,57,11, -18,64,23);
     block(LEAF, -39,61,-6, -20,68,11);
-    block(LEAF, -39,62,-21, -20,64,-6);
+    block(SPRAY, -39,62,-21, -20,64,-6);
     block(LEAF, -20,62,-16, 3,68,5);
     block(LEAF, -18,59,5, -5,66,12);
     block(LEAF, -18,57,12, -5,66,24);
@@ -227,34 +262,34 @@ final class SpiritArray {
     block(LEAF, 13,59,-5, 30,66,10);
     block(LEAF, 30,60,-5, 39,67,15);
     block(LEAF, 39,56,-3, 51,64,6);
-    block(LEAF, 10,56,-20, 28,62,-5);
+    block(SPRAY, 10,56,-20, 28,62,-5);
     block(LEAF, 28,57,-13, 38,60,-5);
     block(LEAF, 3,58,-11, 10,66,13);
     block(LEAF, -5,64,13, 13,69,28);
     block(LEAF, 13,59,23, 21,66,33);
-    block(LEAF, -34,68,-5, -5,74,15);
-    block(LEAF, -22,68,-19, 6,73,-5);
-    block(LEAF, -5,68,-5, 21,76,13);
+    block(SPRAY, -34,68,-5, -5,74,15);
+    block(SPRAY, -22,68,-19, 6,73,-5);
+    block(SPRAY, -5,68,-5, 21,76,13);
     block(LEAF, -5,69,13, 23,74,21);
-    block(LEAF, 21,67,-3, 33,72,13);
+    block(SPRAY, 21,67,-3, 33,72,13);
     block(LEAF, -13,66,15, -5,73,24);
-    block(LEAF, -22,74,-5, -5,79,11);
-    block(LEAF, -5,76,-5, 11,78,13);
-    block(LEAF, -13,73,20, -5,76,26);
+    block(SPRAY, -22,74,-5, -5,79,11);
+    block(SPRAY, -5,76,-5, 11,78,13);
+    block(SPRAY, -13,73,20, -5,76,26);
     block(LEAF, -5,66,28, 12,71,34);
 
     // Long hanging tendrils and seed lights at the tips.
     vine(-49, 48, 56, -1);
     vine(-39, 34, 61, -5);
-    vine(-36, 45, 54, -3);
+    vine(-36, 48, 54, -3);
     vine(-35, 50, 62, -19);
     vine(-27, 54, 62, -13);
-    vine(-11, 53, 62, -16);
-    vine(-4, 54, 62, -14);
-    vine(21, 44, 56, -21);
+    vine(-11, 51, 62, -16);
+    vine(-4, 50, 62, -14);
+    vine(21, 34, 56, -21);
     vine(29, 50, 57, -12);
     vine(43, 49, 56, 1);
-    vine(37, 38, 56, -8);
+    vine(37, 35, 56, -8);
     vine(-23, 35, 62, -11);
     vine(-19, 49, 60, 30);
     vine(18, 48, 59, 26);
@@ -269,20 +304,51 @@ final class SpiritArray {
     block(LEAF, -32,54,-20, -28,62,-15);
     block(LEAF, 24,48,-19, 28,56,-13);
     block(LEAF, -15,60,-21, -8,62,-19);
-    block(MOSS, -17,62,-21, -8,66,-16);
-    block(MOSS, -24,64,-19, -20,67,-14);
-    block(MOSS, 19,62,-17, 24,65,-8);
-    block(MOSS, 24,62,-8, 30,65,-5);
+    block(SPRAY, -17,62,-21, -8,66,-16);
+    block(TIP, -24,64,-19, -20,67,-14);
+    block(SPRAY, 19,62,-17, 24,65,-8);
+    block(TIP, 24,62,-8, 30,65,-5);
     block(MOSS, -45,54,-4, -41,56,1);
     block(MOSS, -39,51,13, -36,57,19);
     block(MOSS, 38,55,6, 40,60,10);
+
+    // The weeping crown falls lower around the two outer lanterns.
+    block(SPRAY, -51,54,-7, -42,56,-4);
+    block(LEAF, -41,49,-6, -39,56,0);
+    block(TIP, -49,49,-6, -44,54,-3);
+    block(SPRAY, -38,49,-16, -32,57,-8);
+    block(LEAF, -29,53,-10, -23,59,-7);
+    block(SPRAY, -24,55,-20, -19,61,-14);
+    block(SPRAY, -14,57,-22, -7,60,-19);
+    block(TIP, -17,67,-20, -11,70,-19);
+    block(SPRAY, -8,64,-18, -2,68,-16);
+    block(SPRAY, 3,52,-14, 8,58,-8);
+    block(SPRAY, 12,50,-22, 19,56,-19);
+    block(SPRAY, 29,53,-18, 36,57,-12);
+    block(TIP, 25,62,-10, 30,64,-8);
+    block(SPRAY, 40,51,-6, 46,56,-2);
+    block(LEAF, 46,53,-6, 51,56,-3);
+    drape(-39,39,45,-8,3,0);
+    drape(-35,33,54,-8,4,2);
+    drape(-29,48,53,-8,4,4);
+    drape(-24,44,55,-19,3,6);
+    drape(-19,50,60,-23,3,7);
+    drape(-14,54,57,-23,3,9);
+    drape(-10,38,62,-12,3,8);
+    drape(8,39,56,-12,3,11);
+    drape(32,39,53,-8,3,10);
+    drape(36,48,57,-13,3,0);
+    drape(46,48,53,-5,4,2);
+    drape(-30,48,57,20,4,3);
+    drape(23,48,56,21,4,4);
   }
 
   private void vine(int x, int y, int top, int z) {
     int mid = (top+y+3)/2;
-    block(LEAF, x,mid,z, x+3,top,z+3);
-    block(MOSS, x,y+3,z, x+3,mid,z+3);
-    glow(active ? 0xfffe90 : 0xadff72, x+1,y,z+1, x+3,y+3,z+3);
+    block(SPRAY, x,mid,z, x+3,top,z+3);
+    block(TIP, x,y+3,z, x+3,mid,z+3);
+    int heartbeat = Math.floorMod((int)(time*.17F) + x - z, 13);
+    glow(surge(.06F,heartbeat < 2 ? 0xe2ff86 : 0x83d87b), x+1,y,z+1, x+3,y+3,z+3);
   }
 
   private void lantern(int x, int y, int z, int height, boolean pull) {
@@ -298,376 +364,484 @@ final class SpiritArray {
     glow(active ? 0xffffaa : 0xc2fff5, x-1,y+3,z-4, x+1,y+7,z-3);
     if (!pull) {
       block(COPPER, x-2,y-1,z-2, x+2,y,z+2);
+      block(GNARL, x-1,y-3,z-1, x+1,y-1,z+1);
+      glow(surge(.20F,0x89ffc4), x-1,y-5,z-1, x+1,y-3,z+1);
     }
   }
 
-  /** Foxfire. A lacquered mask guards a small votive brazier. The wind
-   * has bent the main limb to the left, taking most of the canopy with it. */
-  private void foxfire() {
-    foxGarden();
-    block(CEDAR, -19,8,10, 20,13,34);
-    block(CEDAR, -16,13,15, 18,19,32);
-    block(CEDAR, -5,19,17, 19,27,34);
-    block(CEDAR, 2,27,16, 21,42,31);
-    block(CEDAR, 9,42,15, 23,53,27);
-    block(WOOD, 4,53,15, 19,62,26);
-    block(CEDAR, -13,62,12, 17,68,23);
-    // Two roots curl over the foundation and climb the side of the trunk.
-    block(WOOD, -22,13,17, -16,17,24);
-    block(WOOD, -16,19,19, -5,24,27);
-    block(CEDAR, -19,17,20, -16,21,26);
-    block(WOOD, -9,24,20, -5,28,26);
-    block(WOOD, 18,13,21, 23,19,30);
-    block(WOOD, 19,19,24, 23,27,33);
-    block(WOOD, 11,28,31, 19,43,35);
-    block(WOOD, 15,43,27, 22,55,32);
-    block(CEDAR, 9,55,26, 17,63,31);
-    block(MAPLE, -21,13,26, -16,18,30);
-    block(SUN, -14,24,21, -9,26,25);
-    // Scarlet ropes and the braided knot behind the mask.
-    block("red_terracotta", -12,13,10, 16,16,15);
-    block(WOOD, -10,16,11, 12,19,15);
-    block("stripped_mangrove_log", -5,19,12, 14,23,17);
-    block(CEDAR, -6,23,12, 14,27,17);
-    block("red_terracotta", -5,27,12, 15,30,16);
-    block(CEDAR, -4,30,12, 9,45,16);
-    block(WOOD, -4,45,13, 9,52,17);
-    pair(BRASS, 2,20,10, 4,30,12);
-    for (int i = 0; i < 5; i++) {
-      int tint = (i + (int)(time*(active ? .34F : .08F)))%5;
-      glow(tint == 0 ? 0xfffea5 : 0xff8034, -1,14+3*i,9, 1,17+3*i,10);
+  // A wave of yellow-green light travels down the roots as the bank accepts XP.
+  private int surge(float station, int rest) {
+    if (!active) return rest;
+    float distance = Math.abs(mesh.progress() - station);
+    return distance < .085F ? 0xffffa1 : distance < .21F ? 0x9eff4f : rest;
+  }
+
+  /** Twinroot. A storm split this willow down to a stump. Two new trunks
+   * have grown around a captive soul flame in the hollow between them. */
+  private void twinroot() {
+    burrow();
+    forks();
+    heartFire();
+    twinCrown();
+    fireCage(-33,33,0,51,false);
+    fireCage(-18,39,-16,57,false);
+    fireCage(16,32,-16,51,true);
+    fireCage(34,37,0,54,false);
+  }
+
+  private void burrow() {
+    // The burnt log has collapsed into the mud. Its two thick roots
+    // curve around the opening, gradually dwindling to fingernails.
+    block(ROOT, -23,0,8, 23,4,37);
+    block(GNARL, -20,4,9, 20,10,36);
+    pair(BARK, 20,4,10, 24,8,22);
+    block(WOOD, -21,8,11, -20,11,22);
+    pair(MOSS, 17,4,36, 23,6,38);
+    pair(BARK, 23,0,10, 34,4,22);
+    pair(GNARL, 24,4,10, 32,10,20);
+    pair(BARK, 25,0,-8, 37,5,10);
+    pair(GNARL, 24,5,0, 34,9,10);
+    pair(GNARL, 30,5,-13, 37,8,0);
+    pair(BARK, 26,0,-18, 36,5,-8);
+    pair(BARK, 25,0,-23, 32,4,-18);
+    pair(BONE, 24,4,-22, 29,7,-18);
+    pair(MOSS, 25,5,-13, 30,8,-3);
+    pair(SPRAY, 32,8,-11, 38,12,-4);
+    pair(MOSS, 34,5,1, 39,10,14);
+    pair(TIP, 34,10,4, 38,13,8);
+    pair(MOSS, 22,8,16, 24,11,21);
+    pair(SPRAY, 20,10,22, 22,13,29);
+
+    // Three seeds protected by curved husks. Light runs from the front
+    // through the long side roots before reaching the hollow.
+    pair(JADE, 26,9,0, 33,10,9);
+    pair(BRONZE, 26,10,0, 28,13,8);
+    pair(BRONZE, 32,10,0, 34,13,8);
+    for (int side : new int[]{-1,1}) {
+      int x = 30*side;
+      glow(surge(.28F,0x4dffb9), x-2,10,1, x+2,14,7);
+      glow(surge(.31F,0xd2ff9d), x-1,14,3, x+1,15,6);
+      glow(surge(.16F,0x40a881), x-1,8,-9, x+1,9,-4);
+      glow(surge(.42F,0x40a881), x-1,10,11, x+1,11,17);
     }
-    foxMask();
-    autumn();
-    paperLamp(-32,34,0,51,false);
-    paperLamp(-18,37,-16,55,false);
-    paperLamp(16,32,-16,54,true);
-    paperLamp(32,35,0,58,false);
+    block(BARK, -23,0,-33, 23,4,-25);
+    block(GNARL, -9,4,-36, 9,7,-26);
+    pair(GNARL, 9,4,-32, 17,6,-25);
+    pair(MOSS, 17,4,-32, 23,7,-24);
+    pair(SPRAY, 9,6,-34, 13,10,-27);
+    pair(TIP, 13,6,-30, 17,8,-25);
+    pair(BONE, 5,7,-34, 7,10,-27);
+    block(BRONZE, -5,7,-35, 5,9,-26);
+    glow(surge(.05F,0x6dffae), -4,9,-34, 4,11,-27);
+    glow(surge(.10F,0xeaffc3), -2,11,-33, 2,13,-29);
+
+    // Exposed roots clasp a bronze wick directly under the flame.
+    block(GNARL, -7,0,-5, 7,5,8);
+    pair(BARK, 4,5,-5, 8,10,7);
+    block(BARK, -4,5,-3, 4,8,8);
+    block(BRONZE, -4,8,-6, 4,10,6);
+    block(JADE, -6,10,-6, 6,11,7);
+    pair(BRASS, 5,11,-5, 7,13,6);
+    pair(BONE, 4,13,-2, 6,15,3);
+    glow(surge(.86F,0x059f99), -5,11,-5, 5,12,6);
+    glow(surge(.94F,0x47f6ce), -3,12,-3, 3,13,4);
+    glow(surge(.98F,0xffffcc), -1,13,-1, 1,15,2);
   }
 
-  private void foxGarden() {
-    block("tuff_bricks", -22,0,8, 22,5,37);
-    block(WOOD, -22,5,10, 22,8,35);
-    pair("tuff_bricks", 22,0,9, 37,5,21);
-    pair("tuff_bricks", 25,0,-24, 37,4,9);
-    pair(WOOD, 22,5,11, 35,8,19);
-    pair(WOOD, 26,4,-21, 34,7,9);
-    pair(MAPLE, 30,7,-21, 37,10,-9);
-    pair(SUN, 24,7,-22, 30,9,-15);
-    pair(SUN, 26,7,5, 36,9,9);
-    pair("stripped_mangrove_log", 25,7,-6, 38,9,5);
-    pair(IRON, 26,9,-5, 37,11,4);
-    pair(BRASS, 29,11,-3, 34,12,2);
-    for (int side = -1; side <= 1; side += 2) {
-      int x = side*31;
-      glow(active ? 0xfffb8f : 0xff9235, x-1,12,-2, x+2,15,1);
-    }
-    block("tuff_bricks", -23,0,-35, 23,3,-25);
-    pair(SUN, 13,3,-32, 24,5,-24);
-    pair(MAPLE, 7,3,-37, 16,6,-32);
-    block(WOOD, -7,3,-35, 7,5,-25);
-    block("stripped_mangrove_log", -6,5,-34, 6,6,-26);
-    block(BRASS, -1,6,-33, 1,7,-27);
-    pair(BRASS, 1,6,-30, 4,7,-29);
-    // The opening in the lacquered cup looks straight down into the coals.
-    block(IRON, -8,0,-7, 8,3,8);
-    pair(CEDAR, 3,3,-5, 6,8,6);
-    block(CEDAR, -3,4,1, 3,7,5);
-    block("stripped_mangrove_log", -8,8,-6, 8,10,7);
-    block(BRASS, -6,10,-5, 6,11,6);
-    glow(active ? 0xfffaa2 : 0xff9226, -4,11,-3, 4,12,4);
-    pair(IRON, 5,11,-5, 7,13,6);
-    pair(BRASS, 6,13,-5, 8,15,-3);
-    pair(BRASS, 6,13,4, 8,15,6);
-    block(IRON, -5,11,-5, 5,12,-3);
-    block(IRON, -5,11,4, 5,12,6);
-    block(BRASS, -1,5,-6, 1,8,-4);
-    glow(0xffb738, -2,4,-6, 2,5,-4);
-  }
+  private void forks() {
+    // Both trunks are the same living stump below the hollow.
+    block(GNARL, -20,10,11, 18,15,34);
+    block(BARK, -14,15,13, 14,19,31);
+    block(GNARL, -21,15,12, -14,24,28);
+    block(BARK, -14,19,14, -10,27,29);
+    block(GNARL, -18,24,19, -14,32,33);
+    block(GNARL, -14,27,20, -6,32,36);
+    block(WOOD, -10,19,23, 3,27,34);
+    block(GNARL, -6,27,26, 4,35,37);
+    block(BARK, -8,32,20, -6,43,34);
+    block(BARK, -6,32,20, 0,35,26);
+    block(GNARL, -6,35,21, 1,43,37);
+    block(GNARL, -8,43,17, 2,52,32);
+    block(WOOD, -8,48,10, 0,56,17);
+    block(BARK, -19,48,11, -8,58,22);
+    block(GNARL, -25,51,9, -19,61,19);
+    block(GNARL, -19,58,13, -8,64,20);
+    block(BARK, -13,56,22, -6,63,31);
 
-  private void foxMask() {
-    String red = "red_wool";
-    block(BONE, -8,36,11, 8,44,12);
-    block(BONE, -6,33,11, 6,36,12);
-    block(BONE, -4,30,11, 4,33,12);
-    block(BONE, -2,28,11, 2,30,12);
-    // Raised cheeks, copper brows, bright inward-facing eyes and a narrow muzzle.
-    pair(red, 5,41,10, 8,43,11);
-    pair(red, 3,40,10, 5,42,11);
-    pair(red, 5,34,10, 6,36,11);
-    pair(red, 6,36,10, 8,37,11);
-    pair(IRON, 4,37,10, 7,40,11);
-    pair(IRON, 2,36,10, 4,39,11);
-    glow(active ? 0xfffe91 : 0xff9331, -5,37,9, -3,39,10);
-    glow(active ? 0xfffe91 : 0xff9331, 3,37,9, 5,39,10);
-    block(GEM, -2,32,10, 2,39,11);
-    block(IRON, -2,32,9, 2,34,10);
-    block(red, -1,30,10, 1,32,11);
-    block(red, -1,40,10, 1,44,11);
-    pair(red, 1,41,10, 2,43,11);
-    pair(BONE, 3,44,11, 8,47,12);
-    pair(BONE, 5,47,11, 8,50,12);
-    pair(BONE, 6,50,11, 8,52,12);
-    pair(red, 5,44,10, 7,47,11);
-    pair(red, 6,47,10, 7,49,11);
-  }
-
-  private void autumn() {
-    block(CEDAR, -35,52,9, -4,56,18);
-    block(CEDAR, -29,56,10, 4,62,18);
-    block(CEDAR, -3,52,11, 4,56,16);
-    block(WOOD, -36,51,-4, -29,57,9);
-    block(WOOD, -20,55,-19, -14,60,9);
-    block(CEDAR, 13,54,-19, 19,59,15);
-    block(CEDAR, 19,53,9, 32,58,18);
-    block(WOOD, 28,58,-5, 35,62,12);
-    // Low branch points to the west. The top spray is blown across the trunk.
-    block(MAPLE, -54,52,-6, -36,60,8);
-    block(SUN, -48,60,-7, -28,64,8);
-    block(MAPLE, -36,57,-8, -22,60,10);
-    block(SUN, -39,51,-16, -29,57,-6);
-    block(MAPLE, -39,56,10, -29,63,23);
-    block(SUN, -35,63,10, -22,68,20);
-    block(MAPLE, -39,64,-6, -18,71,10);
-    block(SUN, -28,60,-18, -13,64,9);
-    block(SUN, -27,56,-20, -20,60,-12);
-    block(MAPLE, -23,64,-20, -2,71,-6);
-    block(MAPLE, -18,64,-6, -6,71,12);
-    block(SUN, -18,61,23, 4,67,32);
-    block(MAPLE, -22,67,23, 15,73,36);
-    block(MAPLE, -22,71,-12, 7,77,13);
-    block(SUN, -20,77,-4, -1,80,13);
-    block(MAPLE, -18,68,13, 17,75,21);
-    block(SUN, -13,60,-12, 10,64,8);
-    block(MAPLE, -6,66,-5, 18,71,12);
-    block(MAPLE, 10,59,-20, 23,65,-5);
-    block(SUN, 10,59,-5, 23,65,12);
-    block(MAPLE, 23,62,-7, 37,69,17);
-    block(SUN, 17,62,17, 30,68,23);
-    block(SUN, 13,63,23, 21,67,33);
-    block(MAPLE, 35,56,-4, 49,62,6);
-    block(SUN, 38,53,-3, 54,56,7);
-    block(SUN, 27,56,-15, 36,62,-5);
-    block(MAPLE, 31,51,-16, 39,56,-8);
-    // Tips, paired and staggered like a maple's palmate leaves.
-    block(SUN, -53,49,-4, -47,52,-1);
-    block(MAPLE, -40,48,-17, -34,51,-10);
-    block(MAPLE, -36,52,-20, -30,55,-16);
-    block(MAPLE, -34,51,18, -30,56,22);
-    block(SUN, -22,60,-22, -12,64,-18);
-    block(MAPLE, -7,57,-14, 1,60,-7);
-    block(SUN, -5,55,-11, -1,57,-6);
-    block(MAPLE, 6,61,-18, 10,64,-12);
-    block(SUN, 35,60,8, 39,62,16);
-    block(MAPLE, 42,50,-4, 49,53,1);
-  }
-
-  private void paperLamp(int x, int y, int z, int height, boolean pull) {
-    block(CEDAR, x-1,y+14,z-1, x+1,height,z+1);
-    block(CEDAR, x-4,y+12,z-4, x+4,y+14,z+4);
-    block(pull ? BRASS : CEDAR, x-5,y,z-5, x+5,y+2,z+5);
-    block("red_terracotta", x-5,y+2,z-5, x+5,y+4,z+5);
-    block("red_terracotta", x-5,y+10,z-5, x+5,y+12,z+5);
-    glow(active ? 0xfff9b4 : 0xffba50, x-5,y+4,z-5, x+5,y+10,z+5);
-    block("red_terracotta", x-1,y+4,z-6, x+1,y+10,z-5);
-    block("red_terracotta", x-3,y+6,z-6, x-1,y+8,z-5);
-    block("red_terracotta", x+1,y+6,z-6, x+3,y+8,z-5);
-    glow(0xfff7be, x-1,y+6,z-7, x+1,y+8,z-6);
-    if (!pull) {
-      block(BRASS, x-1,y-2,z-1, x+1,y,z+1);
+    block(BARK, 14,15,12, 21,22,29);
+    block(GNARL, 11,19,14, 14,23,31);
+    block(GNARL, 14,22,14, 22,34,32);
+    block(BARK, 11,23,19, 14,38,33);
+    block(WOOD, 14,34,15, 21,46,30);
+    block(GNARL, 10,38,19, 14,46,35);
+    block(BARK, 8,46,16, 21,55,32);
+    block(GNARL, 14,55,14, 23,63,26);
+    block(GNARL, 9,55,19, 14,62,32);
+    block(BARK, 21,48,11, 28,55,21);
+    block(GNARL, 13,26,11, 19,35,14);
+    block(BRONZE, 14,35,13, 20,40,15);
+    block(GNARL, 14,40,11, 19,46,15);
+    block(SPRAY, -23,20,9, -16,24,12);
+    block(TIP, -23,24,12, -18,27,17);
+    block(MOSS, -16,24,12, -11,27,14);
+    block(MOSS, 14,17,9, 19,21,12);
+    // Two shelves of luminous bracket fungi follow the bark seam.
+    for (int i=0; i<2; i++) {
+      int x=14+i*4, y=29+i*3;
+      block(BRONZE, x-3,y,8, x+3,y+1,11);
+      glow(surge(.51F,0x35c0a4), x-2,y+1,9, x+2,y+2,11);
     }
   }
 
-  /** Moonwell. The boughs grow in two directions, leaving an opening
-   * for a crescent above a shallow spring. The roots cradle a lotus. */
-  private void moonwell() {
-    spring();
-    moonBranches();
-    moon();
-    flowers();
+  private void heartFire() {
+    // The flame forks and gutters, collapsing inward on a pull.
+    float breath = (float)Math.cos(time*.19F);
+    float scale = active ? 1 - .62F*(float)Math.sin(mesh.progress()*Math.PI) : 1;
+    block(BRONZE,-8,15,9, 10,19,13);
+    block(IRON,-9,19,10, 11,21,19);
+    pair(BRONZE, 7,21,10, 10,24,17);
+    pair(BONE, 8,24,11, 10,27,14);
+    glow(surge(.65F,0x138c96), -7,21,11, 7,22,16);
+    float h = 22 + 8*scale;
+    mesh.material(EMBER);
+    mesh.glow(0xffffff, -7,22,11, 7,h,17);
+    mesh.glow(0xffffff, -8,h,11, 8,h+6*scale,17);
+    mesh.glow(0xffffff, -6,h+6*scale,11, 7,h+(11+breath)*scale,17);
+    mesh.glow(0xffffff, 0,h+(11+breath)*scale,11, 5,h+(15+2*breath)*scale,17);
+    mesh.glow(0xffffff, -8,h+6*scale,12, -6,h+(9-breath)*scale,16);
+    glow(surge(.67F,0x63edca), -5,22,10, 5,h+3*scale,11);
+    glow(surge(.66F,0xdeffbf), -3,22,9, 3,h+scale,10);
+    glow(surge(.72F,0x61f8d1), -1,h+3*scale,10, 3,h+(8+breath)*scale,11);
   }
 
-  private void spring() {
-    block("polished_basalt_side", -24,0,8, 24,4,38);
-    block(IRON, -24,4,8, 24,6,38);
-    block(JADE, -20,6,10, 20,7,35);
-    // Dark water catches the moonlight between the two old roots.
-    mesh.material("packed_ice");
-    mesh.box(0x4851af, -14,7,10, 14,8,32);
-    block(SILVER, -22,6,8, -7,10,10);
-    block(SILVER, 7,6,8, 23,10,10);
-    pair(SILVER, 14,7,10, 20,11,35);
-    pair(SILVER, 9,8,13, 14,11,31);
-    pair(SILVER, 14,6,35, 21,9,38);
-    pair(LILAC, 15,11,28, 20,14,34);
-    pair("polished_basalt_side", 24,0,-24, 37,4,20);
-    pair(IRON, 24,4,-23, 37,6,17);
-    pair(SILVER, 24,6,9, 34,9,16);
-    pair(SILVER, 26,6,-1, 34,9,9);
-    pair(SILVER, 24,6,-16, 31,9,-1);
-    pair(LILAC, 27,6,-23, 38,8,-16);
-    pair(BUD, 28,8,-20, 35,10,-16);
-    pair(LILAC, 30,9,5, 36,12,15);
-    pair(SILVER, 24,9,-8, 28,12,0);
-    pair(LILAC, 28,9,-7, 37,11,3);
-    pair(BUD, 30,11,-5, 35,13,1);
-    for (int side = -1; side <= 1; side += 2) {
-      int x = 32*side;
-      glow(active ? 0xe9ff96 : 0x9df7ff, x-1,13,-3, x+2,15,0);
+  private void twinCrown() {
+    // The split in the wood carries all the way through the crown.
+    block(GNARL,-35,51,-3, -28,56,15);
+    block(BARK,-28,51,9, -25,56,16);
+    block(BARK,-21,57,-18, -15,61,9);
+    block(BARK,13,51,-20, 20,55,16);
+    block(GNARL,28,54,-4, 37,59,14);
+
+    // High, windswept western fan.
+    block(LEAF,-54,50,-5, -40,59,7);
+    block(SPRAY,-50,59,-7, -40,64,6);
+    block(SPRAY,-40,56,-7, -27,66,8);
+    block(LEAF,-40,56,8, -25,63,19);
+    block(SPRAY,-38,63,8, -28,72,23);
+    block(TIP,-38,66,-5, -27,72,8);
+    block(LEAF,-36,52,-21, -27,56,-7);
+    block(SPRAY,-39,56,-21, -27,64,-7);
+    block(LEAF,-27,56,-16, -21,64,8);
+    block(SPRAY,-27,64,-6, -21,74,8);
+    block(SPRAY,-27,61,-21, -15,64,-16);
+    block(SPRAY,-21,61,-16, -15,71,9);
+    block(TIP,-24,71,-16, -15,76,-6);
+    block(LEAF,-15,59,-17, -10,67,9);
+    block(SPRAY,-15,67,-17, -10,73,-6);
+    block(SPRAY,-18,71,-6, -6,77,9);
+    block(LEAF,-10,59,-17, -6,71,7);
+    block(LEAF,-15,64,9, -6,71,20);
+    block(SPRAY,-24,64,9, -15,74,21);
+    block(SPRAY,-23,57,22, -13,68,37);
+    block(SPRAY,-13,63,20, -6,72,33);
+    block(TIP,-20,74,9, -11,79,17);
+    block(LEAF,-6,61,14, 5,66,32);
+    block(SPRAY,-6,66,28, 7,69,37);
+
+    // Lower eastern fan, with branches dipping over the bank.
+    block(SPRAY,2,57,-17, 13,67,10);
+    block(LEAF,7,55,10, 13,63,19);
+    block(LEAF,13,55,-22, 23,61,14);
+    block(SPRAY,13,61,-20, 23,70,6);
+    block(SPRAY,13,63,6, 23,70,20);
+    block(TIP,8,70,-14, 20,74,10);
+    block(LEAF,23,55,9, 28,59,14);
+    block(LEAF,23,54,-16, 36,62,-4);
+    block(SPRAY,23,59,-4, 39,68,9);
+    block(SPRAY,25,59,9, 39,67,20);
+    block(TIP,28,56,-20, 37,60,-16);
+    block(SPRAY,37,51,-7, 50,59,7);
+    block(LEAF,40,59,-4, 47,64,6);
+    block(TIP,50,50,-5, 55,55,3);
+    block(SPRAY,9,63,20, 23,71,37);
+    block(TIP,17,55,26, 24,63,35);
+    block(TIP,2,67,-11, 12,70,7);
+    block(LEAF,5,62,21, 9,66,33);
+
+    // Weeping sprays at the extremities, with small buds at the tips.
+    drape(-49,48,50,-4,3,0);
+    drape(-40,35,56,-8,3,1);
+    drape(-37,48,52,-20,4,2);
+    drape(-31,48,52,-11,3,3);
+    drape(-25,50,56,-16,3,4);
+    drape(-15,54,59,-16,4,5);
+    drape(-10,49,59,-14,4,6);
+    drape(-16,50,57,31,3,7);
+    drape(3,52,57,-16,3,8);
+    drape(8,36,57,-16,3,9);
+    drape(21,44,55,-22,4,10);
+    drape(26,48,54,-11,5,11);
+    drape(37,33,51,-8,3,12);
+    drape(46,48,51,-6,4,13);
+    drape(28,48,59,17,4,14);
+    drape(12,49,63,32,3,15);
+  }
+
+  private void drape(int x, int y, int top, int z, int width, int phase) {
+    int dz = z == -8 ? 3 : 3 + (phase & 1);
+    int mid = y+(top-y+1)/2;
+    if (top-y > 4) {
+      block(mesh.design()==2 ? MIST : SPRAY, x,mid,z, x+width,top,z+dz);
+      block(mesh.design()==2 ? RIBBON : TIP, x,y+2,z, x+width-1,mid,z+dz-1);
+    } else {
+      block(mesh.design()==2 ? RIBBON : TIP, x,y+1,z, x+width,top,z+dz);
     }
-    block("polished_basalt_side", -24,0,-35, 24,3,-24);
-    block(IRON, -22,3,-34, 22,4,-25);
-    block(JADE, -18,4,-33, 18,5,-26);
-    pair(SILVER, 5,5,-30, 22,7,-26);
-    pair(LILAC, 9,5,-34, 18,7,-30);
-    pair(BUD, 14,7,-31, 21,8,-25);
-    block(SILVER, -5,5,-30, 5,6,-26);
-    glow(0xb199ff, -3,6,-30, 3,7,-26);
-
-    // Four petals unfold around the centre. Their tips light inwards during collection.
-    block(IRON, -7,0,-6, 7,3,8);
-    block(SILVER, -4,3,-3, 4,6,8);
-    block(LILAC, -6,6,-6, 6,8,6);
-    pair(BUD, 4,8,-4, 7,11,5);
-    block(BUD, -4,8,4, 4,11,7);
-    block(BUD, -4,8,-7, 4,10,-4);
-    pair(GEM, 5,11,-2, 7,13,3);
-    block(GEM, -3,11,5, 3,13,7);
-    block(GEM, -2,10,-7, 2,11,-5);
-    glow(active ? 0xeaff7e : 0x85e9ff, -4,8,-4, 4,10,4);
-    glow(active ? 0xffffa4 : 0xd7feff, -2,10,-2, 2,12,2);
+    int pulse = ((int)(time*.18F) + phase*3) % 11;
+    glow(surge(.05F + phase%3*.09F, pulse<2 ? 0xe2ff8c : 0x87dd83),
+        x,y,z, x+2,y+(top-y > 4 ? 2 : 1),z+2);
   }
 
-  private void moonBranches() {
-    // The roots climb the back of the spring. A narrow window remains between the trunks.
-    block(SILVER, -21,11,12, -10,21,28);
-    block(SILVER, -17,21,15, -6,27,31);
-    block(SILVER, -13,27,18, -2,32,30);
-    block(SILVER, -8,32,20, -1,42,30);
-    block(SILVER, -8,42,17, -3,49,27);
-    block(SILVER, -18,49,15, -4,56,25);
-    block(SILVER, -26,54,7, -19,66,19);
-    block(SILVER, -22,56,19, -14,64,23);
-    block(SILVER, 12,11,11, 21,21,28);
-    block(SILVER, 7,21,14, 18,28,34);
-    block(SILVER, 10,28,17, 20,39,31);
-    block(SILVER, 14,39,16, 22,53,27);
-    block(SILVER, 18,53,12, 26,60,23);
-    block(SILVER, 19,60,8, 26,68,18);
-    // Branches reaching forward under the two banks of blossoms.
-    block(SILVER, -35,50,10, -18,54,17);
-    block(SILVER, -34,50,-3, -28,56,10);
-    block(SILVER, -19,54,-19, -14,58,14);
-    block(SILVER, 26,55,9, 35,60,17);
-    block(SILVER, 29,51,-4, 35,57,9);
-    block(SILVER, 13,52,-18, 18,58,16);
-    block(SILVER, 13,53,16, 18,59,19);
-    // The arch is highest at the outside tips, framing the moon.
-    block(SILVER, -19,58,10, -10,63,14);
-    block(SILVER, -10,60,9, 8,64,14);
-    block(SILVER, 8,58,9, 18,63,14);
-    block(SILVER, -4,60,-11, 4,64,9);
-    block(SILVER, -3,55,-3, 3,60,2);
-    block(SILVER, -2,54,2, 2,57,10);
-    // Glowing paths follow the hollow on either side of the water.
-    for (int s = -1; s <= 1; s += 2) {
-      int x = s*14;
-      for (int i = 0; i < 4; i++) {
-        int tint = (i + (int)(time*.14F))%4;
-        int z = s > 0 ? 10 : 11;
-        glow(tint == 0 ? 0xf4edff : 0x998aff, x-1,12+2*i,z, x+1,14+2*i,z+1);
-      }
+  // A shallow bronze lantern built around a flickering flame. The
+  // openwork casing leaves the colour of the captured soul visible.
+  private void fireCage(int x, int y, int z, int height, boolean pull) {
+    block(IRON, x-1,y+13,z-1, x+1,height,z+1);
+    block(BRONZE, x-3,y+11,z-3, x+3,y+13,z+3);
+    block(BRONZE, x-5,y+9,z-5, x+5,y+11,z+5);
+    block(pull ? BRASS : BRONZE, x-5,y,z-5, x+5,y+2,z+5);
+    for (int i=-4;i<4;i+=7) for (int j=-4;j<4;j+=7)
+      block(IRON, x+i,y+2,z+j, x+i+1,y+9,z+j+1);
+    mesh.material(EMBER);
+    mesh.glow(0xffffff, x-3,y+2,z-3, x+3,y+9,z+3);
+    glow(surge(.17F,0xabffce), x-1,y+3,z-4, x+1,y+7,z-3);
+    if (!pull) block(COPPER, x-2,y-1,z-2, x+2,y,z+2);
+  }
+
+  /** Ghostwater. An old spillway runs through the crooked trunk. The
+   * drooping leaves have gone silver above the fallen gate stones. */
+  private void ghostwater() {
+    shore();
+    gate();
+    overhang();
+    votive(-33,34,0,52,false);
+    votive(-16,33,-15,51,false);
+    votive(16,32,-16,54,true);
+    votive(33,34,0,53,false);
+  }
+
+  private void flow(boolean still, int x, int y, int z, int X, int Y, int Z) {
+    mesh.material(still ? "water_still" : "water_flow");
+    mesh.box(surge(.71F,still ? 0x327982 : 0x49c9bc),x,y,z,X,Y,Z);
+  }
+
+  private void shore() {
+    // The fragments of the gate lie half sunk in the silt. Little
+    // clipped pond plants light up in succession across the water.
+    String base = "mossy_cobblestone";
+    block(base,-24,0,8,24,4,38);
+    block(SHALE,-23,4,9,23,6,37);
+    flow(true,-12,6,9,12,8,24);
+    pair(FRET,12,6,9,22,13,26);
+    block(MOSS, -23,6,26, 23,9,36);
+    block(SHALE,-12,6,24,12,10,26);
+    pair(MOSS,17,13,10,22,16,17);
+    pair(JADE,12,13,9,17,14,15);
+    block(MIST,-23,9,27,-14,12,34);
+    block(BARK,13,9,27,21,13,35);
+    pair(JADE,9,8,11,12,11,17);
+    pair(MOSS,7,8,12,9,10,16);
+    pair(base,24,0,-21,37,4,20);
+    pair(SHALE,24,4,-20,36,6,20);
+    pair(FRET,24,6,7,36,9,19);
+    pair(FRET,24,6,-21,36,10,-14);
+    pair(JADE,24,6,-12,26,8,7);
+    pair(JADE,34,6,-14,36,8,7);
+    for (int s : new int[]{-1,1}) {
+      int x = 30*s;
+      flow(true,x-4,6,-14,x+4,8,7);
+      block(JADE,x-4,8,-4,x+4,9,4);
+      block(MOSS,x-3,9,-3,x+3,10,3);
+      lily(x,10,0,.20F);
+    }
+    pair(BARK,26,9,12,35,12,16);
+    pair(GNARL,31,12,9,35,14,15);
+    pair(MIST,24,9,7,31,12,12);
+    pair(MOSS,24,10,-22,32,12,-17);
+    pair(TIP,30,12,-23,35,14,-17);
+    block(base,-23,0,-38,23,4,-25);
+    block(SHALE,-22,4,-37,22,6,-26);
+    pair(FRET,8,6,-37,22,9,-26);
+    block(JADE,-8,6,-37,8,9,-34);
+    block(JADE,-8,6,-26,8,9,-25);
+    flow(true,-8,6,-34,8,8,-26);
+    block(MOSS,-5,8,-34,5,9,-26);
+    lily(0,9,-30,.08F);
+    pair(BARK,16,9,-35,22,11,-25);
+    pair(MIST,13,11,-31,21,13,-25);
+    pair(TIP,10,9,-36,16,10,-31);
+
+    // The rune is the carved stone mouth of the spring.
+    block(SHALE,-8,0,-6,8,5,8);
+    block(FRET,-8,5,-7,8,8,8);
+    pair(JADE,6,8,-7,8,11,8);
+    block(JADE,-6,8,-7,6,11,-5);
+    flow(true,-6,8,-5,6,10,8);
+    block(MIST,-5,10,-4,5,11,6);
+    glow(surge(.94F,0x65ffc8),-2,5,-8,2,7,-7);
+    lily(0,11,0,.88F);
+  }
+
+  private void lily(int x, int y, int z, float beat) {
+    block(RIBBON,x-3,y,z-3,x+3,y+1,z+3);
+    block(BONE,x-4,y+1,z-2,x-2,y+3,z+2);
+    block(BONE,x+2,y+1,z-2,x+4,y+3,z+2);
+    block(GEM,x-2,y+1,z+2,x+2,y+3,z+4);
+    block(GEM,x-2,y+1,z-4,x+2,y+2,z-2);
+    glow(surge(beat,0x72ffd3),x-2,y+1,z-2,x+2,y+3,z+2);
+    glow(surge(beat,0xfff5ac),x-1,y+3,z-1,x+1,y+4,z+1);
+  }
+
+  private void gate() {
+    String stone = "tuff_bricks";
+    // A lone gatepost still stands, gripped by the spreading roots.
+    block(stone,-21,13,17,-12,24,26);
+    block(FRET,-23,24,14,-10,27,28);
+    block(JADE,-21,27,16,-12,29,26);
+    block(stone,-23,29,14,-8,31,28);
+    block(MOSS,-20,31,15,-10,32,25);
+    block(BARK,-14,9,27,-6,17,35);
+    block(BARK,-21,12,28,-14,16,34);
+    block(GNARL,-14,17,28,-10,23,32);
+    block(GNARL,-10,17,26,-6,21,31);
+    block(BARK,-14,14,10,-11,24,17);
+    block(GNARL,-20,16,12,-14,21,17);
+    block(BARK,-20,21,14,-14,24,17);
+    block(BARK,-11,14,15,-8,19,19);
+    block(MIST,-22,20,9,-18,23,12);
+    block(RIBBON,-23,23,10,-19,25,14);
+
+    // The right-hand trunk leans over the fall, then flattens under its own weight.
+    block(BARK,12,13,17,21,24,26);
+    block(GNARL,12,13,26,21,25,35);
+    block(GNARL,11,14,13,16,28,17);
+    block(BARK,9,24,18,22,33,26);
+    block(BARK,8,25,26,20,34,34);
+    block(GNARL,7,33,14,20,43,26);
+    block(BARK,6,34,26,16,43,37);
+    block(GNARL,16,34,26,22,38,32);
+    block(BARK,-6,43,12,15,51,30);
+    block(BARK,-3,43,30,10,50,35);
+    block(GNARL,-8,48,10,0,55,12);
+    block(GNARL,-18,48,12,-6,57,24);
+    block(BARK,-12,51,24,11,59,30);
+    block(GNARL,15,43,16,23,51,29);
+    block(BARK,19,51,12,28,58,22);
+    block(MIST,16,39,11,23,42,14);
+    block(MOSS,10,27,10,15,32,13);
+    block(BONE,16,19,15,19,22,17);
+    block(BRASS,16,22,15,19,23,17);
+    // The three weathered lintels rise to meet the mouth of the spring.
+    block(stone,-9,10,24,11,16,26);
+    block(stone,-8,16,21,10,24,26);
+    block(FRET,-8,24,19,9,29,26);
+    block(stone,-8,29,20,7,35,26);
+    block(FRET,-8,35,17,7,40,26);
+    block(IRON,-6,40,19,7,43,25);
+    pair(COPPER,5,37,12,7,40,17);
+    block(JADE,-6,35,12,6,37,17);
+    flow(false,-5,35,11,5,40,12);
+    flow(true,-5,37,12,5,39,17);
+    flow(false,-5,8,11,5,35,14);
+    glow(surge(.73F,0xb3ffef),-5,8,10,5,9,11);
+    glow(surge(.72F,0x7deed3),-3,9,10,4,10,11);
+    pair(FRET,5,21,13,8,27,17);
+    pair(IRON,5,22,17,8,25,19);
+    // Side splashes rise higher during collection.
+    for (int i=0;i<4;i++) {
+      float age = (time*.0625F+1+i*.25F)%1;
+      int x = (i<2 ? 5 : -6), z = (i%2==0 ? 10 : 12);
+      float y = 8 + (active ? 24 : 10)*age*(1-age);
+      glow(0xd3faff,x,y,z,x+1,y+1,z+1);
     }
   }
 
-  /** A crescent in the actual open space between the limbs, with one suspended star. */
-  private void moon() {
-    int moon = active ? 0xfffead : 0xffcf6f;
-    glow(moon, -8,35,10, -3,47,15);
-    glow(moon, -6,47,10, 0,51,15);
-    glow(moon, -3,51,10, 5,54,15);
-    glow(moon, 5,51,10, 9,53,15);
-    glow(moon, 9,49,10, 11,52,15);
-    glow(moon, -6,31,10, 0,35,15);
-    glow(moon, -3,28,10, 6,31,15);
-    glow(moon, 6,29,10, 10,31,15);
-    glow(moon, 10,30,10, 12,33,15);
-    glow(moon, 4,37,10, 6,45,13);
-    glow(moon, 1,40,10, 4,42,13);
-    glow(moon, 6,40,10, 9,42,13);
-    // The silvered lip catches the daylight along the dark side of the moon.
-    glow(0xfff9e0, -8,36,9, -7,46,10);
-    glow(0xfff9e0, -6,47,9, -4,50,10);
-    glow(0xfff9e0, -6,32,9, -5,35,10);
-    glow(0xfff9e0, -2,28,9, 5,29,10);
-    glow(0xfff9e0, 4,40,9, 6,42,10);
-    // Droplets fall from the lower point into the pool behind the lotus.
-    for (int i = 0; i < 3; i++) {
-      float y = 9 + (i*6 + 18 - (time*(active ? .72F : .21F))%18)%18;
-      glow(i%2 == 0 ? 0xa3eaff : 0xb998ff, 0,y,11, 2,y+1,13);
-    }
+  private void overhang() {
+    block(GNARL,-24,51,9,-18,60,19);
+    block(BARK,-37,52,-4,-29,57,16);
+    block(GNARL,-29,52,10,-24,58,16);
+    block(BARK,-18,51,-18,-13,57,12);
+    block(BARK,12,54,-20,19,60,13);
+    block(GNARL,28,53,-6,36,58,16);
+    block(BARK,10,51,13,19,57,22);
+
+    // Broad pale fronds cascading over the ruined post.
+    block(MIST,-55,48,-4,-41,57,7);
+    block(RIBBON,-52,57,-6,-37,64,6);
+    block(SPRAY,-41,50,-4,-37,57,8);
+    block(MIST,-39,57,9,-29,65,23);
+    block(RIBBON,-35,65,10,-25,69,19);
+    block(MIST,-37,57,-8,-23,68,9);
+    block(SPRAY,-37,53,-21,-23,61,-8);
+    block(RIBBON,-36,61,-21,-23,64,-8);
+    block(RIBBON,-39,51,-16,-32,53,-9);
+    block(MIST,-23,57,-21,-13,68,8);
+    block(RIBBON,-33,68,-5,-16,76,10);
+    block(MIST,-22,68,-17,-10,73,-5);
+    block(RIBBON,-17,73,-16,0,77,-5);
+    block(MIST,-21,76,-5,-7,80,11);
+    block(SPRAY,-13,57,-15,-4,64,9);
+    block(MIST,-20,60,10,-5,69,23);
+    block(SPRAY,-20,58,23,-12,67,36);
+    block(RIBBON,-20,69,12,-7,73,26);
+    block(MIST,-12,59,24,0,65,38);
+    block(MIST,-4,63,-14,12,73,10);
+    block(RIBBON,-10,64,-9,-4,73,9);
+    block(MIST,-5,60,10,17,67,24);
+    block(SPRAY,0,57,-14,12,63,9);
+    block(RIBBON,2,53,-17,12,57,-7);
+    block(RIBBON,0,59,24,21,68,36);
+    block(MIST,0,68,24,15,71,33);
+    block(SPRAY,12,60,-17,24,65,8);
+    block(MIST,15,65,-15,24,69,10);
+    block(RIBBON,24,58,-5,38,65,6);
+    block(MIST,24,58,6,36,65,20);
+    block(SPRAY,17,60,11,24,68,22);
+    block(MIST,23,50,-21,35,60,-6);
+    block(RIBBON,36,51,-6,49,58,7);
+    block(SPRAY,38,58,-6,53,62,7);
+
+    drape(-49,48,57,-8,5,0);
+    drape(-40,33,50,-8,5,1);
+    drape(-35,49,53,-20,4,2);
+    drape(-30,48,53,-19,4,3);
+    drape(-26,49,53,-16,4,4);
+    drape(-23,34,57,-21,3,5);
+    drape(-11,39,57,-17,3,6);
+    drape(-7,50,57,-15,4,7);
+    drape(-5,53,57,-11,3,8);
+    drape(6,48,53,-16,4,9);
+    drape(21,35,50,-14,3,10);
+    drape(27,36,50,-8,4,11);
+    drape(36,42,51,-8,4,12);
+    drape(42,48,51,-6,4,13);
+    drape(34,48,58,16,4,14);
+    drape(-34,49,57,17,4,15);
+    drape(-16,48,58,32,4,16);
+    drape(16,48,58,29,5,17);
   }
 
-  private void flowers() {
-    // Two sloping masses separated over the centre of the arch.
-    block(LILAC, -49,55,-6, -35,63,6);
-    block(BUD, -53,51,-5, -46,55,5);
-    block(LILAC, -40,57,6, -26,67,19);
-    block(BUD, -34,54,19, -26,61,22);
-    block(BUD, -35,56,-12, -27,64,6);
-    block(LILAC, -35,64,-7, -18,73,6);
-    block(BUD, -27,58,-19, -12,64,-6);
-    block(LILAC, -18,64,-16, -7,73,6);
-    block(BUD, -23,73,-3, -12,80,8);
-    block(BUD, -22,66,7, -12,72,16);
-    block(LILAC, -22,64,19, -7,74,33);
-    block(BUD, -17,56,25, -7,64,36);
-    block(LILAC, -7,62,14, 7,68,25);
-    block(BUD, -7,64,25, 7,68,34);
-    block(BUD, -7,64,-18, 7,68,8);
-    block(LILAC, 9,58,-20, 24,67,7);
-    block(BUD, 7,67,-18, 24,75,7);
-    block(BUD, 7,64,7, 19,71,18);
-    block(LILAC, 14,75,0, 24,79,14);
-    block(BUD, 26,57,-14, 37,64,9);
-    block(LILAC, 24,64,-7, 37,72,8);
-    block(BUD, 26,60,9, 38,67,20);
-    block(LILAC, 37,54,-6, 52,61,7);
-    block(BUD, 41,49,-3, 47,54,6);
-    block(BUD, 12,60,18, 24,70,27);
-    block(LILAC, 8,55,27, 17,65,36);
-
-    // Long blossoms trail down the outside. At the front the right one is the pull.
-    bloom(-30,35,0,50,false);
-    bloom(-18,35,-16,54,false);
-    bloom(16,32,-16,52,true);
-    bloom(30,36,0,51,false);
-    tassel(-40,34,55,-6);
-    tassel(-31,48,56,-12);
-    tassel(-12,49,58,-13);
-    tassel(-7,53,64,-17);
-    tassel(20,46,58,-17);
-    tassel(36,34,54,-7);
-    tassel(48,48,54,2);
-    tassel(-16,49,56,28);
-    tassel(11,48,55,30);
-  }
-
-  private void bloom(int x, int y, int z, int top, boolean pull) {
-    block(SILVER, x-1,y+13,z-1, x+1,top,z+1);
-    block(LILAC, x-4,y+10,z-4, x+4,y+13,z+4);
-    block(BUD, x-6,y+7,z-6, x+6,y+10,z+6);
-    block(BUD, x-4,y+5,z-4, x+4,y+7,z+4);
-    glow(active ? 0xc2ff8a : 0xb0f0ff, x-3,y+2,z-3, x+3,y+5,z+3);
-    if (pull) block(BRASS, x-5,y,z-5, x+5,y+2,z+5);
-    else glow(0xffffff, x-1,y,z-1, x+1,y+2,z+1);
-  }
-
-  private void tassel(int x, int low, int high, int z) {
-    int mid = (low+high)/2;
-    block(LILAC, x,mid,z, x+4,high,z+4);
-    block(BUD, x,low+2,z, x+3,mid,z+3);
-    glow(0xefd6ff, x+1,low,z+1, x+3,low+2,z+3);
+  // Folded paper charms point to the soul light inside each lantern.
+  private void votive(int x, int y, int z, int high, boolean pull) {
+    block(WOOD,x-1,y+13,z-1,x+1,high,z+1);
+    block(JADE,x-5,y+11,z-5,x+5,y+13,z+5);
+    block(pull ? BRASS : BRONZE,x-5,y,z-5,x+5,y+2,z+5);
+    block(IRON,x-4,y+2,z-4,x+4,y+11,z+4);
+    glow(surge(.23F,0x68f2d6),x-3,y+3,z-5,x+3,y+10,z-4);
+    glow(surge(.23F,0x54dfce),x-5,y+3,z-3,x-4,y+10,z+3);
+    glow(surge(.23F,0x54dfce),x+4,y+3,z-3,x+5,y+10,z+3);
+    block(BRASS,x-1,y+9,z-6,x+1,y+12,z-5);
+    block(BONE,x-2,y+5,z-6,x+1,y+9,z-5);
+    block(BONE,x,y+3,z-6,x+2,y+5,z-5);
+    if (!pull) block(BRONZE,x-2,y-1,z-2,x+2,y,z+2);
   }
 
   /** A furnace-driven mill. The front arm catches filings, the left side

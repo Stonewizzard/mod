@@ -14,15 +14,13 @@ PACK = ROOT / "docs/playtest/workshops.zip"
 COURT = {
     ("FOUNDRY", 1): ("foundry", -6, 3),
     ("STILL", 1): ("still", 6, 3),
-    ("BATH", 0): ("bath", -11, 9),
-    ("UNVEILER", 0): ("unveil", -11, 15),
+    ("BATH", 1): ("bath", -11, 9),
+    ("UNVEILER", 1): ("unveil", -11, 15),
     ("TRANSFER", 1): ("transfer", 11, 7),
     ("INFLUENCE", 0): ("influence", -11, 19),
     ("SCULK", 1): ("temple", 0, 10),
-    ("ARRAY", 1): ("cross", 11, 21),
     ("ARRAY", 2): ("willow", -11, 26),
-    ("ARRAY", 7): ("spindle", -4, 26),
-    ("ARRAY", 9): ("dragon", 11, 27),
+    ("ARRAY", 7): ("spindle", 11, 26),
 }
 BLOCKS = {
     "#": "runestone", "g": "runeglass", "r": "red_runeglass", "b": "blue_runeglass",
@@ -49,8 +47,8 @@ def plans():
         assert len({len(rows) for rows in layers}) == len({len(row) for rows in layers for row in rows}) == 1
         assert sum(row.count("@") for rows in layers for row in rows) == 1
         # The retired plans only serve previously saved controllers.
-        if (layout == 0 and kind in ("FOUNDRY", "STILL", "TRANSFER", "SCULK")
-                or kind == "ARRAY" and layout in (0, 3, 4, 5)):
+        if (layout == 0 and kind in ("FOUNDRY", "STILL", "BATH", "UNVEILER", "TRANSFER", "SCULK")
+                or kind == "ARRAY" and layout not in (2, 7)):
             continue
         result[kind, layout] = (layers, kinds[kind] + "_rune")
     assert result.keys() == COURT.keys()
@@ -115,6 +113,7 @@ def build():
     function("press", ["function ad:still"])
     function("sculk", ["function ad:temple"])
     function("circle", ["function ad:willow"])
+    function("cross", ["function ad:spindle"])
     data = BytesIO()
     with ZipFile(data, "w") as z:
         for name, content in files.items():

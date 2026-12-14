@@ -32,9 +32,9 @@ public final class SculkTemple {
     temple.tray();
     temple.sensor();
     switch (temple.design) {
-      case 1 -> temple.belfry();
-      case 2 -> temple.grove();
-      default -> temple.summit();
+      case 1 -> temple.scream();
+      case 2 -> temple.rift();
+      default -> temple.sunfall();
     }
   }
 
@@ -84,6 +84,19 @@ public final class SculkTemple {
 
   // Mirror the carving in X without reversing the face winding.
   private void block(String material, int x, int y, int z, int X, int Y, int Z) {
+    // Contact wakes the whole course. Infection crosses the relief in
+    // patches before dying back into the carvings as the offering cools.
+    // Keep all changes on existing surfaces so the stair remains walkable.
+    if (active && !material.equals(SCULK) && !material.equals(DARK) && !material.equals(BONE)
+        && !material.equals(IVORY) && !material.equals(BRICK) && !material.equals(TILE) && !material.equals(RIFT)
+        && ((Math.abs(X-x)+z+Z)&3)!=0) {
+      float reach = Math.abs(x+X)*.003F + Math.abs(z+Z)*.002F + Math.abs(y+Y)*.0017F;
+      float lag = ((Math.abs(X-x) + 3*z + Z) & 3)*.014F;
+      float onset = y>=0 ? Math.min(.44F,reach+lag) : .1F+.41F*reach;
+      if (progress > onset && progress < 1 - .44F*onset) {
+        material = progress < onset+.09F ? SILT : ((z+Z)&1)==0 ? ROOT : CRUST;
+      }
+    }
     m.material(material);
     int tint = switch (material) {
       case BONE -> 0xd2dfbd;
@@ -223,7 +236,7 @@ public final class SculkTemple {
       int y = b+(tier == 4 ? 8 : 4)*(i+1), z = front+(tier == 4 ? 5 : 4)*i;
       int end = tier == 4 ? (i == 0 ? front+5 : front+16) : z+4;
       int signal = pulse(.05F + (4*tier+i)*.038F);
-      // A line of light passes up the faces of the risers only on confirmation.
+      // A line of light passes up the faces of the risers during corruption.
       block(step, -12, b, z+1, 12, y, end);
       block(step, -12, b, z, 12, y-2, z+1);
       int half = i == 0 ? 2 : i == 2 ? 7 : 4;
@@ -290,213 +303,84 @@ public final class SculkTemple {
     }
   }
 
-  /** The flanking jaws break the silhouette of the stepped frame. A window each
-   * side of the heart lets daylight in under the huge lintel. The opening in the
-   * centre is exactly one cell wide so the offering stays visible. */
-  private void summit() {
-    block(BRICK, -40, 0, 8, 40, 4, 40);
-    block(ROOT, -21, 4, 9, 21, 8, 39);
-    block(CRUST, -20, 8, 14, 20, 12, 34);
-    block(SCULK, -18, 12, 17, 18, 15, 31);
-    block(DARK, -12, 15, 26, 12, 32, 31);
-    block(ROOT, -10, 15, 31, 10, 32, 34);
-    // A fan of ribs catches light below the mouth and feeds the tray from behind.
-    for (int s = -1; s <= 1; s += 2) {
-      block(TILE, 21*s, 4, 10, 39*s, 11, 39);
-      block(s < 0 ? ROOT : FRET, 22*s, 11, 10, 38*s, 15, 38);
-      block(STONE, 20*s, 15, 9, 39*s, 18, 39);
-      block(SCULK, 23*s, 18, 13, 37*s, 30, 38);
-      block(s < 0 ? BROKEN : PLUME, 22*s, 18, 10, 38*s, 30, 13);
-      // The fracture spills over one shoulder, interrupting the matching carvings.
-      if (s < 0) {
-        block(SCULK, -37, 26, 9, -29, 31, 10);
-        block(ROOT, -36, 22, 9, -33, 26, 10);
-        light(pulse(.76F), -34, 24, 8, -33, 27, 9);
-        light(SEA, -33, 27, 8, -30, 28, 9);
-      }
-      block(CRUST, 20*s, 30, 12, 39*s, 32, 39);
-      block(TEAL, 21*s, 18, 15, 23*s, 28, 35);
-      block(ROOT, 37*s, 18, 15, 39*s, 28, 35);
-      block(JADE, 25*s, 19, 9, 35*s, 21, 10);
-      light(pulse(.74F), 26*s, 19, 8, 34*s, 20, 9);
-      block(BONE, 38*s, 24, 10, 40*s, 29, 14);
-      block(BONE, (s < 0 ? 37 : 36)*s, 27, 9, 39*s, 30, 10);
-      // The temple's ribs bend up from the stone.
-      block(BONE, 16*s, 8, 11, 19*s, 13, 14);
-      block(BONE, 12*s, 11, 10, 16*s, 14, 13);
-      block(BONE, 10*s, 12, 10, 12*s, 16, 13);
-      block(SCULK, 5*s, 8, 9, 10*s, 12, 14);
-      block(ROOT, 3*s, 12, 10, 9*s, 14, 16);
-      light(pulse(.96F), 5*s, 13, 9, 9*s, 14, 10);
-      light(pulse(1), 2*s, 11, 8, 5*s, 13, 10);
-      paw(s);
-      horn(s);
-      fang(s);
-    }
-    crown();
-    heartbeat();
-    votive();
-  }
-
-  private void paw(int s) {
-    block(STONE, 24*s, 0, -8, 40*s, 3, 8);
-    block(SCULK, 25*s, 3, -5, 39*s, 11, 8);
-    block(ROOT, 25*s, 11, -2, 39*s, 14, 8);
-    block(CRUST, 28*s, 14, 2, 38*s, 16, 8);
-    for (int i = 0; i < 3; i++) {
-      int x = s*(26+i*5), h = i == 1 ? 10 : 8;
-      block(BONE, x, 3, -7, x+s*3, h, -5);
-      block(TEAL, x, h, -6, x+s*3, h+2, -5);
-    }
-  }
-
-  // The ivory ends are not interchangeable. The western horn is fractured
-  // and a stream of sculk has crept into the exposed marrow.
-  private void horn(int s) {
-    block(SCULK, s*22, 32, 25, s*36, 38, 39);
-    block(JADE, s*25, 38, 26, s*39, 42, 38);
-    block(ROOT, s*29, 42, 27, s*39, 45, 35);
-    block(s < 0 ? CRUST : BONE, s*34, 45, 28, s*39, s < 0 ? 46 : 48, 33);
-    block(BONE, s*36, 35, 26, s*40, 38, 37);
-    block(BONE, s*33, 35, 24, s*37, 38, 25);
-    block(TEAL, s*32, 38, 25, s*35, 42, 26);
-    light(pulse(.78F), s*29, 39, 25, s*32, 41, 26);
-    light(pulse(.8F), s*32, 42, 26, s*36, 44, 27);
-    if (s < 0) light(SEA, -37, 46, 28, -34, 47, 32);
-  }
-
-  private void fang(int s) {
-    block(TILE, s*12, 29, 12, s*20, 32, 36);
-    block(CRUST, s*13, 25, 12, s*18, 29, 23);
-    block(JADE, s*13, 26, 10, s*19, 30, 12);
-    // The jaw extends from the sheath and the lower tip curves in towards the heart.
-    int drop = Math.round(3*grasp);
-    block(BONE, s*14, 23-drop, 9, s*18, 26, 12);
-    block(BONE, s*12, 20-drop, 9, s*16, 23-drop, 12);
-    block(BONE, s*11, 19-drop, 9, s*14, 20-drop, 11);
-    if (drop > 0) block(BONE, s*(11-drop), 19-drop, 9, s*11, 21-drop, 11);
-    light(pulse(.91F), s*13, 27, 9, s*17, 28, 10);
-    block(SCULK, s*10, 30, 16, s*12, 32, 25);
-    block(BONE, s*10, 26, 16, s*12, 30, 20);
-  }
-
-  private void crown() {
-    block(SCULK, -22, 32, 27, 22, 39, 40);
-    block(STONE, -22, 39, 25, 22, 42, 39);
-    block(JADE, -16, 42, 26, 16, 45, 38);
-    block(ROOT, -9, 45, 27, 9, 47, 37);
-    block(TEAL, -4, 47, 29, 4, 48, 35);
-    for (int s = -1; s <= 1; s += 2) {
-      // The eye slits open towards the outside corners.
-      block(DARK, s*5, 33, 25, s*20, 38, 27);
-      block(BONE, s*8, 38, 25, s*21, 39, 27);
-      int eye = active ? pulse(.84F) : blend(SEA, FIRE, beat);
-      light(eye, s*7, 33, 24, s*14, 35, 25);
-      light(eye, s*14, 34, 24, s*18, 37, 25);
-      // A blink exposes a sliver of the cold iris. Offering a part holds it open.
-      int lift = loaded || active ? 2 : Math.round(2*beat);
-      if (lift > 0) light(MIST, s*11, 35, 24, s*13, 35+lift, 25);
-      if (lift < 2) block(JADE, s*11, 35+lift, 24, s*13, 37, 25);
-      block(SCULK, s*12, 40, 24, s*20, 42, 25);
-      block(TEAL, s*8, 42, 25, s*13, 44, 26);
-    }
-    block(CRUST, -5, 32, 24, 5, 39, 27);
-    block(TEAL, -6, 39, 24, 6, 42, 25);
-    light(pulse(.86F), -3, 42, 25, 3, 44, 26);
-    light(pulse(.87F), -1, 44, 25, 1, 45, 26);
-  }
-
-  /** A double beat runs from the veins into the three inner bands. The outline
-   * is stable and the illuminated part contracts by a row of pixels on each beat. */
-  private void heartbeat() {
-    // Hollow-sided jaws, with a small opening between the two upper lobes.
-    block(SCULK, -10, 20, 17, 10, 31, 26);
-    block(ROOT, -7, 16, 17, 7, 20, 26);
-    block(ROOT, -5, 15, 17, 5, 16, 26);
-    int stream = pulse(.92F);
-    int hot = active ? MIST : loaded ? FIRE : 0x21bab6;
-    int rim = blend(DEEP, stream, beat);
-    int inner = blend(0x0b847f, hot, beat);
-    for (int s = -1; s <= 1; s += 2) {
-      light(rim, 2*s, 28, 15, 8*s, 31, 17);
-      light(rim, 7*s, 22, 15, 10*s, 28, 17);
-      light(inner, 2*s, 26, 14, 7*s, 28, 17);
-      light(blend(rim, inner, beat), 5*s, 22, 14, 7*s, 26, 17);
-      light(blend(DEEP, SEA, beat), 5*s, 19, 15, 7*s, 22, 17);
-      // The beating centre contracts in two steps. An asymmetric highlight marks
-      // its upper-left edge and a narrow crack grows down the centre.
-      int edge = 3 + Math.round(2*beat);
-      light(blend(SEA, MIST, beat), 2*s, 23, 13, edge*s, 26, 14);
-    }
-    light(inner, -5, 20, 14, 5, 26, 17);
-    light(blend(SEA, hot, beat), -3, 18, 14, 3, 20, 17);
-    light(rim, -2, 16, 15, 2, 18, 17);
-    light(blend(FIRE, MIST, beat), -6, 26, 13, -3, 27, 14);
-    block(DARK, -1, 24, 13, 2, 26, 14);
-    block(DARK, -2, 22, 13, 0, 24, 14);
-    block(DARK, -1, 20, 13, 1, 22, 14);
-    light(blend(DEEP, MIST, grasp), -1, 22, 12, 0, 25, 13);
-  }
-
-  // A broken votive on the left. Only the intact fork on the right accepts input.
-  private void votive() {
-    block(TILE, -24, 0, -8, -8, 4, 8);
-    block(BROKEN, -23, 4, -7, -9, 10, 8);
-    block(SCULK, -24, 10, -7, -10, 12, 8);
-    block(ROOT, -23, 12, -3, -14, 14, 8);
-    block(ROOT, -19, 14, 1, -11, 16, 7);
-    block(SCULK, -23, 14, 0, -20, 16, 6);
-    block(BONE, -23, 12, -6, -20, 15, -3);
-    light(DEEP, -14, 10, -8, -11, 11, -7);
-  }
-
+  // The old right-hand inspection slab has turned into a nest of sculk.
+  // Its two coral-like forks wake up the instant the offering is made.
   private void sensor() {
-    block(design == 1 ? LAPIS : design == 2 ? SCULK : JADE, 8, 0, -8, 24, 3, 8);
-    block(design == 1 ? BELL : design == 2 ? BLOOM : FRET, 9, 3, -7, 23, 6, 7);
-    block(CRUST, 8, 6, -8, 24, 8, 8);
-    block(DARK, 12, 8, -4, 20, 9, 4);
-    int hue = active ? pulse(.99F) : loaded ? blend(FIRE, MIST, beat) : SEA;
-    light(hue, 13, 9, -1, 19, 10, 1);
-    light(hue, 15, 9, -3, 17, 10, -1);
-    light(hue, 15, 9, 1, 17, 10, 3);
-    light(hue, 14, 4, -8, 18, 6, -7);
-    for (int s = -1; s <= 1; s += 2) {
-      int x = 16+s*5;
-      block(ROOT, x-1, 8, -2, x+1, 12, 4);
-      block(TEAL, x-1+s, 12, -2, x+1+s, 14, 3);
-      light(hue, x-1+s, 14, -2, x+1+s, 15, 2);
-      light(MIST, x-1+2*s, 15, -2, x+1+2*s, 16, 1);
-    }
+    block(design == 1 ? LAPIS : design == 2 ? HUSK : JADE, 8,0,-8, 24,3,8);
+    block(design == 1 ? BELL : design == 2 ? BLOOM : FRET, 9,3,-7, 23,6,7);
+    block(CRUST, 8,6,-8, 24,8,8);
+    block(DARK, 12,8,-4, 20,9,4);
+    int hue = blend(SEA, MIST, active ? 1 : beat);
+    light(hue, 13,9,-2, 16,10,2);
+    light(hue, 16,9,-1, 19,10,1);
+    light(hue, 16,9,1, 17,10,3);
+    block(SILT, 11,3,-8, 17,6,-7);
+    block(SCULK, 17,5,-8, 21,6,-7);
+    light(hue, 17,4,-8, 19,5,-7);
+    block(ROOT, 10,8,-7, 18,10,-4);
+    block(SILT, 16,10,-6, 21,11,-4);
+    block(SCULK, 18,8,-6, 23,10,-4);
+    block(SILT, 20,8,4, 24,12,8);
+    block(SCULK, 14,8,4, 20,10,8);
+    block(ROOT, 9,8,-2, 12,11,5);
+    block(THORN, 8,11,-2, 11,14,4);
+    block(IVORY, 9,14,-2, 11,15,2);
+    light(hue, 10,15,-1, 12,16,1);
+    block(ROOT, 20,8,-2, 24,13,4);
+    block(SILT, 21,13,-2, 24,15,2);
+    light(hue, 21,15,-1, 23,16,2);
   }
 
-  /** The socket is level with the item renderer's 15px datum. The split arch on
-   * the face and four cuts in the rim carry the rune even while the tray is empty. */
+  /** The carved sign lies in the upper surface of the table. Keep it exactly
+   * flush with the 15px datum of the offering. Each face continues the
+   * materials and profile of the terrace, even when the rune is empty. */
   private void tray() {
-    String trim = design == 1 ? BELL : design == 2 ? THORN : TEAL;
-    String plinth = design == 1 ? LAPIS : design == 2 ? ROOT : STONE;
-    String seal = design == 1 ? SONG : design == 2 ? BLOOM : PLUME;
-    int glow = active ? pulse(1) : blend(SEA, loaded ? MIST : FIRE, beat);
-    block(plinth, -8, 0, -8, 8, 2, 8);
-    block(seal, -7, 2, -6, 7, 12, 7);
-    block(SCULK, -6, 2, -7, 6, 12, -6);
-    light(glow, -2, 11, -8, 2, 12, -7);
-    light(glow, -1, 5, -8, 1, 10, -7);
-    light(SEA, -2, 4, -8, 2, 5, -7);
-    block(trim, -8, 12, -8, 8, 13, 8);
-    block(plinth, -8, 13, -8, 8, 14, 8);
-    for (int s = -1; s <= 1; s += 2) {
-      block(trim, s*6, 2, -8, s*8, 12, -6);
-      light(glow, s*2, 10, -8, s*4, 11, -7);
-      light(glow, s*4, 6, -8, s*5, 10, -7);
-      light(SEA, s, 7, -8, s*3, 8, -7);
-      light(FIRE, s*2, 5, -8, s*4, 6, -7);
-      block(plinth, 5*s, 14, -8, 8*s, 15, 8);
-      for (int p = -1; p <= 1; p += 2) {
-        int z = p < 0 ? -8 : 5;
-        block(plinth, s*2, 14, z, s*5, 15, z+3);
+    int glow = active ? blend(FIRE, MIST, beat) : blend(SEA, loaded ? MIST : FIRE, beat);
+    String border;
+    if (design == 0) {
+      border = JASPER;
+      block(TILE, -8,0,-7, 8,4,8);
+      block(FRET, -8,4,-5, 8,9,8);
+      block(JASPER, -8,9,-7, 8,11,8);
+      block(GILT, -7,11,-7, 7,12,8);
+      block(JASPER, -8,12,-8, 8,14,8);
+      block(GILT, -2,4,-7, 2,9,-5);
+      light(glow, -1,6,-8, 1,9,-7);
+      for (int s=-1; s<=1; s+=2) {
+        block(GILT, s*2,7,-7, s*4,9,-5);
+        block(JADE, s*4,4,-6, s*7,9,-5);
+        block(GILT, s*4,8,-7, s*6,9,-6);
       }
-      int z = s < 0 ? -8 : 5;
-      block(trim, -2, 14, z, 2, 15, z+3);
+    } else if (design == 1) {
+      border = CRUST;
+      block(LAPIS, -8,0,-8, 8,6,8);
+      block(SCULK, -8,6,-7, 8,9,8);
+      block(SILT, -7,9,-6, 7,12,8);
+      block(CRUST, -8,12,-7, 8,14,8);
+      light(glow, -2,8,-8, 2,9,-7);
+      light(DEEP, -1,9,-7, 1,10,-6);
+      for (int s=-1; s<=1; s+=2) {
+        block(IVORY, s*4,6,-8, s*7,9,-7);
+        block(IVORY, s*3,9,-8, s*6,11,-6);
+        block(BONE, s*2,11,-8, s*5,12,-6);
+      }
+    } else {
+      border = HUSK;
+      block(FOSSIL, -8,0,-7, 8,4,8);
+      block(SCULK, -7,4,-6, 7,11,8);
+      block(RIFT, -8,11,-7, 8,14,8);
+      block(HUSK, -8,4,-8, -3,8,-6);
+      block(HUSK, 0,4,-8, 8,8,-6);
+      block(HUSK, -8,8,-8, 0,11,-6);
+      block(HUSK, 3,8,-8, 8,11,-6);
+      light(pollen(.98F), -3,4,-7, 0,7,-6);
+      light(glow, -3,7,-7, 0,8,-6);
+      light(glow, 0,8,-7, 3,11,-6);
+    }
+    for (int s=-1; s<=1; s+=2) {
+      block(border, 5*s,14,-8, 8*s,15,8);
+      int z = s<0 ? -8 : 5;
+      block(border, -5,14,z, 5,15,z+3);
     }
     for (int z = -5; z < 5; z++) {
       int edge = 4 - Math.min(3, Math.max(z, -z-1));
@@ -511,8 +395,7 @@ public final class SculkTemple {
     }
   }
 
-  // Bell of Silence. Deeply recessed galleries expose the hanging chimes
-  // beneath the floors. An activation strikes each rank, then the great bell.
+  // Hanging chimes in the galleries answer the beat from the top of the stair.
   private static final String CAST = "workshop/bell_cast";
   private static final int BRONZE = 0x965538, EMBER = 0xffba67;
 
@@ -580,105 +463,7 @@ public final class SculkTemple {
     light(pulse(.16F*tier), x-1, b+7, z, x+1, b+11, z+1);
   }
 
-  private void belfry() {
-    block(LAPIS, -40, 0, 8, 40, 3, 40);
-    block(ROOT, -20, 3, 9, 20, 6, 39);
-    block(SCULK, -12, 6, 8, 12, 8, 21);
-    for (int s = -1; s <= 1; s += 2) {
-      // The bell hangs in an open bay, between doubled stone posts.
-      block(TILE, s*20, 3, 8, s*40, 8, 40);
-      block(BELL, s*21, 8, 10, s*39, 10, 39);
-      block(JADE, s*23, 10, 12, s*37, 14, 38);
-      block(LAPIS, s*25, 14, 25, s*35, 38, 37);
-      block(SONG, s*25, 16, 24, s*35, 32, 25);
-      block(s < 0 ? ROOT : SONG, s*25, 16, 37, s*35, 32, 38);
-      block(TEAL, s*23, 14, 27, s*25, 34, 35);
-      block(BELL, s*35, 14, 26, s*37, 34, 36);
-      block(JADE, s*21, 34, 26, s*25, 38, 36);
-      block(JADE, s*35, 34, 26, s*39, 38, 36);
-      block(BELL, s*25, 34, 24, s*35, 38, 25);
-      // Sculk has climbed the trestles and clamped the lower tuning forks.
-      block(CRUST, s*24, 14, 11, s*36, 17, 22);
-      block(s < 0 ? ROOT : SONG, s*26, 17, 12, s*34, 28, 18);
-      block(SCULK, s*26, 25, 18, s*34, 28, 24);
-      block(BELL, s*25, 28, 11, s*35, 30, 20);
-      for (int i = -1; i <= 1; i += 2) {
-        int x = 30*s+5*i;
-        block(BELL, x-1, 17, 13, x+1, 27, 18);
-      }
-      block(TEAL, s*28, 30, 13, s*32, 32, 17);
-      light(blend(BRONZE, EMBER, strike(.77F)), s*29, 23, 11, s*31, 28, 12);
-      block(BELL, s*27, 19, 11, s*33, 21, 12);
-      // A short run of votive tiles leads the eye to the bronze lip.
-      block(LAPIS, s*24, 0, -7, s*39, 5, 8);
-      block(SONG, s*25, 5, -6, s*38, 10, 8);
-      block(TEAL, s*24, 10, -7, s*39, 12, 8);
-      block(BELL, s*26, 12, -4, s*37, 14, 7);
-      block(ROOT, s*29, 14, -2, s*34, 16, 5);
-      block(BELL, s*14, 6, 10, s*18, 8, 38);
-      block(SONG, s*5, 8, 10, s*11, 10, 20);
-      light(pulse(.83F), s*6, 8, 9, s*10, 9, 10);
-    }
-    // Long gabled crossbeam with an upturn at each end.
-    block(BELL, -39, 38, 25, 39, 40, 38);
-    block(LAPIS, -35, 40, 24, 35, 43, 39);
-    block(SCULK, -18, 43, 25, 18, 45, 38);
-    block(TEAL, -12, 45, 26, 12, 46, 37);
-    block(BELL, -4, 46, 28, 4, 48, 35);
-    for (int s = -1; s <= 1; s += 2) {
-      block(JADE, s*35, 40, 24, s*40, 45, 39);
-      block(BELL, s*31, 43, 25, s*35, 45, 38);
-      block(TEAL, s*36, 45, 26, s*40, 47, 37);
-      block(TEAL, s*20, 38, 24, s*29, 40, 25);
-      light(pulse(.87F), s*5, 38, 24, s*18, 39, 25);
-    }
-    // The broken counterpart of the right-hand fork has fallen on the left plinth.
-    block(TILE, -24, 0, -8, -8, 4, 8);
-    block(SONG, -23, 4, -7, -9, 9, 8);
-    block(BELL, -24, 9, -8, -8, 11, 8);
-    block(ROOT, -21, 11, -6, -9, 13, 6);
-    block(SCULK, -17, 13, -5, -11, 15, 4);
-    block(TEAL, -23, 11, -6, -21, 14, 4);
-    greatBell();
-  }
-
-  private void greatBell() {
-    // The bell swings away from its clapper. Stepped offsets get larger
-    // towards the lip, leaving the suspension attached to the crossbeam.
-    int swing = active ? Math.round((float)Math.sin((progress-.25F)*8*Math.PI)
-        * Math.min(1, Math.min(progress*10, (1-progress)*9)) * 3) : 0;
-    int clapper = active ? -swing*3 : Math.round((float)Math.sin(time*.085F)*2);
-    int hinge = swing/2;
-    float ring = strike(1);
-    int note = blend(0xf2b664, 0xfff3c5, active ? ring : beat*.41F);
-    block(TEAL, -4, 35, 27, 4, 38, 36);
-    block(JADE, hinge-6, 33, 26, hinge+6, 35, 37);
-    block(CAST, hinge-8, 32, 25, hinge+8, 33, 38);
-    block(CAST, hinge-9, 29, 21, hinge+9, 32, 39);
-    block(TEAL, hinge-10, 28, 20, hinge+10, 29, 40);
-    block(CAST, swing-11, 22, 19, swing+11, 28, 40);
-    block(SCULK, swing-13, 20, 18, swing+13, 22, 40);
-    block(BELL, swing-15, 17, 16, swing+15, 20, 40);
-    block(DARK, swing-13, 16, 18, swing+13, 17, 39);
-    light(note, swing-14, 17, 15, swing+14, 18, 16);
-    for (int s = -1; s <= 1; s += 2) {
-      block(JADE, swing+6*s, 24, 18, swing+11*s, 28, 19);
-      block(JADE, swing+9*s, 22, 18, swing+11*s, 24, 19);
-      block(TEAL, swing+13*s, 20, 20, swing+15*s, 22, 36);
-      light(pulse(.95F), swing+3*s, 20, 17, swing+11*s, 21, 18);
-      light(note, swing+2*s, 23, 18, swing+4*s, 25, 19);
-      light(note, swing+4*s, 25, 18, swing+6*s, 27, 19);
-    }
-    light(note, swing-2, 21, 17, swing+2, 23, 18);
-    light(note, swing-1, 23, 18, swing+1, 28, 19);
-    light(note, hinge-2, 29, 20, hinge+2, 30, 21);
-    // The clapper's exposed tongue glows on each strike.
-    block(TILE, clapper-1, 14, 24, clapper+1, 16, 28);
-    block(TEAL, clapper-3, 11, 23, clapper+3, 14, 29);
-    light(note, clapper-2, 10, 24, clapper+2, 11, 28);
-  }
-
-  // Hungry Bloom. The original courses of stone have been heaved apart by
+  // The original courses of stone have been heaved apart by
   // roots. The denser colonies bear purple buds, then mature into ivory spines.
   private static final String FOSSIL = "workshop/sculk_fossil";
   private static final String VINE = "workshop/sculk_tread";
@@ -746,7 +531,6 @@ public final class SculkTemple {
         vein(SEA, side, tier, mid-1, 8, mid+1, 10);
       }
       u = v;
-      u = v;
     }
   }
 
@@ -772,125 +556,434 @@ public final class SculkTemple {
     light(SEA, x+5, b+8, z+2, x+6, b+10, z+3);
   }
 
-  private void grove() {
-    // Northern runner. The ruined fork and one broken seed pod are all that
-    // remain of the left half of the original pair.
-    block(CRUST, -24, 0, -8, -8, 6, 8);
-    block(PITH, -24, 6, -6, -9, 9, 8);
-    block(SCULK, -21, 9, -5, -11, 12, 8);
-    block(BLOOM, -22, 12, -6, -10, 14, 6);
-    block(ROOT, -19, 14, -3, -12, 16, 7);
-    block(THORN, -23, 9, -5, -21, 12, 1);
-    light(pollen(.8F), -15, 10, -6, -12, 11, -5);
-    block(SCULK, -40, 0, 8, 40, 4, 40);
-    block(ROOT, -20, 4, 8, 20, 9, 40);
-    block(PITH, -13, 9, 10, 13, 13, 38);
-    block(SCULK, -10, 13, 12, 10, 17, 36);
-    block(PITH, -6, 17, 15, 6, 21, 35);
-    block(CRUST, -8, 21, 13, 8, 25, 38);
-    block(ROOT, -11, 25, 13, 11, 28, 39);
-    block(BLOOM, -9, 28, 11, 9, 30, 39);
-    block(PITH, -6, 30, 14, 6, 32, 38);
-    block(BLOOM, -6, 24, 11, 6, 28, 13);
-    block(BLOOM, -3, 21, 12, 3, 24, 13);
-    light(pollen(.86F), -2, 23, 11, 2, 24, 12);
-    // At rest the petals form the shell of a single bud. A loaded offering
-    // parts it slightly. On activation the flower opens and exposes the pistil.
-    float open = active ? Math.max(0, Math.min(1, Math.min(progress*3, (1-progress)*4)))
-        : loaded ? .29F+.13F*beat : .08F*beat;
-    int spread = Math.round(open*7);
-    for (int s = -1; s <= 1; s += 2) {
-      rhizome(s);
-      leaf(s, spread);
-    }
-    pistil(Math.round(open*8));
+  private static final String GILT = "workshop/temple3_gilt", JASPER = "workshop/temple3_jasper",
+      SILT = "workshop/temple3_silt", IVORY = "workshop/temple3_ivory",
+      RIFT = "workshop/temple3_rift", HUSK = "workshop/temple3_husk";
+
+  // Each part releases before the offering is uncovered. Integer displacement
+  // keeps the mesh and each frame cell on the same pixel grid.
+  private int heave(int height, float start) {
+    if (!active) return 0;
+    float tick = Math.round(progress * 50) / 50F;
+    float rise = (tick - start) / .22F;
+    float release = (1 - tick) / .25F;
+    return Math.round(height * Math.max(0, Math.min(1, Math.min(rise, release))));
   }
 
-  private void rhizome(int s) {
-    block(ROOT, s*24, 0, -7, s*40, 5, 8);
-    block(SCULK, s*24, 5, -3, s*38, 9, 8);
-    block(PITH, s*29, 9, 1, s*37, 13, 8);
-    block(THORN, s*26, 5, -6, s*31, 9, -3);
-    block(BONE, s*27, 9, -5, s*30, 12, -1);
-    block(BONE, s*28, 12, -4, s*30, 14, -2);
-    block(CRUST, s*20, 4, 8, s*39, 9, 39);
-    block(PITH, s*13, 9, 13, s*39, 15, 34);
-    block(SCULK, s*17, 15, 15, s*37, 19, 38);
-    block(ROOT, s*21, 19, 19, s*35, 24, 35);
-    block(PITH, s*24, 24, 22, s*34, 29, 35);
-    block(SCULK, s*26, 29, 24, s*37, 34, 38);
-    block(THORN, s*32, 34, 25, s*38, 39, 37);
-    block(BONE, s*35, 39, 27, s*39, s < 0 ? 40 : 43, 34);
-    if (s > 0) block(BONE, 37, 43, 28, 39, 46, 32);
-    else light(pulse(.81F), -38, 40, 28, -36, 41, 32);
-    if (s < 0) {
-      block(PITH, -24, 19, 16, -21, 23, 19);
-      block(SCULK, -27, 23, 18, -22, 26, 19);
+  // Sunfall. Two enormous stepped tablets meet at the head of the altar.
+  // A cleft full of sculk forces the two halves of the anvil apart.
+  private void sunfall() {
+    block(TILE, -40,0,8, 40,4,40);
+    block(FRET, -39,4,9, 39,8,39);
+    block(JASPER, -40,8,8, 40,10,40);
+    block(STONE, -40,10,24, 40,12,40);
+    block(SCULK, -9,12,37, 9,41,40);
+    block(ROOT, -6,41,37, 6,44,40);
+    int gap = 1+heave(5,.25F);
+    int crest = heave(24,.28F);
+    // The hidden channel lights in stages before the stones move.
+    for (int i=0; i<8; i++) {
+      int x = gap == 1 ? 0 : i%3-1;
+      int y = 12+i*4;
+      int color = pulse(.69F+.04F*i);
+      light(color, x-1,y,36, x+1,y+4,37);
+      if (gap > 1) {
+        int width = Math.min(gap, 3 + (i+1)%3);
+        block(SILT, -width,y,35, width,y+4,36);
+        light(blend(DEEP, FIRE, grasp), x-1,y,34, x+1,y+4,35);
+        if (width > 3) light(color, 2,y,34, width,y+1,35);
+      }
+    }
+    for (int side=-1; side<=1; side+=2) {
+      tablet(side, gap);
+      // The steps at the foot of the sun run down to two low, broken wings.
+      block(side<0 ? ROOT : JADE, side*20,10,9, side*39,17,24);
+      block(side<0 ? CRUST : GILT, side*21,17,9, side*39,19,24);
+      block(JASPER, side*21,19,12, side*37,23,24);
+      block(STONE, side*21,23,15, side*34,26,24);
+      block(side<0 ? ROOT : PLUME, side*21,26,17, side*30,29,24);
+      block(side<0 ? SCULK : GILT, side*21,29,20, side*27,31,24);
+      for (int i=0; i<3; i++) {
+        int x = 22+6*i;
+        block(side<0 && i!=1 ? SILT : FRET, side*x,10,8, side*(x+4),17,9);
+        block(side<0 ? ROOT : GILT, side*x,19,10, side*(x+2),23,12);
+      }
+
+      // Carved corner stones and a ruined fourth socket. Gold becomes
+      // a teal vein as the wave climbs the edges of the offering stone.
+      block(TILE, side*24,0,-8, side*40,4,8);
+      block(side<0 ? ROOT : FRET, side*25,4,-6, side*39,10,8);
+      block(side<0 ? CRUST : JADE, side*24,10,-7, side*40,13,8);
+      block(side<0 ? SILT : GILT, side*26,13,-5, side*38,15,5);
+      block(side<0 ? SCULK : JASPER, side*28,15,-4, side*36,16,4);
+      block(side<0 ? SCULK : GILT, side*30,4,-7, side*34,10,-6);
+
+      block(JADE, side*7,10,8, side*20,13,24);
+      block(SCULK, side*8,13,8, side*19,15,24);
+      block(side<0 ? ROOT : FRET, side*10,15,8, side*16,18,24);
+      block(side<0 ? CRUST : GILT, side*12,18,13, side*16,20,24);
+      block(JASPER, side*13,20,17, side*16,24,24);
+      for (int i=0; i<4; i++) {
+        int z = 8+i*4;
+        int h = 15+heave(4+i*2,.2F+i*.04F);
+        if (h>15) {
+          if (h>16) block(SILT, side*16,15,z, side*19,h-1,z+4);
+          light(pulse(.7F+i*.045F), side*16,h-1,z, side*19,h,z+4);
+        } else block(ROOT, side*16,15,z, side*19,16,z+4);
+      }
+    }
+    block(TILE, -24,0,-7, -8,4,8);
+    block(BROKEN, -23,4,-6, -9,9,8);
+    block(SCULK, -24,9,-7, -8,11,8);
+    block(GILT, -20,11,-4, -10,13,7);
+    block(ROOT, -23,11,-5, -20,14,7);
+    block(SILT, -22,14,-3, -17,16,6);
+
+    // Dark water surges out of the aperture and runs to the tray.
+    block(SCULK, -7,10,8, 7,12,24);
+    for (int i=0; i<4; i++) {
+      int h = 13+i+Math.min(crest, 2+i*2);
+      int z = 8+i*4;
+      if (h>12) block(SILT, -7,12,z, 7,h,z+4);
+      light(pulse(.75F+i*.05F), -3,h,z+1, 3,h+1,z+3);
+    }
+    if (crest>0) {
+      for (int i=0; i<crest; i+=4) {
+        int height = Math.min(i+4,crest);
+        int thickness = i == 0 ? gap : gap-1;
+        int bend = i%12 == 0 ? -1 : 0;
+        block(i%8 == 0 ? ROOT : SILT, -thickness,12+i,25, thickness,12+height,34);
+        light(pulse(.68F+i*.014F), bend-1,12+i,24, bend+1,12+height,25);
+      }
+      block(SILT, -gap,12+crest,24, gap,14+crest,31);
+      light(blend(SEA, FIRE, beat), -1,14+crest,24, 1,15+crest,29);
+    }
+  }
+
+  // A broken stepped anvil glyph, cut in relief. The turns in the inlay
+  // line up across the join when the two tablets come to rest.
+  private void tablet(int s, int gap) {
+    int x = s*gap;
+    block(STONE, x,12,27, x+34*s,32,37);
+    block(JASPER, x,32,27, x+33*s,35,37);
+    block(JADE, x,35,27, x+26*s,39,37);
+    block(BROKEN, x,39,27, x+20*s,42,37);
+    block(JASPER, x,42,27, x+13*s,45,37);
+    block(ROOT, x,45,27, x+8*s,47,36);
+    block(s<0 ? SILT : GILT, x,47,27, x+6*s,48,36);
+    block(JASPER, x,14,26, x+17*s,39,27);
+    block(JASPER, x,39,26, x+12*s,43,27);
+    block(TILE, x+17*s,13,26, x+33*s,32,27);
+    block(s<0 ? ROOT : PLUME, x+19*s,16,25, x+31*s,31,26);
+    block(s<0 ? CRUST : GILT, x+19*s,32,25, x+33*s,34,27);
+    block(JASPER, x+18*s,34,25, x+24*s,37,27);
+    block(GILT, x+14*s,39,25, x+19*s,41,27);
+    block(STONE, x+13*s,37,25, x+17*s,39,26);
+    anvil(s, x);
+  }
+
+  // A smith once worked here. From the top of the steps the gold inlay
+  // still picks out a waist, projecting horn, hammer face and broad foot.
+  // Where the mural is missing, the sculk has taken its exact shape.
+  private void anvil(int s, int x) {
+    int flare = blend(0xffcb6a, FIRE, grasp);
+    block(GILT,x,32,25, x+16*s,37,26);
+    block(GILT,x,29,25, x+13*s,32,26);
+    block(GILT,x,27,25, x+8*s,29,26);
+    block(GILT,x,23,25, x+5*s,27,26);
+    block(GILT,x,21,25, x+8*s,23,26);
+    block(GILT,x,18,25, x+11*s,21,26);
+    block(GILT,x,16,25, x+14*s,18,26);
+    block(s<0 ? ROOT : GILT,x+8*s,15,25, x+14*s,16,26);
+    light(flare,x,36,24, x+14*s,37,25);
+    light(flare,x,20,24, x+7*s,21,25);
+    if (s<0) {
+      // One edge of the tool relief has almost vanished into the stone.
+      block(SCULK,x-16,29,24, x-11,34,25);
+      block(SILT,x-14,27,24, x-7,29,25);
+      block(ROOT,x-7,25,24, x-3,28,25);
+      block(SILT,x-4,23,24, x-2,25,25);
+      block(SILT,x-11,31,24, x-9,33,25);
+      block(SILT,x-15,34,24, x-12,36,25);
+      light(pulse(.94F),x-9,29,24, x-7,31,25);
+      block(SCULK,x-12,16,24, x-8,18,25);
+      block(ROOT,x-14,17,24, x-12,19,25);
     } else {
-      block(THORN, s*21, 19, 15, s*24, 27, 19);
-      block(BONE, s*20, 27, 16, s*23, 31, 19);
-      block(BONE, s*19, 31, 17, s*21, 32, 19);
+      block(GILT, x+16,34,24, x+21,37,25);
+      block(GILT, x+16,32,24, x+19,34,25);
+      block(GILT, x+13,30,25, x+16,32,26);
+      light(flare, x+14,35,24, x+16,36,25);
+      block(JASPER, x+1,31,24, x+5,33,25);
+      block(JASPER, x+4,29,24, x+6,31,25);
+      block(ROOT, x+3,26,24, x+5,29,25);
     }
-    // Shelf of smaller buds growing from the hollow of the big thorn.
-    block(SCULK, s*28, 13, 9, s*35, 19, 13);
-    block(PITH, s*30, 19, 11, s*35, 23, 17);
-    block(BLOOM, s*26, 23, 9, s*39, 26, 18);
-    block(BLOOM, s*29, 26, 11, s*36, 28, 17);
-    light(pollen(.73F), s*31, 28, 12, s*34, 29, 16);
-    if (s < 0) {
-      block(THORN, -35, 15, 11, -39, 17, 15);
-      block(BLOOM, -35, 17, 10, -40, 19, 14);
-      light(pollen(.68F), -35, 17, 9, -38, 18, 10);
-    }
-    light(pulse(.7F), s*30, 17, 8, s*35, 19, 9);
-    light(SEA, s*33, 14, 8, s*35, 17, 9);
+    // Three ancient sparks above the anvil, broken across the seam.
+    block(GILT,x,40,25, x+2*s,44,26);
+    block(GILT,x+7*s,39,25, x+9*s,41,26);
+    block(s<0 ? SILT : GILT,x+9*s,41,25, x+11*s,43,26);
   }
 
-  private void leaf(int s, int spread) {
-    // Fine roots behind the offering. Their hooks rise in response to the tray.
-    block(ROOT, s*8, 9, 9, s*18, 13, 10);
-    block(PITH, s*10, 13, 10, s*13, 18, 13);
-    block(BLOOM, s*11, 18, 10, s*15, 20, 15);
-    block(THORN, s*13, 13, 10, s*16, 18, 13);
-    int h = Math.round(4*grasp);
-    block(THORN, s*9, 13, 8, s*12, 16+h, 10);
-    block(BONE, s*8, 16+h, 8, s*10, 18+h, 10);
-    light(pulse(.97F), s*5, 10, 9, s*8, 12, 10);
-    light(pulse(.99F), s*2, 11, 8, s*5, 13, 10);
-    // Outermost leaves and a draping lower petal.
-    block(PITH, s*8, 22, 19, s*15, 25, 35);
-    block(BLOOM, s*11, 25, 17, s*18, 28, 34);
-    block(BLOOM, s*12, 28, 19, s*22, 31, 36);
-    block(BLOOM, s*7, 31, 21, s*18, 32, 37);
-    block(BLOOM, s*14, 32, 24, s*22, 36, 33);
-    block(BLOOM, s*19, 36, 25, s*24, 39, 32);
-    light(pollen(.9F), s*20, 38, 24, s*23, 39, 25);
-    block(BLOOM, s*10, 32, 24, s*14, 35, 25);
-    block(BLOOM, s*19, 36, 32, s*23, 40, 36);
-    block(BLOOM, s*18, 31, 22, s*24, 32, 34);
-    block(PITH, s*22, 32, 24, s*26, 35, 33);
-    light(pollen(.83F), s*13, 27, 16, s*17, 28, 17);
-    // The calyx bends at two joints. A strip of light marks the leading edge.
-    int elbow = spread/2;
-    block(PITH, s*5, 32, 25, s*14, 36, 38);
-    block(BLOOM, s*(4+elbow), 36, 25, s*(14+elbow), 41, 38);
-    block(BLOOM, s*(3+spread), 41, 26, s*(12+spread), 45, 37);
-    block(BLOOM, s*(2+spread), 45, 28, s*(8+spread), 48, 35);
-    light(pollen(.92F), s*(4+elbow), 36, 24, s*(6+elbow), 41, 25);
-    light(pollen(.94F), s*(3+spread), 41, 25, s*(5+spread), 45, 26);
-    light(pollen(.95F), s*(2+spread), 45, 27, s*(4+spread), 47, 28);
-    block(THORN, s*(14+elbow), 36, 28, s*(16+elbow), 40, 36);
-    block(THORN, s*(12+spread), 41, 28, s*(14+spread), 44, 36);
+  // First Scream. The black mass has broken the top course of the temple.
+  // The flare in the throat travels out through the roots, then the bones
+  // peel back and expose new growth around the offering.
+  private void scream() {
+    block(LAPIS, -40,0,8, 40,4,40);
+    block(CRUST, -39,4,8, 39,7,39);
+    for (int s=-1; s<=1; s+=2) {
+      // The chime sockets now hold little more than shards of old ivory.
+      block(BELL, s*24,0,-7, s*39,4,8);
+      block(LAPIS, s*24,4,-8, s*40,7,8);
+      block(ROOT, s*24,7,-6, s*39,10,8);
+      block(SCULK, s*24,10,-3, s*37,12,8);
+      block(SILT, s*25,7,-7, s*33,10,-6);
+      block(IVORY, s*34,7,-8, s*36,13,-6);
+      block(IVORY, s*34,12,0, s*38,15,5);
+      block(SCULK, s*32,12,2, s*34,16,6);
+      block(ROOT, s*26,12,0, s*32,14,8);
+      light(pulse(.74F), s*29,12,-1, s*32,14,0);
+
+      // The great ivory spines move independently, each sheathed in a
+      // layer of darker calcified sculk from the tip down to the ground.
+      int open = heave(5, s<0 ? .19F : .24F);
+      block(SCULK, s*17,7,24, s*40,13,39);
+      block(ROOT, s*22,13,24, s*39,19,38);
+      block(CRUST, s*27,19,25, s*39,24,37);
+      block(THORN, s*29,24,25, s*39,27,36);
+      block(IVORY, s*28,27,25, s*38,32+open,35);
+      block(IVORY, s*(24+open),32+open,25, s*(34+open),36+open,34);
+      block(BONE, s*(20+open),36+open,26, s*(30+open),40+open,33);
+      block(IVORY, s*(16+open),40+open,27, s*(25+open),42+open,32);
+      if (s<0) block(IVORY, s*(13+open),41+open,28, s*(16+open),43+open,31);
+      else block(SILT, s*(22+open),42+open,27, s*(26+open),43+open,32);
+      block(THORN, s*34,27,35, s*37,31,36);
+      block(SILT, s*37,24,24, s*40,26,25);
+      block(SCULK, s*28,27,24, s*32,30,25);
+      block(ROOT, s*30,30,24, s*34,32,25);
+      // A second, smaller root at the back of each fang.
+      block(SILT, s*18,13,27, s*22,22,37);
+      block(SCULK, s*20,22,30, s*24,25,35);
+      block(IVORY, s*20,25,32, s*23,28,35);
+      block(IVORY, s*18,28,32, s*22,30,34);
+      light(pulse(.96F), s*17,14,28, s*18,19,33);
+
+      // Forward fangs: the ends fold away to leave the altar open.
+      int out = heave(4, s<0 ? .33F : .29F);
+      block(ROOT, s*17,7,8, s*37,12,24);
+      block(CRUST, s*21,12,8, s*34,16,24);
+      block(SCULK, s*18,16,9, s*32,19,23);
+      block(THORN, s*21,19,11, s*30,21,21);
+      block(IVORY, s*21,21,12, s*29,24+out,20);
+      block(IVORY, s*(17+out),24+out,12, s*(25+out),26+out,19);
+      if (s>0) block(BONE, s*(13+out),26+out,13, s*(20+out),28+out,18);
+      else block(SCULK, s*(17+out),26+out,13, s*(20+out),27+out,18);
+      block(SILT, s*23,19,9, s*31,22,11);
+      block(SCULK, s*28,22,10, s*32,24,12);
+      light(pulse(.88F), s*25,19,8, s*30,21,9);
+      block(BONE, s*17,12,11, s*21,15,17);
+      block(THORN, s*15,14,13, s*17,17,17);
+      block(SCULK, s*34,12,14, s*37,19,22);
+      block(SILT, s*37,9,16, s*39,18,21);
+      block(SILT, s*34,19,16, s*38,21,20);
+      light(blend(DEEP, MIST, beat), s*35,21,17, s*38,22,20);
+    }
+    // One horn of the original bench anvil survives on the left. The
+    // smaller pair of fangs has forced its way through the opposite side.
+    block(LAPIS, -24,0,-8, -8,4,8);
+    block(BELL, -22,4,-6, -10,5,7);
+    block("polished_deepslate", -22,5,-4, -11,7,5);
+    block("polished_deepslate", -20,7,-3, -13,8,4);
+    block("polished_deepslate", -19,8,-2, -14,11,3);
+    block("polished_deepslate", -21,11,-3, -12,12,4);
+    block("polished_deepslate", -22,12,-4, -11,13,5);
+    block("polished_deepslate", -23,13,-5, -9,15,6);
+    block(BELL, -23,15,-5, -8,16,6);
+    block(SCULK, -24,4,-7, -22,13,7);
+    block(SILT, -22,5,-6, -19,10,-4);
+    block(ROOT, -24,13,-6, -23,15,6);
+    block(SILT, -24,15,-6, -21,16,-5);
+    light(pulse(.84F), -21,7,-7, -19,9,-6);
+    // The underside of a shrieker. The soul flows up the open gullet.
+    block(DARK, -17,7,8, 17,9,39);
+    block(SCULK, -17,9,24, 17,12,39);
+    block(ROOT, -17,12,27, 17,16,39);
+    block(CRUST, -14,16,30, 14,20,38);
+    block(SILT, -9,20,31, 9,23,37);
+    for (int s=-1; s<=1; s+=2) {
+      block(ROOT, s*9,9,10, s*17,14,24);
+      block(SCULK, s*9,14,17, s*17,18,24);
+      block(SILT, s*5,9,10, s*9,12,24);
+      block(SCULK, s*7,12,19, s*9,17,24);
+      block(SILT, s*5,12,18, s*7,16,24);
+      block(ROOT, s*8,12,24, s*17,20,27);
+      block(THORN, s*10,20,24, s*16,23,27);
+      block(SILT, s*7,20,27, s*14,25,30);
+      block(SCULK, s*8,25,28, s*12,28,31);
+      block(SCULK, s*7,28,29, s*11,32,32);
+      int tip = 33+heave(s<0 ? 6 : 4,.24F);
+      block(SILT, s*5,32,29, s*9,tip,32);
+      block(SILT, s*7,tip,29, s*11,tip+2,31);
+      light(pulse(.97F), s*6,32,28, s*8,tip,29);
+      light(blend(SEA, FIRE, beat), s*9,tip+2,29, s*11,tip+3,31);
+      light(pulse(.89F), s*10,20,23, s*15,21,24);
+      light(pulse(.76F), s*11,13,9, s*15,14,10);
+    }
+
+    // Echoes rise in several tongues. Each length follows the same beat
+    // that drives the veins on the distant parts of the pyramid.
+    block(SILT, -5,9,8, 5,12,24);
+    block(ROOT, -5,12,19, 5,16,27);
+    block(SCULK, -7,16,24, 7,21,30);
+    block(DARK, -4,21,25, 4,27,30);
+    int surge = heave(12,.29F);
+    int core = blend(SEA, MIST, active ? grasp : beat);
+    light(blend(DEEP,FIRE,beat), -2,13,18, 2,16,19);
+    light(pulse(.82F), -3,16,23, 3,18,24);
+    light(core, -1,18,23, 2,21,24);
+    light(SEA, -3,21,24, 3,25,25);
+    light(blend(FIRE,MIST,beat), -2,25,24, 1,28+surge,25);
+    block(SILT, -3,27,25, 3,32+surge,30);
+    light(core, -1,28+surge,24, 2,32+surge,25);
+    light(FIRE, 0,32+surge,25, 3,34+surge,28);
+    light(blend(DEEP,FIRE,grasp), 1,34+surge,26, 2,36+surge,28);
   }
 
-  private void pistil(int rise) {
-    int y = 33+rise;
-    int sap = blend(SEA, MIST, active ? grasp : beat);
-    block(PITH, -2, 32, 28, 2, y, 36);
-    light(sap, -1, 32, 27, 1, y, 28);
-    light(pulse(1), -3, y, 27, 3, y+2, 36);
-    light(sap, -2, y+2, 26, 2, y+5, 35);
-    light(FIRE, -1, y+1, 25, 1, y+4, 26);
-    light(MIST, -1, y+5, 29, 1, y+6, 33);
+  // Fault of Echoes. The rift starts below the table, runs back across
+  // the steps and tears diagonally through the purple stone at the rear.
+  // Pressure under the splinters lifts them clear of the ground in waves.
+  private void rift() {
+    block(TILE, -39,0,8, 39,3,40);
+    block(SCULK, -40,3,8, 40,6,40);
+    block(SCULK, -40,6,24, 40,9,40);
+    block(CRUST, -39,6,8, -5,9,24);
+    block(ROOT, 6,6,8, 39,9,24);
+    block(ROOT, -5,6,8, 6,8,24);
+    // Broken ramp below the floating fragments. Follow the edge of the fault up.
+    int power = heave(7,.25F);
+    int flame = blend(0x8169bb, 0xe9c7ff, beat);
+    for (int i=0; i<4; i++) {
+      int h=9+i*2, z=8+i*4, d = i%2==0 ? -1 : 1;
+      block(SILT, -5,8,z, 6,h,z+4);
+      light(blend(flame,FIRE,grasp), d-2,h,z, d+2,h+1,z+4);
+      block(TILE, -12,9,z, -5,h+1,z+4);
+      block(ROOT, 6,9,z, 14,h+2,z+4);
+      block(RIFT, d-2,h+1,z+1, d+2,h+3+power,z+4);
+      light(pulse(.73F+.04F*i), d-1,h+2+power,z, d+1,h+3+power,z+1);
+    }
+
+    // The two different front corners still carry fragments of the old inscription.
+    block(STONE, -40,0,-6, -8,5,8);
+    block(HUSK, -39,5,-8, -28,9,8);
+    block(RIFT, -28,5,-5, -23,11,8);
+    block(FOSSIL, -23,5,-6, -9,8,8);
+    block(SCULK, -39,9,-5, -29,12,8);
+    block(ROOT, -37,12,-2, -29,14,8);
+    block(RIFT, -24,0,-8, -11,4,-6);
+    block(SCULK, -22,8,-4, -10,10,8);
+    block(SILT, -20,10,-1, -13,13,7);
+    block(ROOT, -19,13,3, -15,15,7);
+    light(pulse(.77F), -23,9,-3, -22,13,4);
+    block(STONE, 24,0,-8, 40,3,8);
+    block(HUSK, 24,3,-7, 39,10,8);
+    block(SCULK, 24,10,-6, 38,13,8);
+    block(ROOT, 26,13,-1, 38,16,8);
+    block(RIFT, 33,13,-4, 39,15,-1);
+    light(flame, 29,10,-7, 34,12,-6);
+
+    // One standing stele with its top half torn away. The bright purple
+    // surfaces, once hidden in the masonry, face the suspended stone.
+    block(HUSK, -40,9,24, -24,20,39);
+    block(RIFT, -39,20,25, -25,24,39);
+    block(SCULK, -39,24,26, -28,27,37);
+    block(SILT, -38,27,28, -29,30,36);
+    int high = heave(7,.17F);
+    block(HUSK, -38,32+high,26, -27,40+high,37);
+    block(ROOT, -36,30+high,27, -27,32+high,36);
+    block(CRUST, -37,40+high,28, -30,41+high,36);
+    light(flame, -38,30+high,27, -36,32+high,31);
+    block(SCULK, -24,9,24, -12,18,40);
+    block(ROOT, -24,18,27, -12,26,40);
+    block(SILT, -22,26,28, -15,29,39);
+    block(RIFT, -22,29,29, -16,31,36);
+    int loft = heave(9,.24F);
+    block(HUSK, -24,33+loft,27, -18,38+loft,34);
+    block(RIFT, -18,33+loft,29, -14,36+loft,34);
+    light(pulse(.86F), -21,33+loft,26, -18,35+loft,27);
+
+    // A much taller eastern side. Its square upper corner is still intact.
+    block(STONE, 20,9,24, 39,16,39);
+    block(HUSK, 21,16,25, 37,30,40);
+    block(ROOT, 21,30,25, 36,33,40);
+    block(SCULK, 23,33,25, 33,36,38);
+    block(ROOT, 22,36,26, 28,40,37);
+    block(SILT, 30,36,26, 34,38,32);
+    block(RIFT, 36,31,25, 38,33,29);
+    block("workshop/temple3_pick", 21,23,24, 37,39,25);
+    block(TILE, 17,9,25, 20,26,39);
+    block(RIFT, 16,26,25, 21,34,38);
+    block(ROOT, 18,34,25, 21,42,37);
+    block(RIFT, 15,39,30, 18,44,36);
+
+    // Even the sky splits the ruined wall. Only a narrow, crooked
+    // filament of soul light bridges the two halves of the inscription.
+    int last = 1;
+    for (int i=0; i<7; i++) {
+      int x = switch (i) {
+        case 0 -> 1;
+        case 1 -> -2;
+        case 2 -> -4;
+        case 3 -> -1;
+        case 4 -> 2;
+        case 5 -> 4;
+        default -> 7;
+      };
+      int y = 9+5*i, gap = 3+heave(3,.19F+i*.04F);
+      int intensity = blend(pollen(.6F+i*.055F), MIST, grasp);
+      block(i==1 || i==4 ? SCULK : HUSK, -12,y,28, x-gap,y+5,38);
+      int right=i<3 ? 17 : i<6 ? 16 : 15;
+      block(i%2==0 ? ROOT : STONE, x+gap,y,28, right,y+5,38);
+      if (i<2) block(RIFT, x-gap,y,29, x+gap,y+5,37);
+      light(intensity, Math.min(x,last)-1,y,26, Math.max(x,last)+1,y+1,27);
+      light(intensity, x-1,y+1,26, x+1,y+5,27);
+      if (gap>3) {
+        light(pulse(.74F+i*.04F), x-gap+1,y,27, x-1,y+1,28);
+        light(FIRE, x+1,y+3,27, x+gap-1,y+5,28);
+      }
+      block(i%2==0 ? SILT : RIFT, x-gap-2,y,27, x-gap,y+5,28);
+      block(RIFT, x+gap,y,27, x+gap+2,y+5,28);
+      if (i==2 || i==5)
+        light(pulse(.72F+.045F*i), x-gap-2,y+1,26, x-gap,y+4,27);
+      last = x;
+    }
+    block(ROOT, -12,44,28, -4,46,38);
+    block(RIFT, -11,46,29, -6,48,35);
+    // The intact inscription pulls clear of its shattered neighbors.
+    block(HUSK, 28,38,29, 33,42,36);
+    block(ROOT, 23,42,28, 31,47,37);
+    light(flame, 24,42,27, 27,45,28);
+
+    // A succession of untouched stone, ruptured step and loose sherds.
+    block(SCULK, -40,9,9, -22,13,24);
+    block(HUSK, -37,13,12, -25,19,24);
+    block(ROOT, -38,19,12, -28,21,20);
+    block(PITH, -38,21,13, -31,23,18);
+    block(SILT, -22,9,10, -12,14,24);
+    block(RIFT, -22,14,14, -14,17,24);
+    block(ROOT, -22,17,18, -17,21,24);
+    block(HUSK, 14,9,8, 28,14,24);
+    block(TILE, 28,9,11, 39,19,24);
+    block(RIFT, 26,19,13, 38,23,24);
+    block(HUSK, 18,14,10, 28,19,24);
+    block(SCULK, 16,19,14, 26,22,24);
+    block(SILT, 14,14,14, 18,18,24);
+    int drift = heave(6,.28F);
+    block(SCULK, -31,23+drift,14, -26,26+drift,18);
+    block(HUSK, -18,23+drift,17, -11,26+drift,23);
+    block(RIFT, -17,20+drift,17, -11,23+drift,22);
+    light(flame, -14,20+drift,16, -11,22+drift,17);
+    block(RIFT, 19,23+drift,14, 24,26+drift,20);
+    block(SILT, 11,20+drift,19, 14,24+drift,22);
+    block(SCULK, 32,24+drift,14, 38,26+drift,21);
+    light(pulse(.89F), 32,24+drift,13, 36,25+drift,14);
   }
+
 }

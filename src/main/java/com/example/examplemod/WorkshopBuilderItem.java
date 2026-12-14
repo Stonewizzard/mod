@@ -30,27 +30,23 @@ final class WorkshopBuilderItem extends BlockItem {
   enum Design {
     GUARDIAN(WorkshopKind.FOUNDRY, 1, WorkshopKind.FOUNDRY.title),
     PRESS(WorkshopKind.STILL, 1, WorkshopKind.STILL.title),
-    BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER, 1, WorkshopKind.TRANSFER.title),
+    BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER),
     INFLUENCE(WorkshopKind.INFLUENCE),
     TEMPLE(WorkshopKind.SCULK, 1, "Sculk Temple"),
     CIRCLE(WorkshopKind.ARRAY, 2, "Soul Willow"),
-    CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross");
+    CROSS(WorkshopKind.ARRAY, 7, "Spindle Hollow");
 
     final String title;
-    private final Footprint[] styles = new Footprint[3];
+    private final Footprint footprint;
 
-    Design(WorkshopKind kind) { this(kind, 0, kind.title); }
+    Design(WorkshopKind kind) { this(kind, WorkshopPattern.current(kind).getFirst(), kind.title); }
 
     Design(WorkshopKind kind, int layout, String title) {
       this.title = title;
-      for (int i = 0; i < styles.length; i++) {
-        int plan = kind == WorkshopKind.ARRAY && layout == 1 ? WorkshopPattern.REPAIRS.get(i) : layout;
-        styles[i] = new Footprint(WorkshopPattern.of(kind, plan),
-            kind == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(plan) : title);
-      }
+      footprint = new Footprint(WorkshopPattern.of(kind, layout), title);
     }
 
-    Footprint footprint(int style) { return styles[style]; }
+    Footprint footprint() { return footprint; }
   }
 
   static final class Footprint {
@@ -100,7 +96,7 @@ final class WorkshopBuilderItem extends BlockItem {
   }
 
   private static String label(ItemStack stack) {
-    return selected(stack).footprint(style(stack)).label() + " • " + letter(stack);
+    return selected(stack).footprint().label() + " • " + letter(stack);
   }
 
   private static char letter(ItemStack stack) {
@@ -110,7 +106,7 @@ final class WorkshopBuilderItem extends BlockItem {
   @Override
   public Component getName(ItemStack stack) {
     return Component.translatable("block.examplemod.workshop_builder")
-        .append(" • " + selected(stack).footprint(style(stack)).title + " " + letter(stack));
+        .append(" • " + selected(stack).footprint().title + " " + letter(stack));
   }
 
   private static boolean allowed(Player player) {
@@ -155,7 +151,7 @@ final class WorkshopBuilderItem extends BlockItem {
     if (player.isShiftKeyDown()) return cycle(player, stack);
     if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
     if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
-    var design = selected(stack).footprint(style(stack));
+    var design = selected(stack).footprint();
     var front = context.getHorizontalDirection().getOpposite();
     var origin = design.origin(context.getClickedPos(), front);
     var right = front.getCounterClockWise();

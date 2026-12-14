@@ -36,8 +36,8 @@ final class WorkshopVisualQa {
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
       int layout = switch (kind) {
-        case ARRAY -> index < 24 ? 2 : new int[] {1, 7, 9}[index % 3];
-        case FOUNDRY, STILL, TRANSFER, SCULK -> 1;
+        case ARRAY -> index < 24 ? 2 : 7;
+        case FOUNDRY, STILL, BATH, UNVEILER, TRANSFER, SCULK -> 1;
         default -> 0;
       };
       var be = WorkshopPattern.build(level, kind == WorkshopKind.SCULK ? at.above(5) : at, Direction.SOUTH, kind, layout);
@@ -48,16 +48,16 @@ final class WorkshopVisualQa {
     var target = switch (kind) {
       case STILL -> base.add(1.9, 2.63, 0);
       case FOUNDRY -> base.add(0, 2.3, -.6);
-      case BATH -> base.add(0, 1.18, -.45);
+      case BATH -> base.add(0, 2.1, -1.02);
       case SCULK -> base.add(0, 3.2, 0);
       case TRANSFER -> base.add(-1, 2.16, -.4);
-      case ARRAY -> base.add(0, index < 24 ? 2.25 : index == 24 ? 1.1 : 1.88, -.18);
+      case ARRAY -> base.add(0, index < 24 ? 2.25 : 1.84, -.18);
       default -> base.add(0, 1.86, -.3);
     };
     var eye = switch (kind) {
       case STILL -> second ? base.add(6, 6.65, 5.8) : base.add(.4, 3.5, 5.75);
       case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.25, 3.45, 5.65);
-      case BATH -> second ? base.add(-2.5, 2.52, 3.95) : base.add(-.85, 3.73, 3.52);
+      case BATH -> second ? base.add(-3.55,6.2,4.05) : base.add(-1.08,3.35,4.6);
       case SCULK -> second ? base.add(10.8,12.6,10.9) : base.add(-3.85,8.45,13.3);
       case TRANSFER -> second ? base.add(2.7, 5.8, 4.8) : base.add(-2.4, 3.13, 5.47);
       case ARRAY -> index < 24
@@ -93,9 +93,9 @@ final class WorkshopVisualQa {
         case "shop_temple" -> RegionalVisualQa.look(p, base.add(-3.85,3.45,13.3), base.add(0,-1.94,.35));
         case "shop_temple_pulse" -> RegionalVisualQa.look(p, base.add(.15,1.3,13.6), base.add(0,-1.45,0));
         case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(10.8,7.6,10.9), base.add(0,-1.6,0));
-        case "shop_temple_bell", "shop_temple_flower", "shop_temple_mask" -> {
+        case "shop_temple_scream", "shop_temple_fault", "shop_temple_sun" -> {
           if (level.getBlockEntity(at) instanceof WorkshopBlockEntity be)
-            be.setDesign(action.equals("shop_temple_bell") ? 1 : action.equals("shop_temple_flower") ? 2 : 0);
+            be.setDesign(action.equals("shop_temple_scream") ? 1 : action.equals("shop_temple_fault") ? 2 : 0);
         }
         case "shop_stairs" -> {
           p.setGameMode(GameType.SURVIVAL);
@@ -170,7 +170,7 @@ final class WorkshopVisualQa {
       case "shop_still", "shop_press" -> WorkshopKind.STILL;
       case "shop_bath" -> WorkshopKind.BATH;
       case "shop_unveil" -> WorkshopKind.UNVEILER;
-      case "shop_transfer" -> WorkshopKind.TRANSFER;
+      case "shop_transfer", "shop_brassworks", "shop_wraith" -> WorkshopKind.TRANSFER;
       case "shop_influence" -> WorkshopKind.INFLUENCE;
       case "shop_sculk" -> WorkshopKind.SCULK;
       case "shop_ring", "shop_cross" -> WorkshopKind.ARRAY;
@@ -181,8 +181,20 @@ final class WorkshopVisualQa {
       for (var cell : BlockPos.betweenClosed(at.offset(-7, 0, -4), at.offset(7, 6, 3)))
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
-      WorkshopPattern.build(level, at, Direction.SOUTH, kind, action.equals("shop_ring") ? 2 : guardian || action.equals("shop_press") || action.equals("shop_cross")
-          || action.equals("shop_transfer") || action.equals("shop_sculk") ? 1 : 0);
+      int layout = switch (action) {
+        case "shop_ring" -> 2;
+        case "shop_cross" -> 7;
+        case "shop_guardian", "shop_press", "shop_transfer", "shop_brassworks", "shop_wraith", "shop_sculk", "shop_bath", "shop_unveil" -> 1;
+        default -> 0;
+      };
+      var machine = WorkshopPattern.build(level, at, Direction.SOUTH, kind, layout);
+      if (action.equals("shop_press")) machine.setDesign(2);
+      if (action.equals("shop_brassworks") || action.equals("shop_wraith")) {
+        machine.setDesign(action.equals("shop_brassworks") ? 1 : 2);
+        p.getInventory().setItem(5, StrengthViseTests.target());
+        p.getInventory().setItem(6, StrengthViseTests.donor());
+        p.inventoryMenu.broadcastChanges();
+      }
     }
     if (action.equals("shop_setup")) level.removeBlock(at.offset(-5, 0, 1), false);
     if (action.equals("shop_guardian")) level.removeBlock(at.offset(2, 0, 1), false);
@@ -220,7 +232,7 @@ final class WorkshopVisualQa {
         case "shop_press_donor" -> 4;
         default -> offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1;
       };
-      double x = target.x + (action.equals("shop_crucible") ? 4.0 / 16 : 0);
+      double x = target.x + (action.equals("shop_crucible") ? 4.0 : action.equals("shop_pull") ? 2.5 : 0) / 16.0;
       p.connection.teleport(x, at.getY(), target.z + 2.7, 180, pitch);
     } else {
       aim = null;
@@ -235,7 +247,7 @@ final class WorkshopVisualQa {
       else if (kind == WorkshopKind.ARRAY)
         RegionalVisualQa.look(p, base.add(-1, 6.0, 2.3), base.add(0, .25, 0));
       else if (action.equals("shop_spill"))
-        RegionalVisualQa.look(p, base.add(.25, 2.85, 4.3), base.add(-1.25, 1.28, 0));
+        RegionalVisualQa.look(p, base.add(-1.4, 3, 4.8), base.add(-1, 2, 0));
       else if (action.equals("shop_nozzle"))
         RegionalVisualQa.look(p, base.add(-1.1, 2.15, 2.9), base.add(.25, 1.55, 0));
       else
@@ -250,6 +262,7 @@ final class WorkshopVisualQa {
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
     state.addProperty("shopScene", scene);
+    state.addProperty("shopXP", AnvilExperience.available(mc.player));
     state.addProperty("shopAltitude", mc.player.getY() - at.getY());
     state.addProperty("shopSummit", mc.player.onGround() && Math.abs(mc.player.getY() - at.getY()) < .01);
     state.addProperty("shopCorrupt", ComponentWork.corrupted(p.target));

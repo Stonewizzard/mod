@@ -1,74 +1,136 @@
 package com.example.examplemod.client;
 
-/** Branches reach up from the four corners of the tray. A confirmed offering
- * contracts to a beating core, then splits open along the same fissures. */
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+
+/** Use the actual offering as the surface of the infection. The temple controls
+ * the larger motion. The small growth here never hides the relic inside a box. */
 final class SculkOffering {
-  // The two forks travel a different route around the silhouette of the real item.
-  private static final String[] SHELL = {
-      "....x..........", "....xo...xo....", "..x..xooox..x..", "..xoxxxxxo.ox..",
-      "..oxxxxxxxxox..", ".oxxxaaxaaaxxo.", ".xxxahhaahhaxxx", "oxxxahhhhhaaxxo",
-      "xxxoxaahhaaxxxx", "oxxoxxaahaxxxox", ".xoxxxxaaxxxox.", ".xxxxxoxxxoxox.",
-      "xoxxxoxxxoxxxox", "xxxoxxx.xxxoxxx", "xxoxx.....xxoxx", "oxxx.......xxxo",
-      "xxx.........xxx"
-  };
+  static final int SIZE = 14;
+  private static final int MINT = 0x73ffdf, BONE = 0xdef9d4;
+  private static final int[] RIND = {0x001721,0x062731,0x081e2b,0x10363c,0x005157,0x016568};
+  private static final Map<Identifier, Skin> SKINS = new HashMap<>();
+  private record Cell(float x, float y, int seed, boolean edge) {}
+  record Skin(List<Cell> cells, float size) {}
+
+  static Skin skin(ItemStack item) {
+    var id = BuiltInRegistries.ITEM.getKey(item.getItem());
+    return SKINS.computeIfAbsent(id, SculkOffering::read);
+  }
+
+  private static Skin read(Identifier id) {
+    var png = Identifier.fromNamespaceAndPath(id.getNamespace(), "textures/item/" + id.getPath() + ".png");
+    var resources = Minecraft.getInstance().getResourceManager();
+    try (var stream = resources.getResourceOrThrow(png).open(); var image = NativeImage.read(stream)) {
+      int n = Math.min(32, Math.min(image.getWidth(), image.getHeight()));
+      float size = (float) SIZE / n;
+      boolean[][] mask = new boolean[n+2][n+2];
+      for (int i=0; i<n; i++) for (int j=0; j<n; j++) {
+        int u = (int)((i+.5F)*image.getWidth()/n);
+        int v = (int)((j+.5F)*image.getHeight()/n);
+        mask[i+1][j+1] = (image.getPixel(u,v) >>> 24) >= 128;
+      }
+      var cells = new ArrayList<Cell>();
+      for (int i=1; i<=n; i++) for (int j=1; j<=n; j++) {
+        if (!mask[i][j]) continue;
+        boolean edge = !(mask[i-1][j] && mask[i+1][j] && mask[i][j-1] && mask[i][j+1]);
+        int seed = i*73 + j*179 + i*j*11 + (i^j)*31;
+        cells.add(new Cell((i-1)*size-SIZE*.5F, SIZE*.5F-j*size, seed, edge));
+      }
+      return new Skin(List.copyOf(cells), size);
+    } catch (IOException ignored) {
+      // A pack can replace a generated sprite with a model or atlas of its own.
+      return new Skin(List.of(), 1);
+    }
+  }
+
+  // Apply the generated item's fixed transform to both faces. Keep the shell a
+  // fraction of a texel outside the sprite extrusion on either side.
+  static void coat(Skin skin, WorkshopLayers temple, PoseStack poses, SubmitNodeCollector collector,
+      int light, float height, boolean active, boolean corrupted) {
+    if (skin == null || !corrupted) return;
+    float t = temple.progress();
+    var marks = new WorkshopLayers(temple.design(), 0);
+    marks.material("white_concrete");
+    for (var grain : skin.cells) {
+      float bias = switch (temple.design()) {
+        case 0 -> (grain.y + 7) / SIZE; // The stain travels up from the altar.
+        case 1 -> 1 - Math.abs(grain.x)/7; // Two jaws close from the sides.
+        default -> (grain.x - grain.y + 14) / 28; // A fissure runs through the object.
+      };
+      float front = (t - .12F) * 2.06F - bias - (grain.seed%11)*.012F;
+      if (active && front < 0) continue;
+      boolean retained = grain.seed%9 < 2 || grain.edge && grain.seed%5 < 2;
+      if (!retained && (!active || t > .72F + .22F * bias)) continue;
+      int color = RIND[grain.seed % RIND.length];
+      if (active && front < .14F) color = front < .055F ? BONE : MINT;
+      else if (grain.seed%17 < 2) color = 0x0ecbc2;
+      else if (grain.edge) color = 0x078285;
+      float depth = grain.edge ? .62F : .53F;
+      marks.glow(color,grain.x,grain.y,-depth,grain.x+skin.size,grain.y+skin.size,depth);
+    }
+    poses.pushPose();
+    poses.translate(0,height,0);
+    poses.rotateDegrees(Axis.XP,30);
+    marks.submit(poses,collector,light);
+    poses.popPose();
+  }
 
   private static float ease(float t) {
     t = Math.clamp(t, 0F, 1F);
-    return t * t * (3 - 2 * t);
+    return t*t*(3-2*t);
   }
 
   static float bloom(WorkshopLayers m, float time, float t, boolean active, boolean corrupted) {
-    float beat = .5F + .5F * (float) Math.sin(time * .18F);
-    float lift = active ? ease(t / .37F) * ease((1 - t) / .27F) : 0;
-    float y = 21 + .7F * beat + 3.5F * lift;
+    float beat = .5F + .5F * (float)Math.sin(time*.18F);
+    float lift = active ? ease(t/.4F) * ease((1-t)/.3F) : 0;
+    float y = 22 + .7F*beat + lift * (m.design()==2 ? 5 : 3);
     if (corrupted && !active) return y;
-    float spread = active ? ease((t-.06F) / .49F) * ease((1-t) / .33F) : 0;
-    int tint = t > .60F && t < .70F ? 0xeaffeb : 0x53ffdf;
-    for (int r = 0; r < SHELL.length; r++) {
-      String row = SHELL[SHELL.length-1-r];
-      for (int i = 0; i < row.length(); i++) {
-        char pixel = row.charAt(i);
-        if (pixel == '.') continue;
-        int x = i - 7;
-        float distance = r + (7 - Math.abs(x))*.75F + (x < 0 ? 1 : 0);
-        float wave = 3 + beat*2 + 18*spread - distance;
-        if (wave < 0) continue;
-        // The sides turn back around the offering. A bright tip marks each advancing branch.
-        int z = -4 - (r/6) + Math.max(0, Math.abs(x)-5);
-        float left = x-.5F;
-        m.material("sculk");
-        m.box(0xffffff, left, 15+r, z, left+1, 16+r, Math.abs(x) >= 6 ? 4 : z+2);
-        int light = switch (pixel) {
-          case 'h' -> tint;
-          case 'a' -> 0x009692;
-          case 'o' -> wave < 3 ? 0x41daca : 0x116771;
-          default -> wave < 1 && spread < .96F ? 0x34c9bb : 0;
+    // A live offering wakes the roots. Legacy unconfirmed offerings remain safe.
+    float reach = active ? ease((t-.035F)/.4F)*ease((1-t)/.28F) : 0;
+    for (int side : new int[]{-1,1}) {
+      int n = (int)(3 + beat + 11*reach);
+      for (int i=0; i<n; i++) {
+        int step = switch (m.design()) {
+          case 0 -> i<4 ? i : i<9 ? 3 : 12-i;
+          case 1 -> i<6 ? 0 : (i-5)/2;
+          default -> i<5 ? 0 : i%5==0 ? 2 : 1;
         };
-        if (light != 0) {
-          m.material("white_concrete");
-          m.glow(light, left, 15+r, z-.32F, left+1, 16+r, z);
+        int x = side*(6-step);
+        int z = (side<0 ? -1 : 1) * (i<5 ? 2 : 1);
+        float width = i+2<n ? 1.45F : .95F;
+        m.material("sculk");
+        m.box(0xffffff,x-width,15+i,z-width,x+width,16+i,z+width);
+        m.material("white_concrete");
+        if (i==n-1 || i%3==1) {
+          int glow = i==n-1 ? MINT : 0x0d8e8b;
+          m.glow(glow,x-.5F,15+i,z-width-.5F,x+.5F,16+i,z-width);
         }
       }
     }
-    // Draw attention to the live sensor on the right only while awaiting confirmation.
-    if (!active) {
-      m.material("white_concrete");
-      for (int i = 0; i < 3; i++) {
-        float phase = time / 26F + i / 3F;
-        float t0 = phase - (float) Math.floor(phase);
-        float size = 1 - t0;
-        float x = 15.5F + (i - 1) * 2, height = 10.5F + t0 * 9;
-        m.glow(i == 1 ? 0xc1fff3 : 0x2afaea, x, height, -1, x+size, height+size, -1+size);
-      }
-    }
+    m.material("white_concrete");
     if (active) {
-      m.material("white_concrete");
-      for (int i = 0; i < 22; i++) {
-        float s = ease((t - .55F - .016F * (i%7)) / .34F);
-        if (s <= 0 || s >= 1) continue;
-        float x = (i%2 == 0 ? -1 : 1) * (1 + s * (i%5 + 5));
-        float top = 21 + i%7 + s * (3+i%9), z = -6 + s * (i%4 * 3 - 1);
-        m.glow(i%3 == 0 ? 0xbbfffa : 0x0db7b2, x, top, z, x+1-s, top+1-s, z+1-s);
+      // Release a shower of spores. In the fault they rush inwards instead.
+      boolean inward = m.design()==2;
+      for (int i=0; i<26; i++) {
+        float s = ease((t-(inward?.17F:.56F)-.014F*(i%7))/.34F);
+        if (s<=0 || s>=1) continue;
+        float q = inward ? 1-s : s;
+        float x = (i%2==0 ? -1 : 1)*(1 + q*(i%5+5));
+        float h = 20+i%7+q*(4+i%10), z = -5+q*(i%4*3-1);
+        float size = 3.5F*s*(1-s);
+        m.glow(i%3==0 ? BONE : MINT,x,h,z,x+size,h+size,z+size);
       }
     }
     return y;

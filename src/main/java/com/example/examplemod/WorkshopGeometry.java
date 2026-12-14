@@ -18,15 +18,22 @@ public interface WorkshopGeometry {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
       case ARRAY -> {
         if (layout == 2) SpiritArray.willow(this, time, active);
-        else if (WorkshopPattern.REPAIRS.contains(layout)) RepairWorkshops.build(this, time, active);
+        else if (layout == 7) SpiderWorkshops.build(this, time, active);
+        else if (layout == 1 || layout == 9) RepairWorkshops.build(this, time, active);
         else WorkshopCircuit.build(this, layout % 2 == 0, time, active);
       }
       case INFLUENCE, SCULK -> {
         if (kind == WorkshopKind.SCULK && layout == 1) SculkTemple.build(this, time, active);
         else DeepWorkshops.build(this, kind, time, active);
       }
-      case BATH -> RelicWorkshops.build(this, kind, time, active);
-      case UNVEILER -> UnveilingDesigns.build(this, time, active);
+      case BATH -> {
+        if (layout == 1) RelicWorkshops.build(this, kind, time, active);
+        else LegacyBath.build(this, kind, time, active);
+      }
+      case UNVEILER -> {
+        if (layout == 1) UnveilingDesigns.build(this, time, active);
+        else LegacyUnveiling.build(this, time, active);
+      }
       case TRANSFER -> {
         if (layout == 1) TransferDesigns.build(this, time, active);
         else LegacyTransfer.build(this, time, active);

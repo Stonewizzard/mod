@@ -35,26 +35,20 @@ final class WorkshopBounds implements WorkshopGeometry {
     }
     model(plan.kind, plan.layout, false, false, 0, false);
     model(plan.kind, plan.layout, true, true, 16, true);
-    // The fangs move two pixels inward before they close. Include each position
-    // without resampling the hundreds of fixed terrace cells.
+    // Only the moving summit needs the full sweep. The terraces have fixed footing.
     if (plan.temple() && cell.y() >= 0) {
-      SculkTemple.build(this, 7, true, .34F, true);
-      SculkTemple.build(this, 8, true, .39F, true);
-      if (design == 1) {
-        SculkTemple.build(this, -7, false);
-        SculkTemple.build(this, 7, false);
-      }
-      if (design != 0) {
-        for (int tick = 1; tick <= 22; tick++)
-          SculkTemple.build(this, tick, true, tick / 50F, true);
-      }
+      SculkTemple.build(this, 0, false, 0, true);
+      SculkTemple.build(this, 27, true, .55F, true);
+      for (int tick = 0; tick <= 50; tick++)
+        SculkTemple.build(this, tick, true, tick / 50F, true);
     }
     if (plan.fittedForge()) {
       choice = 16;
       model(plan.kind, plan.layout, false, false, 0, false);
       choice = 0;
     }
-    if (plan.fittedForge() || plan.kind == WorkshopKind.UNVEILER) {
+    if (plan.fittedForge() || plan.kind == WorkshopKind.UNVEILER
+        || plan.kind == WorkshopKind.BATH && plan.layout == 1) {
       for (int tick = 0; tick <= 50; tick++) {
         progress = tick / 50F;
         model(plan.kind, plan.layout, false, false, tick, true);
@@ -70,7 +64,7 @@ final class WorkshopBounds implements WorkshopGeometry {
       choice = 1;
       model(plan.kind, plan.layout, true, true, 16, true);
     }
-    if (plan.kind == WorkshopKind.BATH) {
+    if (plan.kind == WorkshopKind.BATH && plan.layout == 0) {
       // Sample the stroke of the floodgate beyond the resting position.
       for (int t : new int[] {4, 7, 8, 13, 21, 25, 28})
         model(plan.kind, plan.layout, true, true, t, true);

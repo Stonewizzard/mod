@@ -28,25 +28,26 @@ public final class WorkshopArrayTests {
     // Keep both entirely in one loaded chunk, clear of the enclosing ceiling.
     var room = h.absolutePos(new BlockPos(3, 24, 3));
     var at = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
-    for (int layout : WorkshopPattern.REPAIRS) {
-      testPair(h, at, layout);
+    for (int style = 0; style < 3; style++) {
+      testPair(h, at, style);
       for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 7, 3)))
         if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
     }
   }
 
-  private static void testPair(GameTestHelper h, BlockPos at, int layout) {
+  private static void testPair(GameTestHelper h, BlockPos at, int style) {
     var level = h.getLevel();
     var core = at.above(6);
     var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 2);
-    check(h, ring.formed() && ring.layout() == 2, "Form Gleaning Circle");
+    ring.setDesign(style);
+    check(h, ring.refresh(level) && ring.layout() == 2 && ring.design() == style, "Form Soul Willow");
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 2.5);
     player.giveExperiencePoints(30);
     var bank = bank(level, core);
     var link = RunicLink.select(player, core);
-    check(h, link.bound(), "Array " + layout + " requires expanded anvil at " + core
+    check(h, link.bound(), "Array style " + style + " requires expanded anvil at " + core
         + ", got " + bank.getBlockState());
     var rod = new ItemStack(RunicContent.ROD.get());
     player.setItemInHand(MAIN_HAND, rod);
@@ -76,8 +77,9 @@ public final class WorkshopArrayTests {
     // Leave the bank overhead, clear the floor and build the matching repair array.
     for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 5, 3)))
       if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
-    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout);
-    check(h, cross.formed() && cross.layout() == layout, "Form Whetstone Cross");
+    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 7);
+    cross.setDesign(style);
+    check(h, cross.refresh(level) && cross.layout() == 7 && cross.design() == style, "Form Spindle Hollow");
     pull(cross, player);
     check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
     var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());

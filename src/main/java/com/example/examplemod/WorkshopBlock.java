@@ -81,7 +81,7 @@ public final class WorkshopBlock extends BaseEntityBlock {
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     if (state.getValue(INSET) && level.getBlockEntity(pos) instanceof WorkshopBlockEntity be) {
       var plan = WorkshopPattern.of(kind, be.layout());
-      if (!plan.retired()) return plan.workSurface(be.design(), state.getValue(FACING));
+      if (plan.hasInset()) return plan.workSurface(be.design(), state.getValue(FACING));
     }
     return TRAY;
   }

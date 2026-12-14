@@ -64,6 +64,7 @@ public final class WorkshopRenderer
     private int turn;
     private boolean finished, corrupted;
     private ItemStackRenderState target, donor;
+    private SculkOffering.Skin skin;
   }
 
   // Fill the gap between server updates, without predicting a phase change or recipe result.
@@ -130,6 +131,8 @@ public final class WorkshopRenderer
     s.finished = p.finished();
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
+    s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
+        ? SculkOffering.skin(p.target) : null;
     s.target = item(be, p.target, 0);
     s.donor = item(be, p.donor, 1);
   }
@@ -164,10 +167,11 @@ public final class WorkshopRenderer
     if (f.kind == WorkshopKind.SCULK && f.layout == 1) {
       var temple = new WorkshopLayers(f.design, 0, f.progress);
       com.example.examplemod.SculkTemple.build(temple, f.time, f.phase > 0, f.progress,
-          s.target != null && !s.corrupted);
+          s.target != null && (f.phase > 0 || !s.corrupted));
       if (s.target != null) {
         float y = SculkOffering.bloom(temple, f.time, f.progress, f.phase > 0, s.corrupted);
-        display(poses, collector, s.target, f.phase > 0 ? BRIGHT : f.light, 0, y, 12);
+        display(poses, collector, s.target, f.phase > 0 ? BRIGHT : f.light, 0, y, SculkOffering.SIZE);
+        SculkOffering.coat(s.skin, temple, poses, collector, f.light, y, f.phase > 0, s.corrupted);
       }
       temple.submit(poses, collector, f.light);
       poses.popPose();
@@ -188,14 +192,14 @@ public final class WorkshopRenderer
           0, fitted ? 20 : 17, 10);
       poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
-          ? 1 - smooth(f.progress / .55F) : 1;
+          ? 1 - smooth(f.progress / (fitted ? .35F : .55F)) : 1;
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
-          fitted ? 32 - (f.design == 1 ? 5 * sin(f.progress * 3.14159F) : 0) : 29 + 3 * mass, 9 * mass);
+          fitted ? 32 : 29 + 3 * mass, 9 * mass);
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
     layers.submit(poses, collector, f.light);
-    if (f.kind == WorkshopKind.TRANSFER && f.layout == 1) {
+    if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1) {
       poses.popPose();
       return;
     }

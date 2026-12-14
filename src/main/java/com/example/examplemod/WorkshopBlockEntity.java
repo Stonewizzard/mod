@@ -114,7 +114,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
       reconcile = false;
     }
-    boolean inset = valid && !legacy;
+    boolean inset = valid && WorkshopPattern.of(kind, layout).hasInset();
     if (formed() != valid || getBlockState().getValue(WorkshopBlock.INSET) != inset) {
       server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid)
           .setValue(WorkshopBlock.INSET, inset), Block.UPDATE_ALL);
@@ -176,12 +176,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
     }
     boolean vacant = process.target.isEmpty();
     String hint = kind == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
-        : process.use(player, hand, port);
+        : temple ? process.offer(player, hand, port) : process.use(player, hand, port);
     if (hint != null) AnvilWork.message(player, hint);
-    if (temple && (vacant && !process.target.isEmpty() || port == WorkshopPort.PULL))
-      server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS,
-          .8F, process.ticks > 0 ? .65F : 1.2F);
-    else if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
+    if (temple) {
+      if (vacant && !process.target.isEmpty())
+        server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .8F, .65F);
+    } else if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
           .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
     player.containerMenu.broadcastChanges();

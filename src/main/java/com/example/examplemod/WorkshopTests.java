@@ -71,7 +71,7 @@ public final class WorkshopTests extends GameTestInstance {
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
       for (int style = 0; style < (design == WorkshopBuilderItem.Design.GUARDIAN ? 1 : 3); style++) {
         if (WorkshopBuilderItem.style(stack) != style) throw h.assertionException("Cannot choose style " + style);
-        var footprint = design.footprint(style);
+        var footprint = design.footprint();
         var plan = footprint.pattern;
         if (plan.singleDesign() || style == 0) WorkshopSurfaceTests.check(plan);
         for (var front : Direction.Plane.HORIZONTAL) {
@@ -157,7 +157,7 @@ public final class WorkshopTests extends GameTestInstance {
         old.putInt("Layout", pattern.layout);
         old.remove("LegacyFrame");
         retired.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), old));
-        if (!retired.refresh(level) || retired.getBlockState().getValue(WorkshopBlock.INSET))
+        if (!retired.refresh(level) || retired.getBlockState().getValue(WorkshopBlock.INSET) != pattern.hasInset())
           throw h.assertionException("Existing frame needs a working legacy controller " + pattern.kind + pattern.layout);
         level.removeBlock(pos, false);
         for (var c : pattern.cells) level.setBlock(c.at(pos, Direction.NORTH), Blocks.AIR.defaultBlockState(), 2);
@@ -186,13 +186,13 @@ public final class WorkshopTests extends GameTestInstance {
     }
     var pos = h.absolutePos(new BlockPos(3, 2, 3));
     var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
-    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 1).cells) {
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 7).cells) {
       var at = c.at(pos, Direction.NORTH);
-      if (c.symbol() == '#' && level.getBlockState(at).isAir())
-        level.setBlockAndUpdate(at, AncientAnvilContent.RUNESTONE.get().defaultBlockState());
+      if (c.symbol() != '_' && c.symbol() != '@')
+        level.setBlockAndUpdate(at, c.state(WorkshopKind.ARRAY, Direction.NORTH));
     }
-    if (!ring.refresh(level) || ring.layout() != 1) throw h.assertionException("Retired floor must not mask a current pattern");
-    for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 2, 2)))
+    if (!ring.refresh(level) || ring.layout() != 7) throw h.assertionException("Retired floor must not mask a current pattern");
+    for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 3, 2)))
       level.removeBlock(at.immutable(), false);
     // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.
     var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.STILL, 0);

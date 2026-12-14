@@ -29,6 +29,35 @@ public final class WorkshopProcess {
     this.kind = kind;
   }
 
+  /** Summit only. The old chamber keeps its two-step control, including on old saves.
+   * Commit the result and the cost together before the first visible tick. */
+  String offer(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
+    if (kind != WorkshopKind.SCULK || !player.isAlive() || player.isSpectator()
+        || !player.getAbilities().mayBuild || hand != InteractionHand.MAIN_HAND)
+      return "Use your main hand at the summit";
+    if (phase != IDLE) return "The sculk is feeding • Wait for the chime";
+    var held = player.getItemInHand(hand);
+    if (port != WorkshopPort.TARGET || held.isEmpty() && target.isEmpty())
+      return "Placing a component spends 100 XP immediately • Corruption is permanent";
+    // A component left unconfirmed by an older build can be lifted safely.
+    if (held.isEmpty()) return seat(player, hand, false);
+    if (!target.isEmpty()) return "Take the previous offering with an empty hand";
+    if (!WorkshopTreatments.valid(held, false))
+      return "Use one recovered, uncorrupted component";
+    if (!player.getAbilities().instabuild && AnvilExperience.available(player) < 100)
+      return "Need 100 XP points to corrupt";
+    var result = held.copy();
+    if (!ComponentWork.apply(ComponentStationKind.CORRUPTOR, result, 0, player.getRandom()))
+      return "The sculk rejected this component";
+    if (!AnvilExperience.spend(player, 100)) return "Need 100 XP points to corrupt";
+    preview = null;
+    player.setItemInHand(hand, ItemStack.EMPTY);
+    target = result;
+    choice = 0;
+    start(TREAT, 50);
+    return "The sculk has claimed the component • Corruption is permanent";
+  }
+
   public String use(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
     if (!player.isAlive() || player.isSpectator() || !player.getAbilities().mayBuild)
       return "Cannot operate this workshop";
