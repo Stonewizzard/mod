@@ -1,6 +1,6 @@
 # Rune of Resonance arrays
 
-Build a Gleaning Circle to collect loose XP from your workshop floor. Rearrange the same blocks into a Whetstone Cross to spend banked points on excavation tools. Both arrays run on demand. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
+Choose one of the [three Gleaning Circles](workshop-studies.md#8-gleaning-circle) to collect loose XP from your workshop floor. Any of the [three Whetstone Crosses](workshop-studies.md#9-whetstone-cross) can spend those points to repair excavation tools. The two A designs share a set of movable blocks. All six arrays run on demand. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
 
 ## Build the floor plans for A
 
@@ -22,6 +22,15 @@ To change effects, move the eight floor stones between the outer ring and the in
 ## Tall arrays
 
 Each of these four builds uses a Rune of Resonance at `@` and a valve at `P`. The valve faces you at the front of the structure. Sneak-use the unfinished rune to change its building hints. Read the layers bottom to top, with the front edge at the bottom of each picture. For materials use Runestone at `#`, clear Runeglass at `g`, cyan at `a` and red at `r`. Keep `_` clear. Dots mark unused space.
+
+Each build needs one rune and one valve in addition to the materials below.
+
+| Design | Runestone | Clear Runeglass | Cyan Runeglass | Red Runeglass |
+| --- | ---: | ---: | ---: | ---: |
+| 8B · Soul Willow | 56 | 3 | 6 | 0 |
+| 8C · Sunwell Gate | 33 | 4 | 6 | 0 |
+| 9B · Ember Mill | 28 | 3 | 0 | 1 |
+| 9C · Iron Mantis | 37 | 2 | 0 | 4 |
 
 ### 8B · Soul Willow
 
@@ -97,4 +106,4 @@ The cross preserves the tool’s name, enchantments and tier. Only the selected 
 
 ## Development checks
 
-[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil and both layouts. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. The server resolves the layout before activation and commits the effect on the pull. The remaining ticks control feedback only.
+[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil and all six layouts. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. The server resolves the layout before activation and commits the effect on the pull. The remaining ticks control feedback only.

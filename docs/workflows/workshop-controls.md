@@ -7,9 +7,9 @@ Stand at the front. Tap the central rune for a missing block hint. When the fram
 ### Guardian layout
 
 1. Load a lava bucket at the left furnace and a water bucket into the right-hand basin. The orange well lights up and the basin fills.
-2. Use the hanging crucible in the middle to add one Ancient Ingot and one Copper Ingot. Before starting, tap it empty-handed to take them back.
-3. Pull the left chain to start. The crucible slides under the furnace spout. The furnace melts the charge and the hoist carries it to the right.
-4. Pull the right chain under the winch. The crucible tips into the raised mould, which sinks into the water and rises through the steam. Set this valve before the first pull if you want a continuous cycle.
+2. Use the crucible in the middle to add one Ancient Ingot and one Copper Ingot. Before starting, tap it empty-handed to take them back.
+3. Pull the left control to start. The crucible moves under the furnace spout. The furnace melts the charge. A carries it to the right on a hoist, B on a tram and C by levitation.
+4. Use the right valve. The crucible tips into the raised mould, which sinks into the water and rises through the steam. Set this valve before the first pull if you want a continuous cycle.
 5. Use an empty hand on the mould to take the Forged Connector. Tap the basin again to recover the empty bucket. Leave the lava in place or take it back from the furnace.
 
 Settings cycle between 0 and 3. At 1, melting takes five seconds and quenching takes four. Pull to increase a setting, sneak and pull to decrease it. Zero pauses that stage. Clear any obstruction in the hoist path and restore missing blocks to resume the batch.
@@ -47,7 +47,7 @@ Place a recovered component on the central rune. Turn the dial where present. Wi
 
 ## Sculk Temple D
 
-[Build the three terraces](workshop-plans.md#sculk-temple). Walk up the front staircase. Stand on the top landing facing the central rune. The damaged serpent is on your left and the cyan sensor is on your right.
+[Build the five terraces](workshop-plans.md#sculk-temple). Walk up the front staircase. Stand on the top landing facing the central rune. The horned mask faces you across the altar. The cyan sensor is on your right.
 
 1. Place a recovered component on the rune. The growth stirs around the offering. You can still take it back.
 2. With both hands empty, tap the sensor standing to review the risk. **Sneak and tap the sensor to spend 100 XP and permanently corrupt the piece.** The same rules and possible outcomes apply as in the chamber.
@@ -55,7 +55,7 @@ Place a recovered component on the central rune. Turn the dial where present. Wi
 
 ## Runic arrays
 
-Use a Linking Rod on an Ancient Anvil first. Keep the anvil loaded within 64 blocks. Pull the array chain with the linked rod in your main hand. Rearranging the same stones and glass around a Rune of Resonance changes the effect. Keep only one pattern complete at a time.
+Use a Linking Rod on an expanded Ancient Anvil first. Keep the anvil loaded within 64 blocks. Use the linked rod in your main hand on the pull at the front right. The two A designs use the same stones and glass around a Rune of Resonance. The B and C designs each have their own frame. Keep only one pattern complete at a time.
 
 - **Gleaning Circle** banks the nearest eligible XP orb over the array. Leave the center empty.
 - **Whetstone Cross** repairs a worn excavation drill, hammer or brush on the center. Each pull restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
