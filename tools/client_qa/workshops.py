@@ -1,6 +1,26 @@
 """Native inputs only. Check inventory, valve phases and grade while recording the still and other workshops."""
+from contextlib import contextmanager
 import json
+import os
+import subprocess
 import time
+
+
+@contextmanager
+def temple_clip(qa):
+    """Capture the whole climb and offering for review without downloading the full session."""
+    video = qa / 'captures' / 'workshop-temple.mp4'
+    with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
+                           '-video_size', '1280x720', '-framerate', '12', '-i', os.environ['DISPLAY'],
+                           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+                           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', str(video)],
+                          stdin=subprocess.PIPE) as recorder:
+        try:
+            yield
+        finally:
+            recorder.communicate(b'q')
+    if recorder.returncode != 0:
+        raise RuntimeError('Could not save the Sculk Temple clip')
 
 
 def gallery(process, command, expect, capture):
@@ -77,32 +97,33 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         command('shop_stairs')
         key(1)
         expect(shopScene='shop_stairs', shopHandEmpty=False, shopAltitude=-3)
-        capture('workshop-temple-base', .4)
-        process('xdotool', 'keydown', 'w')
-        try:
-            expect(shopSummit=True)
-        finally:
-            process('xdotool', 'keyup', 'w')
-        capture('workshop-temple-landing', .3)
-        aim('temple_target')
-        use()
-        expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
-        key('F1')
-        command('shop_temple_view')
-        capture('workshop-temple-loaded', .6)
-        aim('temple_pull')
-        confirm()
-        expect(shopCorrupt=True, shopPhase=5)
-        command('shop_temple_view')
-        for ticks, label in ((39, 'roots'), (24, 'bloom'), (10, 'release')):
-            wait_for(lambda s: s.get('shopTicks', 0) <= ticks, label)
-            capture('workshop-temple-'+label, .035)
-        expect(shopPhase=0, shopCorrupt=True)
-        capture('workshop-temple-finished', .4)
-        key('F1')
-        aim('temple_target')
-        use()
-        expect(shopCollected=True, shopTarget=False)
+        with temple_clip(qa):
+            capture('workshop-temple-base', .4)
+            process('xdotool', 'keydown', 'w')
+            try:
+                expect(shopSummit=True)
+            finally:
+                process('xdotool', 'keyup', 'w')
+            aim('temple_target')
+            capture('workshop-temple-landing', .3)
+            use()
+            expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
+            key('F1')
+            command('shop_temple_view')
+            capture('workshop-temple-loaded', .6)
+            aim('temple_pull')
+            confirm()
+            expect(shopCorrupt=True, shopPhase=5)
+            command('shop_temple_view')
+            for ticks, label in ((39, 'roots'), (24, 'bloom'), (10, 'release')):
+                wait_for(lambda s: s.get('shopTicks', 0) <= ticks, label)
+                capture('workshop-temple-'+label, .035)
+            expect(shopPhase=0, shopCorrupt=True)
+            capture('workshop-temple-finished', .4)
+            key('F1')
+            aim('temple_target')
+            use()
+            expect(shopCollected=True, shopTarget=False)
     command('shop_guardian')
     expect(shopScene='shop_guardian', shopFormed=False, shopKind='FOUNDRY')
     key('F1')
@@ -225,7 +246,9 @@ def previews(qa, process):
     originals = qa / 'full-size'
     originals.mkdir(exist_ok=True)
     for shot in sorted((qa / 'captures').glob('workshop-*.png')):
-        if shot.name.endswith('-1.png') or shot.name.startswith('workshop-temple-'):
+        if shot.name.endswith('-1.png') or shot.name in (
+                'workshop-temple-2.png', 'workshop-temple-bloom.png', 'workshop-temple-roots.png',
+                'workshop-temple-release.png', 'workshop-temple-loaded.png'):
             continue
         original = shot.replace(originals / shot.name)
         process('convert', str(original), '-resize', '800x450', '+dither', '-colors', '256',

@@ -4,9 +4,13 @@
 
 ### Workshop design review · 14 December 2026
 
-[Draft #125](https://github.com/Stonewizzard/mod/pull/125) offers [three playable designs per machine](docs/workflows/workshop-studies.md). Wait for the player's choices. Track feedback by machine, letter and picture. Preserve unmarked features, question hard-to-reach controls and compare actual Minecraft captures from matching angles. Do not merge until requested.
+[Draft #125](https://github.com/Stonewizzard/mod/pull/125) offers [28 playable designs](docs/workflows/workshop-studies.md). Wait for the player's choices. Track feedback by machine, letter and picture. Preserve unmarked features, question hard-to-reach controls and compare actual Minecraft captures from matching angles. Do not merge until requested.
+
+The player likes the direction of **6A, Far Kingdoms**. Keep the miniature Nether fortress and End city on either side of the offering. Their fourth sculk idea, **7D, Sculk Temple**, is a stepped pyramid with an altar at its summit. Keep the other three sculk options available for comparison. The player welcomes original textures that fit the game's pixel scale. The temple uses hand-pixelled limestone and sculk roots.
 
 Use the **Workshop Builder** in Creative. Sneak-use changes the machine. Use in air changes the letter. Place at the center of the front edge. Each rune saves its own design, independent of the layout. The former Guardian Foundry and Iron Press Still footprints are now the **Alloy Foundry** and **Scaling Still**. Revisit [the two earlier models at f9fc42d](https://github.com/Stonewizzard/mod/tree/f9fc42dee01bb0cc546d39fbbdbf9a4fb7f9dd58/src/main/java/com/example/examplemod) if the player wants either back. Retired layout 0 footprints are for old saves only. Keep the frame indices in their original order.
+
+Sneak-use once from Sculk Chamber to choose the temple. A hand-built temple needs the Rune of Binding on top of its three terraces. Climb the front steps to load, review, confirm and collect the offering. The cyan sensor replaces the chain. Keep the irreversible change and 100 XP charge behind confirmation. The server checks footing and height, and the client animation reads the same 50-tick timer. The optional yard pack includes this tenth layout.
 
 The player's five reference pictures motivated level courses of block textures, square control hardware, separate silhouettes, real sculk and tighter shapes. Check WorkshopSurfaceTests for coincident faces, WorkshopBounds for the local union of parts, and WorkshopFitting for the valve and dial. Keep the shape of moving parts stable through their sweep. The client gallery and live cycles run from tools/client_qa/workshops.py after the Creative builder check. Run all server tests for shared changes. [Placement and yard pack](docs/playtest/README.md) · [Construction](docs/workflows/workshop-plans.md) · [Controls](docs/workflows/workshop-controls.md).
 

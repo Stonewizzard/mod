@@ -67,9 +67,11 @@ public final class WorkshopProcess {
       return "Need " + infusionCost() + " Runic Distillate • Stored " + fluid;
     if (!player.isShiftKeyDown()) {
       arm(player, port);
-      return action.hint() + " • Sneak + pull to confirm";
+      return action.hint() + (kind == WorkshopKind.SCULK
+          ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
-    if (!approved(player, port)) return "Pull standing to review before confirming";
+    if (!approved(player, port)) return kind == WorkshopKind.SCULK
+        ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
     preview = null;
     // Charge XP and apply irreversible legacy actions together. A broken structure returns
     // the processed target. Two-input pours instead commit both slots at the final tick.
@@ -118,7 +120,8 @@ public final class WorkshopProcess {
 
   private String describe() {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
-    if (option != null) return option.hint() + " • Pull to review";
+    if (option != null) return option.hint() + (kind == WorkshopKind.SCULK
+        ? " • Use right control to review" : " • Pull to review");
     if (target.isEmpty()) return "Place a recovered component on the work surface";
     return switch (kind) {
       case BATH -> "Already at maximum quality";

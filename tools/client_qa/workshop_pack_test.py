@@ -5,14 +5,20 @@ import shutil
 import time
 
 
-def run(root, qa, process, native_chat_command, expect, capture):
+def run(root, qa, process, native_chat_command, expect, capture, prepared=False):
     world, = (root / "run/visual-qa/saves").glob("New World*")
     packs = world / "datapacks"
     packs.mkdir(exist_ok=True)
     shutil.copyfile(root / "docs/playtest/workshops.zip", packs / "workshops.zip")
-    process("xdotool", "key", "Escape")
-    expect(screen="InGame")
     chat = native_chat_command
+    if prepared:
+        # The builder tour ends in Survival, standing on the raised test platform.
+        # Return to the flat world well away from the gallery and previous placements.
+        chat("gamemode creative")
+        chat("tp @s 144.5 ~ 8.5 180 0")
+    else:
+        process("xdotool", "key", "Escape")
+        expect(screen="InGame")
     chat("reload")
     time.sleep(3)
     chat("time set noon")
@@ -35,4 +41,7 @@ def run(root, qa, process, native_chat_command, expect, capture):
     log = (qa / "client.log").read_text(errors="replace")
     for marker in ("No room for cross", "FIRST_EMPTY", "All 10 workshops formed.", "SUMMIT_OK"):
         assert marker in log, marker
-    (qa / "result.json").write_text(json.dumps({"pass": True, "layouts": 10, "blocked": True}))
+    result = qa / "result.json"
+    report = json.loads(result.read_text()) if prepared else {}
+    report.update({"pass": True, "layouts": 10, "blocked": True, "yard": True})
+    result.write_text(json.dumps(report))

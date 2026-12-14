@@ -32,7 +32,7 @@ Each command always builds north of your feet, with the controls facing south. L
 | `/function ad:transfer` | Transfer Forge | 7 × 3 × 3 |
 | `/function ad:influence` | Influence Altar | 5 × 3 × 4 |
 | `/function ad:sculk` | Sculk Chamber | 5 × 3 × 4 |
-| `/function ad:temple` | Sculk Temple D | 7 × 7 × 4 |
+| `/function ad:temple` | Sculk Temple D | 7 × 7 × 6 including two clear layers |
 | `/function ad:circle` | Gleaning Circle | 5 × 5 × 3 |
 | `/function ad:cross` | Whetstone Cross | 5 × 5 × 3 |
 

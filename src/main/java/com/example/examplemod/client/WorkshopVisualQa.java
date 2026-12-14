@@ -72,7 +72,7 @@ final class WorkshopVisualQa {
       var base = Vec3.atBottomCenterOf(at);
       aim = null;
       switch (action) {
-        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-2.4,2.3,7.4), base.add(0,-1.15,0));
+        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-2.5,1.9,6.85), base.add(0,-1.15,0));
         case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(-5.5,4.1,4.7), base.add(0,-1.28,0));
         case "shop_stairs" -> {
           p.setGameMode(GameType.SURVIVAL);
@@ -91,7 +91,7 @@ final class WorkshopVisualQa {
           aim = sensor ? at.east() : at;
           p.setDeltaMovement(Vec3.ZERO);
           p.connection.teleport(base.x, base.y, base.z+1.12, sensor ? 225 : 180,
-              sensor ? 36 : action.equals("shop_temple_view") ? 21 : 48);
+              sensor ? 36 : action.equals("shop_temple_view") ? 11 : 46);
         }
       }
       scene = action;

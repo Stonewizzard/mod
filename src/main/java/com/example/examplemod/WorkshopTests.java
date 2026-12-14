@@ -111,6 +111,10 @@ public final class WorkshopTests extends GameTestInstance {
           }
         }
         if (plan.temple()) {
+          level.setBlockAndUpdate(origin.above(), Blocks.STONE.defaultBlockState());
+          if (be.refresh(level)) throw h.assertionException("Temple operated through a blocked offering");
+          level.removeBlock(origin.above(), false);
+          if (!be.refresh(level)) throw h.assertionException("Clearing the altar should restore the temple");
           player.setItemInHand(hand, StrengthViseTests.target());
           be.use(level, player, hand, WorkshopPort.TARGET);
           if (!be.process().target.isEmpty()) throw h.assertionException("Temple usable from below");

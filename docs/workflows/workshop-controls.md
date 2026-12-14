@@ -45,6 +45,14 @@ Place a recovered component on the central rune. Turn the dial where present. Wi
 | Influence Altar | Choose Nether or End. This permanently sets the influence and rerolls unlocked modifiers. |
 | Sculk Chamber | Spend 100 personal XP points in Survival for a random outcome. The piece may improve, worsen or remain unchanged. **Corruption permanently ends all component work.** |
 
+## Sculk Temple D
+
+[Build the three terraces](workshop-plans.md#sculk-temple). Walk up the front staircase. Stand on the top landing facing the central rune. The damaged serpent is on your left and the cyan sensor is on your right.
+
+1. Place a recovered component on the rune. The growth stirs around the offering. You can still take it back.
+2. With both hands empty, tap the sensor standing to review the risk. **Sneak and tap the sensor to spend 100 XP and permanently corrupt the piece.** The same rules and possible outcomes apply as in the chamber.
+3. Watch the sculk envelop the piece and split apart. After the chime, take the piece from the rune with an empty hand. Stay at the summit for each interaction.
+
 ## Runic arrays
 
 Use a Linking Rod on an Ancient Anvil first. Keep the anvil loaded within 64 blocks. Pull the array chain with the linked rod in your main hand. Rearranging the same stones and glass around a Rune of Resonance changes the effect. Keep only one pattern complete at a time.

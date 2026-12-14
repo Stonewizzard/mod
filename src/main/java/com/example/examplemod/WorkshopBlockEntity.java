@@ -80,6 +80,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (p.ticks == 55)
           server.playSound(null, hearth, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .32F, .65F);
       }
+      if (be.kind == WorkshopKind.SCULK && be.layout == 1 && p.ticks == 20)
+        server.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .9F, 1.4F);
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
     }
@@ -153,7 +155,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
       return;
     }
     if (WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), player) != null) return;
-    if (kind == WorkshopKind.SCULK && layout == 1) {
+    boolean temple = kind == WorkshopKind.SCULK && layout == 1;
+    if (temple) {
       double height = player.getY() - worldPosition.getY();
       if (!player.onGround() || height < -.01 || height > 1.01
           || Math.abs(player.getX() - worldPosition.getX() - .5) > 1.5
@@ -162,14 +165,14 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return;
       }
     }
+    boolean vacant = process.target.isEmpty();
     String hint = kind == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
         : process.use(player, hand, port);
-    if (kind == WorkshopKind.SCULK && layout == 1 && hint != null) {
-      hint = hint.replace("Pull to review", "Tap the right sensor to review")
-          .replace("Sneak + pull", "Sneak + tap sensor").replace("Pull standing", "Tap sensor standing");
-    }
     if (hint != null) AnvilWork.message(player, hint);
-    if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
+    if (temple && (vacant && !process.target.isEmpty() || port == WorkshopPort.PULL))
+      server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS,
+          .8F, process.ticks > 0 ? .65F : 1.2F);
+    else if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
           .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
     player.containerMenu.broadcastChanges();
