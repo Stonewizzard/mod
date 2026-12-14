@@ -2,11 +2,34 @@
 
 ## Pick up here
 
+### Screenshot review of the formed workshops · 14 December 2026
+
+Start from current `main`. [#123](https://github.com/Stonewizzard/mod/pull/123) merged at `f9fc42d` after all 78 server tests and a live client placement check. The player is trying the multiblocks in a private Creative world and will send pictures in batches. **The next decision comes from the first picture.** Leave unrelated workshops, geodes, recipes and [cleanup proposals](docs/workflows/cleanup-review.md) alone.
+
+**Review one machine at a time.** Identify the layout and viewing side before editing. Match each request to its picture number, part and action. In earlier pictures red meant remove, blue meant rework, and green marked the loading point. Follow the caption for each new batch. If the player is still sending pictures, keep a short list of their requests and wait for the full set before changing the model. Flag practical problems like a chain that would be out of reach. Keep replies short.
+
+**Art direction.** Make each formed machine feel like an ancient workshop the player rebuilt in a dwarven forge. Give it a recognizable silhouette, open space around the working parts and materials with Minecraft-scale pixels. Show where items enter, how heat, liquid or motion reaches them, and where to collect the result. Prefer visible mechanisms and direct interaction over menus. Avoid exposed piles of construction blocks, noisy fine detail and decorative clutter. Keep the player's chosen features unless their new pictures change them.
+
+[In-game view of both chosen layouts](docs/playtest/workshop-builder.png) · [Construction](docs/workflows/workshop-plans.md) · [Controls](docs/workflows/workshop-controls.md) · [Arrays](docs/workflows/workshop-arrays.md)
+
+| Builder order | Layout | What to preserve |
+| --- | --- | --- |
+| 1 | [Guardian Foundry](docs/workflows/guardian-casting.md) | Load metal into the hanging crucible. It slides left under the carved face, receives molten liquid, travels right and tips into the mould. The mould dips into the quench basin. Keep the two chain controls and the clear travel path. |
+| 2 | [Iron Press Still](docs/workflows/iron-press.md) | Timber frame, hanging lamp, upright glass and clear bench. The donor goes under the right press with the wheel. Runic Distillate flows to the glass, then onto the target below. Keep both confirmations. It raises growth grade. The hourglass, tree, awning, barrels and exposed coil were discarded. |
+| 3–5 | Restoration Bath, Unveiling Table, Transfer Forge | Restore quality, reveal or lock a modifier, transfer strength or extract a roll. With no donor the forge performs random annulment. |
+| 6–7 | Influence Altar, Sculk Chamber | Keep influence separate from irreversible corruption. |
+| 8–9 | Gleaning Circle, Whetstone Cross | Two distinct rune patterns for collecting XP and repairing tools. Keep the arrangement readable. |
+| 10–11 | Original Alloy Foundry, original Scaling Still | Both remain playable. Check which version appears in the picture before changing a shared model. |
+
+**Where to work.** In [client code](src/main/java/com/example/examplemod/client), start with `GuardianRenderer`, `IronPressRenderer` or `WorkshopRenderer` and `WorkshopMesh`. Check [shared code](src/main/java/com/example/examplemod) for `WorkshopGeometry`, `WorkshopShapes` and `WorkshopBounds` when moving controls. Keep visible parts aligned with clicks, collision and animation. Preserve `WorkshopPattern` layout IDs and saved frame indices. Append new ones only when needed.
+
+**Show the result.** Use real Minecraft screenshots from the same angle as the player's picture, plus a working view or short clip for moving parts. Inspect the actual captures. The [workshop driver](tools/client_qa/workshops.py) exercises live cycles. The [builder driver](tools/client_qa/workshop_builder.py) checks placement. Confirm which scene ran in [visual QA](.github/workflows/client-visual-qa.yml). Use `ANCIENT_GAME_TESTS=workshop ./gradlew runGameTestServer` for focused gameplay checks and the full suite for major changes. Use a GitHub PR, wait for an explicit merge request and record significant decisions here.
+
 ### Creative workshop shortcuts · 14 December
 
 [Workshop Builder in #123](https://github.com/Stonewizzard/mod/pull/123) is the preferred shortcut for the player's Creative test world. Search for **Workshop Builder**, sneak-use to cycle all eleven layouts, then click clear ground at the middle of the front edge. Guardian Foundry comes first, then Iron Press Still. The real frame forms facing you. Keep it simple and reuse the existing workshop patterns.
 
-The [cleanup shortlist](docs/workflows/cleanup-review.md) is for review only. Start with Creative tab clutter. Sniffer and Cruncher finds still depend on the Archaeology Table.
+Sniffer and Cruncher finds still depend on the Archaeology Table. No cleanup was authorized.
 
 For the entire test yard, [#122](https://github.com/Stonewizzard/mod/pull/122) provides an [optional test pack](docs/playtest/README.md) for the existing #121 JAR. In Creative with commands enabled, use `/function ad:all` on a clear site or `/function ad:guardian` and `/function ad:press` individually. Preserve normal formation, material costs and Survival recipes. Regenerate the pack when workshop layouts change.
 
@@ -136,4 +159,4 @@ Refresh the checkpoint, next decision and links when the project changes directi
 
 ## Copy into a new chat
 
-> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read HANDOFF.md and AGENTS.md, then check for changes since the checkpoint. Use only the relevant deeper references. Preserve existing systems and saves. Check the parallel development briefs, open PRs and latest in-game evidence. Keep unfinished changes isolated. Treat the roadmap as context. My next request is …
+> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read HANDOFF.md and AGENTS.md first. Focus on the multiblock screenshot review. I’ll send pictures in batches. Track my edits by picture and machine, preserve the rest, and flag anything that would make it harder to use. Show me real Minecraft screenshots from matching angles. Use GitHub PRs and wait for me to ask before merging.
