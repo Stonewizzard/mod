@@ -2,6 +2,10 @@
 
 ## Pick up here
 
+**Dynamic geode trial · 14 December.** [#118](https://github.com/Stonewizzard/mod/pull/118) targets the [regional geodes](https://github.com/Stonewizzard/mod/pull/107) at `5a76ceff`. The player wants extra layers that combine aspects from any geode. Try **Layered Ancient Geode** in Creative or [specify a mix](docs/workflows/layered-geodes.md). One to three thin puzzle layers sit above an intact regional find. Keep the saved order, cuts and sealed reward together. No new Survival sources. Check the separate large-geode picking and rendering changes in #106 before combining.
+
+**Size integration trial.** [#120](https://github.com/Stonewizzard/mod/pull/120) combines the geode drafts for review only. [Minecraft captures and integration notes](docs/workflows/layered-sizes.md) show the first four vents of a Massive specimen. Carry the variable vertical grid into each section when integrating #106. Keep the combined QA driver off main.
+
 **13 December · testing and geode drafts.** [#105](https://github.com/Stonewizzard/mod/pull/105) merged as `de18279`. [Use focused groups](docs/TESTING.md) for small changes and the full suite for major updates. The [main build](https://github.com/Stonewizzard/mod/actions/runs/49149257318) passed on rerun after an intermittent Tier 6 Runestone strike failure. Keep an eye on that fixture.
 
 - [Big and Massive playtest](docs/workflows/large-geodes.md) in [#106](https://github.com/Stonewizzard/mod/pull/106) treats size as a property of one portable study. Try 2×2×2 and 3×3×3 shells with the same reward and excavation grid. Check how climbing and reach affect the fun before changing loot or dig time.

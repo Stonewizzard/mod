@@ -64,6 +64,7 @@ public final class RegionalTests extends GameTestInstance {
         finish(h, raw, sample);
       }
     }
+    verifyLayers(h);
     verifyPreparedNest(h);
     verifyTreatment(h);
     h.succeed();
@@ -234,6 +235,94 @@ public final class RegionalTests extends GameTestInstance {
     check(h, reward.is(ReconstructionContent.LEFT.get()) && ArtifactQuality.score(reward) == 100
         && ArtifactModifiers.read(reward).equals(ArtifactModifiers.read(sample)),
         "The final display returns the original sealed tip and rolls");
+  }
+
+  private static void verifyLayers(GameTestHelper h) {
+    var template = GeodeShell.unopenedLayered();
+    var stack = GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L));
+    check(h, ItemStack.matches(stack, GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L)))
+        && !ItemStack.matches(stack, template) && !SpecimenBlockEntity.read(stack).shells().isEmpty(),
+        "Fresh templates roll reproducibly and leave the template intact");
+    check(h, RegionalStudies.layered(42, "LAYERED/SALT").isEmpty()
+        && RegionalStudies.layered(42, "BOG/BOG/BOG/BOG/BASALT").isEmpty()
+        && RegionalStudies.layered(42, "BOG/UNKNOWN").isEmpty(),
+        "Reject recursive, oversized and unknown layer recipes");
+
+    for (var shell : GeodeShell.values()) {
+      if (shell == GeodeShell.LAYERED) continue;
+      int seed = shell.ordinal();
+      var base = Deposit.values()[seed % Deposit.values().length];
+      var sample = RegionalStudies.layered(seed, base, shell, GeodeShell.WHISPERING, GeodeShell.SALT);
+      var original = SpecimenBlockEntity.read(RegionalStudies.sample(seed, base));
+      var v = SpecimenBlockEntity.read(sample);
+      check(h, v.remaining() > original.remaining() + 700 && v.activeShell() == shell
+          && v.work(FRONT, NORTH, Tool.DRILL) == v && !v.pullReady(),
+          "Three real caps must guard the original geode " + shell);
+      int strokes = 0;
+      while (v.layerActive() && strokes < 20) {
+        int hit = OUTSIDE;
+        var tool = Tool.NONE;
+        search: for (int i = 0; i < v.limit(); i++) {
+          if (v.layerColor(i) < 0 || !v.visibleFrom(i, Direction.UP)) continue;
+          for (var t : new Tool[] {Tool.BRUSH, Tool.HAMMER, Tool.DRILL}) {
+            if (!v.preview(i, Direction.UP, t).changes()) continue;
+            hit = i;
+            tool = t;
+            break search;
+          }
+        }
+        check(h, hit != OUTSIDE, "Needs an accessible key for " + v.activeShell() + " above " + base);
+        var from = new net.minecraft.world.phys.Vec3((x(hit) + .5) / SIZE, 2, (z(hit) + .5) / SIZE);
+        var picked = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+        check(h, picked != null && SpecimenShape.target(v, picked) == hit,
+            "Native shape and renderer disagree at layer " + v.activeShell());
+        var preview = v.preview(hit, Direction.UP, tool);
+        var next = v.work(hit, Direction.UP, tool);
+        var changed = BitSet.valueOf(v.cuts());
+        changed.xor(BitSet.valueOf(next.cuts()));
+        check(h, changed.get(hit) && changed.equals(preview.cells()) && next.condition() == 100,
+            "One band stroke must affect only its indicated pixels");
+        SpecimenBlockEntity.write(sample, next);
+        v = SpecimenBlockEntity.read(sample);
+        check(h, v.shells().equals(next.shells()) && Arrays.equals(v.cuts(), next.cuts())
+            && ItemStack.matches(sample, GeodeShell.placed(sample, h.getLevel().getRandom())),
+            "Packing must preserve the layer order and every partial cut");
+        strokes++;
+      }
+      check(h, !v.layerActive() && original.remaining() == v.remaining() && v.pose() == original.pose()
+          && v.deposit() == original.deposit(), "Reveal the intact regional puzzle");
+      for (int i = 0; i < CELLS; i++)
+        check(h, original.material(i) == v.material(i), "Protect every witness, root, grain and relic");
+      if (base == Deposit.BROOD || base == Deposit.WOODED || base == Deposit.BASALT)
+        finish(h, v, sample);
+    }
+    verifyLayerHit(h);
+  }
+
+  private static void verifyLayerHit(GameTestHelper h) {
+    var sample = RegionalStudies.layered(42, "FROSTBOUND/WHISPERING/SALT/BASALT");
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 3, 4));
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(pos.getX() + 8.5 / SIZE, pos.getY() + 3 - player.getEyeHeight(), pos.getZ() + 1.5 / SIZE);
+    var held = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+    player.setItemInHand(MAIN_HAND, held);
+    var eye = player.getEyePosition();
+    var hit = level.clip(new ClipContext(eye, eye.add(0, -4, 0), ClipContext.Block.OUTLINE,
+        ClipContext.Fluid.NONE, player));
+    player.gameMode.useItemOn(player, level, held, MAIN_HAND, hit);
+    var saved = (SpecimenBlockEntity) BlockEntity.loadStatic(pos, be.getBlockState(),
+        be.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+    check(h, be.strokes() == 1 && held.getDamageValue() == 1 && saved != null
+        && saved.volume().activeShell() == GeodeShell.FROSTBOUND
+        && ItemStack.matches(be.pickup(), saved.pickup())
+        && ArtifactModifiers.read(saved.pickup()).equals(ArtifactModifiers.read(sample)),
+        "An actual Survival drill stroke and its seal survive reload");
+    level.removeBlock(pos, false);
   }
 
   private static void verifyPreparedNest(GameTestHelper h) {
