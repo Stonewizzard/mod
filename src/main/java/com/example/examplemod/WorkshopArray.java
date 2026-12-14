@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Three pairs of arrays. The pulled chain reads the bank on the user's rod.
+/** XP collection and tool repair. The pulled chain reads the bank on the user's rod.
  * The controller rechecks the physical layout immediately before dispatching each use. */
 public final class WorkshopArray {
   private static final int MEND_LIMIT = 16;
@@ -40,15 +40,15 @@ public final class WorkshopArray {
     if (be.layout() % 2 == 1 && port == WorkshopPort.TARGET && worn(held)) {
       if (!p.target.isEmpty()) return "Take the current tool with an empty hand first";
       p.target = held.split(1);
-      return quote(p.target);
+      return quote(be, p.target);
     }
     if (be.layout() % 2 == 0 && !p.target.isEmpty())
       return "Clear the center with an empty hand before collecting XP";
     if (be.layout() % 2 == 1 && !worn(p.target))
-      return p.target.isEmpty() ? "Whetstone Cross • Place a worn drill, hammer or brush on the center"
+      return p.target.isEmpty() ? WorkshopPattern.arrayName(be.layout()) + " • Place a worn drill, hammer or brush on the center"
           : "Tool fully repaired • Take it from the center with an empty hand";
-    String hint = be.layout() % 2 == 0 ? "Gleaning Circle • Pull with a linked rod to bank the nearest XP orb"
-        : quote(p.target);
+    String hint = be.layout() % 2 == 0 ? WorkshopPattern.arrayName(be.layout()) + " • Pull with a linked rod to bank the nearest XP orb"
+        : quote(be, p.target);
     if (port != WorkshopPort.PULL) return hint;
     if (!held.is(RunicContent.ROD.get()) || held.getCount() != 1) return hint;
     var link = RunicLink.read(held);
@@ -74,9 +74,9 @@ public final class WorkshopArray {
     return (wear + WEAR_PER_XP - 1) / WEAR_PER_XP;
   }
 
-  private static String quote(ItemStack tool) {
+  private static String quote(WorkshopBlockEntity be, ItemStack tool) {
     int wear = Math.min(tool.getDamageValue(), MEND_LIMIT);
-    return "Whetstone Cross • Pull with a linked rod • +" + wear + " durability for " + cost(wear) + " XP";
+    return WorkshopPattern.arrayName(be.layout()) + " • Pull with a linked rod • +" + wear + " durability for " + cost(wear) + " XP";
   }
 
   private static String mend(WorkshopBlockEntity be, ServerPlayer player, RunicLink link) {
@@ -121,7 +121,7 @@ public final class WorkshopArray {
     var field = new AABB(be.getBlockPos()).inflate(2, 0, 2).expandTowards(0, 1, 0);
     var orb = level.getEntitiesOfClass(ExperienceOrb.class, field, e -> eligible(player, e, field))
         .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(center))).orElse(null);
-    if (orb == null) return "Gleaning Circle • Bring loose XP orbs over the array";
+    if (orb == null) return WorkshopPattern.arrayName(be.layout()) + " • Bring loose XP orbs over the array";
     int amount = worth(orb);
     if (amount == 0) return "Leave this orb for normal pickup";
     if (!link.credit(player, amount, tx -> live(be, player) && be.layout() % 2 == 0

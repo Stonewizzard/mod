@@ -229,7 +229,7 @@ jobs:
         if: github.head_ref == 'codex/vault-trial'
         run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"
       - name: Drive the actual Minecraft window
-        timeout-minutes: 12
+        timeout-minutes: 16
         env:
           CLIENT_QA_SCOPE: ${{ github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -272,4 +272,12 @@ jobs:
             build/client-qa/result.json
             build/client-qa/state.json
             build/client-qa/client.log
+          retention-days: 14
+      - name: Upload close views of the foundry and temple cycles
+        if: always() && env.CLIENT_QA_SCOPE == 'workshop_builder' && matrix.seed == 20261213
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-motions
+          path: build/client-qa/captures/workshop-live-*.mp4
+          if-no-files-found: ignore
           retention-days: 14

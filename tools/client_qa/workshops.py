@@ -7,8 +7,8 @@ import time
 
 
 @contextmanager
-def temple_clip(qa, name='workshop-temple'):
-    """Capture the whole climb and offering for review without downloading the full session."""
+def record_clip(qa, name='workshop-temple'):
+    """Record the live window during an interaction, without replaying the whole session."""
     video = qa / 'captures' / (name + '.mp4')
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
                            '-video_size', '1280x720', '-framerate', '12', '-i', os.environ['DISPLAY'],
@@ -20,7 +20,7 @@ def temple_clip(qa, name='workshop-temple'):
         finally:
             recorder.communicate(b'q')
     if recorder.returncode != 0:
-        raise RuntimeError('Could not save the Sculk Temple clip')
+        raise RuntimeError('Could not save ' + name)
 
 
 def gallery(qa, process, command, expect, capture):
@@ -37,7 +37,10 @@ def gallery(qa, process, command, expect, capture):
                     label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
                     capture(label, .75 if second else 3.1)
                     if i == 5 and not second and style == 0:
-                        with temple_clip(qa, 'workshop-realms'):
+                        command('shop_river')
+                        expect(shopScene='shop_river', shopFormed=True)
+                        time.sleep(.8)
+                        with record_clip(qa, 'workshop-realms'):
                             time.sleep(3.3)
                     if i == 6 and not second:
                         command('shop_sanctuary')
@@ -104,7 +107,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         command('shop_stairs')
         key(1)
         expect(shopScene='shop_stairs', shopHandEmpty=False, shopAltitude=-5)
-        with temple_clip(qa):
+        with record_clip(qa):
             capture('workshop-temple-base', .4)
             process('xdotool', 'keydown', 'w')
             try:
@@ -131,6 +134,30 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
             aim('temple_target')
             use()
             expect(shopCollected=True, shopTarget=False)
+        # Use the same landing and the same survival controls for both new shrines.
+        for style, design in [(1, 'bell'), (2, 'flower')]:
+            command('shop_temple_' + design)
+            expect(shopDesign=style, shopFormed=True)
+            key(2 + style)
+            aim('temple_target')
+            use()
+            expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
+            aim('temple_pull')
+            key('F1')
+            with record_clip(qa, 'workshop-live-' + design):
+                confirm()
+                expect(shopCorrupt=True, shopPhase=5)
+                command('shop_temple_view')
+                wait_for(lambda s: s.get('shopTicks', 0) <= 27, design)
+                capture('workshop-' + design + '-active', .04)
+                expect(shopPhase=0, shopCorrupt=True)
+                time.sleep(.4)
+            key('F1')
+            aim('temple_target')
+            use()
+            expect(shopCollected=True, shopTarget=False)
+        command('shop_temple_mask')
+        expect(shopDesign=0, shopFormed=True)
         # Repeat at night. Only move the camera away after the player confirms.
         native_chat_command('time set midnight')
         key(2)
@@ -139,7 +166,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
         aim('temple_pull')
         key('F1')
-        with temple_clip(qa, 'workshop-temple-night'):
+        with record_clip(qa, 'workshop-temple-night'):
             confirm()
             expect(shopCorrupt=True, shopPhase=5)
             command('shop_temple_pulse')
@@ -179,12 +206,13 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     command('shop_casting')
     expect(shopScene='shop_casting')
     key('F1')
-    for phase, ticks, label in [(1, 65, 'melt'), (1, 20, 'carry'), (2, 67, 'pour'), (2, 41, 'dip')]:
-        wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', 0) <= ticks, label)
-        capture('workshop-guardian-'+label, .1)
-        expect(shopPhase=phase)
-    expect(shopPhase=0, shopTarget=True, shopDonor=False, shopCold=False)
-    capture('workshop-guardian-done', .45)
+    with record_clip(qa, 'workshop-live-foundry'):
+        for phase, ticks, label in [(1, 65, 'melt'), (1, 20, 'carry'), (2, 67, 'pour'), (2, 41, 'dip')]:
+            wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', 0) <= ticks, label)
+            capture('workshop-guardian-'+label, .1)
+            expect(shopPhase=phase)
+        expect(shopPhase=0, shopTarget=True, shopDonor=False, shopCold=False)
+        capture('workshop-guardian-done', .45)
     key('F1')
     aim('result')
     use()
@@ -266,7 +294,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     expect(shopTarget=False, shopHandEmpty=False)
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
-        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'layouts': 11, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
+        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'shrineStyles': 3 if prepared else 0, 'layouts': 11, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
 def previews(qa, process):

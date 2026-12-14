@@ -509,7 +509,7 @@ final class DeepWorkshops {
     block(END,14,16,10,31,22,21);
     block(END,9,22,8,39,27,23);
     block(END,10,27,-5,22,30,8);
-    block("purpur_pillar",13,16,-4,19,27,5);
+    block(PURPUR,13,16,-4,19,27,5);
     block(PURPUR,10,30,-6,22,32,8);
     block(PURPUR,11,27,9,34,32,20);
     // Undercut hull. The side platforms turn up at the prow.
@@ -622,8 +622,8 @@ final class DeepWorkshops {
     block(DARK,11,16,-2,21,32,6);
     block("end_stone_bricks",10,32,-22,22,35,8);
     block(PURPUR,11,35,-20,21,38,7);
-    block("purpur_pillar",12,38,-15,15,42,-9);
-    block("purpur_pillar",17,38,-15,20,42,-9);
+    block(PURPUR,12,38,-15,15,42,-9);
+    block(PURPUR,17,38,-15,20,42,-9);
     lit(0xf6aaff,14,35,-21,18,37,-20);
     for (int a = 0; a<5; a++) {
       float h = (time*(active ? .42F : .15F) + a*3)%12;

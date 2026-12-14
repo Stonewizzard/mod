@@ -45,6 +45,11 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         test.choice = 1;
         test.progress = 16F / 24;
         test.model(plan.kind, plan.layout, false, false, 16, true);
+        if (plan.kind == WorkshopKind.TRANSFER && plan.layout == 1) {
+          test.boxes.clear();
+          test.choice = 16;
+          test.model(plan.kind, plan.layout, false, false, 16, true);
+        }
       }
     }
   }

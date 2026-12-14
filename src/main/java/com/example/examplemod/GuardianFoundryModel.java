@@ -205,7 +205,7 @@ public final class GuardianFoundryModel {
     part=Part.LAVA;
     box("lava_still",-69,14,-3,-59,16,5);
     part=Part.WATER;
-    add("water_still", new Box(0x479cdf,32,10,-8,53,15,8));
+    add("water_still", new Box(0x479cdf,32,10,-8,54,16,8));
 
     // Cross-headed winch on the right, driving the crane along the rail.
     part=Part.WINCH;

@@ -93,13 +93,19 @@ final class WorkshopVisualQa {
         case "shop_temple" -> RegionalVisualQa.look(p, base.add(-3.85,3.45,13.3), base.add(0,-1.94,.35));
         case "shop_temple_pulse" -> RegionalVisualQa.look(p, base.add(.15,1.3,13.6), base.add(0,-1.45,0));
         case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(10.8,7.6,10.9), base.add(0,-1.6,0));
+        case "shop_temple_bell", "shop_temple_flower", "shop_temple_mask" -> {
+          if (level.getBlockEntity(at) instanceof WorkshopBlockEntity be)
+            be.setDesign(action.equals("shop_temple_bell") ? 1 : action.equals("shop_temple_flower") ? 2 : 0);
+        }
         case "shop_stairs" -> {
           p.setGameMode(GameType.SURVIVAL);
           p.getInventory().clearContent();
           p.getInventory().setItem(0, StrengthViseTests.target());
           p.getInventory().setItem(1, StrengthViseTests.donor());
+          p.getInventory().setItem(2, StrengthViseTests.target());
+          p.getInventory().setItem(3, StrengthViseTests.target());
           p.inventoryMenu.broadcastChanges();
-          p.giveExperiencePoints(250);
+          p.giveExperiencePoints(450);
           p.getAbilities().flying = false;
           p.onUpdateAbilities();
           p.setDeltaMovement(Vec3.ZERO);
@@ -119,12 +125,13 @@ final class WorkshopVisualQa {
     }
     // Revisit the roof seam, hub, opposing pillars and a native sculk reference.
     if (action.equals("shop_roof") || action.equals("shop_axle")
-        || action.equals("shop_realms") || action.equals("shop_reference")) {
+        || action.equals("shop_realms") || action.equals("shop_river") || action.equals("shop_reference")) {
       var center = Vec3.atBottomCenterOf(at);
       switch (action) {
         case "shop_roof" -> RegionalVisualQa.look(p, center.add(-2,7.6,-1.6), center.add(.3,5.1,0));
         case "shop_axle" -> RegionalVisualQa.look(p, center.add(4.5,3.05,2.3), center.add(5,3.2,1));
         case "shop_realms" -> RegionalVisualQa.look(p, center.add(-.35,1.63,3.5), center.add(0,1.94,0));
+        case "shop_river" -> RegionalVisualQa.look(p, center.add(-1.38,2.68,1.72), center.add(-1.9,2.02,.02));
         case "shop_reference" -> {
           level.setBlock(at.offset(3,0,1), Blocks.SCULK.defaultBlockState(), 2);
           level.setBlock(at.offset(3,1,1), Blocks.SCULK.defaultBlockState(), 2);

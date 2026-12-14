@@ -22,6 +22,9 @@ def wait_for(predicate,description,timeout=20):
         client_log=QA/'client.log'
         if client_log.exists():
             errors=client_log.read_text(errors='replace')
+            if 'Missing workshop material ' in errors:
+                missing=errors.split('Missing workshop material ',1)[1].splitlines()[0]
+                raise AssertionError(f'Missing workshop material {missing}')
             if 'Failed to create backend OpenGL' in errors and 'Failed to create backend Vulkan' in errors:
                 raise AssertionError('Both native graphics backends failed; inspect graphics.txt, vulkan.txt and client.log')
         pid=os.environ.get('CLIENT_QA_PID')

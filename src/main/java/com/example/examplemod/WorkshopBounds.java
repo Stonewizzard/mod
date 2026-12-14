@@ -49,6 +49,11 @@ final class WorkshopBounds implements WorkshopGeometry {
           SculkTemple.build(this, tick, true, tick / 50F, true);
       }
     }
+    if (plan.fittedForge()) {
+      choice = 16;
+      model(plan.kind, plan.layout, false, false, 0, false);
+      choice = 0;
+    }
     if (plan.fittedForge() || plan.kind == WorkshopKind.UNVEILER) {
       for (int tick = 0; tick <= 50; tick++) {
         progress = tick / 50F;

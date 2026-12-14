@@ -182,6 +182,7 @@ final class TransferDesigns {
     part("stripped_dark_oak_log", 14,23-drop,-18, 18,32,-14);
     part(STEEL, 10,20-drop,-20, 22,23-drop,-12);
     part(COPPER, 13,19-drop,-21, 19,20-drop,-11);
+    if (annul) glow(mark, 14,20-drop,-21, 18,23-drop,-20);
     if (active && !annul) {
       // Liquid escapes the donor at the high end and joins the beard.
       float h = 16+9*pulse();
@@ -335,6 +336,7 @@ final class TransferDesigns {
     part(GOLD, 15,23,-17, 17,32,-15);
     part(TEAL, 11,20,-18, 21,23,-14);
     part(GOLD, 14,18,-19, 18,20,-13);
+    if (annul) glow(mark, 14,20,-19, 18,23,-18);
     part(BLUE, 11,48,10, 23,53,17);
     part(TEAL, 12,49,3, 19,52,10);
     part(GOLD, 13,48,1, 18,53,3);
@@ -472,6 +474,7 @@ final class TransferDesigns {
     part(MOSS, 13,38,-20, 20,42,-14);
     part("green_terracotta", 15,22,-18, 17,32,-16);
     part(SPORE, 12,19,-20, 20,23,-18);
+    if (annul) glow(mark, 14,20,-21, 18,23,-20);
     glow(0xffab33, 13,17,-21, 16,19,-18);
     glow(0xffd653, 17,18,-21, 20,19,-18);
     part(GILL, 18,10,10, 26,28,20);

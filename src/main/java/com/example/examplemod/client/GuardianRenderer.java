@@ -75,8 +75,8 @@ final class GuardianRenderer {
       }
       float glow=ease(t,3.53F,4.12F)-ease(t,5.88F,6.62F);
       if(glow>.001F){
-        m.glow(0xc5360a,-50,32-3*glow,10,-34,32+3*glow,11);
-        m.glow(0xff8411,-47,32-2*glow,9,-37,32+2*glow,10);
+        m.glow(0xc5360a,-50,32-3*glow,12,-34,32+3*glow,13);
+        m.glow(0xff8411,-47,32-2*glow,11,-37,32+2*glow,12);
       }
       float fill=ease(t,4.31F,5.76F)-ease(t,10,11.36F);
       m.material("lava_flow");
@@ -92,10 +92,12 @@ final class GuardianRenderer {
       }
       if(fill>.005F){
         float top=y-3+8*fill;
-        float start=x-7+tilt*.22F, stop=x+7+tilt*.15F;
-        m.glow(0xffffff,start,top-2,-4,stop,top,4);
-        m.glow(0xff9d19,start+1,top,-3,stop-.5F,top+.5F,3);
-        m.glow(0xffec5c,start+2,top+.5F,-2,start+4,top+1,2);
+        if(tilt==0){
+          m.glow(0xffffff,x-7,top-2,-4,x+7,top,4);
+          m.glow(0xffb64d,x-6,top,-3,x+6,top+.5F,3);
+        } else {
+          pour(poses,collector,light,x,y,tilt,t);
+        }
         if(t>4.32F && t<6.74F) for(int j=0;j<12;j++){
           float a=(t*1.85F+j*.26F)%1, spark=x+((j*17)%15-7)*a,q=((j*9)%13-6)*a;
           float h=top+30*a*(1-a);
@@ -134,6 +136,35 @@ final class GuardianRenderer {
 
     }
     m.submit(poses, collector, light);
+  }
+
+  // Fill thin columns in the local space of the tipping vessel. Their tops
+  // follow a horizontal plane until the surface reaches the lower lip.
+  private static void pour(PoseStack poses, SubmitNodeCollector collector, int light,
+      float x, float y, float tilt, float t) {
+    var metal = new WorkshopLayers(0, 0);
+    double a = Math.toRadians(tilt);
+    float slope = (float)Math.tan(a);
+    float level = Math.min(5 / (float)Math.cos(a), 6 - 8 * slope);
+    float empty = ease(t,10.33F,11.36F);
+    for (int i = -8; i < 8; i++) {
+      float top = Math.min(6, level + (i + .5F) * slope);
+      top -= (top + 4) * empty;
+      if (top <= -4) continue;
+      metal.material("lava_still");
+      metal.glow(0xffffff, i,-4,-4, i+1,top,4);
+    }
+    // A thin film runs along the spout into the falling stream.
+    float film = ease(t,9.69F,10.14F) - ease(t,11.05F,11.29F);
+    if (film > 0) {
+      metal.material("lava_flow");
+      metal.glow(0xffffff,7,6,-2,7+7*ease(t,9.69F,10.14F),6+film,2);
+    }
+    poses.pushPose();
+    poses.translate(-x,y,0);
+    poses.rotateDegrees(Axis.ZP,tilt);
+    metal.submit(poses,collector,light);
+    poses.popPose();
   }
 
   private static void stream(WorkshopLayers m,float t,float x,float top,float bottom,float a,float b) {
