@@ -24,6 +24,7 @@ on:
       - 'src/main/java/com/example/examplemod/client/Specimen*.java'
       - 'src/main/resources/assets/examplemod/**/excavation_specimen.json'
       - 'tools/client_qa/**'
+      - 'src/main/java/com/example/examplemod/WorkshopBuilderItem.java'
       - 'tools/workshop_pack.py'
       - 'docs/playtest/workshops.zip'
       - 'src/main/java/com/example/examplemod/client/ClientVisualQa.java'
@@ -157,6 +158,9 @@ jobs:
 
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if any(p.endswith(('/WorkshopBuilderItem.java', '/workshop_builder.py')) for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshop_builder\n')
+              raise SystemExit(0)
           if 'docs/playtest/workshops.zip' in paths or 'tools/client_qa/workshop_pack_test.py' in paths:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshop_pack\n')
               raise SystemExit(0)
