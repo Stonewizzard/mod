@@ -83,6 +83,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     });
   }
 
+  // Standalone textures can silently fall back to the missing-texture checkerboard.
+  private static final boolean VERIFY_MATERIALS = Boolean.getBoolean("examplemod.clientVisualQa");
+  private static final java.util.Set<Identifier> VERIFIED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
   static void submitLayer(PoseStack poses, SubmitNodeCollector collector, int light,
       String name, Consumer<WorkshopMesh> draw) {
     boolean tile = !name.equals("metal");
@@ -90,6 +94,11 @@ final class WorkshopLayers implements WorkshopGeometry {
         ? Identifier.fromNamespaceAndPath(com.example.examplemod.ExampleMod.MODID, "textures/" + name + ".png")
         : tile ? Identifier.withDefaultNamespace("textures/block/" + name + ".png")
         : WorkshopMesh.TEXTURE;
+    if (VERIFY_MATERIALS && !VERIFIED.contains(texture)) {
+      if (Minecraft.getInstance().getResourceManager().getResource(texture).isEmpty())
+        throw new IllegalStateException("Missing workshop material " + texture);
+      VERIFIED.add(texture);
+    }
     float height = switch (name) {
       case "sculk", "sea_lantern", "prismarine" ->
           FRAME_HEIGHTS.computeIfAbsent(name, key -> frameHeight(texture));

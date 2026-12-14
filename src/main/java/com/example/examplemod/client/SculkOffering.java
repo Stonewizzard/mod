@@ -50,6 +50,17 @@ final class SculkOffering {
         }
       }
     }
+    // Draw attention to the live sensor on the right only while awaiting confirmation.
+    if (!active) {
+      m.material("white_concrete");
+      for (int i = 0; i < 3; i++) {
+        float phase = time / 26F + i / 3F;
+        float t0 = phase - (float) Math.floor(phase);
+        float size = 1 - t0;
+        float x = 15.5F + (i - 1) * 2, height = 10.5F + t0 * 9;
+        m.glow(i == 1 ? 0xc1fff3 : 0x2afaea, x, height, -1, x+size, height+size, -1+size);
+      }
+    }
     if (active) {
       m.material("white_concrete");
       for (int i = 0; i < 22; i++) {

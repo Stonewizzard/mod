@@ -41,6 +41,12 @@ final class WorkshopBounds implements WorkshopGeometry {
       SculkTemple.build(this, 7, true, .34F, true);
       SculkTemple.build(this, 8, true, .39F, true);
     }
+    if (plan.kind == WorkshopKind.TRANSFER && design == 1) {
+      // The shard and its reflections bob independently of the treatment timer.
+      progress = .5F;
+      for (int tick = 0; tick < 57; tick += 2)
+        model(plan.kind, plan.layout, false, false, tick, true);
+    }
     if (plan.kind == WorkshopKind.ARRAY) {
       for (int tick = 1; tick <= 24; tick++) {
         progress = tick / 24F;

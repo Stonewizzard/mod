@@ -258,7 +258,7 @@ jobs:
             build/client-qa/captures/casting-*.png
             build/client-qa/captures/runeglass-*.png
             build/client-qa/captures/workshop-*.png
-            build/client-qa/captures/workshop-temple.mp4
+            build/client-qa/captures/workshop-temple*.mp4
             build/client-qa/captures/vise-*.png
             build/client-qa/captures/rune-standing-*.png
             build/client-qa/captures/anvil-smithing-*.png

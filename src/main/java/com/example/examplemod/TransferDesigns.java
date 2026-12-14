@@ -8,14 +8,14 @@ package com.example.examplemod;
 final class TransferDesigns {
   private static final String BASALT = "polished_basalt_side", CHAR = "polished_blackstone",
       SCALE = "polished_blackstone_bricks", COPPER = "copper_block", BRASS = "gold_block",
-      IRON = "iron_block", PATINA = "oxidized_copper", PORCELAIN = "quartz_block_side",
+      IRON = "iron_block",
       TIMBER = "stripped_spruce_log", PLANK = "spruce_planks", BELT = "netherite_block";
   private static final int WHITE = 0xffffff;
 
   static void build(WorkshopGeometry m, float time, boolean active) {
     switch (m.design()) {
       case 0 -> cinderMaw(m, time, active);
-      case 1 -> stormglass(m, time, active);
+      case 1 -> echoBloom(m, time, active);
       case 2 -> triphammer(m, time, active);
     }
   }
@@ -129,108 +129,142 @@ final class TransferDesigns {
     }
   }
 
-  // A galvanic forge. Porcelain fork, weathered copper bus bars and an open pair
-  // of square induction coils. A bolt reads across the gap even on the idle machine.
-  private static void stormglass(WorkshopGeometry m, float time, boolean active) {
-    int arc = active ? 0xf1fffb : 0x86edfe;
-    int corona = active ? 0x54e6ff : 0x2299ce;
-    // Insulated feet and twin return lines. Daylight should show under the bench.
-    for (int x : new int[]{-65,-31,14,34}) {
-      part(m, PATINA, x-5,0,-6, x+5,3,22);
-      part(m, PORCELAIN, x-3,3,-4, x+3,9,20);
-      part(m, COPPER, x-2,4,-5, x+2,8,-4);
+  // Split a geode around the intake and let the cut faces rise out of the
+  // earth. A freed amethyst answers a second, inverted one above the rune.
+  // Their pulse travels below the open sluice to the flowering chorus root.
+  private static void echoBloom(WorkshopGeometry m, float time, boolean active) {
+    String shell = "smooth_basalt", seam = "calcite", gem = "amethyst_block";
+    int spark = active ? 0xffedcc : 0xbaffff;
+    int glow = active ? 0xff8e8f : 0xcc70ff;
+    part(m, shell, -55,0,3, -42,3,16);
+    part(m, shell, -58,3,-4, -38,5,18);
+    part(m, shell, -67,5,-5, -31,9,21);
+    part(m, seam, -64,9,-3, -32,11,18);
+    part(m, gem, -62,11,-2, -35,13,17);
+    part(m, CHAR, -56,13,-6, -40,16,7);
+    // Broken, stepped rim. Leave a fissure in front to show the crown of
+    // small crystals growing beneath the bowl rather than concealing it.
+    for (int side = -1; side <= 1; side += 2) {
+      int x = -48 + side*14;
+      part(m, shell, x-4,2,2, x+4,5,17);
+      part(m, shell, x-4,2,-7, x+4,5,2);
+      part(m, shell, x-5,5,-8, x+5,9,-5);
+      part(m, seam, x-4,9,-7, x+4,12,-3);
+      part(m, gem, x-3,12,-6, x+3,15,-3);
+      int edge = -48+side*21;
+      part(m, shell, edge-2,9,8, edge+2,19,21);
+      part(m, shell, edge-2,5,2, edge+2,9,21);
+      part(m, shell, x-4,9,18, x+4,22,22);
+      part(m, seam, x-3,13,9, x+3,23,18);
+      part(m, gem, x-3,14,8, x+3,24,9);
+      part(m, gem, x-3,23,10, x+3,27,18);
+      part(m, "purpur_block", x-2,27,11, x+2,30,16);
+      light(m, glow, x-1,30,12, x+1,32,15);
+      int ax = -48+side*9;
+      part(m, gem, ax-2,13,10, ax+2,20,16);
+      light(m, glow, ax-1,20,12, ax+1,22,15);
     }
-    for (int z : new int[]{11,17}) {
-      part(m, "exposed_copper", -28,4,z, -24,7,z+3);
-      part(m, "exposed_copper", -21,4,z, 2,7,z+3);
-      part(m, "exposed_copper", 5,4,z, 11,7,z+3);
-      part(m, PATINA, -24,3,z-1, -21,8,z+4);
-      part(m, PATINA, 2,3,z-1, 5,8,z+4);
+    part(m, gem, -54,13,10, -42,16,18);
+    part(m, "budding_amethyst", -52,16,11, -44,20,17);
+    light(m, glow, -50,20,12, -46,23,16);
+    light(m, spark, -49,23,13, -47,25,15);
+    // The seam descends into a pointed keystone, mirroring the shard above.
+    part(m, gem, -55,5,-7, -41,10,-5);
+    part(m, gem, -53,3,-6, -43,5,-4);
+    part(m, gem, -51,1,-6, -45,3,-3);
+    light(m, glow, -53,7,-8, -43,9,-7);
+    light(m, spark, -50,5,-8, -46,7,-7);
+    light(m, glow, -49,3,-7, -47,5,-6);
+    // Offset the two halves of the cut to give the floating shard a light
+    // side and a dark side. The live crystal dips towards the donor.
+    float y = 37 + (float)Math.sin(time*.11F) - 2*(float)Math.sin(m.progress()*Math.PI);
+    part(m, gem, -54,y-3,11, -48,y+4,20);
+    part(m, "purpur_block", -48,y-3,11, -42,y+4,20);
+    part(m, gem, -52,y-6,12, -44,y-3,19);
+    part(m, gem, -52,y+4,12, -44,y+7,19);
+    light(m, glow, -50,y-9,14, -46,y-6,17);
+    light(m, glow, -50,y+7,14, -46,y+10,17);
+    light(m, spark, -49,y-3,10, -47,y+4,11);
+    light(m, spark, -52,y,10, -49,y+2,11);
+    light(m, spark, -47,y,10, -44,y+2,11);
+
+    // A shattered ribbon crosses the single low sill. Nothing intrudes
+    // into the player's free space between donor and receiving rune.
+    part(m, "obsidian", -30,2,14, -21,5,20);
+    part(m, gem, -25,5,15, -20,9,19);
+    part(m, gem, -13,2,14, -7,6,20);
+    for (int i = 0; i < 4; i++) {
+      int x = -23+i*4;
+      float h = 12+2*(float)Math.sin(i+time*.12F);
+      light(m, i == (int)(time*(active ? .45F : .1F))%4 ? spark : glow,
+          x,h-1,16, x+2,h+1,18);
     }
-    part(m, PATINA, -71,9,-6, -25,12,22);
-    part(m, PATINA, 8,9,-6, 40,12,22);
-    part(m, PATINA, -6,9,10, 8,12,22);
-    part(m, PORCELAIN, -70,12,-5, -26,14,21);
-    part(m, PORCELAIN, -5,12,11, 8,14,21);
-    part(m, PORCELAIN, 8,12,-5, 39,14,21);
-    part(m, PATINA, -56,14,-7, -40,16,7);
-    part(m, PATINA, 8,14,-7, 24,16,7);
-    part(m, COPPER, -35,14,-4, -29,16,4);
-    // A low charge counter in the front lip. The lit segment travels to the rune.
-    for (int i=0; i<7; i++) {
-      int x = -58+3*i;
-      int step = (int)(time * (active ? .7F : .12F)) % 7;
-      light(m, step == i ? arc : corona, x,10,-7, x+2,11,-6);
+
+    // A displaced patch of pale End stone. The high stem is deliberately
+    // off center so the two islands have radically different weight.
+    String rock = "end_stone", bark = "purple_terracotta", bud = "purpur_block";
+    part(m, rock, -7,0,12, 7,6,22);
+    part(m, rock, 7,0,10, 26,7,21);
+    part(m, rock, 26,0,9, 33,7,19);
+    part(m, rock, 16,3,4, 26,8,10);
+    part(m, rock, 10,8,-4, 23,12,10);
+    part(m, rock, 23,8,-2, 26,11,10);
+    part(m, rock, 26,7,-4, 36,12,10);
+    part(m, rock, 36,9,3, 39,12,10);
+    // The stepped root curls under the floating island and flowers downwards.
+    part(m, bark, 19,5,-2, 26,8,4);
+    part(m, bark, 26,4,0, 32,7,4);
+    part(m, bud, 29,2,-1, 34,4,5);
+    light(m, spark, 30,1,1, 33,2,4);
+    part(m, bark, 29,7,-6, 33,12,-4);
+    part(m, bark, 31,12,-4, 33,14,0);
+    part(m, gem, 28,5,-6, 34,7,-3);
+    light(m, glow, 30,4,-5, 32,5,-4);
+    part(m, bark, 10,12,-3, 22,16,7);
+    part(m, bud, 9,12,-5, 23,15,-3);
+    part(m, bark, 24,7,10, 35,17,19);
+    part(m, bark, 23,17,11, 33,25,20);
+    part(m, bark, 13,19,12, 23,25,19);
+    part(m, bark, 12,25,11, 20,37,19);
+    part(m, bark, 10,33,3, 20,39,11);
+    part(m, bark, 12,35,-13, 18,40,3);
+    part(m, bark, 30,12,0, 35,14,10);
+    part(m, bud, 29,14,0, 36,16,6);
+    // One branch curls towards the rune and arrests an inverted shard.
+    // The other reaches upwards with a half-open chorus flower.
+    part(m, bark, 4,29,12, 12,34,18);
+    part(m, bark, -4,29,12, 4,38,18);
+    part(m, bud, -6,31,11, 6,35,12);
+    part(m, bud, -6,34,12, -4,40,19);
+    part(m, bud, 4,34,12, 6,40,19);
+    part(m, gem, -3,38,13, 3,42,17);
+    light(m, glow, -2,42,14, 2,45,16);
+    part(m, gem, -3,23,13, 3,29,17);
+    light(m, glow, -2,20,14, 2,23,16);
+    for (int i=0; i<3; i++) {
+      float drop = (time*(active ? .085F : .023F)+i/3F)%1;
+      float h = 19 - 12*drop;
+      light(m, spark, -1,h-1,14, 1,h,16);
     }
-    // The fork's pole pieces sit on a stepped yoke, behind the donor.
-    part(m, PATINA, -70,14,10, -26,17,21);
-    part(m, "dark_prismarine", -60,17,11, -36,22,20);
-    part(m, PATINA, -59,22,10, -37,26,21);
-    part(m, PORCELAIN, -56,26,11, -40,30,20);
-    for (int s = -1; s <= 1; s += 2) {
-      int x = -48+6*s;
-      part(m, PATINA, x-2,30,10, x+2,44,21);
-      for (int j = 0; j < 3; j++) {
-        int y = 32+j*4;
-        part(m, PORCELAIN, x-2,y,8, x+2,y+2,10);
-      }
-      part(m, COPPER, x-2,44,9, x+2,47,22);
-      // Copper binding wound around the two smaller feeder transformers.
-      int pin = -48+16*s;
-      part(m, PORCELAIN, pin-4,17,10, pin+4,30,21);
-      for (int y = 18; y < 29; y += 4) {
-        part(m, COPPER, pin-5,y,8, pin+5,y+2,10);
-        part(m, COPPER, pin-5,y,21, pin+5,y+2,23);
-      }
-      part(m, PATINA, pin-5,30,9, pin+5,32,22);
+    part(m, bark, 27,25,12, 34,32,19);
+    part(m, bark, 31,32,13, 37,38,19);
+    part(m, bud, 28,38,10, 39,43,21);
+    part(m, rock, 30,43,12, 37,46,19);
+    part(m, gem, 29,36,9, 33,42,10);
+    part(m, gem, 34,36,9, 38,42,10);
+    light(m, spark, 32,40,8, 35,43,9);
+    light(m, spark, 32,46,14, 35,48,17);
+    // The fully open blossom holds the pull between its lower petals.
+    part(m, bud, 11,32,-20, 21,42,-13);
+    part(m, rock, 13,35,-22, 19,41,-20);
+    light(m, spark, 14,36,-23, 18,40,-22);
+    part(m, bud, 12,42,-20, 20,46,-16);
+    part(m, gem, 14,46,-19, 18,48,-16);
+    for (int x : new int[]{8,21}) {
+      part(m, bud, x,34,-21, x+3,42,-14);
+      part(m, gem, x,35,-23, x+3,40,-21);
+      light(m, glow, x,40,-22, x+3,41,-21);
     }
-    // A single squared arc spans the ceramic gap. The joint jumps in whole pixels.
-    int shift = active ? (int)(time*.5F)%3 - 1 : 0;
-    light(m, corona, -52,44,14, -44,46,16);
-    light(m, arc, -48+shift,41,14, -46+shift,44,16);
-    light(m, arc, -50+shift,39,14, -46+shift,41,16);
-    light(m, arc, -50+shift,36,14, -48+shift,39,16);
-    light(m, arc, -50+shift,34,14, -46+shift,36,16);
-    light(m, arc, -48,30,14, -46,34,16);
-    // Open copper windings around opposing vertical flux cores.
-    part(m, "dark_prismarine", -6,14,9, 39,18,22);
-    for (int x : new int[]{0,32}) {
-      part(m, PATINA, x-6,18,10, x+6,21,21);
-      part(m, PORCELAIN, x-4,21,12, x+4,43,19);
-      for (int i=0; i<5; i++) {
-        int y = 22+4*i;
-        part(m, COPPER, x-6,y,9, x+6,y+2,12);
-        part(m, COPPER, x-6,y,19, x+6,y+2,22);
-        part(m, COPPER, x-6,y,12, x-4,y+2,19);
-        part(m, COPPER, x+4,y,12, x+6,y+2,19);
-        boolean live = i == (int)(time*(active ? .5F : .08F))%5;
-        light(m, live ? arc : corona, x-2,y+2,11, x+2,y+3,12);
-      }
-      part(m, PATINA, x-6,43,10, x+6,45,21);
-      part(m, COPPER, x-3,45,12, x+3,47,19);
-    }
-    part(m, PORCELAIN, 11,18,10, 21,41,21);
-    part(m, PATINA, 6,41,10, 26,44,21);
-    part(m, COPPER, 10,44,11, 22,46,20);
-    // A horizontal insulator carries the pull. Echo the arc on the ceramic
-    // panel in a stepped bolt of light, pointed down towards the switch.
-    part(m, PATINA, 12,35,-12, 20,41,-10);
-    for (int z = -10; z <= 5; z += 5) {
-      part(m, PORCELAIN, 11,33,z, 21,43,z+2);
-      part(m, PATINA, 12,35,z+2, 20,41,z+5);
-    }
-    part(m, PATINA, 11,32,-20, 21,44,-12);
-    part(m, COPPER, 10,34,-19, 11,42,-13);
-    part(m, COPPER, 21,34,-19, 22,42,-13);
-    part(m, PORCELAIN, 12,44,-19, 20,46,-13);
-    part(m, "dark_prismarine", 12,33,-21, 20,43,-20);
-    light(m, arc, 16,41,-22, 19,42,-21);
-    light(m, arc, 15,40,-22, 18,41,-21);
-    light(m, arc, 14,39,-22, 17,40,-21);
-    light(m, arc, 13,37,-22, 19,39,-21);
-    light(m, arc, 15,36,-22, 18,37,-21);
-    light(m, arc, 15,35,-22, 17,36,-21);
-    light(m, arc, 14,34,-22, 16,35,-21);
   }
 
   // An older smithy. Leather bellows squeeze on either side of the flue,

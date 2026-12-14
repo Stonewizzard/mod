@@ -7,9 +7,9 @@ import time
 
 
 @contextmanager
-def temple_clip(qa):
+def temple_clip(qa, name='workshop-temple'):
     """Capture the whole climb and offering for review without downloading the full session."""
-    video = qa / 'captures' / 'workshop-temple.mp4'
+    video = qa / 'captures' / (name + '.mp4')
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
                            '-video_size', '1280x720', '-framerate', '12', '-i', os.environ['DISPLAY'],
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
@@ -124,22 +124,26 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
             aim('temple_target')
             use()
             expect(shopCollected=True, shopTarget=False)
-        # Repeat with a different part. Only move the camera away after the player confirms.
+        # Repeat at night. Only move the camera away after the player confirms.
+        native_chat_command('time set midnight')
         key(2)
         aim('temple_target')
         use()
         expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
         aim('temple_pull')
         key('F1')
-        confirm()
-        expect(shopCorrupt=True, shopPhase=5)
-        command('shop_temple_pulse')
-        expect(shopScene='shop_temple_pulse')
-        for ticks, label in ((41, 'stairlight'), (28, 'heartlight')):
-            wait_for(lambda s: s.get('shopTicks', 0) <= ticks, label)
-            capture('workshop-temple-'+label, .04)
-        expect(shopPhase=0, shopCorrupt=True)
+        with temple_clip(qa, 'workshop-temple-night'):
+            confirm()
+            expect(shopCorrupt=True, shopPhase=5)
+            command('shop_temple_pulse')
+            expect(shopScene='shop_temple_pulse')
+            for ticks, label in ((41, 'stairlight'), (28, 'heartlight')):
+                wait_for(lambda s: s.get('shopTicks', 0) <= ticks, label)
+                capture('workshop-temple-'+label, .04)
+            expect(shopPhase=0, shopCorrupt=True)
+            capture('workshop-temple-night', .5)
         key('F1')
+        native_chat_command('time set noon')
     command('shop_guardian')
     expect(shopScene='shop_guardian', shopFormed=False, shopKind='FOUNDRY')
     key('F1')
@@ -264,7 +268,8 @@ def previews(qa, process):
     for shot in sorted((qa / 'captures').glob('workshop-*.png')):
         if shot.name.endswith('-1.png') or shot.name in (
                 'workshop-temple-2.png', 'workshop-temple-bloom.png', 'workshop-temple-roots.png',
-                'workshop-temple-release.png', 'workshop-temple-loaded.png'):
+                'workshop-temple-release.png', 'workshop-temple-loaded.png',
+                'workshop-temple-stairlight.png', 'workshop-temple-heartlight.png', 'workshop-temple-night.png'):
             continue
         original = shot.replace(originals / shot.name)
         process('convert', str(original), '-resize', '800x450', '+dither', '-colors', '256',

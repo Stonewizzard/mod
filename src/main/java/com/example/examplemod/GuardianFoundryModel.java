@@ -171,8 +171,8 @@ public final class GuardianFoundryModel {
     // Twin open stacks, with heat bands rather than solid caps.
     stack(-65,24,50,80);
     stack(-42,26,57,70);
-    pair("smooth_sandstone",14,17,10,19,36,14);
-    pair("smooth_sandstone",9,36,10,17,42,14);
+    pair("sandstone_top",14,17,10,19,36,14);
+    pair("sandstone_top",9,36,10,17,42,14);
     box(clay,-51,38,10,-33,44,14);
     box("red_sandstone",-47,38,8,-37,44,10);
     box(ROCK,-56,18,12,-28,36,14);
