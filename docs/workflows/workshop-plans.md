@@ -1,8 +1,8 @@
 # Building the runic workshops
 
-[In-game gallery](#minecraft-gallery) · [Operating instructions](workshop-controls.md) · [Gleaning Circle and Whetstone Cross](workshop-arrays.md)
+[In-game gallery](#minecraft-gallery) · [Operating instructions](workshop-controls.md) · [Soul Willow and tool repair](workshop-arrays.md)
 
-Place the central rune facing you. Use it to see the next missing block and its coordinates. Face the same way to place all fittings, including the sideways sluices. Sneak while placing a block against a control. The frame forms automatically when complete. The Runestone and Runeglass turn into a machine with a lit central glyph. Watch for white sparks and listen for a chime. Breaking the frame returns the remaining blocks to their original form. If an apparently correct block is flagged, check its orientation.
+Place the central rune facing you. Use it to see the next missing block and its coordinates. Face the same way to place all fittings, including the sideways sluices. Sneak while placing a block against a control. The frame forms automatically when complete. The Runestone and Runeglass take the shape of the workshop. The rune becomes its work surface. Watch for white sparks and listen for a chime. Breaking the frame returns the remaining blocks to their original form. If an apparently correct block is flagged, check its orientation.
 
 Each drawing shows one layer from above. **Start at layer 0 with the front edge at the bottom**. Leave a walkway in front for operating the controls. Remove temporary supports before the final test. The patterns rotate with the rune.
 
@@ -100,13 +100,14 @@ Layer 3
 
 ## Transfer Forge
 
-Use the **Rune of Transfer**. Gather 22 × `#`, 2 × `=`, 1 × `D`, 1 × `O`, 1 × `P`, 2 × `r`.
+Use the **Rune of Transfer**. Allow **7 × 4 blocks, five blocks tall**. Gather 58 Runestone, six clear Runeglass, two Runic Sluices, one Runic Dial, one Runic Valve and one Runic Intake. The two sluices cross from the donor intake towards the receiving rune.
 
 ```text
-Layer 0   Layer 1   Layer 2
-#######   #r#.###   .r..###
-###.@##   .O==_D.   ._...#.
-.......   .....P.   .....#.
+Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
+.#####.   .#####.   ..###..   ..###..   .......
+#######   #######   #######   #######   ..#g#..
+####@##   .O==_D.   .gggg#.   .##g##.   .......
+.......   .....P.   .....#.   .......   .......
 ```
 
 ## Influence Altar
@@ -125,27 +126,11 @@ Layer 3
 .....
 ```
 
-## Sculk Chamber
-
-Use the **Rune of Binding**. Gather 20 × `#`, 1 × `P`, 3 × `a`, 5 × `s`, 6 × `t`.
-
-```text
-Layer 0  Layer 1  Layer 2
-##s##    #sas#    #tat#
-#s@s#    t._#t    t..#t
-.....    ...P.    ...#.
-
-Layer 3
-.###.
-##a##
-.....
-```
-
 ## Sculk Temple
 
-**Design D** occupies a 13 × 13 base and rises eight blocks. Gather 391 Runestone, 55 sculk blocks, 17 cyan Runeglass, 11 tinted Runeglass and one Rune of Binding. The cyan glass on your right becomes a sensor.
+Each design occupies a 13 × 13 base and rises eight blocks. Gather 391 Runestone, 55 sculk blocks, 17 cyan Runeglass, 11 tinted Runeglass and one Rune of Binding. The cyan glass on your right becomes a sensor.
 
-Build five receding terraces. Place the rune in the middle of layer 5, facing the stairs. Build the shrine behind it. Clear the marked air spaces for the stair and the rising offering. Sneak-use an incomplete Rune of Binding to switch its hints between chamber and temple.
+Build five receding terraces. Place the rune in the middle of layer 5, facing the stairs. Build the shrine behind it. Clear the marked air spaces for the stair and the rising offering.
 
 ```text
 Layer 0          Layer 1          Layer 2          Layer 3
@@ -179,8 +164,10 @@ Layer 4          Layer 5          Layer 6          Layer 7
 ...._____....    .............    .............    .............
 ```
 
-Climb the front steps. Place an offering on the summit rune and [use the cyan sensor](workshop-controls.md#sculk-temple-d). **Corruption permanently ends all work on the piece.**
+Climb the front steps. Place an offering on the summit rune and [use the cyan sensor](workshop-controls.md#sculk-temple). **Corruption permanently ends all work on the piece.**
 
 ## Minecraft gallery
 
-[Compare all 28 designs](workshop-studies.md). Sculk Temple D and the [six arrays](workshop-arrays.md) each have their own plan. For the other workshops, A, B and C share a construction plan. The retired foundry and still footprints are only available to existing saves.
+[Compare all 25 designs](workshop-review-2.md). Use the Workshop Builder for alternate finishes on a shared frame. Building that frame by hand gives you A. The [three repair stations](workshop-arrays.md) each have their own construction plan.
+
+Previously built machines can resume on their old frames. Keep their central rune in place when repairing them. A fresh rune uses the plans in this guide.

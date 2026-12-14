@@ -1,5 +1,7 @@
 # Ancient Discoveries · 28 workshop designs
 
+**Archived first review.** [Current selection and playtest](workshop-review-2.md). The instructions here describe [the original build](https://github.com/Stonewizzard/mod/tree/f2bcbbcc09cb7c1b51c5f0b5fa88489faefeb4a8).
+
 All pictures and clips come from the Minecraft client. Compare A, B and C from the front. Choose a name for a larger image, or open the second view to check the depth. [Sculk Temple D](#7d-sculk-temple) has its own staircase and summit controls.
 
 In Creative, **sneak-use the Workshop Builder** to choose a machine. **Use in air** to cycle A, B and C. Place it on clear ground at the front center. Each placement remembers its design. The six arrays each have their own construction plan. Other shared frames default to A when built by hand. Sneak-use once after the Sculk Chamber to get the separate temple plan.
@@ -80,7 +82,7 @@ The three smaller chambers share a ground-level tray. Compare the ribs, the susp
 
 Carved serpents guard the steps of a 13 × 13 pyramid. Sculk breaks through five dark terraces. The shrine opens its eyes when the offering lands. Confirmation sends a pulse up the staircase, closes the fangs and draws the sculk over the item. The tread, stepped fret, plumes, masonry and sculk crust use original 16 × 16 textures.
 
-[Watch the Survival climb and corruption](../visuals/studies/temple.mp4) · [Side view](../visuals/studies/temple-2.webp) · [Foot of the stairs](../visuals/studies/temple-base.webp) · [Top landing](../visuals/studies/temple-landing.webp) · [Construction](workshop-plans.md#sculk-temple) · [Controls](workshop-controls.md#sculk-temple-d)
+[Watch the Survival climb and corruption](../visuals/studies/temple.mp4) · [Side view](../visuals/studies/temple-2.webp) · [Foot of the stairs](../visuals/studies/temple-base.webp) · [Top landing](../visuals/studies/temple-landing.webp) · [Construction](workshop-plans.md#sculk-temple) · [Controls](workshop-controls.md#sculk-temple)
 
 Stand at the summit and offer a recovered component. Tap the cyan sensor with empty hands for a preview. Sneak and tap it again to permanently corrupt the piece. This costs 100 XP in Survival. The growth closes over the offering, breaks into spores and reveals the result.
 
