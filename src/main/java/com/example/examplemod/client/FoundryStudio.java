@@ -102,7 +102,7 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
     }
     for(int x:new int[]{-7,7}) for(int z:new int[]{-4,4}) {
       level.setBlock(origin.offset(x,0,z),Blocks.OCHRE_FROGLIGHT.defaultBlockState(),2);
-      level.setBlock(origin.offset(x,1,z),Blocks.WAXED_EXPOSED_COPPER_GRATE.defaultBlockState(),2);
+      level.setBlock(origin.offset(x,1,z),BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_exposed_copper_grate")).defaultBlockState(),2);
     }
     level.setBlock(origin, BuiltInRegistries.BLOCK.getValue(
         Identifier.parse("examplemod:melting_rune")).defaultBlockState(), 2);
