@@ -2,6 +2,10 @@
 
 ## Pick up here
 
+### Creative workshop shortcuts · 14 December
+
+The player wants to test prebuilt multiblocks. [#122](https://github.com/Stonewizzard/mod/pull/122) provides an [optional test pack](docs/playtest/README.md) for the existing #121 JAR. In Creative with commands enabled, use `/function ad:all` on a clear site or `/function ad:guardian` and `/function ad:press` individually. Preserve normal formation, material costs and Survival recipes. Regenerate the pack when workshop layouts change.
+
 ### Combined in-game review · 14 December 2026
 
 Use `main` for the combined playtest. The player requested the workshop and geode features together. [Workshop construction](docs/workflows/workshop-plans.md) · [Controls](docs/workflows/workshop-controls.md) · [25 regional geodes](docs/workflows/regional-geodes.md) · [Size controls](docs/workflows/large-geodes.md) · [Layer recipes](docs/workflows/layered-geodes.md). Keep #101, #109 and #120 as historical QA snapshots. Their disposable drivers are excluded.
