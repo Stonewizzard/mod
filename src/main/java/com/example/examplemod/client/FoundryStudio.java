@@ -100,10 +100,6 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
         level.setBlock(origin.offset(x,1,z),(rng.nextBoolean()?Blocks.FERN:Blocks.MOSS_CARPET).defaultBlockState(),2);
       }
     }
-    for(int x:new int[]{-7,7}) for(int z:new int[]{-4,4}) {
-      level.setBlock(origin.offset(x,0,z),Blocks.OCHRE_FROGLIGHT.defaultBlockState(),2);
-      level.setBlock(origin.offset(x,1,z),BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("waxed_exposed_copper_grate")).defaultBlockState(),2);
-    }
     level.setBlock(origin, BuiltInRegistries.BLOCK.getValue(
         Identifier.parse("examplemod:melting_rune")).defaultBlockState(), 2);
   }
@@ -167,14 +163,14 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
         }
       }
       collector.submitCustomGeometry(poses,RenderTypes.entitySolid(texture),(p,v)->{
-        var m = new WorkshopMesh(p,v,t>11 ? 0xb00080 : 0xe000b0);
+        var m = new WorkshopMesh(p,v,t>11 ? 0xd000b0 : 0xf000e0);
         m.tile = tile;
         draw(m,layer.primitives);
       });
       poses.popPose();
     }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p,v)->{
-      var m=new WorkshopMesh(p,v,t>11 ? 0xb00080 : 0xe000b0);
+      var m=new WorkshopMesh(p,v,t>11 ? 0xd000b0 : 0xf000e0);
       if(still && t<11) {
         float fillHeight=12+21*(ease(t,2,4.5F)-ease(t,6.2F,8.4F));
         m.glow(0x127b6e,-34,33,-7,-18,33+fillHeight,6);

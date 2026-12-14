@@ -46,6 +46,7 @@ materials={
     O:('deepslate_bricks',0xd9cdcb),X:('cracked_deepslate_bricks',0xf5eee2),
     Z:('blue_terracotta',0xb2eaff),RED:('red_wool',0xf1baa0),
     FELT:('cyan_wool',0x7dc4ca),ROOT:('dark_oak_log',0xd9c6b4),
+    12:('red_wool',0xa9796b),13:('yellow_wool',0xe9b480),
     DUST:('gravel',0xc4b7aa),
 }
 
@@ -193,8 +194,8 @@ def beast(x,z,still=False):
         box(I,x+s*17,29,z-6,4,6,5)
         box(O,x+s*25,70,z+8,10,8 if s>0 else 14,14)
         if restored:
-            box(-0x96ffd1 if still else L,x+s*13,56,z-5.1,12,3,1)
-            box(-0xe7ffba if still else F,x+s*11,56,z-5.8,3,3,1)
+            box(-0x96ffd1 if still else L,x+s*13,55,z-5.1,15,4,1)
+            box(-0xe7ffba if still else F,x+s*11,55,z-5.8,4,4,1)
     box(I,x,49,z-6,8,15,10)
     box(D,x,46,z-7,16,6,11)
     box(K,x,35,z,27,11,5)
@@ -256,7 +257,11 @@ def span():
         if restored:
             box(D,80,43,-20,22,9,25)
             box(B,80,52,-20,12,39,12)
-            box(B,-53,80,-8,11,16,32)
+            box(B,-53,80,-8,11,16,36)
+            for x in [-73,-33]:
+                box(I,x,69,-4,9,9,19)
+                line(B,x,74,-8,x,86,-21,6)
+                box(C,x,71,-14,4,5,3)
             box(B,13,84,-21,158,12,13)
             box(U,15,95,-21,160,3,14)
             for x in [-55,-50,77,82]:
@@ -271,10 +276,19 @@ def span():
         column(82,-21,83,18)
         box(W,-55,84,-9,18,8,37)
         box(Y,-55,91,-18,23,7,18)
+        for x in [-69,-37]:
+            box(W,x,69,-2,9,15,14)
+            for i in range(3):
+                box(Y,x,69+i*5,-10-i*5,10,6,9)
+        box(Z,-53,80,-21,40,5,16)
         for s,x in [(1,-53),(-1,82)]:
             box(W,x,85,-21,25,11,16)
             for i in range(3):box(Y,x+s*(9+i*5),76+i*4,-21,9,10,15)
             box(Z,x,95,-21,23,3,16)
+        if not restored:
+            box(W,-27,86,-22,13,6,14)
+            box(Y,57,86,-22,11,7,15)
+            box(Z,59,88,-30,11,3,1)
         if restored:
             box(W,14,86,-21,118,9,13)
             box(Y,14,95,-21,123,3,16)
@@ -300,11 +314,15 @@ def span():
                 box(C,x,84,-21,4,11,15)
             # Mended canvas shades the work bench and the water supply.
             for x in range(-33,91,11):
-                c=RED if x<33 or x>=55 else R
+                c=RED if x<33 or x>=55 else 12
                 line(c,x,93,-29,x,107,24,11.2)
                 box(c,x,85+x%4,-29,11,9,2)
                 box(Y,x,86+x%4,-30.3,11,2,1)
+            for x in [-29,76]:
+                cloth(x,91,-32,12,18,RED,13)
             box(B,27,100,24,131,7,8)
+            box(B,-30,49,25,7,53,8)
+            line(U,82,87,22,81,101,24,8)
             hook(82,42,-29)
             lamp(82,32,-22)
             for x in [-7,63]:
@@ -393,7 +411,18 @@ def forge():
 
 def clockwall():
     if site==0:
+        # The altar stands against an older guardian. Keep its eyes clear above the sight glass.
+        box(X,-26,0,28,68,25,33)
+        save()
         beast(-26,13,True)
+        for row in parts:
+            assert row[0] == 0
+            row[3]+=25
+            row[6]+=25
+        box(D,-26,25,10,31,14,11)
+        for side in [-1,1]:
+            box(I,-26+side*13,28,1,5,41,13)
+            box(S,-26+side*13,42,-6,6,12,3)
         # Two open hands flanking the column.
         for s in [-1,1]:
             x=-26+s*24
@@ -436,6 +465,14 @@ def clockwall():
             box(B,-47,15,-4,19,5,17)
             amphora(-48,20,-5,N)
             vine(-47,39,-8,14)
+            box(B,-26,62,4,44,7,8)
+            for x in [-39,-13]:
+                box(U,x,25,2,4,42,6)
+                line(B,x,26,-5,x,14,8,5)
+            for i in range(3):
+                x=-55+i*5
+                rope(x,-7,59+i*4,81)
+                vine(x,64+i*4,-8,11-i*2)
 
 def still():
     c=[O,W,J][site]
@@ -463,6 +500,24 @@ def still():
         for y in [35,62]:box(C,x,y,-7,3,3,4)
     for i in range(7):
         box(Y,-33,37+i*4,-8,4 if i%2==0 else 2,1,1)
+    if site==0:
+        box(D,-26,27,0,29,6,19)
+        for x in [-39,-13]:
+            box(C,x,28,-10,3,5,2)
+    elif site==1:
+        for y in [30,65]:
+            box(Z,-26,y,0,26,5,19)
+            box(G,-26,y+2,-10,26,2,2)
+        for x in [-36,-16]:
+            box(Y,x,35,0,4,30,16)
+            for y in [36,60]:
+                box(Z,x,y,-8,5,3,2)
+    else:
+        for y in [34,57]:
+            box(C,-26,y,0,24,2,19)
+            box(U,-26,y+2,0,24,2,19)
+            box(K,-18,y,-10,4,4,2)
+            box(G,-18,y+1,-11,2,2,1)
     box(B,-26,28,0,23,5,19)
     box(C,-26,27,0,16,2,14)
     box(G,-26,25,0,8,3,8)
@@ -497,6 +552,12 @@ def still():
         box(D,8,0,14,12,65,15)
         box(S,8,50,4,14,13,9)
         hook(8,46,-4)
+        for y in [35,62]:
+            pot(G,37,y,0,12,2)
+        for x in [27,47]:
+            box(D,x,34,3,6,31,8)
+            box(I,x,38,-1,4,22,3)
+        lamp(58,0,-11)
     elif site==1:
         column(13,8,60,12)
         box(Y,9,65,2,63,5,13)
@@ -510,7 +571,12 @@ def still():
         line(U,-6,43,3,18,66,4,5)
         hook(-6,45,-7)
         amphora(16,0,-12,N,1.4)
-        lamp(54,10,0)
+        box(B,59,0,4,13,5,21)
+        box(U,59,5,4,15,5,23)
+        lamp(59,10,-1)
+        amphora(59,10,10,T,.75)
+        for y in [34,63]:pot(C,37,y,0,12,2)
+        box(N,37,34,8,16,30,5)
     box(V,6,69,0,65,2,9)
     box(C,6,74,0,66,2,10)
     for x in [-14,13,31]:box(G,x,68,0,3,9,11)
@@ -528,13 +594,13 @@ def scene(which,kind,fixed):
 def review(qa,process,native_chat_command,command,expect,capture):
     process("xdotool","key","Escape")
     expect(screen="InGame")
-    native_chat_command("time set 12700")
+    native_chat_command("time set 10000")
     process("xdotool","key","F1")
     count=0
     def shoot(design,version,phase,label,delay=.9):
         nonlocal count
         count+=1
-        camera=[2.4,5.35,11.7,0,3.21,.43] if design==forge else [-2.45,4.7,9.32,0,2.99,0]
+        camera=[2.4,5.45,11.15,0,3.21,.43] if design==forge else [-2.45,5.13,9.65,0,3.53,0] if version==0 else [-2.45,4.75,8.97,0,3.08,0]
         command("foundry_study",number=count,camera=camera,phase=phase,still=design==still,
                 parts=scene(design,version,phase<11))
         expect(study=count)
