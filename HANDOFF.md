@@ -8,6 +8,10 @@
 
 **After the video review · 13 December 2026.** The player approved integrating the overnight prototypes and has yet to try them in game. Use `main` for playtesting. [The review](docs/workflows/morning-review.md) links the original PRs, their tested revisions and Minecraft captures. [Watch a recovered tip become a refitted pickaxe](docs/visuals/review/journey.mp4). The individual changes in #81–100 and the anvil checks in [#102](https://github.com/Stonewizzard/mod/pull/102) form the new baseline, including these [20 work orders](docs/workflows/README.md) in #83. Keep [#101](https://github.com/Stonewizzard/mod/pull/101) as a disposable test snapshot only. Its two extra integration tests and combined capture driver belong to that snapshot. **Do not merge #101.**
 
+### Lowering bell · 14 December
+
+The player likes the closing action of option 2 in #116 and wants a different appearance for the right-hand assembly. Preserve the clean timber bench, lantern, glass, upper channel and chain. [Compare the three new hoods in Minecraft](docs/workflows/forge-bell.md). No exterior has been chosen. Keep the playable Still and its donor confirmation intact.
+
 ### Timber Still · 14 December
 
 The player passed on the hinged hourglass. The current reference is the timber frame in #113 with its lantern, upright glass, chain and elevated channel. Remove both pots and the glowing plaque from the workbench. [Compare the three new distillers in Minecraft](docs/workflows/timber-distiller.md). These are visual studies only. Preserve the playable Still, its stored measures and confirmation before destroying a donor. The guardian foundry is being implemented separately in [#115](https://github.com/Stonewizzard/mod/pull/115).
