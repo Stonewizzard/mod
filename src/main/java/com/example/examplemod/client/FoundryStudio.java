@@ -195,9 +195,9 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
         m.glow(0xff9d19,start+1,top,-28,stop-.5F,top+.5F,-14);
         m.glow(0xffec5c,start+2,top+.51F,-24,start+4,top+.8F,-18);
         if(t>4.32F && t<6.74F) for(int j=0;j<12;j++){
-          float a=(t*1.85F+j*.26F)%1, p=x+((j*17)%15-7)*a,q=-21+((j*9)%13-6)*a;
+          float a=(t*1.85F+j*.26F)%1, spark=x+((j*17)%15-7)*a,q=-21+((j*9)%13-6)*a;
           float h=top+36*a*(1-a);
-          m.glow(j%2==0?0xff6613:0xffdc56,p,h,q,p+1.5F,h+1.5F,q+1.5F);
+          m.glow(j%2==0?0xff6613:0xffdc56,spark,h,q,spark+1.5F,h+1.5F,q+1.5F);
         }
       }
       if(tilt>0){
