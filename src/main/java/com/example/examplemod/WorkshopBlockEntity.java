@@ -51,16 +51,29 @@ public final class WorkshopBlockEntity extends BlockEntity {
     boolean changed = be.kind == WorkshopKind.ARRAY
         ? WorkshopArray.tick(be, server) : p.tick(server, pos);
     if (changed) {
+      if (be.kind == WorkshopKind.FOUNDRY && be.layout == 1) {
+        var front = be.front().getCounterClockWise();
+        if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
+          server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
+              SoundSource.BLOCKS, .75F, .72F);
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 50 && p.ticks + p.chill > 50)
+          server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
+              SoundSource.BLOCKS, .75F, 1.3F);
+      }
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
     }
+  }
+
+  private boolean alternateLayout() {
+    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.FOUNDRY;
   }
 
   boolean refresh(ServerLevel server) {
     if (isRemoved() || !server.hasChunkAt(worldPosition) || server.getBlockEntity(worldPosition) != this)
       return false;
     boolean first = WorkshopPattern.of(kind, 0).missing(server, worldPosition, front(), null) == null;
-    boolean second = kind == WorkshopKind.ARRAY
+    boolean second = alternateLayout()
         && WorkshopPattern.of(kind, 1).missing(server, worldPosition, front(), null) == null;
     ambiguous = first && second;
     boolean valid = first != second;
@@ -98,7 +111,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
         AnvilWork.message(player, "Two patterns overlap • Remove the extra ring or cross");
         return;
       }
-      if (kind == WorkshopKind.ARRAY && player.isShiftKeyDown()) layout = 1 - layout;
+      if (alternateLayout() && player.isShiftKeyDown()) {
+        layout = 1 - layout;
+        sync();
+      }
       var missing = WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null);
       if (missing == null) return;
       var at = missing.at(worldPosition, front());
@@ -107,7 +123,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
         case 'w' -> "Water source";
         default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
+      var name = kind == WorkshopKind.FOUNDRY && layout == 1 ? "Guardian Foundry"
+          : kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
       AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
       if (server.hasChunkAt(at))
         server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + .5,
@@ -165,7 +182,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.ticks = Math.clamp(in.getIntOr("Ticks", 0), 0, p.duration);
     p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
     p.choice = in.getIntOr("Choice", 0);
-    layout = kind == WorkshopKind.ARRAY && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
+    layout = alternateLayout() && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
   }
 
   @Override

@@ -144,6 +144,8 @@ public final class WorkshopBlock extends BaseEntityBlock {
         || player.distanceToSqr(Vec3.atCenterOf(pos)) > 64) return InteractionResult.FAIL;
     if (level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop)
       workshop.use(server, operator, hand, WorkshopPort.TARGET);
+    else if (server.getBlockState(pos).is(WorkshopContent.FRAME.get()))
+      WorkshopFrameBlock.operate(server, pos, operator, hand);
     else WorkshopPattern.route(server, operator, hand, pos);
     return InteractionResult.SUCCESS;
   }

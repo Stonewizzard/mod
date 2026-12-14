@@ -215,6 +215,10 @@ public final class WorkshopProcess {
     return foundryHint();
   }
 
+  public boolean finished() {
+    return kind == WorkshopKind.FOUNDRY && phase == IDLE && target.is(ForgedFittings.item(3));
+  }
+
   private boolean loaded() {
     return target.is(AncientAnvilContent.INGOT.get()) && donor.is(Items.COPPER_INGOT)
         && hot.is(Items.LAVA_BUCKET) && cold.is(Items.WATER_BUCKET);

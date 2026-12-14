@@ -26,17 +26,17 @@ public final class WorkshopPattern {
     }
 
     boolean frame() {
-      return "#grbvtas".indexOf(symbol) >= 0;
+      return "#grbvtashclqe".indexOf(symbol) >= 0;
     }
 
     WorkshopPort port() {
       return switch (symbol) {
         case '@' -> TARGET;
-        case 'H' -> HOT;
-        case 'C' -> COLD;
+        case 'h', 'H' -> HOT;
+        case 'c', 'C' -> COLD;
         case 'O' -> DONOR;
-        case 'L' -> LEFT;
-        case 'R' -> RIGHT;
+        case 'l', 'L' -> LEFT;
+        case 'q', 'R' -> RIGHT;
         case 'P' -> PULL;
         case 'D' -> SELECT;
         default -> FRAME;
@@ -46,7 +46,7 @@ public final class WorkshopPattern {
     BlockState state(WorkshopKind kind, Direction front) {
       if (symbol == '@') return WorkshopContent.RUNES.get(kind).get().defaultBlockState()
           .setValue(WorkshopBlock.FACING, front);
-      if (symbol == '=') return WorkshopContent.SLUICE.get().defaultBlockState()
+      if (symbol == '=' || symbol == 'e') return WorkshopContent.SLUICE.get().defaultBlockState()
           .setValue(WorkshopSluice.AXIS, front.getClockWise().getAxis());
       if (port() != FRAME) {
         Block block = switch (port()) {
@@ -142,12 +142,22 @@ public final class WorkshopPattern {
       new WorkshopPattern(WorkshopKind.ARRAY, 1, 2, 2,
           "..g../.###./g#@#g/.###./..g..",
           "...../...P./.._#./...../.....",
-          "...../...#./...#./...../....."));
+          "...../...#./...#./...../....."),
+      // Append only. The original nine layouts own persisted frame indices.
+      // Lowercase fittings and sluices become part of the guardian when it forms.
+      new WorkshopPattern(WorkshopKind.FOUNDRY, 1, 5, 1,
+          ".._#####c##/#h###@#####/###########/#####..###./#####......",
+          ".._____##q./.l__ggg#b##/.####__####/.####..###./.####......",
+          "..______###/.r##____###/.#rr#___###/.####....#./.####......",
+          ".________#_/.####___##_/.####____#./.####....#./.####......",
+          ".________../.##eeeee###/.####....../.###......./.###......."));
 
   static WorkshopPattern of(WorkshopKind kind, int layout) {
     for (var p : ALL) if (p.kind == kind && p.layout == layout) return p;
     throw new IllegalArgumentException("Invalid layout for " + kind);
   }
+
+  boolean guardian() { return kind == WorkshopKind.FOUNDRY && layout == 1; }
 
   private final java.util.Map<Cell, Integer> parts = new java.util.HashMap<>();
 
@@ -193,7 +203,7 @@ public final class WorkshopPattern {
     WorkshopPort port = null;
     for (var pattern : ALL) {
       for (var cell : pattern.cells) {
-        if (cell.port() == FRAME || cell.port() == TARGET || cell.state(pattern.kind, front) != fitting)
+        if (cell.frame() || cell.port() == FRAME || cell.port() == TARGET || cell.state(pattern.kind, front) != fitting)
           continue;
         var origin = cell.origin(pos, front);
         if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)

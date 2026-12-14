@@ -18,10 +18,12 @@ final class WorkshopVisualQa {
   private static volatile BlockPos at;
   private static volatile BlockPos aim;
   private static volatile String scene;
+  private static boolean guardian;
 
   static void command(ServerPlayer p, String action) {
     var level = p.level();
-    if (action.equals("shop_setup")) {
+    if (action.equals("shop_setup") || action.equals("shop_guardian")) {
+      guardian = action.equals("shop_guardian");
       at = p.blockPosition().above(5);
       for (int x = -12; x <= 12; x++)
         for (int z = -10; z <= 15; z++) {
@@ -45,7 +47,7 @@ final class WorkshopVisualQa {
       p.inventoryMenu.broadcastChanges();
     }
     var kind = switch (action) {
-      case "shop_setup" -> WorkshopKind.FOUNDRY;
+      case "shop_setup", "shop_guardian" -> WorkshopKind.FOUNDRY;
       case "shop_still" -> WorkshopKind.STILL;
       case "shop_bath" -> WorkshopKind.BATH;
       case "shop_unveil" -> WorkshopKind.UNVEILER;
@@ -56,20 +58,24 @@ final class WorkshopVisualQa {
       default -> null;
     };
     if (kind != null) {
+      guardian = action.equals("shop_guardian");
       for (var cell : BlockPos.betweenClosed(at.offset(-7, 0, -4), at.offset(7, 6, 3)))
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
-      WorkshopPattern.build(level, at, Direction.SOUTH, kind, action.equals("shop_cross") ? 1 : 0);
+      WorkshopPattern.build(level, at, Direction.SOUTH, kind, guardian || action.equals("shop_cross") ? 1 : 0);
     }
     if (action.equals("shop_setup")) level.removeBlock(at.offset(-5, 0, 1), false);
+    if (action.equals("shop_guardian")) level.removeBlock(at.offset(2, 0, 1), false);
     var base = Vec3.atBottomCenterOf(at);
     var offset = switch (action) {
-      case "shop_gap" -> new BlockPos(-5, -1, 1);
-      case "shop_hot" -> new BlockPos(-5, 1, 0);
-      case "shop_cold" -> new BlockPos(5, 1, 0);
+      case "shop_gap" -> guardian ? new BlockPos(2, -1, 1) : new BlockPos(-5, -1, 1);
+      case "shop_hot" -> guardian ? new BlockPos(-4, 0, 0) : new BlockPos(-5, 1, 0);
+      case "shop_cold" -> guardian ? new BlockPos(3, 0, 1) : new BlockPos(5, 1, 0);
+      case "shop_crucible" -> new BlockPos(0, 1, 0);
+      case "shop_result" -> new BlockPos(3, 1, 0);
       case "shop_target" -> BlockPos.ZERO;
-      case "shop_left" -> new BlockPos(-2, 1, 1);
-      case "shop_right" -> new BlockPos(2, 1, 1);
+      case "shop_left" -> guardian ? new BlockPos(-4, 1, 0) : new BlockPos(-2, 1, 1);
+      case "shop_right" -> guardian ? new BlockPos(4, 1, 1) : new BlockPos(2, 1, 1);
       case "shop_donor" -> new BlockPos(4, 1, 0);
       case "shop_cup" -> new BlockPos(-3, 1, 0);
       case "shop_pull" -> new BlockPos(1, 1, 1);
@@ -85,7 +91,9 @@ final class WorkshopVisualQa {
           offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
     } else {
       aim = null;
-      if (action.equals("shop_wide") || kind == WorkshopKind.FOUNDRY)
+      if (action.equals("shop_casting") || action.equals("shop_guardian"))
+        RegionalVisualQa.look(p, base.add(-1.4, 4.65, 6.05), base.add(0, 2.25, -.3));
+      else if (action.equals("shop_wide") || kind == WorkshopKind.FOUNDRY)
         RegionalVisualQa.look(p, base.add(.45, 3.6, 6.45), base.add(0, 1.45, 0));
       else if (kind == WorkshopKind.STILL || action.equals("shop_column"))
         RegionalVisualQa.look(p, base.add(.7, 3.45, 6.25), base.add(2, 2.9, 0));

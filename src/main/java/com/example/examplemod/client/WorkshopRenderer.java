@@ -60,6 +60,7 @@ public final class WorkshopRenderer
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
+    private boolean finished;
     private ItemStackRenderState target, donor;
   }
 
@@ -124,6 +125,7 @@ public final class WorkshopRenderer
     var p = be.process();
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
+    s.finished = p.finished();
     s.target = item(be, p.target, 0);
     s.donor = item(be, p.donor, 1);
   }
@@ -143,6 +145,12 @@ public final class WorkshopRenderer
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+    if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
+      GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
+          s.target, s.donor, s.finished, f.heat, f.chill);
+      poses.popPose();
+      return;
+    }
     if (f.kind == WorkshopKind.FOUNDRY) {
       float remaining = f.phase == WorkshopProcess.QUENCH ? 0 : 1 - smooth(f.progress);
       float x = s.donor == null || s.target == null ? 0 : 2.8F;
@@ -174,7 +182,7 @@ public final class WorkshopRenderer
     poses.popPose();
   }
 
-  private static void display(PoseStack poses, SubmitNodeCollector collector,
+  static void display(PoseStack poses, SubmitNodeCollector collector,
       ItemStackRenderState item, int light, float x, float y, float size) {
     if (item == null || size < .2F) return;
     poses.pushPose();
