@@ -16,6 +16,10 @@ final class WorkshopBounds implements WorkshopGeometry {
     left = 16 * cell.x() - 8;
     floor = 16 * cell.y();
     near = 16 * cell.z() - 8;
+    if (plan.press()) {
+      IronPressModel.bounds(this);
+      return;
+    }
     if (plan.guardian()) {
       GuardianFoundryModel.bounds(this);
       return;

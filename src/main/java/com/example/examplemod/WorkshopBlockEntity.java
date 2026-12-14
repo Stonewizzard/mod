@@ -60,13 +60,20 @@ public final class WorkshopBlockEntity extends BlockEntity {
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
       }
+      if (be.kind == WorkshopKind.STILL && be.layout == 1 && prior == WorkshopProcess.DISTILL) {
+        var hearth = pos.relative(be.front().getCounterClockWise(), 4).above(2);
+        if (p.ticks == 61 || p.ticks == 30)
+          server.playSound(null, hearth, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, .65F, .72F);
+        if (p.ticks == 55)
+          server.playSound(null, hearth, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .32F, .65F);
+      }
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
     }
   }
 
   private boolean alternateLayout() {
-    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.FOUNDRY;
+    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL;
   }
 
   boolean refresh(ServerLevel server) {
@@ -124,6 +131,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
       };
       var name = kind == WorkshopKind.FOUNDRY && layout == 1 ? "Guardian Foundry"
+          : kind == WorkshopKind.STILL && layout == 1 ? "Iron Press Still"
           : kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
       AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
       if (server.hasChunkAt(at))

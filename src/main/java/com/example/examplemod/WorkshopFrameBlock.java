@@ -82,15 +82,16 @@ final class WorkshopFrameBlock extends Block {
     return part.bounds.shape(state.getValue(WorkshopBlock.FACING));
   }
 
-  private static boolean guardian(BlockState state) {
-    return PARTS.get(state.getValue(PIECE)).plan.guardian();
+  private static boolean interactive(BlockState state) {
+    var plan = PARTS.get(state.getValue(PIECE)).plan;
+    return plan.guardian() || plan.press();
   }
 
   @Override
   protected InteractionResult useItemOn(ItemStack stack, BlockState state,
       Level level, BlockPos pos, Player player,
       InteractionHand hand, BlockHitResult hit) {
-    if (!guardian(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    if (!interactive(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
     return WorkshopBlock.interact(level, pos, player, hand);
   }
 
@@ -98,20 +99,35 @@ final class WorkshopFrameBlock extends Block {
   protected InteractionResult useWithoutItem(BlockState state,
       Level level, BlockPos pos, Player player,
       BlockHitResult hit) {
-    if (!guardian(state)) return super.useWithoutItem(state, level, pos, player, hit);
+    if (!interactive(state)) return super.useWithoutItem(state, level, pos, player, hit);
     return WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND);
+  }
+
+  // The front of the workbench and hearth must work even when a frame cell
+  // occludes the original fitting. Upper glass reports the actual stored amount.
+  static WorkshopPort pressPort(WorkshopPattern.Cell cell) {
+    int x = cell.x(), y = cell.y();
+    if (x >= 3 && y <= 1) return WorkshopPort.DONOR;
+    if (x == 1 && (y == 1 || y == 2)) return WorkshopPort.PULL;
+    if (x == -1 && y == 1) return WorkshopPort.SELECT;
+    if (x == 0 && y <= 1) return WorkshopPort.TARGET;
+    return WorkshopPort.FRAME;
   }
 
   static void operate(ServerLevel level, BlockPos pos, ServerPlayer player,
       InteractionHand hand) {
     var state = level.getBlockState(pos);
     var part = PARTS.get(state.getValue(PIECE));
-    if (!part.plan.guardian()) return;
+    if (!part.plan.guardian() && !part.plan.press()) return;
     var front = state.getValue(WorkshopBlock.FACING);
     var cell = part.cell;
     var origin = cell.origin(pos, front);
     if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
-        || be.kind() != WorkshopKind.FOUNDRY || be.front() != front || be.layout() != 1) return;
+        || be.kind() != part.plan.kind || be.front() != front || be.layout() != part.plan.layout) return;
+    if (part.plan.press()) {
+      be.use(level, player, hand, pressPort(cell));
+      return;
+    }
     var process = be.process();
     int x = cell.x(), y = cell.y();
     WorkshopPort port;

@@ -328,7 +328,7 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
-                        case "shop_guardian","shop_casting","shop_crucible","shop_result","shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
+                        case "shop_press","shop_press_view","shop_press_gap","shop_press_donor","shop_press_target","shop_press_dial","shop_guardian","shop_casting","shop_crucible","shop_result","shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
                              "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
                              "shop_transfer","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
                             var action=command.get("action").getAsString();

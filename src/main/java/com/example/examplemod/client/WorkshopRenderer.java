@@ -145,6 +145,12 @@ public final class WorkshopRenderer
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+    if (f.kind == WorkshopKind.STILL && f.layout == 1) {
+      IronPressRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.rightPull,
+          f.level, f.choice, s.target, s.donor);
+      poses.popPose();
+      return;
+    }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
           s.target, s.donor, s.finished, f.heat, f.chill);

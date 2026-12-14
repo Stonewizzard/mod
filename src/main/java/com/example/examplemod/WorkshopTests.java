@@ -58,6 +58,7 @@ public final class WorkshopTests extends GameTestInstance {
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
         if (pattern.guardian()) guardian(h, be, pattern);
+        if (pattern.press()) press(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
         var gap = cell.at(pos, front);
         if (!level.getBlockState(gap).is(WorkshopContent.FRAME.get()))
@@ -115,6 +116,40 @@ public final class WorkshopTests extends GameTestInstance {
     var replacement = (WorkshopBlockEntity) level.getBlockEntity(pos);
     if (replacement.process().fluid != 3 || !replacement.process().target.isEmpty()
         || replacement.process().ticks != 0) throw h.assertionException("Only banked fluid travels");
+  }
+
+  private void press(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var front = be.front();
+    for (var cell : pattern.cells) {
+      if (!cell.frame()) continue;
+      var at = cell.at(pos, front);
+      var state = level.getBlockState(at);
+      if (!WorkshopFrameBlock.matches(state, pattern, cell, front) || state.getShape(level, at).isEmpty())
+        throw h.assertionException("Inaccessible Still frame " + cell + " facing " + front);
+      if (cell.port() != WorkshopPort.FRAME && cell.port() != WorkshopFrameBlock.pressPort(cell))
+        throw h.assertionException("Still port displaced " + cell);
+    }
+    var batch = be.process();
+    batch.donor = StrengthViseTests.donor();
+    batch.fluid = 2;
+    batch.phase = WorkshopProcess.DISTILL;
+    batch.ticks = 2;
+    batch.duration = 80;
+    var gap = pattern.cells.stream().filter(c -> c.symbol() == '_').findFirst().orElseThrow().at(pos, front);
+    level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (be.formed() || batch.ticks != 2 || !level.getBlockState(gap).is(Blocks.BARREL))
+      throw h.assertionException("Obstructed press must pause without replacing the barrel");
+    var tag = be.getUpdateTag(level.registryAccess());
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    if (be.layout() != 1 || batch.ticks != 2 || batch.fluid != 2 || batch.donor.isEmpty())
+      throw h.assertionException("Lost paused Still batch");
+    level.removeBlock(gap, false);
+    for (int i = 0; i < 3; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (!be.formed() || batch.fluid != 5 || !batch.donor.isEmpty())
+      throw h.assertionException("Repair must distill one donor exactly once");
   }
 
   private void guardian(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {

@@ -26,7 +26,7 @@ public final class WorkshopPattern {
     }
 
     boolean frame() {
-      return "#grbvtashclqe".indexOf(symbol) >= 0;
+      return "#grbvtashclqeopd".indexOf(symbol) >= 0;
     }
 
     WorkshopPort port() {
@@ -34,11 +34,11 @@ public final class WorkshopPattern {
         case '@' -> TARGET;
         case 'h', 'H' -> HOT;
         case 'c', 'C' -> COLD;
-        case 'O' -> DONOR;
+        case 'o', 'O' -> DONOR;
         case 'l', 'L' -> LEFT;
         case 'q', 'R' -> RIGHT;
-        case 'P' -> PULL;
-        case 'D' -> SELECT;
+        case 'p', 'P' -> PULL;
+        case 'd', 'D' -> SELECT;
         default -> FRAME;
       };
     }
@@ -150,12 +150,22 @@ public final class WorkshopPattern {
           ".._____##q./.l__ggg#b##/.####__####/.####..###./.####......",
           "..______###/.r##____###/.#rr#___###/.####....#./.####......",
           ".________#_/.####___##_/.####____#./.####....#./.####......",
-          ".________../.##eeeee###/.####....../.###......./.###......."));
+          ".________../.##eeeee###/.####....../.###......./.###......."),
+      // New frame indices always follow the entire Guardian Foundry.
+      new WorkshopPattern(WorkshopKind.STILL, 1, 2, 1,
+          "########./##@#####./########.",
+          ".d#p.#o#./#####rr#./########.",
+          "##g#.#_#_/##g###g#./##g###_#.",
+          "##g#.###_/##g###g#./##g###_#.",
+          "####.###./##geeee##/#########",
+          "........./#####..../#####...."));
 
   static WorkshopPattern of(WorkshopKind kind, int layout) {
     for (var p : ALL) if (p.kind == kind && p.layout == layout) return p;
     throw new IllegalArgumentException("Invalid layout for " + kind);
   }
+
+  boolean press() { return kind == WorkshopKind.STILL && layout == 1; }
 
   boolean guardian() { return kind == WorkshopKind.FOUNDRY && layout == 1; }
 
