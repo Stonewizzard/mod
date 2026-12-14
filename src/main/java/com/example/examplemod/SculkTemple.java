@@ -87,7 +87,10 @@ public final class SculkTemple {
     // Contact wakes the whole course. Infection crosses the relief in
     // patches before dying back into the carvings as the offering cools.
     // Keep all changes on existing surfaces so the stair remains walkable.
-    if (active && !material.equals(SCULK) && !material.equals(DARK) && !material.equals(BONE)
+    // Preserve the old tool marks behind the offering, even at full bloom.
+    boolean relic = material.equals("workshop/temple3_pick")
+        || material.equals(GILT) && (y <= 20 || x > 0 && y >= 32 && y < 37);
+    if (active && !relic && !material.equals(SCULK) && !material.equals(DARK) && !material.equals(BONE)
         && !material.equals(IVORY) && !material.equals(BRICK) && !material.equals(TILE) && !material.equals(RIFT)
         && ((Math.abs(X-x)+z+Z)&3)!=0) {
       float reach = Math.abs(x+X)*.003F + Math.abs(z+Z)*.002F + Math.abs(y+Y)*.0017F;

@@ -77,7 +77,7 @@ final class WorkshopVisualQa {
     }
     if (action.equals("shop_sanctuary")) {
       var altar = Vec3.atBottomCenterOf(at.above(5));
-      RegionalVisualQa.look(p, altar.add(-.4, 2, 3.9), altar.add(0, 1.55, 0));
+      RegionalVisualQa.look(p, altar.add(-.32, 2.08, 3.18), altar.add(0, 1.55, 0));
       scene = action;
       return;
     }
@@ -121,8 +121,11 @@ final class WorkshopVisualQa {
           boolean sensor = action.equals("shop_temple_pull");
           aim = sensor ? at.east() : at;
           p.setDeltaMovement(Vec3.ZERO);
-          p.connection.teleport(base.x, base.y, base.z + (action.equals("shop_temple_view") ? 1.8 : 1.12), sensor ? 225 : 180,
-              sensor ? 36 : action.equals("shop_temple_view") ? 6 : 46);
+          // Offset the close view so the cleft in the wall stays visible past the offering.
+          if (action.equals("shop_temple_view"))
+            p.connection.teleport(base.x - .50, base.y, base.z + 1.78, 196, 6);
+          else
+            p.connection.teleport(base.x, base.y, base.z + 1.12, sensor ? 225 : 180, sensor ? 36 : 46);
         }
       }
       scene = action;

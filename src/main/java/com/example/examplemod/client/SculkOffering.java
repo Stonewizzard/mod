@@ -50,9 +50,9 @@ public final class SculkOffering {
     }
   }
 
-  static final int SIZE = 14;
+  static final int SIZE = 16;
   private static final int MINT = 0x73ffdf, BONE = 0xdef9d4;
-  private static final int[] RIND = {0x001721,0x062731,0x081e2b,0x10363c,0x005157,0x016568};
+  private static final int[] RIND = {0x00121f, 0x08323f, 0x051427, 0x0d4350, 0x00616d, 0x0c8182};
   private final Map<Identifier, Skin> skins = new HashMap<>();
   private record Cell(float x, float y, int seed, boolean edge) {}
   record Skin(List<Cell> cells, float size) {}
@@ -96,20 +96,26 @@ public final class SculkOffering {
     float t = temple.progress();
     var marks = new WorkshopLayers(temple.design(), 0);
     marks.material("white_concrete");
+    float half = SIZE / 2F;
     for (var grain : skin.cells) {
       float bias = switch (temple.design()) {
-        case 0 -> (grain.y + 7) / SIZE; // The stain travels up from the altar.
-        case 1 -> 1 - Math.abs(grain.x)/7; // Two jaws close from the sides.
-        default -> (grain.x - grain.y + 14) / 28; // A fissure runs through the object.
+        case 0 -> (grain.y + half) / SIZE; // The stain travels up from the altar.
+        case 1 -> 1 - Math.abs(grain.x) / half; // Two jaws close from the sides.
+        default -> (grain.x - grain.y + SIZE) / (2 * SIZE); // A fissure runs through the object.
       };
       float front = (t - .12F) * 2.06F - bias - (grain.seed%11)*.012F;
       if (active && front < 0) continue;
       boolean retained = grain.seed%9 < 2 || grain.edge && grain.seed%5 < 2;
       if (!retained && (!active || t > .72F + .22F * bias)) continue;
       int color = RIND[grain.seed % RIND.length];
-      if (active && front < .14F) color = front < .055F ? BONE : MINT;
-      else if (grain.seed%17 < 2) color = 0x0ecbc2;
-      else if (grain.edge) color = 0x078285;
+      // Leave a hot, broken rim behind the advancing wave. Dark growth
+      // otherwise disappears against the infested wall at the peak.
+      if (active && front < .17F) color = front < .065F ? 0xfffbd4 : 0x90ffeb;
+      else if (active && grain.edge && t < .84F) {
+        float flash = t - .61F - bias*.09F;
+        color = Math.abs(flash) < .07F ? BONE : grain.seed%5 < 2 ? MINT : 0x1ee6d5;
+      } else if (grain.seed%17 < 2) color = 0x0fffe9;
+      else if (grain.edge) color = 0x09b3b2;
       float depth = grain.edge ? .62F : .53F;
       marks.glow(color,grain.x,grain.y,-depth,grain.x+skin.size,grain.y+skin.size,depth);
     }
