@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "examplemod:block/runestone",
+    "top": "examplemod:block/workshop_tray",
+    "side": "examplemod:block/rune_of_grand_pattern"
+  }
+}

@@ -1,4 +1,6 @@
 {
+  "block.examplemod.workshop_builder": "Workshop Builder",
+  "item.examplemod.workshop_builder": "Workshop Builder",
   "itemGroup.examplemod": "Ancient Discoveries",
   "block.examplemod.example_block": "Sniffer Head",
   "item.examplemod.example_item": "Example Item",
