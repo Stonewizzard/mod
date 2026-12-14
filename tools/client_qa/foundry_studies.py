@@ -200,7 +200,7 @@ def beast(x,z,still=False):
     box(D,x,46,z-7,16,6,11)
     box(K,x,35,z,27,11,5)
     box(D,x,32,z-2,30,4,10)
-    if restored:box(-0x288670 if still else H,x,37,z-3,23,7,2)
+    box(K,x,36,z-4,23,9,4)
     box(K,x,67,z-2,15,13,6)
     tile(x,78,z-6,1 if still else 0,G if not restored else (-0x59ffc4 if still else L))
     green(x-16,92,z+19,16,23)
@@ -270,9 +270,9 @@ def span():
             hoops(80,-20,58)
             line(B,78,64,-21,59,86,-21,8)
             line(B,80,65,-20,80,39,7,7)
-            cloth(80,81,-28,14,23,RED,G)
+
             hook(80,37,-34)
-            brazier(62,23,6)
+
     if site==1:
         column(82,-21,83,18)
         box(W,-55,84,-9,18,8,36)
@@ -592,29 +592,129 @@ def scene(which,kind,fixed):
     which()
     return model
 
+def revised():
+    # Retain the guardian and the repaired span. No projecting channel or braziers.
+    box(K,-53,.2,11,79,5,55)
+    beast(-53,0)
+    for s in [-1,1]:
+        box(D,-53+s*32,0,-8,15,14,15)
+        box(I,-53+s*32,14,-8,16,3,16)
+        box(S,-53+s*32,5,-16,9,8,2)
+    span()
+    # Broken slabs between the two halves of the old forge.
+    for x in range(-28,33,12):
+        box(D,x,0,-20,11,2,30)
+    for s in [-1,1]:
+        box(K,4,2.1,-21+s*11,65,2,3)
+        box(B,4,4,-21+s*11,67,2,4)
+    # Deep quench cistern with an open rim. The mould rides between two bronze rockers.
+    x=54
+    box(O,x,0,-21,46,5,40)
+    box(I,x,5,-21,44,3,38)
+    box(K,x,8,-21,42,3,36)
+    for s in [-1,1]:
+        box(D,x+s*19,10,-21,5,10,36)
+        box(I,x+s*19,20,-21,6,2,37)
+        box(D,x,10,-21+s*16,36,10,4)
+        box(I,x,20,-21+s*16,36,2,5)
+        box(O,x+s*17,5,-38,9,15,8)
+        box(S,x+s*17,8,-42,7,9,2)
+        box(V,x+s*17,20,-38,10,3,9)
+        box(C,x+s*17,22.7,-38,5,1,4)
+        for z in [-29,-13]:
+            box(B,x+15*s,12,z,3,17,3)
+            box(C,x+15*s,28,z,4,3,4)
+    box(T,x,11,-21,34,3,29)
+    box(-0x115784,x,14,-21,34,4,29)
+    box(-0x258ea4,x,18,-21,34,.35,28)
+    for dx,dz,w in [(-10,-10,7),(5,-12,5),(-8,9,8),(11,11,5)]:
+        box(-0x52c5ce,x+dx,18.4,-21+dz,w,.35,1)
+    box(D,x,4,-40,25,15,4)
+    box(K,x,6,-42,21,11,1)
+    for i in range(-2,3):
+        box(V,x+i*4,7,-43,2,9,2)
+    for y in [6,16]:box(C,x,y,-43,22,1.5,2)
+    # Winch on the mended post in place of the cloth.
+    box(O,80,53,-28,14,24,6)
+    box(B,80,47,-31,4,19,4)
+    for y in range(45,60,4):box(C,80,y,-32,5,2,4)
+    disk(K,80,67,-34,6,6)
+    save()
+    disk(B,80,67,-36,11,4)
+    disk(U,80,67,-37,9,2)
+    disk(K,80,67,-38,7,2)
+    for i in range(4):
+        a=pi*i/4
+        line(C,80-8*cos(a),67-8*sin(a),-39,80+8*cos(a),67+8*sin(a),-39,2)
+    disk(G,80,67,-42,3,4)
+    box(B,88,65,-41,3,4,6)
+    box(G,88,65,-45,3,4,2)
+    save('winch')
+    # Cast tray with a raised rim. Empty at rest.
+    box(K,x,21,-21,24,3,15)
+    box(I,x,23.8,-21,19,1,11)
+    for s in [-1,1]:
+        box(K,x+s*10,24,-21,3,3,14)
+        box(K,x,24,-21+s*6,20,3,3)
+        box(C,x+s*13,22,-21,5,3,4)
+        box(D,x+s*14,22,-21,3,3,16)
+        box(G,x+s*14,23,-30,3,2,3)
+    save('tray')
+    # Rolling iron shoes, bronze axles, open centre.
+    box(K,0,77,-21,31,6,17)
+    box(U,0,76,-31,28,5,5)
+    for s in [-1,1]:
+        box(D,s*10,78,-31,7,13,5)
+        box(C,s*10,78,-34,5,4,2)
+    save("trolley")
+    for x,group in [(-10,"left"),(10,"right")]:
+        disk(K,x,90,-35,7,5)
+        disk(C,x,90,-36,5,2)
+        disk(D,x,90,-37,3,2)
+        box(G,x,89,-38,9,2,2)
+        save(group)
+    # A twin sling leaves a clear path from mouth to crucible.
+    for s in [-1,1]:
+        for z in [-35,-7]:
+            line(K,s*10,78,z+(-3 if z==-7 else 5),s*10,49,z,2)
+            for y in range(50,78,5):
+                u=z+(-3 if z==-7 else 5)*(y-49)/29
+                box(B,s*10,y,u,3,2,3)
+            line(K,s*10,50,z,0,23,z,2)
+    save("hoist")
+    # The same black iron basket and its pivot.
+    box(K,0,-9,-21,19,4,18)
+    for i in [-1,1]:
+        box(D,0,-6,-21+i*10,26,12,4)
+        box(K,0,4,-21+i*10,28,4,5)
+        box(D,i*11,-6,-21,4,12,18)
+        box(K,i*12,4,-21,4,4,19)
+        disk(G,0,0,-23+i*15,3,4)
+    for x in [-8,8]:box(K,x,-6,-33,3,14,2)
+    box(C,14,5,-21,6,3,8)
+    save("bucket")
+
 def review(qa,process,native_chat_command,command,expect,capture):
     process("xdotool","key","Escape")
     expect(screen="InGame")
-    native_chat_command("time set 10000")
+    native_chat_command("time set 11800")
     process("xdotool","key","F1")
     count=0
-    def shoot(design,version,phase,label,delay=.9):
+    def shoot(phase,label,camera,delay=.8):
         nonlocal count
         count+=1
-        camera=[2.4,5.45,11.15,0,3.21,.43] if design==forge else [-2.45,5.13,9.65,0,3.53,0] if version==0 else [-2.45,4.75,8.97,0,3.08,0]
-        command("foundry_study",number=count,camera=camera,phase=phase,still=design==still,
-                parts=scene(design,version,phase<11))
+        command("foundry_study",number=count,camera=camera,phase=phase,still=False,
+                parts=scene(revised,0,True))
         expect(study=count)
         capture("workshop-"+label,delay)
-    shoot(forge,0,20,"warmup",1.6)
-    for i in range(3):
-        for design in [forge,still]:
-            label=f"{i}-{design.__name__}"
-            shoot(design,i,20,label+"-ruin",2.1 if count==0 else 1)
-            shoot(design,i,4.9 if design==forge else 6.55,label+"-built")
-            shoot(design,i,7.7 if design==forge else 2.75,label+"-work")
-    for i in range(3):
-        for design in [forge,still]:
-            shoot(design,i,-1,f"roll-{i}-{design.__name__}",.22)
-            time.sleep(11.25)
-    (qa/"result.json").write_text(json.dumps({"pass":True,"scope":"rebuilt workshops","shots":count}))
+    wide=[1.88,5.59,11.02,0,3.07,.43]
+    high=[-2.6,7.08,10.38,0,2.99,.55]
+    shoot(0,'warmup',wide,1.5)
+    for t,name in [(0,'ready'),(1.95,'loaded'),(5.25,'lava'),(8.13,'carry'),(10.83,'cast'),(12.4,'steam'),(14.8,'bar')]:
+        shoot(t,name,wide)
+    shoot(4.85,'mouth',[.45,4.63,6.9,3.12,2.43,1])
+    shoot(10.65,'mould',[-1,5.21,6.72,-3.25,2.26,1])
+    for name,cam in [('wide',wide),('high',high)]:
+        shoot(-1,'roll-'+name,cam,.25)
+        time.sleep(16.5)
+    (qa/"result.json").write_text(json.dumps({"pass":True,"scope":"guardian pour","shots":count}))
