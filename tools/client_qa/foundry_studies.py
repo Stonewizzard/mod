@@ -191,11 +191,11 @@ def hour(i):
         disk(C,0,69,14,15,10)
         disk(K,0,69,4,7,14)
     if i==0:
-        box(O,0,118,0,100,9,24)
+        box(O,0,121,0,100,6,24)
         box(G,0,126,0,100,2,25)
         box(D,0,128,0,88,5,24)
         box(I,0,133,0,55,5,22)
-        box(K,0,116,-14,22,23,7)
+        box(K,0,120,-14,22,19,7)
         tile(0,132,-18,1,gem,3)
         hook(59,55,-21)
     if i==2:
@@ -205,6 +205,11 @@ def hour(i):
             line(V,47*cos(a),69+47*sin(a),22,47*cos(b),69+47*sin(b),22,6)
             if k%2==0:box(G,47*cos(a),67+47*sin(a),17,4,4,6)
         dial(61,68,-16)
+    if i==0:
+        # Terminal nozzle under the glass. The altar is clear of the disc swept by the cap.
+        box(K,0,13,-12,15,5,32)
+        box(C,0,18,-15,12,2,34)
+        box(G,0,20,-18,7,2,29)
     # The donor burns in the left cup. The target is seated on an anvil, in the axle, or on a side dais.
     dx=[-53,-60,-60][i]
     dz=[-30,-16,-26][i]
@@ -233,6 +238,8 @@ def hour(i):
         tz=-53
     if i==2:
         box(T,27,18,-18,57,5,10)
+        box(T,0,16,-10,12,5,24)
+        for x in [5,26,44]:box(G,x,18,-18,3,5,12)
         for s in [-1,1]:box(C,27,23,-18+s*4,57,3,2)
         box(V,0,12,-7,18,12,27)
     save()
@@ -260,7 +267,10 @@ def hour(i):
                 if r>=8:
                     box(-0xb5eeea,sign*(r-2),y,-7,1.5,4,2)
                     box(V,sign*(r-4),y,-10,2,4,4)
-            box(T,0,y,9,r*2-3,4,4)
+                    if i==1:
+                        box(-0xb5eeea,sign*(r-2),y,7,1.5,4,2)
+                        box(V,sign*(r-4),y,10,2,4,4)
+            if i!=1:box(T,0,y,10,r*2-3,4,3)
         for off,w,h,c in [(33,38,3,T),(36,46,4,stone),(40,47,2,band),(42,39,2,K)]:
             box(c,0,69+(off if s>0 else -off-h),0,w,h,30)
         for x in [-17,17]:box(band,x,69+38*s-3,-15,4,6,4)
@@ -283,13 +293,13 @@ def review(qa,process,native_chat_command,command,expect,capture):
     def shoot(i,t,tag):
         nonlocal count
         count+=1
-        cam=[[2.3,5.35,11.5,0,4.25,0],[-4.4,5.68,12.2,0,3.65,0],[2.45,5.4,10.7,0,3.77,0]][i]
+        cam=[[2.3,5.35,11.5,0,4.25,0],[-5.2,5.78,10.8,0,3.65,0],[2.45,5.4,10.7,0,3.77,0]][i]
         command("foundry_study",number=count+100*i,camera=cam,phase=t,still=True,parts=hour(i))
         expect(study=count+100*i)
         capture('workshop-'+tag,1.7 if count==1 else .78)
     shoot(0,0,'warmup')
     for i in range(3):
-        for t,tag in [(1.8,'charge'),(3.02,'turn'),(5.1,'fall'),(7.7,'imbue')]:shoot(i,t,str(i)+'-'+tag)
+        for t,tag in [(.12,'start'),(1.8,'charge'),(3.02,'turn'),(5.1,'fall'),(8.03,'imbue')]:shoot(i,t,str(i)+'-'+tag)
     for i in range(3):
         shoot(i,-1,'roll-'+str(i))
         time.sleep(10.5)

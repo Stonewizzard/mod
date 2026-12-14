@@ -182,6 +182,11 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
         if(f>=0 && f<=1) {
           float u=tx*f+k%3-1, y=kind==1?69-9*f:26+f*4+16*f*(1-f);
           float z=tz*f;
+          if(kind==2){
+            u=Math.max(0,(f-.18F)*69);
+            z=-Math.min(18,f*100)-Math.max(0,(f-.8F)*40);
+            y=24+Math.max(0,(f-.8F)*35);
+          }
           m.glow(k%3==0?shine:color,u-1.6F,y,z-2,u+1.6F,y+2,z+2);
         }
         float b=(t-7.75F-k*.039F)/.82F;
@@ -189,6 +194,11 @@ record FoundryStudio(int number, List<Layer> layers, float phase, boolean still,
           float u=tx+(k*13%23-11)*(1-b*.4F),y=ty+7+11*b,z=tz+(k*7%11-5);
           m.glow(shine,u,y,z,u+1.2F,y+2,z+1.2F);
         }
+      }
+      if(kind==2 && t>7.02F && t<9F) {
+        float l=49*ease(t,8.41F,9F),r=49*ease(t,7.02F,7.61F);
+        m.glow(color,l,23,-21,r,25,-15);
+        m.glow(shine,l,25,-20,r,26,-18);
       }
       if(t>7.8F)m.glow(shine,tx-6,ty+7,tz-3,tx+6,ty+8,tz+3);
       shown=number;
