@@ -89,7 +89,8 @@ public final class SurveyStandBlock extends BaseEntityBlock {
     if (!player.getAbilities().mayBuild || player.isSpectator() || !player.isAlive()
         || !server.mayInteract(player, pos) || level.getBlockState(pos) != state)
       return InteractionResult.PASS;
-    if (!(level.getBlockEntity(pos.above()) instanceof SpecimenBlockEntity study)) {
+    var study = SpecimenBlock.study(level, pos.above());
+    if (study == null) {
       AnvilWork.message(player, "Place a specimen on top • Tap the side to survey");
       return InteractionResult.SUCCESS;
     }

@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 /** Disposable native window fixture. Never carves or assigns a study. Every cut uses real input. */
 final class SpecimenVisualQa {
   private static volatile BlockPos at;
+  private static volatile BlockPos sizes;
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
@@ -32,6 +33,10 @@ final class SpecimenVisualQa {
 
   private static void command(ServerPlayer p, String action) {
     var level = p.level();
+    if (action.startsWith("sizes_")) {
+      sizes(p, action);
+      return;
+    }
     if (action.equals("specimen_fixture")) {
       at = p.blockPosition().above(4);
       for (int x = -6; x <= 6; x++)
@@ -153,6 +158,47 @@ final class SpecimenVisualQa {
     }
   }
 
+  private static void sizes(ServerPlayer p, String action) {
+    if (action.equals("sizes_setup")) {
+      sizes = p.blockPosition().above(5);
+      for (int x = -14; x <= 14; x++)
+        for (int z = -14; z <= 9; z++)
+          p.level().setBlockAndUpdate(sizes.offset(x, -1, z), (x % 4 == 0
+              ? Blocks.POLISHED_DEEPSLATE : Blocks.STONE_BRICKS).defaultBlockState());
+      p.setGameMode(GameType.SURVIVAL);
+      var inv = p.getInventory();
+      inv.clearContent();
+      inv.setItem(0, RegionalStudies.layered(12, Deposit.FROSTBOUND, GeodeShell.CINDER));
+      inv.setItem(1, GeodeItem.sized(RegionalStudies.layered(124, Deposit.VOID, GeodeShell.STARFALL, GeodeShell.CORAL), 2));
+      inv.setItem(2, GeodeItem.sized(RegionalStudies.layered(42, Deposit.BASALT, GeodeShell.FROSTBOUND, GeodeShell.WHISPERING, GeodeShell.SALT), 3));
+      inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+      p.inventoryMenu.broadcastChanges();
+    }
+    var base = Vec3.atLowerCornerOf(sizes);
+    if (action.equals("sizes_gallery")) {
+      RegionalVisualQa.look(p, base.add(-2.5, 4.0, -6.2), base.add(.6, 1.1, 1));
+    } else if (action.equals("sizes_face")) {
+      var v = ((SpecimenBlockEntity) p.level().getBlockEntity(at)).volume();
+      for (int i = v.limit() - 1; i >= 0; i--) {
+        if (!v.visibleFrom(i, Direction.UP) || !v.preview(i, Direction.UP, Tool.DRILL).changes()) continue;
+        var face = Vec3.atLowerCornerOf(at).add((x(i)+.5)*3/SIZE, (y(i)+1)*3.0/v.height(), (z(i)+.5)*3/SIZE);
+        RegionalVisualQa.look(p, face.add(0, 3.2, 0), face);
+        return;
+      }
+      throw new IllegalStateException("No remaining vent");
+    } else if (action.equals("sizes_detail")) {
+      RegionalVisualQa.look(p, base.add(1.6, 5.8, -2.1), base.add(3.5, 2, 1.5));
+    } else {
+      at = sizes.offset(switch (action) {
+        case "sizes_massive" -> 2;
+        case "sizes_big" -> -1;
+        default -> -3;
+      }, 0, 0);
+      var floor = Vec3.atBottomCenterOf(at);
+      RegionalVisualQa.look(p, floor.add(0, 2.3, -2.5), floor);
+    }
+  }
+
   static void edge(Minecraft mc, String action) {
     var server = mc.getSingleplayerServer();
     var uuid = mc.player.getUUID();
@@ -196,11 +242,16 @@ final class SpecimenVisualQa {
     if (mc.hitResult instanceof BlockHitResult hit) {
       state.addProperty("sampleFloor", hit.getBlockPos().equals(at.below()));
       if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
+        state.addProperty("sampleSpan", be.span());
+        state.addProperty("sampleRemote", !hit.getBlockPos().equals(at)
+            && SpecimenBlock.study(mc.level, hit.getBlockPos()) == be);
         state.addProperty("sampleCleared", be.volume().cleared());
         state.addProperty("sampleCondition", be.volume().condition());
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        state.addProperty("sampleHeight", be.volume().height());
+        state.addProperty("sampleVent", be.volume().preview(i, hit.getDirection(), Tool.DRILL).cells().cardinality());
         if (i != OUTSIDE && held.is(ExampleMod.ARCHAEOLOGY_HAMMER.get())) {
           state.addProperty("edgeFace", hit.getDirection().name());
           state.addProperty("edgeDamage", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());

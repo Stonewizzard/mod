@@ -4,6 +4,11 @@ import time
 
 
 def run(qa, process, native_chat_command, command, expect, capture, wait_for):
+    import large_geodes
+    return large_geodes.run(qa, process, native_chat_command, command, expect, capture)
+
+
+def original(qa, process, native_chat_command, command, expect, capture, wait_for):
     def key(k):
         process('xdotool', 'key', str(k))
 
