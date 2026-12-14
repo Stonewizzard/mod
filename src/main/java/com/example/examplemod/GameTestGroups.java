@@ -51,6 +51,7 @@ enum GameTestGroups {
       bus.addListener(AncientScrapTests::register);
       bus.addListener(FireboxProcessTests::register);
       bus.addListener(AncientCrystalTests::register);
+      bus.addListener(WorkshopTests::register);
       bus.addListener(CastingBenchTests::register);
     }
     if (groups.contains(EQUIPMENT)) {

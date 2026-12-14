@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/distilling_rune",
+  "textures": {
+    "glyph": "examplemod:block/distilling_rune_formed"
+  }
+}

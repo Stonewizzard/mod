@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "CKC",
+    "RAR"
+  ],
+  "key": {
+    "G": "#examplemod:runeglass",
+    "K": "minecraft:prismarine_crystals",
+    "A": "examplemod:ancient_ingot",
+    "C": "minecraft:copper_ingot",
+    "R": "examplemod:runestone"
+  },
+  "result": {
+    "id": "examplemod:cleansing_rune",
+    "count": 1
+  }
+}

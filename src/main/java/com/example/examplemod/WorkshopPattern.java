@@ -1,0 +1,245 @@
+package com.example.examplemod;
+
+import static com.example.examplemod.WorkshopPort.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Read the rows from the front, left to right, bottom to top. The central rune is the origin.
+ * Only required cells participate. A missing chunk never triggers a synchronous load. */
+public final class WorkshopPattern {
+  public record Cell(int x, int y, int z, char symbol) {
+    public BlockPos at(BlockPos origin, Direction front) {
+      return origin.relative(front.getCounterClockWise(), x).relative(front, -z).above(y);
+    }
+
+    BlockPos origin(BlockPos pos, Direction front) {
+      return pos.relative(front.getClockWise(), x).relative(front, z).below(y);
+    }
+
+    boolean frame() {
+      return "#grbvtashclqeopd".indexOf(symbol) >= 0;
+    }
+
+    WorkshopPort port() {
+      return switch (symbol) {
+        case '@' -> TARGET;
+        case 'h', 'H' -> HOT;
+        case 'c', 'C' -> COLD;
+        case 'o', 'O' -> DONOR;
+        case 'l', 'L' -> LEFT;
+        case 'q', 'R' -> RIGHT;
+        case 'p', 'P' -> PULL;
+        case 'd', 'D' -> SELECT;
+        default -> FRAME;
+      };
+    }
+
+    BlockState state(WorkshopKind kind, Direction front) {
+      if (symbol == '@') return WorkshopContent.RUNES.get(kind).get().defaultBlockState()
+          .setValue(WorkshopBlock.FACING, front);
+      if (symbol == '=' || symbol == 'e') return WorkshopContent.SLUICE.get().defaultBlockState()
+          .setValue(WorkshopSluice.AXIS, front.getClockWise().getAxis());
+      if (port() != FRAME) {
+        Block block = switch (port()) {
+          case HOT, COLD, DONOR -> WorkshopContent.INTAKE.get();
+          case SELECT -> WorkshopContent.DIAL.get();
+          default -> WorkshopContent.VALVE.get();
+        };
+        return block.defaultBlockState().setValue(WorkshopBlock.FACING, front);
+      }
+      return switch (symbol) {
+        case '_' -> Blocks.AIR.defaultBlockState();
+        case '#' -> AncientAnvilContent.RUNESTONE.get().defaultBlockState();
+        case 'g' -> RuneglassContent.get("clear").defaultBlockState();
+        case 'r' -> RuneglassContent.get("red").defaultBlockState();
+        case 'b' -> RuneglassContent.get("blue").defaultBlockState();
+        case 'v' -> RuneglassContent.get("purple").defaultBlockState();
+        case 't' -> RuneglassContent.get("tinted").defaultBlockState();
+        case 'a' -> RuneglassContent.get("cyan").defaultBlockState();
+        case 's' -> Blocks.SCULK.defaultBlockState();
+        case 'w' -> Blocks.WATER.defaultBlockState();
+        default -> throw new IllegalArgumentException("Unknown workshop cell " + symbol);
+      };
+    }
+  }
+
+  public final WorkshopKind kind;
+  public final int layout;
+  public final List<Cell> cells;
+
+  private WorkshopPattern(WorkshopKind kind, int layout, int left, int front, String... layers) {
+    this.kind = kind;
+    this.layout = layout;
+    List<Cell> positions = new ArrayList<>();
+    for (int y = 0; y < layers.length; y++) {
+      var rows = layers[y].split("/");
+      for (int z = 0; z < rows.length; z++) {
+        for (int x = 0; x < rows[z].length(); x++) {
+          char marker = rows[z].charAt(x);
+          if (marker != '.') positions.add(new Cell(x - left, y, z - front, marker));
+        }
+      }
+    }
+    cells = List.copyOf(positions);
+    if (cells.stream().filter(c -> c.symbol == '@').count() != 1
+        || !cells.contains(new Cell(0, 0, 0, '@')))
+      throw new IllegalStateException("Missing central rune for " + kind);
+  }
+
+  private static WorkshopPattern plan(WorkshopKind kind, int left, int front, String... layers) {
+    return new WorkshopPattern(kind, 0, left, front, layers);
+  }
+
+  static final List<WorkshopPattern> ALL = List.of(
+      plan(WorkshopKind.FOUNDRY, 6, 1,
+          "###.......###/###.##@##.###/###.#####.###",
+          "....L...R..../.H====_====C./#r#.##g##.#b#",
+          "....#...#..../._..#...#.._./.r..#...#..b."),
+      plan(WorkshopKind.STILL, 1, 1,
+          "......./#@#.###/###.###",
+          "..P..../D_#.#O#/###.#r#",
+          "..#..../#g#..g./#g#....",
+          "......./#g#..g./#g#....",
+          "......./#g====./###....",
+          "......./###..../......."),
+      plan(WorkshopKind.BATH, 2, 1,
+          "...../##@##/#####/#bbb#/#####",
+          "...P./#g_g#/#ggg#/#www#/#####",
+          "...#./...#./...../...../.aga."),
+      plan(WorkshopKind.UNVEILER, 2, 1,
+          "...../##@##/.###.",
+          "...P./.D_#./.#g#.",
+          "...#./.g.g./.#v#.",
+          "...../..g../.###."),
+      plan(WorkshopKind.TRANSFER, 4, 1,
+          "......./###.@##/#######",
+          ".....P./.O==_D./#r#.###",
+          ".....#./._...#./.r..###"),
+      plan(WorkshopKind.INFLUENCE, 2, 1,
+          "...../##@##/#####",
+          "...P./rD_#v/#r.v#",
+          "...#./r..#v/#r.v#",
+          "...../#...#/##.##"),
+      plan(WorkshopKind.SCULK, 2, 1,
+          "...../#s@s#/##s##",
+          "...P./t._#t/#sas#",
+          "...#./t..#t/#tat#",
+          "...../##a##/.###."),
+      // The same eight stones and four panes draw two different circuits around the rune.
+      new WorkshopPattern(WorkshopKind.ARRAY, 0, 2, 2,
+          ".#g#./#...#/g.@.g/#...#/.#g#.",
+          "...../...P./.._#./...../.....",
+          "...../...#./...#./...../....."),
+      new WorkshopPattern(WorkshopKind.ARRAY, 1, 2, 2,
+          "..g../.###./g#@#g/.###./..g..",
+          "...../...P./.._#./...../.....",
+          "...../...#./...#./...../....."),
+      // Append only. The original nine layouts own persisted frame indices.
+      // Lowercase fittings and sluices become part of the guardian when it forms.
+      new WorkshopPattern(WorkshopKind.FOUNDRY, 1, 5, 1,
+          ".._#####c##/#h###@#####/###########/#####..###./#####......",
+          ".._____##q./.l__ggg#b##/.####__####/.####..###./.####......",
+          "..______###/.r##____###/.#rr#___###/.####....#./.####......",
+          ".________#_/.####___##_/.####____#./.####....#./.####......",
+          ".________../.##eeeee###/.####....../.###......./.###......."),
+      // New frame indices always follow the entire Guardian Foundry.
+      new WorkshopPattern(WorkshopKind.STILL, 1, 2, 1,
+          "########./##@#####./########.",
+          ".d#p.#o#./#####rr#./########.",
+          "##g#.#_#_/##g###g#./##g###_#.",
+          "##g#.###_/##g###g#./##g###_#.",
+          "####.###./##geeee##/#########",
+          "........./#####..../#####...."));
+
+  static WorkshopPattern of(WorkshopKind kind, int layout) {
+    for (var p : ALL) if (p.kind == kind && p.layout == layout) return p;
+    throw new IllegalArgumentException("Invalid layout for " + kind);
+  }
+
+  boolean press() { return kind == WorkshopKind.STILL && layout == 1; }
+
+  boolean guardian() { return kind == WorkshopKind.FOUNDRY && layout == 1; }
+
+  private final java.util.Map<Cell, Integer> parts = new java.util.HashMap<>();
+
+  int frameIndex(Cell cell) {
+    return parts.computeIfAbsent(cell, c -> WorkshopFrameBlock.index(this, c));
+  }
+
+  void assemble(ServerLevel level, BlockPos origin, Direction front, boolean assemble) {
+    for (var cell : cells) {
+      if (!cell.frame()) continue;
+      var pos = cell.at(origin, front);
+      if (!level.hasChunkAt(pos)) continue;
+      var raw = cell.state(kind, front);
+      var framed = WorkshopFrameBlock.formed(this, cell, front);
+      if (level.getBlockState(pos) == (assemble ? raw : framed))
+        level.setBlock(pos, assemble ? framed : raw, Block.UPDATE_CLIENTS);
+    }
+  }
+
+  /** Return the first discrepancy for a build hint or null for a complete and operable layout. */
+  Cell missing(ServerLevel level, BlockPos origin, Direction front, ServerPlayer player) {
+    for (var cell : cells) {
+      var pos = cell.at(origin, front);
+      if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)
+          || !level.getWorldBorder().isWithinBounds(pos)
+          || player != null && !level.mayInteract(player, pos)) return cell;
+      var actual = level.getBlockState(pos);
+      if (cell.symbol == '@') {
+        if (!actual.is(WorkshopContent.RUNES.get(kind).get())
+            || actual.getValue(WorkshopBlock.FACING) != front) return cell;
+      } else if (cell.frame() && WorkshopFrameBlock.matches(actual, this, cell, front)) {
+        continue;
+      } else if (cell.symbol == '_' ? !actual.isAir() : actual != cell.state(kind, front)) return cell;
+    }
+    return null;
+  }
+
+  static void route(ServerLevel level, ServerPlayer player, InteractionHand hand, BlockPos pos) {
+    var fitting = level.getBlockState(pos);
+    if (!(fitting.getBlock() instanceof WorkshopFitting)) return;
+    var front = fitting.getValue(WorkshopBlock.FACING);
+    WorkshopBlockEntity found = null;
+    WorkshopPort port = null;
+    for (var pattern : ALL) {
+      for (var cell : pattern.cells) {
+        if (cell.frame() || cell.port() == FRAME || cell.port() == TARGET || cell.state(pattern.kind, front) != fitting)
+          continue;
+        var origin = cell.origin(pos, front);
+        if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
+            || be.kind() != pattern.kind || be.front() != front
+            || pattern.missing(level, origin, front, null) != null) continue;
+        if (found != null && found != be) {
+          AnvilWork.message(player, "Two workshops share this fitting • Separate their controls");
+          return;
+        }
+        found = be;
+        port = cell.port();
+      }
+    }
+    if (found == null) AnvilWork.message(player, "Incomplete workshop • Tap the central rune for the next block");
+    else found.use(level, player, hand, port);
+  }
+
+  /** Tests and disposable window fixtures only. Players assemble every block themselves. */
+  public static WorkshopBlockEntity build(ServerLevel level, BlockPos pos, Direction front,
+      WorkshopKind kind, int layout) {
+    var pattern = of(kind, layout);
+    for (var cell : pattern.cells)
+      level.setBlock(cell.at(pos, front), cell.state(kind, front), Block.UPDATE_CLIENTS);
+    var be = (WorkshopBlockEntity) level.getBlockEntity(pos);
+    be.refresh(level);
+    return be;
+  }
+
+}

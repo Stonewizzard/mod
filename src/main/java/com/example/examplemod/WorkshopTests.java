@@ -1,0 +1,203 @@
+package com.example.examplemod;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+public final class WorkshopTests extends GameTestInstance {
+  private final String scenario;
+
+  public static void register(RegisterGameTestsEvent event) {
+    for (var name : new String[] {"workshop_shapes", "workshop_controls", "workshop_arrays"}) {
+      var env = event.registerEnvironment(Identifier.parse("examplemod:" + name + "_env"));
+      event.registerTest(Identifier.parse("examplemod:" + name), new WorkshopTests(
+          new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
+              150, 0, true, Rotation.NONE, false, 1, 1, false, 0), name));
+    }
+  }
+
+  private WorkshopTests(TestData<Holder<TestEnvironmentDefinition<?>>> data, String scenario) {
+    super(data);
+    this.scenario = scenario;
+  }
+
+  @Override public MapCodec<? extends GameTestInstance> codec() { return MapCodec.unit(this); }
+  @Override protected MutableComponent typeDescription() { return Component.literal(scenario); }
+
+  @Override
+  public void run(GameTestHelper h) {
+    switch (scenario) {
+      case "workshop_shapes" -> shapes(h);
+      case "workshop_controls" -> WorkshopProcessTests.run(h);
+      case "workshop_arrays" -> WorkshopArrayTests.run(h);
+    }
+    h.succeed();
+  }
+
+  private void shapes(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    for (var pattern : WorkshopPattern.ALL) {
+      for (var front : Direction.Plane.HORIZONTAL) {
+        var be = WorkshopPattern.build(level, pos, front, pattern.kind, pattern.layout);
+        String label = pattern.kind + " " + pattern.layout + " " + front;
+        if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
+        if (pattern.guardian()) guardian(h, be, pattern);
+        if (pattern.press()) press(h, be, pattern);
+        var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
+        var gap = cell.at(pos, front);
+        if (!level.getBlockState(gap).is(WorkshopContent.FRAME.get()))
+          throw h.assertionException("Frame must replace the raw stone " + label);
+        level.removeBlock(gap, false);
+        if (be.refresh(level) || be.formed()) throw h.assertionException("Missing stone " + label);
+        for (var c : pattern.cells) if (c.frame() && !c.equals(cell)
+            && level.getBlockState(c.at(pos, front)) != c.state(pattern.kind, front))
+          throw h.assertionException("Dismantle restores " + c + " in " + label);
+        level.setBlockAndUpdate(gap, cell.state(pattern.kind, front));
+        if (!be.refresh(level)) throw h.assertionException("Repair " + label);
+        for (var c : pattern.cells) if (c.symbol() != '_')
+          level.setBlock(c.at(pos, front), Blocks.AIR.defaultBlockState(), 2);
+      }
+    }
+    var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 1).cells) {
+      var at = c.at(pos, Direction.NORTH);
+      if (c.symbol() == '#' && level.getBlockState(at).isAir())
+        level.setBlockAndUpdate(at, AncientAnvilContent.RUNESTONE.get().defaultBlockState());
+    }
+    if (ring.refresh(level)) throw h.assertionException("Never activate two overlapping circuits");
+    for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 2, 2)))
+      level.removeBlock(at.immutable(), false);
+    // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.
+    var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.STILL, 0);
+    var p = be.process();
+    p.fluid = 3;
+    p.target = StrengthViseTests.target();
+    p.phase = WorkshopProcess.INFUSE;
+    p.ticks = p.duration = 60;
+    var channel = pos.east(2).above(4);
+    var pipe = level.getBlockState(channel);
+    level.removeBlock(channel, false);
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (be.formed() || p.ticks != 60) throw h.assertionException("No work through a broken pipe");
+    var tag = be.getUpdateTag(level.registryAccess());
+    be.loadAdditional(TagValueInput.create(
+        ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    level.setBlockAndUpdate(channel, pipe);
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (!be.formed() || p.ticks != 59 || p.fluid != 3 || p.target.isEmpty())
+      throw h.assertionException("Repair and resume the original operation after load");
+    level.destroyBlock(pos, true);
+    for (var cell : WorkshopPattern.of(WorkshopKind.STILL, 0).cells)
+      if (cell.frame() && level.getBlockState(cell.at(pos, Direction.SOUTH)) != cell.state(WorkshopKind.STILL, Direction.SOUTH))
+        throw h.assertionException("Breaking the controller restores the complete frame");
+    var rune = WorkshopContent.RUNES.get(WorkshopKind.STILL).get();
+    var drops = level.getEntitiesOfClass(ItemEntity.class,
+        new AABB(pos).inflate(2), e -> e.getItem().is(rune.asItem()));
+    if (drops.size() != 1) throw h.assertionException("One portable tank");
+    var state = rune.defaultBlockState().setValue(WorkshopBlock.FACING, Direction.SOUTH);
+    level.setBlockAndUpdate(pos, state);
+    rune.setPlacedBy(level, pos, state, null, drops.getFirst().getItem());
+    var replacement = (WorkshopBlockEntity) level.getBlockEntity(pos);
+    if (replacement.process().fluid != 3 || !replacement.process().target.isEmpty()
+        || replacement.process().ticks != 0) throw h.assertionException("Only banked fluid travels");
+  }
+
+  private void press(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var front = be.front();
+    for (var cell : pattern.cells) {
+      if (!cell.frame()) continue;
+      var at = cell.at(pos, front);
+      var state = level.getBlockState(at);
+      if (!WorkshopFrameBlock.matches(state, pattern, cell, front) || state.getShape(level, at).isEmpty())
+        throw h.assertionException("Inaccessible Still frame " + cell + " facing " + front);
+      if (cell.port() != WorkshopPort.FRAME && cell.port() != WorkshopFrameBlock.pressPort(cell))
+        throw h.assertionException("Still port displaced " + cell);
+    }
+    var batch = be.process();
+    batch.donor = StrengthViseTests.donor();
+    batch.fluid = 2;
+    batch.phase = WorkshopProcess.DISTILL;
+    batch.ticks = 2;
+    batch.duration = 80;
+    var gap = pattern.cells.stream().filter(c -> c.symbol() == '_').findFirst().orElseThrow().at(pos, front);
+    level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (be.formed() || batch.ticks != 2 || !level.getBlockState(gap).is(Blocks.BARREL))
+      throw h.assertionException("Obstructed press must pause without replacing the barrel");
+    var tag = be.getUpdateTag(level.registryAccess());
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    if (be.layout() != 1 || batch.ticks != 2 || batch.fluid != 2 || batch.donor.isEmpty())
+      throw h.assertionException("Lost paused Still batch");
+    level.removeBlock(gap, false);
+    for (int i = 0; i < 3; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (!be.formed() || batch.fluid != 5 || !batch.donor.isEmpty())
+      throw h.assertionException("Repair must distill one donor exactly once");
+  }
+
+  private void guardian(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var front = be.front();
+    for (var cell : pattern.cells) {
+      if (!cell.frame()) continue;
+      var at = cell.at(pos, front);
+      var state = level.getBlockState(at);
+      if (!WorkshopFrameBlock.matches(state, pattern, cell, front)
+          || state.getShape(level, at).isEmpty())
+        throw h.assertionException("Unreachable guardian part " + cell + " facing " + front);
+    }
+    var batch = be.process();
+    batch.hot = new ItemStack(Items.LAVA_BUCKET);
+    batch.cold = new ItemStack(Items.WATER_BUCKET);
+    batch.target = new ItemStack(AncientAnvilContent.INGOT.get());
+    batch.donor = new ItemStack(Items.COPPER_INGOT);
+    batch.phase = WorkshopProcess.MELT;
+    batch.heat = batch.chill = 1;
+    batch.ticks = 2;
+    batch.duration = 100;
+    var gap = pattern.cells.stream().filter(c -> c.symbol() == '_' && c.y() == 2)
+        .findFirst().orElseThrow().at(pos, front);
+    level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (be.formed() || batch.ticks != 2 || !level.getBlockState(gap).is(Blocks.BARREL))
+      throw h.assertionException("Obstruction must survive and suspend the hoist");
+    var tag = be.getUpdateTag(level.registryAccess());
+    be.loadAdditional(TagValueInput.create(
+        ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    if (be.layout() != 1 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
+    level.removeBlock(gap, false);
+    for (int i = 0; i < 82; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    if (!be.formed() || !batch.finished() || batch.target.getCount() != 1 || !batch.donor.isEmpty()
+        || !batch.cold.is(Items.BUCKET)
+        || !batch.hot.is(Items.LAVA_BUCKET))
+      throw h.assertionException("Resume exactly one casting");
+    var intake = pattern.cells.stream().filter(c -> c.symbol() == 'h').findFirst().orElseThrow();
+    var at = intake.at(pos, front);
+    level.destroyBlock(at, true);
+    var drops = level.getEntitiesOfClass(ItemEntity.class,
+        new AABB(at).inflate(1), e -> e.getItem().is(WorkshopContent.INTAKE.get().asItem()));
+    if (be.formed() || drops.size() != 1 || drops.getFirst().getItem().getCount() != 1)
+      throw h.assertionException("Mining a formed intake should drop exactly one intake");
+    drops.getFirst().discard();
+    level.setBlockAndUpdate(at, intake.state(pattern.kind, front));
+    if (!be.refresh(level) || !batch.finished()) throw h.assertionException("Rebuild a loaded guardian");
+  }
+}

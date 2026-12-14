@@ -69,6 +69,7 @@ public class ExampleModClient {
         event.registerBlockEntityRenderer(CastingBenchContent.ENTITY.get(),com.example.examplemod.client.CastingBenchRenderer::new);
         event.registerBlockEntityRenderer(ReconstructionContent.ENTITY.get(),com.example.examplemod.client.AncientForgeRenderer::new);
         event.registerBlockEntityRenderer(AncientAnvilContent.ENTITY.get(),com.example.examplemod.client.AncientAnvilRenderer::new);
+        event.registerBlockEntityRenderer(WorkshopContent.ENTITY.get(),com.example.examplemod.client.WorkshopRenderer::new);
         event.registerBlockEntityRenderer(StrengthViseContent.ENTITY.get(),com.example.examplemod.client.StrengthViseRenderer::new);
         event.registerBlockEntityRenderer(ForgeRunes.ENTITY.get(),com.example.examplemod.client.ForgeRuneRenderer::new);
         event.registerEntityRenderer(RootsnoutContent.ROOTSNOUT.get(), RootsnoutRenderer::new);

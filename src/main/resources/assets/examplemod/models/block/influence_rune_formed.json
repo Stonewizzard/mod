@@ -1,0 +1,6 @@
+{
+  "parent": "examplemod:block/influence_rune",
+  "textures": {
+    "glyph": "examplemod:block/influence_rune_formed"
+  }
+}

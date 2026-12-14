@@ -1,0 +1,218 @@
+package com.example.examplemod;
+
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/** A structure has one inventory. Formation changes the rune in place, never consumes the frame. */
+public final class WorkshopBlockEntity extends BlockEntity {
+  private final WorkshopKind kind;
+  private final WorkshopProcess process;
+  private int layout;
+  private boolean ambiguous;
+  private boolean reconcile = true;
+
+  public WorkshopBlockEntity(BlockPos pos, BlockState state) {
+    super(WorkshopContent.ENTITY.get(), pos, state);
+    kind = ((WorkshopBlock) state.getBlock()).kind;
+    process = new WorkshopProcess(kind);
+  }
+
+  public WorkshopKind kind() { return kind; }
+  public WorkshopProcess process() { return process; }
+  public Direction front() { return getBlockState().getValue(WorkshopBlock.FACING); }
+  public boolean formed() { return getBlockState().getValue(WorkshopBlock.FORMED); }
+  public int layout() { return layout; }
+
+  static void tick(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
+    if (!(level instanceof ServerLevel server)) return;
+    var p = be.process;
+    // Stagger idle frames. Every operating tick must see a complete, loaded structure.
+    if (p.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0) return;
+    if (!be.refresh(server) || p.ticks == 0) return;
+    int prior = p.phase;
+    boolean changed = be.kind == WorkshopKind.ARRAY
+        ? WorkshopArray.tick(be, server) : p.tick(server, pos);
+    if (changed) {
+      if (be.kind == WorkshopKind.FOUNDRY && be.layout == 1) {
+        var front = be.front().getCounterClockWise();
+        if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
+          server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
+              SoundSource.BLOCKS, .75F, .72F);
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 50 && p.ticks + p.chill > 50)
+          server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
+              SoundSource.BLOCKS, .75F, 1.3F);
+      }
+      if (be.kind == WorkshopKind.STILL && be.layout == 1 && prior == WorkshopProcess.DISTILL) {
+        var hearth = pos.relative(be.front().getCounterClockWise(), 4).above(2);
+        if (p.ticks == 61 || p.ticks == 30)
+          server.playSound(null, hearth, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, .65F, .72F);
+        if (p.ticks == 55)
+          server.playSound(null, hearth, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .32F, .65F);
+      }
+      be.setChanged();
+      if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
+    }
+  }
+
+  private boolean alternateLayout() {
+    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL;
+  }
+
+  boolean refresh(ServerLevel server) {
+    if (isRemoved() || !server.hasChunkAt(worldPosition) || server.getBlockEntity(worldPosition) != this)
+      return false;
+    boolean first = WorkshopPattern.of(kind, 0).missing(server, worldPosition, front(), null) == null;
+    boolean second = alternateLayout()
+        && WorkshopPattern.of(kind, 1).missing(server, worldPosition, front(), null) == null;
+    ambiguous = first && second;
+    boolean valid = first != second;
+    boolean changed = valid && layout != (second ? 1 : 0);
+    if (formed() && (!valid || changed))
+      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
+    if (valid) layout = second ? 1 : 0;
+    if (valid && (!formed() || changed || reconcile)) {
+      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
+      reconcile = false;
+    }
+    if (formed() != valid) {
+      server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid), Block.UPDATE_ALL);
+      if (valid) {
+        server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+            SoundSource.BLOCKS, .65F, 1.15F);
+        for (var cell : WorkshopPattern.of(kind, layout).cells) {
+          if (cell.port() == WorkshopPort.FRAME) continue;
+          var at = cell.at(worldPosition, front());
+          server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + 1,
+              at.getZ() + .5, 5, .15, .15, .15, .015);
+        }
+      } else process.disarm();
+      changed = true;
+    }
+    if (changed) sync();
+    return valid;
+  }
+
+  void use(ServerLevel server, ServerPlayer player, InteractionHand hand, WorkshopPort port) {
+    if (!server.mayInteract(player, worldPosition) || !server.hasChunkAt(worldPosition)
+        || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
+    if (!refresh(server)) {
+      if (ambiguous) {
+        AnvilWork.message(player, "Two patterns overlap • Remove the extra ring or cross");
+        return;
+      }
+      if (alternateLayout() && player.isShiftKeyDown()) {
+        layout = 1 - layout;
+        sync();
+      }
+      var missing = WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null);
+      if (missing == null) return;
+      var at = missing.at(worldPosition, front());
+      String expected = switch (missing.symbol()) {
+        case '_' -> "Clear space";
+        case 'w' -> "Water source";
+        default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
+      };
+      var name = kind == WorkshopKind.FOUNDRY && layout == 1 ? "Guardian Foundry"
+          : kind == WorkshopKind.STILL && layout == 1 ? "Iron Press Still"
+          : kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
+      AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
+      if (server.hasChunkAt(at))
+        server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + .5,
+            at.getZ() + .5, 16, .2, .2, .2, .01);
+      return;
+    }
+    if (WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), player) != null) return;
+    String hint = kind == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
+        : process.use(player, hand, port);
+    if (hint != null) AnvilWork.message(player, hint);
+    if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
+      server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
+          .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
+    player.containerMenu.broadcastChanges();
+    sync();
+  }
+
+  private void sync() {
+    setChanged();
+    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+  }
+
+  @Override
+  protected void saveAdditional(ValueOutput out) {
+    super.saveAdditional(out);
+    var p = process;
+    if (!p.target.isEmpty()) out.store("Target", ItemStack.CODEC, p.target);
+    if (!p.donor.isEmpty()) out.store("Donor", ItemStack.CODEC, p.donor);
+    if (!p.hot.isEmpty()) out.store("Hot", ItemStack.CODEC, p.hot);
+    if (!p.cold.isEmpty()) out.store("Cold", ItemStack.CODEC, p.cold);
+    out.putInt("Heat", p.heat);
+    out.putInt("Chill", p.chill);
+    out.putInt("Distillate", p.fluid);
+    out.putInt("Ticks", p.ticks);
+    out.putInt("Duration", p.duration);
+    out.putInt("Phase", p.phase);
+    out.putInt("Choice", p.choice);
+    out.putInt("Layout", layout);
+  }
+
+  @Override
+  protected void loadAdditional(ValueInput in) {
+    super.loadAdditional(in);
+    var p = process;
+    reconcile = true;
+    p.disarm();
+    p.target = in.read("Target", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.hot = in.read("Hot", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.cold = in.read("Cold", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.heat = Math.clamp(in.getIntOr("Heat", 0), 0, 3);
+    p.chill = Math.clamp(in.getIntOr("Chill", 0), 0, 3);
+    p.fluid = Math.clamp(in.getIntOr("Distillate", 0), 0, WorkshopProcess.CAPACITY);
+    p.duration = Math.clamp(in.getIntOr("Duration", 0), 0, 200);
+    p.ticks = Math.clamp(in.getIntOr("Ticks", 0), 0, p.duration);
+    p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
+    p.choice = in.getIntOr("Choice", 0);
+    layout = alternateLayout() && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
+  }
+
+  @Override
+  public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    return saveCustomOnly(registries);
+  }
+
+  @Override
+  public ClientboundBlockEntityDataPacket getUpdatePacket() {
+    return ClientboundBlockEntityDataPacket.create(this);
+  }
+
+  @Override
+  public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+    if (level instanceof ServerLevel server) {
+      if (formed()) WorkshopPattern.of(kind, layout).assemble(server, pos, front(), false);
+      var p = process;
+      var inventory = List.of(p.target, p.donor, p.hot, p.cold);
+      p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;
+      for (var stack : inventory) if (!stack.isEmpty())
+        Containers.dropItemStack(server, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, stack);
+    }
+    super.preRemoveSideEffects(pos, state);
+  }
+}

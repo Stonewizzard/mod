@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    " C ",
+    " R "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "examplemod:runestone"
+  },
+  "result": {
+    "id": "examplemod:runic_intake",
+    "count": 1
+  }
+}

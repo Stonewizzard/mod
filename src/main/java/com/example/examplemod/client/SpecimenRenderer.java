@@ -34,6 +34,8 @@ public final class SpecimenRenderer
     implements BlockEntityRenderer<SpecimenBlockEntity, SpecimenRenderer.State> {
   private static final Identifier STONE =
       Identifier.withDefaultNamespace("textures/block/sandstone.png");
+  private static final Identifier NEUTRAL =
+      Identifier.withDefaultNamespace("textures/block/calcite.png");
   private static final Identifier WHITE =
       Identifier.fromNamespaceAndPath(ExampleMod.MODID, "textures/effect/anvil_energy.png");
   private static final Direction[] SIDES = Direction.values();
@@ -47,12 +49,21 @@ public final class SpecimenRenderer
 
   public static final class State extends BlockEntityRenderState {
     private Mesh mesh;
+    private boolean neutral;
+    private int height;
     private BitSet preview;
     private int tint;
     private int crackStage;
+    private int span;
   }
 
   public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
+
+  @Override
+  public net.minecraft.world.phys.AABB getRenderBoundingBox(SpecimenBlockEntity be) {
+    int extra = be.span() - 1;
+    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, extra, extra);
+  }
 
   @Override
   public State createRenderState() {
@@ -62,18 +73,18 @@ public final class SpecimenRenderer
   private static Mesh build(SpecimenVolume volume) {
     var rock = new ArrayList<Face>();
     var detail = new ArrayList<Face>();
-    for (int i = 0; i < CELLS; i++) {
+    for (int i = 0; i < volume.limit(); i++) {
       var material = volume.material(i);
       if (material == Material.AIR) continue;
       for (var d : SIDES)
         if (volume.exposed(i, d)) {
           int color = color(material, i, volume);
-          int outside = step(i, d);
+          int outside = volume.adjacent(i, d);
           int walls = 0;
           if (outside != OUTSIDE)
             for (var neighbor : SIDES)
               if (neighbor.getAxis() != d.getAxis()
-                  && volume.material(step(outside, neighbor)) != Material.AIR) walls++;
+                  && volume.material(volume.adjacent(outside, neighbor)) != Material.AIR) walls++;
           if (walls > 0) color = mix(color, 0x321e21, Math.min(55, walls * 15));
           (material == Material.ROCK ? rock : detail).add(new Face(i, d, color));
         }
@@ -87,6 +98,8 @@ public final class SpecimenRenderer
   private static int color(Material m, int i, SpecimenVolume volume) {
     int x = x(i), y = y(i), z = z(i);
     int band = y + ((x + 2 * z) / 7 % 3 == 1 ? 1 : 0);
+    int layer = volume.layerColor(i);
+    if (layer >= 0) return layer;
     if (volume.hardened()) return band == 4 || band == 10 ? 0x846979 : 0x69555d;
     if (volume.pose() != Pose.CORE && m.relic()) {
       // Match the recovered left tip's polished edge and oxidized inset in every pose.
@@ -99,6 +112,8 @@ public final class SpecimenRenderer
         default -> 0;
       };
     }
+    if (m == Material.ROCK && volume.deposit().challenge != null)
+      return volume.deposit().challenge.color(volume, i);
     if (m == Material.BRAID)
       return switch (KNOT[11 - y].charAt(x - 5)) {
         case 'X' -> 0xffe191;
@@ -167,9 +182,12 @@ public final class SpecimenRenderer
       Vec3 camera,
       ModelFeatureRenderer.CrumblingOverlay breaking) {
     BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
+    state.span = be.span();
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
+    state.height = volume.height();
+    state.neutral = state.height > SIZE || volume.deposit().challenge != null;
     state.crackStage = breaking == null ? -1 : breaking.progress();
     var mc = Minecraft.getInstance();
     if (mc.player == null
@@ -207,19 +225,21 @@ public final class SpecimenRenderer
   @Override
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    poses.pushPose();
+    poses.scale(state.span, state.span, state.span);
     var mesh = state.mesh;
-    int light = state.lightCoords, tint = state.tint;
+    int light = state.lightCoords, tint = state.tint, height = state.height;
     var preview = state.preview;
     if (mesh.rock().length > 0)
       collector.submitCustomGeometry(
           poses,
-          RenderTypes.entitySolid(STONE),
-          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices, false));
+          RenderTypes.entitySolid(state.neutral ? NEUTRAL : STONE),
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, height, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(WHITE),
-          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, height, pose, vertices, false));
     // A custom mesh has no baked block faces for vanilla's mining overlay. Project one
     // destroy texture across each side using the same cell coordinates as the stone.
     if (state.crackStage >= 0) {
@@ -228,10 +248,11 @@ public final class SpecimenRenderer
           poses,
           RenderTypes.crumbling(cracks),
           (pose, vertices) -> {
-            draw(mesh.rock(), null, 0, light, pose, vertices, true);
-            draw(mesh.detail(), null, 0, light, pose, vertices, true);
+            draw(mesh.rock(), null, 0, light, height, pose, vertices, true);
+            draw(mesh.detail(), null, 0, light, height, pose, vertices, true);
           });
     }
+    poses.popPose();
   }
 
   private static void draw(
@@ -239,6 +260,7 @@ public final class SpecimenRenderer
       BitSet preview,
       int tint,
       int light,
+      int height,
       PoseStack.Pose pose,
       VertexConsumer vertices,
       boolean cracks) {
@@ -258,11 +280,11 @@ public final class SpecimenRenderer
             case SOUTH -> 0x4576;
           };
       float u = (d.getAxis() == Direction.Axis.X ? z(i) : x(i)) + .5f;
-      float v = (d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i)) + .5f;
+      float v = (d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i) * SIZE / height) + .5f;
       for (int shift = 12; shift >= 0; shift -= 4) {
         int corner = corners >> shift;
         float x = (x(i) + (corner & 1)) / 16f,
-            y = (y(i) + (corner >> 1 & 1)) / 16f,
+            y = (y(i) + (corner >> 1 & 1)) / (float) height,
             z = (z(i) + (corner >> 2 & 1)) / 16f;
         vertices
             .addVertex(pose, x, y, z)
@@ -283,10 +305,12 @@ public final class SpecimenRenderer
 
   /** Replace the visually noisy outline of hundreds of cut edges with just the picked pixel. */
   public static void outline(ExtractBlockOutlineRenderStateEvent event) {
-    var pos = event.getBlockPos().immutable();
     if (!event.getBlockState().is(ExampleMod.SPECIMEN.get())
-        || !(event.getLevel().getBlockEntity(pos) instanceof SpecimenBlockEntity be)
         || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
+    var be = com.example.examplemod.SpecimenBlock.study(event.getLevel(), event.getBlockPos());
+    if (be == null) return;
+    var pos = be.getBlockPos();
+    int span = be.span();
     int i = be.target(hit);
     if (i == OUTSIDE) return;
     // One rock pixel can have two exposed faces with different shock footprints.
@@ -296,10 +320,10 @@ public final class SpecimenRenderer
     var target =
         Shapes.box(
             (x(i) + Math.max(0, d.getStepX()) * thin) / 16,
-            (y(i) + Math.max(0, d.getStepY()) * thin) / 16,
+            (y(i) + Math.max(0, d.getStepY()) * thin) / be.volume().height(),
             (z(i) + Math.max(0, d.getStepZ()) * thin) / 16,
             (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
-            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / 16,
+            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / be.volume().height(),
             (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
     // A second border keeps danger legible against rusty clay, even without color.
     boolean risk = thin > 0 && be.volume().preview(i, d, Tool.HAMMER).damage() > 0;
@@ -312,6 +336,7 @@ public final class SpecimenRenderer
           var camera = levelState.cameraRenderState.pos;
           poses.pushPose();
           poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+          poses.scale(span, span, span);
           collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
           if (inset != null)
             collector.submitShapeOutline(poses, Shapes.create(inset), RenderTypes.lines(), 0xffffffff, 2f, false);

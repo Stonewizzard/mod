@@ -194,16 +194,16 @@ public class Cruncher extends Animal {
             for (BlockPos pos : BlockPos.betweenClosed(blockPosition().offset(-8, -2, -8), blockPosition().offset(8, 2, 8))) {
                 if (!level.hasChunkAt(pos)) continue;
                 var state = level.getBlockState(pos);
+                var study = GeodeFootprint.study(level, pos, state);
                 if (state.is(ExampleMod.ANCIENT_GEODE.get())
-                        || (state.is(ExampleMod.SPECIMEN.get())
-                            && level.getBlockEntity(pos) instanceof SpecimenBlockEntity study
-                            && study.volume().hardened())) {
+                        || (study != null && study.volume().hardened()
+                            && pos.getY() == study.getBlockPos().getY())) {
                     candidates.add(pos.immutable());
                 }
             }
             candidates.sort(Comparator.comparingDouble(pos -> position().distanceToSqr(Vec3.atCenterOf(pos))));
             for (BlockPos candidate : candidates) {
-                var study = level.getBlockEntity(candidate) instanceof SpecimenBlockEntity be ? be : null;
+                var study = SpecimenBlock.study(level, candidate);
                 int distance = study == null ? 2 : SPECIMEN_DISTANCE;
                 ArrayList<Direction> faces = new ArrayList<>();
                 for (Direction direction : Direction.Plane.HORIZONTAL) {
@@ -247,7 +247,8 @@ public class Cruncher extends Animal {
         private boolean validTarget() {
             if (target == null || !level().hasChunkAt(target)) return false;
             if (specimen == null) return level().getBlockState(target).is(ExampleMod.ANCIENT_GEODE.get());
-            return level().getBlockEntity(target) == specimen && specimen.volume().hardened();
+            return SpecimenBlock.study(level(), target) == specimen && specimen.volume().hardened()
+                    && level() instanceof ServerLevel server && specimen.accessible(server, null);
         }
 
         @Override
@@ -273,7 +274,7 @@ public class Cruncher extends Animal {
 
         private void interruptBite() {
             if (specimen != null && progress >= BITE_TICKS) {
-                level().destroyBlockProgress(getId(), target, -1);
+                level().destroyBlockProgress(getId(), specimen.getBlockPos(), -1);
             }
             progress = 0;
             entityData.set(CRUNCHING, false);
@@ -338,7 +339,7 @@ public class Cruncher extends Animal {
                     // Use the mob's own breaker id so player mining retains its separate progress.
                     boolean last = progress == CRUNCH_TICKS;
                     int stage = last ? -1 : progress * 10 / (CRUNCH_TICKS - BITE_TICKS) - 1;
-                    server.destroyBlockProgress(getId(), target, stage);
+                    server.destroyBlockProgress(getId(), specimen.getBlockPos(), stage);
                     if (!isSilent()) {
                         server.playSound(null, target, ExampleMod.CRUNCHER_BITE.get(), getSoundSource(),
                                 last ? 1.0F : 0.8F, last ? 0.78F : 0.96F + getRandom().nextFloat() * 0.1F);
