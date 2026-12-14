@@ -25,7 +25,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   }
 
   static void check(WorkshopPattern plan) {
-    for (int style = 0; style < 3; style++) {
+    for (int style = 0; style < (plan.temple() ? 1 : 3); style++) {
       var test = new WorkshopSurfaceTests(plan, style);
       if (plan.guardian()) {
         for (var layer : GuardianFoundryModel.layers(style)) {

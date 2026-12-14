@@ -141,6 +141,25 @@ Layer 3
 .....
 ```
 
+## Sculk Temple
+
+**Design D** uses a separate **7 × 7 footprint, four blocks tall**. Gather 72 Runestone, nine sculk blocks, two tinted Runeglass, two cyan Runeglass and one Rune of Binding. The cyan glass on the right becomes a sensor when the temple forms.
+
+Build the three terraces from the ground up. Keep every `_` clear for the stairs and the walk around the summit. Place the rune facing the stairs, in the center of layer 3. If you need building hints, sneak-use the unfinished Rune of Binding to switch between the chamber and temple plans.
+
+```text
+Layer 0    Layer 1    Layer 2    Layer 3
+#######    _______    _______    _______
+#######    _#####_    _______    _______
+#######    _#####_    __###__    _______
+###s###    _##t##_    __sat__    __s@a__
+#######    _s####_    __s##__    _______
+s######    _s####_    _______    _______
+ss#####    _______    _______    _______
+```
+
+Climb the front steps and stand on the top landing. Place a component on the central rune. With both hands empty, tap the **cyan sensor on your right** to preview the cost, then sneak and tap it to confirm. The [Sculk Chamber rules](workshop-controls.md#other-component-workshops) apply. **Corruption permanently ends all work on the piece.**
+
 ## Minecraft gallery
 
-[Compare all three designs of each workshop](workshop-studies.md). Each row uses a single construction plan. The original two footprints for the foundry and still only remain available to existing saves.
+[Compare all 28 designs](workshop-studies.md). Designs A, B and C share a plan for each workshop. Sculk Temple D has its own plan. The original two footprints for the foundry and still only remain available to existing saves.

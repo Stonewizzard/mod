@@ -86,7 +86,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   }
 
   private boolean alternateLayout() {
-    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL;
+    return kind == WorkshopKind.ARRAY || kind == WorkshopKind.SCULK || heavy();
   }
 
   boolean refresh(ServerLevel server) {
@@ -132,7 +132,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         AnvilWork.message(player, "Two patterns overlap • Remove the extra ring or cross");
         return;
       }
-      if (kind == WorkshopKind.ARRAY && player.isShiftKeyDown()) {
+      if (alternateLayout() && !heavy() && player.isShiftKeyDown()) {
         layout = 1 - layout;
         sync();
       }
@@ -144,7 +144,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
         case 'w' -> "Water source";
         default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind != WorkshopKind.ARRAY ? kind.title : layout == 0 ? "Gleaning Circle" : "Whetstone Cross";
+      var name = kind == WorkshopKind.ARRAY ? (layout == 0 ? "Gleaning Circle" : "Whetstone Cross")
+          : kind == WorkshopKind.SCULK && layout == 1 ? "Sculk Temple" : kind.title;
       AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
       if (server.hasChunkAt(at))
         server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + .5,
@@ -152,8 +153,21 @@ public final class WorkshopBlockEntity extends BlockEntity {
       return;
     }
     if (WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), player) != null) return;
+    if (kind == WorkshopKind.SCULK && layout == 1) {
+      double height = player.getY() - worldPosition.getY();
+      if (!player.onGround() || height < -.01 || height > 1.01
+          || Math.abs(player.getX() - worldPosition.getX() - .5) > 1.5
+          || Math.abs(player.getZ() - worldPosition.getZ() - .5) > 1.5) {
+        AnvilWork.message(player, "Climb the steps to offer a component at the summit");
+        return;
+      }
+    }
     String hint = kind == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
         : process.use(player, hand, port);
+    if (kind == WorkshopKind.SCULK && layout == 1 && hint != null) {
+      hint = hint.replace("Pull to review", "Tap the right sensor to review")
+          .replace("Sneak + pull", "Sneak + tap sensor").replace("Pull standing", "Tap sensor standing");
+    }
     if (hint != null) AnvilWork.message(player, hint);
     if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
@@ -208,7 +222,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     legacy = heavy() && in.getIntOr("Layout", 0) == 0
         && in.getBooleanOr("LegacyFrame", formed() || p.ticks > 0);
     layout = heavy() ? (legacy ? 0 : 1)
-        : kind == WorkshopKind.ARRAY && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
+        : alternateLayout() && in.getIntOr("Layout", 0) == 1 ? 1 : 0;
   }
 
   @Override

@@ -87,8 +87,9 @@ final class WorkshopFrameBlock extends Block {
   }
 
   private static boolean interactive(BlockState state) {
-    var plan = PARTS.get(state.getValue(PIECE)).plan;
-    return plan.guardian() || plan.press();
+    var part = PARTS.get(state.getValue(PIECE));
+    return part.plan.guardian() || part.plan.press()
+        || part.plan.temple() && part.cell.y() == 0 && part.cell.x() == 1;
   }
 
   @Override
@@ -122,12 +123,16 @@ final class WorkshopFrameBlock extends Block {
       InteractionHand hand) {
     var state = level.getBlockState(pos);
     var part = PARTS.get(state.getValue(PIECE));
-    if (!part.plan.guardian() && !part.plan.press()) return;
+    if (!interactive(state)) return;
     var front = state.getValue(WorkshopBlock.FACING);
     var cell = part.cell;
     var origin = cell.origin(pos, front);
     if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind || be.front() != front || be.layout() != part.plan.layout) return;
+    if (part.plan.temple()) {
+      be.use(level, player, hand, WorkshopPort.PULL);
+      return;
+    }
     if (part.plan.press()) {
       be.use(level, player, hand, pressPort(cell));
       return;

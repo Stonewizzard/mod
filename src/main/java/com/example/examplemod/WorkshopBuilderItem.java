@@ -32,12 +32,13 @@ final class WorkshopBuilderItem extends BlockItem {
     PRESS(WorkshopKind.STILL, 1, WorkshopKind.STILL.title),
     BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER),
     INFLUENCE(WorkshopKind.INFLUENCE), SCULK(WorkshopKind.SCULK),
+    TEMPLE(WorkshopKind.SCULK, 1, "Sculk Temple"),
     CIRCLE(WorkshopKind.ARRAY, 0, "Gleaning Circle"),
     CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross");
 
     final WorkshopPattern pattern;
     final String title;
-    final int minX, maxX, minZ, maxZ, top;
+    final int minX, maxX, minZ, maxZ, bottom, top;
 
     Design(WorkshopKind kind) { this(kind, 0, kind.title); }
 
@@ -50,15 +51,17 @@ final class WorkshopBuilderItem extends BlockItem {
       maxX = x.getMax();
       minZ = z.getMin();
       maxZ = z.getMax();
-      top = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::y).max().orElseThrow();
+      var y = pattern.cells.stream().mapToInt(WorkshopPattern.Cell::y).summaryStatistics();
+      bottom = y.getMin();
+      top = y.getMax();
     }
 
     String label() {
-      return title + " • " + (maxX-minX+1) + "×" + (maxZ-minZ+1) + "×" + (top+1);
+      return title + " • " + (maxX-minX+1) + "×" + (maxZ-minZ+1) + "×" + (top-bottom+1);
     }
 
     BlockPos origin(BlockPos center, Direction front) {
-      return center.relative(front, minZ).relative(front.getClockWise(), (minX+maxX)/2);
+      return center.above(-bottom).relative(front, minZ).relative(front.getClockWise(), (minX+maxX)/2);
     }
   }
 
@@ -79,13 +82,17 @@ final class WorkshopBuilderItem extends BlockItem {
   }
 
   private static String label(ItemStack stack) {
-    return selected(stack).label() + " • " + (char)('A' + style(stack));
+    return selected(stack).label() + " • " + letter(stack);
+  }
+
+  private static char letter(ItemStack stack) {
+    return selected(stack) == Design.TEMPLE ? 'D' : (char)('A' + style(stack));
   }
 
   @Override
   public Component getName(ItemStack stack) {
     return Component.translatable("block.examplemod.workshop_builder")
-        .append(" • " + selected(stack).title + " " + (char)('A' + style(stack)));
+        .append(" • " + selected(stack).title + " " + letter(stack));
   }
 
   private static boolean allowed(Player player) {
@@ -113,7 +120,7 @@ final class WorkshopBuilderItem extends BlockItem {
     if (player.isShiftKeyDown()) return cycle(player, stack);
     if (player instanceof ServerPlayer server) {
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-      data.putInt("examplemod:workshop_design", (style(stack) + 1) % 3);
+      if (selected(stack) != Design.TEMPLE) data.putInt("examplemod:workshop_design", (style(stack) + 1) % 3);
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
@@ -133,7 +140,7 @@ final class WorkshopBuilderItem extends BlockItem {
     var front = context.getHorizontalDirection().getOpposite();
     var origin = design.origin(context.getClickedPos(), front);
     var right = front.getCounterClockWise();
-    var a = origin.relative(right, design.minX).relative(front, -design.minZ);
+    var a = origin.above(design.bottom).relative(right, design.minX).relative(front, -design.minZ);
     var b = origin.relative(right, design.maxX).relative(front, -design.maxZ).above(design.top);
     for (var at : BlockPos.betweenClosed(a, b)) {
       if (!level.isInWorldBounds(at) || !level.hasChunkAt(at)
@@ -152,7 +159,7 @@ final class WorkshopBuilderItem extends BlockItem {
       AnvilWork.message(server, "Could not place the workshop here");
       return InteractionResult.FAIL;
     }
-    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(style(stack));
+    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(design == Design.TEMPLE ? 0 : style(stack));
     AnvilWork.message(server, label(stack));
     return InteractionResult.SUCCESS;
   }

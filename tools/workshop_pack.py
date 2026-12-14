@@ -19,6 +19,7 @@ COURT = {
     ("TRANSFER", 0): ("transfer", 6, 17),
     ("INFLUENCE", 0): ("influence", -12, 25),
     ("SCULK", 0): ("sculk", -4, 25),
+    ("SCULK", 1): ("temple", 6, 8),
     ("ARRAY", 0): ("circle", 4, 25),
     ("ARRAY", 1): ("cross", 12, 25),
 }
@@ -41,7 +42,9 @@ def plans():
         numbers = [int(n) for n in re.findall(r'\d+', args.split('"')[0])]
         layout, left, front = ([0] + numbers if len(numbers) == 2 else numbers)
         layers = [s.split("/") for s in re.findall(r'"([^"]+)"', args)]
-        assert layers[0][front][left] == "@"
+        # The temple controller sits three blocks above the foot of its staircase.
+        # Keep the pack anchored at ground level even when the rune is elevated.
+        assert any(rows[front][left] == "@" for rows in layers)
         assert len({len(rows) for rows in layers}) == len({len(row) for rows in layers for row in rows}) == 1
         assert sum(row.count("@") for rows in layers for row in rows) == 1
         # The first two patterns remain only for worlds with saved machines.
@@ -104,7 +107,7 @@ def build():
         s.split(" ")[4] for name, content in files.items() if name.endswith(".mcfunction")
         for s in content.splitlines() if s.startswith("setblock "))
     function("all", all_lines)
-    function("check", verify + ['tellraw @s "All 9 workshops formed."'])
+    function("check", verify + [f'tellraw @s "All {len(COURT)} workshops formed."'])
     # Old shortcut names still place the supported frames.
     function("guardian", ["function ad:foundry"])
     function("press", ["function ad:still"])

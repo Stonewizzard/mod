@@ -16,7 +16,10 @@ public interface WorkshopGeometry {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
       case ARRAY -> WorkshopCircuit.build(this, layout == 0, time, active);
-      case INFLUENCE, SCULK -> DeepWorkshops.build(this, kind, time, active);
+      case INFLUENCE, SCULK -> {
+        if (kind == WorkshopKind.SCULK && layout == 1) SculkTemple.build(this, time, active);
+        else DeepWorkshops.build(this, kind, time, active);
+      }
       case BATH, UNVEILER -> RelicWorkshops.build(this, kind, time, active);
       case TRANSFER -> TransferDesigns.build(this, time, active);
     }

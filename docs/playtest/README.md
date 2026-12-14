@@ -2,15 +2,17 @@
 
 ## Place with the Workshop Builder
 
-Find **Workshop Builder** in Creative. Start with the **Alloy Foundry** or sneak-use once for the **Scaling Still**. Sneak-use cycles through the nine layouts. **Right-click in air** to switch the design between A, B and C. The item name shows your selection.
+Find **Workshop Builder** in Creative. Start with the **Alloy Foundry** or sneak-use once for the **Scaling Still**. Sneak-use cycles through ten layouts. For nine of them, **right-click in air** to choose design A, B or C. The item name shows your selection.
+
+For **Sculk Temple D**, sneak-use once after Sculk Chamber. This fourth design has its own [larger footprint and staircase](../workflows/workshop-plans.md#sculk-temple). The next sneak-use selects Gleaning Circle.
 
 Right-click clear ground at the center of the front edge. The workshop extends away from you and forms with the controls facing you. Reuse the same block for another workshop. No commands or data pack required.
 
-[Compare all 27 designs in Minecraft](../workflows/workshop-studies.md)
+[Compare all 28 designs in Minecraft](../workflows/workshop-studies.md)
 
 ## Spawn a whole yard with commands
 
-Use the optional [**workshops.zip**](workshops.zip) with the matching version of Ancient Discoveries. This places design A for each machine using ordinary mod blocks. The machines stay in your save if you remove the pack.
+Use the optional [**workshops.zip**](workshops.zip) with the matching version of Ancient Discoveries. It places the nine A designs plus Sculk Temple D using ordinary mod blocks. Look behind the Scaling Still for the temple. The machines stay in your save if you remove the pack.
 
 1. Copy the unopened ZIP into the test world's `datapacks` folder. From the world list, use **Edit → Open World Folder**. For a new world, add the ZIP under **Data Packs** during creation.
 2. Open the world with cheats enabled and enter Creative mode. Run `/reload` if the world was already running.
@@ -30,7 +32,8 @@ Each command always builds north of your feet, with the controls facing south. L
 | `/function ad:transfer` | Transfer Forge | 7 × 3 × 3 |
 | `/function ad:influence` | Influence Altar | 5 × 3 × 4 |
 | `/function ad:sculk` | Sculk Chamber | 5 × 3 × 4 |
+| `/function ad:temple` | Sculk Temple D | 7 × 7 × 4 |
 | `/function ad:circle` | Gleaning Circle | 5 × 5 × 3 |
 | `/function ad:cross` | Whetstone Cross | 5 × 5 × 3 |
 
-After editing layouts, regenerate the pack with `python3 tools/workshop_pack.py`. The client test installs the ZIP in a disposable world, obstructs the last frame and checks that the first rune is absent. It then removes the obstruction and checks all nine formed runes.
+After editing layouts, regenerate the pack with `python3 tools/workshop_pack.py`. The client test installs the ZIP in a disposable world, obstructs the last frame and checks that the first rune is absent. It then removes the obstruction and checks all ten formed runes, including the temple summit.

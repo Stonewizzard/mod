@@ -60,6 +60,43 @@ final class WorkshopVisualQa {
 
   static void command(ServerPlayer p, String action) {
     var level = p.level();
+    if (action.equals("shop_temple")) {
+      level.removeBlock(at, false);
+      for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-5), at.offset(7,6,5)))
+        if (!level.getBlockState(cell).isAir())
+          level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
+      at = at.above(3);
+      WorkshopPattern.build(level, at, Direction.SOUTH, WorkshopKind.SCULK, 1);
+    }
+    if (action.startsWith("shop_temple") || action.equals("shop_stairs")) {
+      var base = Vec3.atBottomCenterOf(at);
+      aim = null;
+      switch (action) {
+        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-2.4,2.3,7.4), base.add(0,-1.15,0));
+        case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(-5.5,4.1,4.7), base.add(0,-1.28,0));
+        case "shop_stairs" -> {
+          p.setGameMode(GameType.SURVIVAL);
+          p.getInventory().clearContent();
+          p.getInventory().setItem(0, StrengthViseTests.target());
+          p.inventoryMenu.broadcastChanges();
+          p.giveExperiencePoints(150);
+          p.getAbilities().flying = false;
+          p.onUpdateAbilities();
+          p.setDeltaMovement(Vec3.ZERO);
+          p.connection.teleport(base.x, base.y-3, base.z+5, 180, -1);
+        }
+        default -> {
+          // Reframe on the landing after the walk. The crosshair must hit with both eye heights.
+          boolean sensor = action.equals("shop_temple_pull");
+          aim = sensor ? at.east() : at;
+          p.setDeltaMovement(Vec3.ZERO);
+          p.connection.teleport(base.x, base.y, base.z+1.12, sensor ? 225 : 180,
+              sensor ? 36 : action.equals("shop_temple_view") ? 21 : 48);
+        }
+      }
+      scene = action;
+      return;
+    }
     // Revisit the roof seam, hub, opposing pillars and a native sculk reference.
     if (action.equals("shop_roof") || action.equals("shop_axle")
         || action.equals("shop_realms") || action.equals("shop_reference")) {
@@ -184,6 +221,10 @@ final class WorkshopVisualQa {
         || !(mc.level.getBlockEntity(at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
     state.addProperty("shopScene", scene);
+    state.addProperty("shopAltitude", mc.player.getY() - at.getY());
+    state.addProperty("shopSummit", mc.player.onGround() && Math.abs(mc.player.getY() - at.getY()) < .01);
+    state.addProperty("shopCorrupt", ComponentWork.corrupted(p.target));
+    state.addProperty("shopCollected", ComponentWork.corrupted(mc.player.getMainHandItem()));
     state.addProperty("shopKind", be.kind().name());
     state.addProperty("shopFormed", be.formed());
     state.addProperty("shopLayout", be.layout());

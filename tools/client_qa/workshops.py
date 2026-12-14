@@ -65,6 +65,44 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         expect(screen='InGame')
         native_chat_command('time set noon')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    if prepared:
+        command('shop_temple')
+        expect(shopScene='shop_temple', shopFormed=True, shopLayout=1)
+        key('F1')
+        capture('workshop-temple-1', 3.1)
+        command('shop_temple_side')
+        expect(shopScene='shop_temple_side')
+        capture('workshop-temple-2', .75)
+        key('F1')
+        command('shop_stairs')
+        key(1)
+        expect(shopScene='shop_stairs', shopHandEmpty=False, shopAltitude=-3)
+        capture('workshop-temple-base', .4)
+        process('xdotool', 'keydown', 'w')
+        try:
+            expect(shopSummit=True)
+        finally:
+            process('xdotool', 'keyup', 'w')
+        capture('workshop-temple-landing', .3)
+        aim('temple_target')
+        use()
+        expect(shopTarget=True, shopHandEmpty=True, shopCorrupt=False)
+        key('F1')
+        command('shop_temple_view')
+        capture('workshop-temple-loaded', .6)
+        aim('temple_pull')
+        confirm()
+        expect(shopCorrupt=True, shopPhase=5)
+        command('shop_temple_view')
+        for ticks, label in ((39, 'roots'), (24, 'bloom'), (10, 'release')):
+            wait_for(lambda s: s.get('shopTicks', 0) <= ticks, label)
+            capture('workshop-temple-'+label, .035)
+        expect(shopPhase=0, shopCorrupt=True)
+        capture('workshop-temple-finished', .4)
+        key('F1')
+        aim('temple_target')
+        use()
+        expect(shopCollected=True, shopTarget=False)
     command('shop_guardian')
     expect(shopScene='shop_guardian', shopFormed=False, shopKind='FOUNDRY')
     key('F1')
@@ -178,7 +216,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     expect(shopTarget=False, shopHandEmpty=False)
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
-        'distillate': 3, 'tier': 'T6 to T3', 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
+        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'layouts': 10, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
 def previews(qa, process):
@@ -187,7 +225,7 @@ def previews(qa, process):
     originals = qa / 'full-size'
     originals.mkdir(exist_ok=True)
     for shot in sorted((qa / 'captures').glob('workshop-*.png')):
-        if shot.name.endswith('-1.png'):
+        if shot.name.endswith('-1.png') or shot.name.startswith('workshop-temple-'):
             continue
         original = shot.replace(originals / shot.name)
         process('convert', str(original), '-resize', '800x450', '+dither', '-colors', '256',

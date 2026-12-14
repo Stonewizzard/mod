@@ -49,6 +49,8 @@ public final class WorkshopRenderer
 
   @Override
   public AABB getRenderBoundingBox(WorkshopBlockEntity be) {
+    if (be.kind() == WorkshopKind.SCULK && be.layout() == 1)
+      return new AABB(be.getBlockPos()).inflate(3, 3, 3);
     return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, 5, 0);
   }
 
@@ -60,7 +62,7 @@ public final class WorkshopRenderer
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
-    private boolean finished;
+    private boolean finished, corrupted;
     private ItemStackRenderState target, donor;
   }
 
@@ -126,6 +128,8 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.corrupted = be.kind() == WorkshopKind.SCULK
+        && com.example.examplemod.ComponentWork.corrupted(p.target);
     s.target = item(be, p.target, 0);
     s.donor = item(be, p.donor, 1);
   }
@@ -154,6 +158,17 @@ public final class WorkshopRenderer
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
           s.target, s.donor, s.finished, f.heat, f.chill, f.design);
+      poses.popPose();
+      return;
+    }
+    if (f.kind == WorkshopKind.SCULK && f.layout == 1) {
+      var temple = new WorkshopLayers(0, 0);
+      temple.model(f.kind, f.layout, false, false, f.time, f.phase > 0);
+      if (s.target != null) {
+        float y = SculkOffering.bloom(temple, f.time, f.progress, f.phase > 0, s.corrupted);
+        display(poses, collector, s.target, f.phase > 0 ? BRIGHT : f.light, 0, y, 12);
+      }
+      temple.submit(poses, collector, f.light);
       poses.popPose();
       return;
     }

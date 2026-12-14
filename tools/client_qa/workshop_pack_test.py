@@ -24,6 +24,8 @@ def run(root, qa, process, native_chat_command, expect, capture):
     chat("setblock ~12 ~ ~-27 air")
     chat("function ad:all")
     chat("function ad:check")
+    # The temple sits behind the still. Check its summit separately from the old chamber.
+    chat("execute if block ~6 ~3 ~-11 examplemod:binding_rune[formed=true,facing=south] run say SUMMIT_OK")
     capture("workshop-pack-check", .5)
     chat("gamemode spectator")
     chat("tp @s ~ ~14 ~6 180 36")
@@ -31,6 +33,6 @@ def run(root, qa, process, native_chat_command, expect, capture):
     capture("workshop-pack-gallery", 1.5)
     process("xdotool", "key", "F1")
     log = (qa / "client.log").read_text(errors="replace")
-    for marker in ("No room for cross", "FIRST_EMPTY", "All 9 workshops formed."):
+    for marker in ("No room for cross", "FIRST_EMPTY", "All 10 workshops formed.", "SUMMIT_OK"):
         assert marker in log, marker
-    (qa / "result.json").write_text(json.dumps({"pass": True, "layouts": 9, "blocked": True}))
+    (qa / "result.json").write_text(json.dumps({"pass": True, "layouts": 10, "blocked": True}))

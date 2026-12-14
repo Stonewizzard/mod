@@ -79,13 +79,15 @@ public final class WorkshopPattern {
   private WorkshopPattern(WorkshopKind kind, int layout, int left, int front, String... layers) {
     this.kind = kind;
     this.layout = layout;
+    int base = 0;
+    for (int i = 0; i < layers.length; i++) if (layers[i].contains("@")) base = i;
     List<Cell> positions = new ArrayList<>();
     for (int y = 0; y < layers.length; y++) {
       var rows = layers[y].split("/");
       for (int z = 0; z < rows.length; z++) {
         for (int x = 0; x < rows[z].length(); x++) {
           char marker = rows[z].charAt(x);
-          if (marker != '.') positions.add(new Cell(x - left, y, z - front, marker));
+          if (marker != '.') positions.add(new Cell(x - left, y - base, z - front, marker));
         }
       }
     }
@@ -158,12 +160,20 @@ public final class WorkshopPattern {
           "##g#.#_#_/##g###g#./##g###_#.",
           "##g#.###_/##g###g#./##g###_#.",
           "####.###./##geeee##/#########",
-          "........./#####..../#####...."));
+          "........./#####..../#####...."),
+      // The Sculk Temple's origin is the offering tray, three blocks above the ground.
+      new WorkshopPattern(WorkshopKind.SCULK, 1, 3, 3,
+          "ss#####/s######/#######/###s###/#######/#######/#######",
+          "_______/_s####_/_s####_/_##t##_/_#####_/_#####_/_______",
+          "_______/_______/__s##__/__sat__/__###__/_______/_______",
+          "_______/_______/_______/__s@a__/_______/_______/_______"));
 
   static WorkshopPattern of(WorkshopKind kind, int layout) {
     for (var p : ALL) if (p.kind == kind && p.layout == layout) return p;
     throw new IllegalArgumentException("Invalid layout for " + kind);
   }
+
+  boolean temple() { return kind == WorkshopKind.SCULK && layout == 1; }
 
   boolean press() { return kind == WorkshopKind.STILL && layout == 1; }
 

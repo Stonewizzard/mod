@@ -60,15 +60,17 @@ public final class WorkshopTests extends GameTestInstance {
     var level = h.getLevel();
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
-    // The test room is only eight blocks wide. Place above its barrier walls.
-    var center = h.absolutePos(new BlockPos(3, 12, 3));
+    // The 11-wide frame exceeds the 8-wide test room. Keep the entire preflight
+    // volume in a single loaded chunk, above nearby tests and their mock players.
+    var room = h.absolutePos(new BlockPos(3, 48, 3));
+    var center = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
     level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
     var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
     var context = new UseOnContext(player, hand, hit);
-    if (WorkshopBuilderItem.Design.values().length != 9)
+    if (WorkshopBuilderItem.Design.values().length != 10)
       throw h.assertionException("Every workshop layout needs a Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
       WorkshopSurfaceTests.check(design.pattern);
@@ -89,12 +91,13 @@ public final class WorkshopTests extends GameTestInstance {
             throw h.assertionException("Partial build at " + at);
         }
         level.removeBlock(obstacle, false);
-        stack.getItem().useOn(context);
+        var placed = stack.getItem().useOn(context);
         if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
             || !be.refresh(level) || be.kind() != plan.kind || be.layout() != plan.layout
             || be.front() != front || stack.getCount() != 1)
-          throw h.assertionException("Builder failed for " + design + " facing " + front);
-        for (int style = 0; style < 3; style++) {
+          throw h.assertionException("Builder failed for " + design + " facing " + front
+              + " at " + origin + " result " + placed + " missing " + plan.missing(level, origin, front, player));
+        for (int style = 0; style < (plan.temple() ? 1 : 3); style++) {
           if (style != 0) be.setDesign(style);
           if (!be.refresh(level) || be.design() != style)
             throw h.assertionException("Failed design change " + design + " " + style);
@@ -107,10 +110,16 @@ public final class WorkshopTests extends GameTestInstance {
               throw h.assertionException("Missing " + design + " " + style + " " + front + " " + cell);
           }
         }
+        if (plan.temple()) {
+          player.setItemInHand(hand, StrengthViseTests.target());
+          be.use(level, player, hand, WorkshopPort.TARGET);
+          if (!be.process().target.isEmpty()) throw h.assertionException("Temple usable from below");
+          player.setItemInHand(hand, stack);
+        }
         var tag = be.getUpdateTag(level.registryAccess());
         be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
-        if (!be.refresh(level) || be.design() != 2)
-          throw h.assertionException("Lost C on reload for " + design);
+        if (!be.refresh(level) || be.design() != (plan.temple() ? 0 : 2) || be.layout() != plan.layout)
+          throw h.assertionException("Lost layout or style on reload for " + design);
         level.removeBlock(origin, false);
         for (var cell : plan.cells) level.setBlock(cell.at(origin, front), Blocks.AIR.defaultBlockState(), 2);
       }
@@ -125,8 +134,8 @@ public final class WorkshopTests extends GameTestInstance {
 
   private void shapes(GameTestHelper h) {
     var level = h.getLevel();
-    var pos = h.absolutePos(new BlockPos(3, 2, 3));
     for (var pattern : WorkshopPattern.ALL) {
+      var pos = h.absolutePos(new BlockPos(3, pattern.temple() ? 5 : 2, 3));
       if ((pattern.kind == WorkshopKind.FOUNDRY || pattern.kind == WorkshopKind.STILL) && pattern.layout == 0) {
         var retired = WorkshopPattern.build(level, pos, Direction.NORTH, pattern.kind, 0);
         if (retired.formed()) throw h.assertionException("Retired layout still forms");
