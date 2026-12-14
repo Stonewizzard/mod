@@ -32,7 +32,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       if (plan.guardian()) {
         for (var layer : GuardianFoundryModel.layers(style)) {
           test.offset = switch (layer.part()) {
-            case HOIST, BUCKET -> 23;
+            case HOIST, BUCKET -> 7;
             default -> 0;
           };
           layer.draw().accept(test);

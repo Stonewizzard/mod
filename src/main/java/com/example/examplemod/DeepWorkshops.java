@@ -31,9 +31,10 @@ final class DeepWorkshops {
     } else {
       switch (m.design()) {
         case 0 -> model.kingdoms();
-        case 1 -> model.witnesses();
-        default -> model.oath();
+        case 1 -> model.harbour();
+        default -> model.wilds();
       }
+      model.seal();
     }
   }
 
@@ -314,7 +315,8 @@ final class DeepWorkshops {
       block(s < 0 ? WALL : DARK, x-7, 15, -6, x+7, 20, 7);
       block(s < 0 ? SCARLET : PURPUR, x-8, 20, -7, x+8, 22, 8);
       int energy = s < 0 ? FIRE : VOID;
-      lit(chosen(s) ? energy : (s < 0 ? 0xb83b20 : 0x754496), x-5, 22, -4, x+5, 23, 5);
+      if (s < 0) molten("lava_still", x-5,22,-4,x+5,23,5);
+      else tint("crying_obsidian", 0xefaaff, x-5,22,-4,x+5,23,5);
       for (int j = -1; j <= 1; j += 2) {
         block(GOLD, x+j*6, 22, -5, x+j*7, 24, 6);
         block(SLATE, x+j*7, 5, -7, x+j*4, 12, -5);
@@ -335,9 +337,19 @@ final class DeepWorkshops {
     block("netherrack", -38, 32, 2, -25, 36, 20);
     block(WALL, -25, 32, 9, -12, 36, 22);
     block(SCARLET, -37, 36, 2, -26, 39, 20);
-    lit(FIRE, -35, 36, 0, -29, 39, 2);
-    lit(FIRE, -34, 23, -2, -30, 36, 2);
-    lit(0xffb825, -33, 24, -3, -31, 36, -2);
+    // The spill runs out of the tower mouth over the projecting lip.
+    molten("lava_still", -35,36,-2,-29,39,2);
+    molten("lava_flow", -35,23,-2,-29,36,2);
+    block("polished_blackstone", -37,36,-2,-35,40,2);
+    block("polished_blackstone", -29,36,-2,-27,40,2);
+    block(WALL, -36,39,2,-29,41,5);
+    block("gilded_blackstone", -35,41,3,-29,43,5);
+    // Fragments of the End drift up from the island just across the channel.
+    for (int i=0; i<3; i++) {
+      float y = 24 + ((time*.15F+3*i)%8);
+      float x = 28+3*i;
+      tint("purpur_block", 0xffd7ff,x,y,0,x+2,y+2,2);
+    }
     block(WALL, -38, 39, 5, -28, 53, 18);
     block(SCARLET, -40, 53, 3, -26, 55, 19);
     block(WALL, -38, 55, 5, -28, 57, 18);
@@ -363,7 +375,7 @@ final class DeepWorkshops {
     block(SCARLET, -39, 40, 4, -37, 51, 5);
     block(SCARLET, -29, 40, 4, -27, 51, 5);
     block("netherrack", -39, 21, 11, -36, 26, 18);
-    lit(FIRE, -39, 26, 7, -37, 30, 8);
+    molten("lava_flow", -39,26,7,-37,30,8);
     // The city has an undercut island, a narrow tower and an overhanging roof.
     block(END, 20, 18, 10, 29, 24, 18);
     block(END, 13, 24, 9, 37, 29, 21);
@@ -404,189 +416,219 @@ final class DeepWorkshops {
     lit(VOID, 15, 37, -19, 17, 39, -18);
   }
 
-  /** Two Witnesses. A basalt furnace-mask weeps fire into the left bowl. The floating
-   * crystal on the right sends light up to an obsidian oracle. These are carved faces
-   * with different silhouettes, different materials and opposite directions of flow. */
-  private void witnesses() {
-    block(DARK, -35, 0, 8, 35, 8, 23);
-    block("blackstone", -28, 8, 10, 28, 15, 22);
-    for (int s = -1; s <= 1; s += 2) {
-      boolean hot = s < 0;
-      String base = hot ? WALL : DARK, edge = hot ? SCARLET : PURPUR;
-      int x = 32*s;
-      block(base, s*8, 0, -6, s*40, 5, 8);
-      block(edge, s*9, 5, -5, s*39, 8, 8);
-      block(base, s*10, 8, -4, s*37, 13, 8);
-      block(edge, s*8, 13, -7, s*40, 16, 8);
-      block(base, x-5, 16, -4, x+5, 21, 6);
-      block(GOLD, x-6, 21, -5, x+6, 22, 7);
-      block(base, x-8, 22, -7, x+8, 25, 8);
-      lit(hot ? FIRE : VOID, x-6, 25, -5, x+6, 26, 6);
-      block(edge, s*10, 15, 10, s*23, 22, 22);
-      block(base, s*13, 22, 11, s*22, 36, 21);
-      block(base, s*28, 8, 10, s*37, 36, 21);
-      block(GOLD, s*15, 25, 10, s*17, 35, 11);
-      block(GOLD, s*31, 18, 9, s*34, 29, 10);
-      block(edge, s*10, 36, 9, s*38, 41, 23);
-      block(base, s*8, 41, 10, s*40, 57, 22);
-      block(GOLD, s*27, 6, -6, s*31, 8, -5);
-      block(GOLD, s*29, 8, -5, s*31, 12, -4);
-      block(GOLD, s*31, 11, -5, s*35, 13, -4);
-      block(GOLD, s*13, 8, -5, s*16, 10, -4);
-      block(GOLD, s*16, 10, -5, s*21, 13, -4);
-    }
-    // Split, chipped crown and stepped horns over a projecting jaw.
-    block("basalt_side", -36, 57, 11, -14, 61, 21);
-    block(SCARLET, -39, 47, 8, -9, 56, 10);
-    block("blackstone", -38, 49, 0, -25, 58, 8);
-    block(SCARLET, -35, 39, -5, -26, 49, 8);
-    block(WALL, -38, 39, -3, -35, 48, 8);
-    block("basalt_side", -40, 58, -2, -36, 63, 4);
-    block("basalt_side", -28, 58, 0, -24, 64, 6);
-    block("basalt_side", -14, 57, 11, -10, 63, 17);
-    block(DARK, -35, 44, -6, -26, 47, -5);
-    block(DARK, -21, 44, 9, -12, 47, 10);
-    lit(chosen(-1) ? 0xffff92 : FIRE, -32, 44, -7, -26, 46, -6);
-    lit(chosen(-1) ? 0xffff92 : FIRE, -21, 44, 8, -15, 46, 9);
-    block(GOLD, -26, 42, 8, -21, 47, 10);
-    block(WALL, -36, 36, -6, -25, 39, 7);
-    lit(FIRE, -34, 26, -4, -30, 36, 0);
-    float y = 30 + wave(0)*3;
-    lit(0xffcf35, -33, y, -5, -31, y+3, -4);
-    block("basalt_side", -35, 48, -6, -27, 49, -5);
-    block("basalt_side", -28, 47, -6, -25, 48, -5);
-    block("basalt_side", -35, 40, -6, -33, 44, -5);
-    block(GOLD, -35, 37, -7, -33, 39, -6);
-    block(GOLD, -29, 37, -7, -27, 39, -6);
-    lit(FIRE, -36, 51, -1, -33, 53, 0);
-    lit(0xffcf35, -33, 53, -1, -30, 55, 0);
-    // Floating keystone in the throat of the oracle.
-    block(PURPUR, 14, 57, 11, 36, 59, 20);
-    block(DARK, 19, 59, 12, 31, 63, 18);
-    block(DARK, 25, 42, 0, 39, 57, 10);
-    block(PURPUR, 26, 57, 1, 38, 60, 11);
-    block(DARK, 29, 60, 2, 35, 63, 8);
-    block("purple_terracotta", 27, 43, -2, 37, 55, 0);
-    block(PURPUR, 25, 48, -4, 39, 51, -2);
-    block(PURPUR, 29, 45, -4, 35, 48, -2);
-    block(PURPUR, 29, 51, -4, 35, 54, -2);
-    block(ABYSS, 27, 48, -5, 37, 51, -4);
-    lit(VOID, 29, 48, -6, 35, 51, -5);
-    lit(chosen(1) ? 0xfffffa : VOID, 31, 47, -7, 33, 52, -6);
-    for (int i = 0; i < 3; i++) {
-      int x = 10 + i*4;
-      block(PURPUR, x, 41 + i, 9, x+2, 55-i, 10);
-      lit(VOID, x, 45, 8, x+2, 48, 9);
-    }
-    float h = 33 + wave(1);
-    block("amethyst_block", 28, h-3, -3, 36, h+3, 5);
-    lit(VOID, 30, h-5, -1, 34, h-3, 3);
-    lit(VOID, 30, h+3, -1, 34, h+5, 3);
-    lit(0xffdcff, 29, h, -4, 31, h+2, -3);
-    block(GOLD, 26, 55, -1, 30, 57, 0);
-    block(GOLD, 34, 55, -1, 38, 57, 0);
-    block(PURPUR, 30, 57, 0, 34, 59, 1);
-    block(PURPUR, 26, 42, -1, 29, 43, 0);
-    block(PURPUR, 35, 42, -1, 38, 43, 0);
-    // The altar's arm is a forked support for the eye.
-    block(DARK, 13, 16, -5, 20, 35, 6);
-    block(PURPUR, 11, 35, -10, 21, 39, 9);
-    block(GOLD, 12, 39, -16, 20, 40, 9);
-    block(DARK, 10, 32, -20, 22, 39, -10);
-    block(PURPUR, 13, 33, -21, 19, 38, -20);
-    lit(VOID, 15, 34, -22, 17, 37, -21);
+  private void molten(String material, int x,int y,int z,int X,int Y,int Z) {
+    m.material(material);
+    m.glow(0xffffff,x,y,z,X,Y,Z);
   }
 
-  private static final String[] FLAME = {
-      "    +   ", "   ++   ", "   ++   ", " + +++ +", " +++++ +",
-      "+++*++++", "++***+++", " +***++ ", "  ++++  ", "   ++   "
-  };
-  private static final String[] STAR = {
-      "   ++   ", "   ++   ", "  ++++  ", " ++**++ ", "++****++",
-      "++****++", " ++**++ ", "  ++++  ", "   ++   ", "   ++   "
-  };
-
-  /** The Binary Oath. A pair of embroidered temple banners carries a fire and a
-   * falling star. The chosen crest catches light down to the foot of its standard. */
-  private void oath() {
-    block("polished_blackstone_bricks", -39, 0, 8, 39, 7, 24);
-    block("polished_blackstone", -37, 7, 9, 37, 11, 23);
-    block(GOLD, -35, 11, 10, 35, 12, 22);
-    block("polished_blackstone", -39, 12, 8, 39, 16, 24);
-    for (int s = -1; s <= 1; s += 2) {
-      boolean hot = s < 0;
-      int x = s*33;
-      String fabric = hot ? "red_wool" : "purple_wool";
-      String trim = hot ? "orange_wool" : "magenta_wool";
-      int energy = hot ? FIRE : VOID;
-      block("polished_blackstone_bricks", s*8, 0, -7, s*39, 7, 8);
-      block("polished_blackstone", s*10, 7, -5, s*37, 11, 8);
-      block(GOLD, s*12, 11, -5, s*35, 12, 8);
-      block("polished_blackstone", s*8, 12, -7, s*39, 16, 8);
-      // Two fluted shafts and a projecting timber crosspiece.
-      block(SLATE, s*9, 16, 9, s*39, 19, 23);
-      for (int u = 14; u <= 34; u += 20) {
-        int p = s*u;
-        block("sandstone", p-4, 19, 11, p+4, 53, 21);
-        block("sandstone_top", p-3, 19, 10, p-1, 53, 11);
-        block("sandstone_top", p+1, 19, 10, p+3, 53, 11);
-        block(GOLD, p-5, 53, 10, p+5, 55, 22);
+  // The socket is a fault between the two islands. At a distance it reads as
+  // part of the base. The two halves of the seal become legible from above.
+  private void seal() {
+    if (m.design() == 0) {
+      block(SLATE,-8,0,-7,8,5,8);
+      block(BRICK,-8,5,-5,8,12,8);
+      block(TILE,-8,12,-7,8,14,8);
+      block("workshop/realm_seal",-8,14,-8,8,15,8);
+      block("polished_blackstone",-4,5,-6,4,12,-5);
+      block(SLATE,-2,6,-7,2,11,-6);
+      lit(chosen(-1) ? FIRE : VOID,-1,7,-8,1,10,-7);
+    } else if (m.design()==1) {
+      block("polished_blackstone_bricks",-8,0,-8,8,4,8);
+      block("gilded_blackstone",-7,4,-5,7,10,8);
+      block("polished_blackstone",-8,10,-7,8,13,8);
+      block("workshop/realm_compass",-8,13,-8,8,15,8);
+      for(int s : new int[]{-1,1}) {
+        block(GOLD,s*5,4,-7,s*7,10,-5);
+        block(s<0 ? SCARLET : PURPUR, s*1,6,-6,s*5,8,-5);
       }
-      block("stripped_dark_oak_log", s*8, 55, 9, s*40, 60, 23);
-      block("stripped_dark_oak_log", x-4, 55, -2, x+4, 60, 9);
-      block(GOLD, x-5, 54, -5, x+5, 61, -2);
-      block("dark_oak_planks", s*11, 60, 10, s*38, 63, 22);
-      block("stripped_dark_oak_log", s*10, 52, 9, s*37, 55, 10);
-      block("dark_oak_planks", s*9, 60, 9, s*13, 62, 10);
-      block("dark_oak_planks", s*35, 63, 11, s*38, 64, 16);
-      block("dark_oak_planks", s*9, 62, 9, s*11, 64, 15);
-      block(GOLD, s*12, 53, 8, s*14, 55, 9);
-      block(GOLD, s*31, 53, 8, s*33, 55, 9);
-      block(fabric, s*14, 26, 8, s*34, 30, 9);
-      block(fabric, s*14, 50, 8, s*34, 52, 10);
-      block(trim, s*14, 30, 8, s*16, 50, 9);
-      block(trim, s*32, 30, 8, s*34, 50, 9);
-      block(fabric, s*16, 23, 8, s*32, 26, 9);
-      block(fabric, s*20, 20, 8, s*28, 23, 9);
-      // The front of the cloth sits on the near edge of its owned rear cell.
-      // Inlay motifs by replacing strips of the backing with coloured threads.
-      crest(s, fabric, trim, energy);
-
-      // Heavy counterweight, lifted when its realm is chosen.
-      int h = chosen(s) ? 36 : 30;
-      int bob = active && chosen(s) ? Math.round(wave(0)*2) : 0;
-      block(GOLD, x-1, h+bob+5, -3, x+1, 54, -1);
-      block(hot ? SCARLET : PURPUR, x-4, h+bob-2, -6, x+4, h+bob+5, 4);
-      block(GOLD, x-5, h+bob-4, -7, x+5, h+bob-2, 5);
-      lit(chosen(s) ? 0xfff2b2 : energy, x-2, h+bob-1, -7, x+2, h+bob+3, -6);
-      block("sandstone", x-7, 16, -6, x+7, 19, 7);
-      block(GOLD, x-6, 19, -5, x+6, 21, 6);
-      block("polished_blackstone", x-7, 21, -6, x+7, 24, 7);
-      lit(chosen(s) ? energy : 0x665046, x-4, 24, -3, x+4, 25, 4);
+    } else {
+      // Two fossil roots meet below a broken tablet.
+      block("soul_soil",-8,0,-4,0,8,8);
+      block(END,0,0,-4,8,8,8);
+      block("crimson_planks",-8,4,-6,-5,10,-4);
+      block("purple_terracotta",5,3,-6,8,10,-4);
+      block("crying_obsidian",-8,8,-4,8,12,8);
+      block(DARK,-8,12,-6,8,14,8);
+      block("workshop/realm_seal",-8,14,-8,8,15,8);
+      lit(chosen(-1) ? FIRE : VOID,-2,9,-5,2,11,-4);
     }
-    block("stripped_dark_oak_log", 13, 16, -4, 19, 34, 5);
-    block("stripped_dark_oak_log", 12, 34, -21, 20, 41, 8);
-    block(GOLD, 11, 32, -20, 21, 34, -12);
-    block("dark_oak_planks", 10, 41, -22, 22, 43, 7);
-    block("sandstone", 13, 35, -22, 19, 40, -21);
-    block(GOLD, 15, 36, -23, 17, 39, -22);
   }
 
-  private void crest(int s, String fabric, String trim, int color) {
-    String[] cloth = s < 0 ? FLAME : STAR;
-    for (int row = 0; row < cloth.length; row++) {
-      int y = 48 - 2*row;
-      String line = cloth[row];
-      for (int start = 0; start < line.length();) {
-        char stitch = line.charAt(start);
-        int end = start+1;
-        while (end < line.length() && line.charAt(end) == stitch) end++;
-        int x = s*24 + 2*start - 8, X = x + 2*(end-start);
-        if (stitch == '*') lit(0xfff8cb, x, y, 8, X, y+2, 9);
-        else if (stitch == '+' && chosen(s)) lit(color, x, y, 8, X, y+2, 9);
-        else block(stitch == '+' ? trim : fabric, x, y, 8, X, y+2, 9);
-        start = end;
+  // A cutaway bastion and a miniature End ship in dry dock. The forecastle
+  // points towards the operator. The bow carries the valve like an anchor.
+  private void harbour() {
+    String ash="polished_blackstone_bricks", basalt="basalt_side", trim="gilded_blackstone";
+    block(ash,-39,0,8,39,12,23);
+    block("polished_blackstone",-40,12,8,40,16,23);
+    for (int s : new int[]{-1,1}) {
+      int x=32*s;
+      block(ash,s*8,0,-8,s*40,4,8);
+      block(trim,s*8,4,-5,s*40,10,8);
+      block("polished_blackstone",s*8,10,-7,s*40,13,8);
+      block(s<0 ? WALL : DARK,s*8,13,-8,s*40,16,8);
+      for (int i=0; i<3; i++) {
+        block(basalt,s*(11+i*10),4,-7,s*(14+i*10),10,-5);
+        lit(chosen(s) ? (s<0 ? FIRE:VOID) : 0x604331,s*(11+i*10),7,-8,s*(14+i*10),8,-7);
       }
+      block(s<0 ? ash : PURPUR,x-8,16,-7,x+8,20,8);
+      for(int j : new int[]{-1,1}) block(GOLD,x+j*6,20,-5,x+j*7,23,6);
+    }
+    molten("lava_still",-38,20,-5,-26,22,6);
+    block(basalt,-40,16,8,-8,30,23);
+    block(ash,-40,30,8,-8,35,23);
+    block(ash,-40,35,0,-24,54,21);
+    block(trim,-40,54,-2,-24,57,23);
+    block(ash,-39,57,0,-25,60,20);
+    for(int x=-39;x<-25;x+=5) block(ash,x,60,0,x+3,63,4);
+    // Gilded tusks either side of the molten stream.
+    block(trim,-39,35,-3,-25,39,0);
+    molten("lava_flow",-35,22,-3,-29,35,1);
+    block(ash,-39,24,-2,-36,35,8);
+    block(ash,-28,24,-2,-25,35,8);
+    for (int x : new int[]{-39,-28}) {
+      block(GOLD,x,35,-5,x+3,42,-3);
+      block("bone_block_side",x,39,-3,x+3,42,0);
+      block("bone_block_side",x,42,-4,x+3,45,0);
+    }
+    block("polished_blackstone",-38,45,-2,-26,52,0);
+    lit(0xffb633,-37,46,-3,-34,48,-2);
+    lit(0xffb633,-30,46,-3,-27,48,-2);
+    // A lower watchtower with a heap of spoils.
+    block(ash,-24,35,10,-9,42,21);
+    block(trim,-24,42,9,-9,44,22);
+    for(int x=-23;x<-12;x+=5) block(GOLD,x,44,11,x+4,47,18);
+    block(GOLD,-20,47,13,-13,50,19);
+    block("blackstone",-12,44,18,-9,54,21);
+    lit(0xffdc61,-12,54,18,-9,57,21);
+
+    block(DARK,26,20,-5,38,23,7);
+    for (int a=0;a<3;a++) {
+      float y=23+(time*.13F+5*a)%12;
+      lit(VOID,28+a*3,y,1,30+a*3,y+2,3);
+    }
+    block(END,14,16,10,31,22,21);
+    block(END,9,22,8,39,27,23);
+    block(END,10,27,-5,22,30,8);
+    block("purpur_pillar",13,16,-4,19,27,5);
+    block(PURPUR,10,30,-6,22,32,8);
+    block(PURPUR,11,27,9,34,32,20);
+    // Undercut hull. The side platforms turn up at the prow.
+    block(DARK,10,32,-22,22,35,7);
+    block(DARK,10,32,7,37,35,22);
+    block(PURPUR,8,35,-23,24,38,9);
+    block(PURPUR,8,35,9,39,38,23);
+    block(END,8,38,-21,24,41,8);
+    block(END,8,38,8,39,41,23);
+    block(PURPUR,10,41,-23,22,45,-17);
+    block(DARK,13,45,-22,19,48,-18);
+    lit(VOID,14,46,-23,18,47,-22);
+    for (int x : new int[]{8,22}) {
+      block(PURPUR,x,41,-16,x+2,43,8);
+      block(PURPUR,x,43,-16,x+2,46,-12);
+    }
+    // Tall masts with two asymmetric billowing sails.
+    block(PURPUR,15,41,9,18,63,12);
+    block(PURPUR,9,56,12,30,58,14);
+    block("magenta_wool",12,59,10,15,62,12);
+    block(END,10,51,14,29,56,16);
+    block("purpur_block",10,49,14,29,51,16);
+    block(END,11,45,13,28,49,15);
+    block(PURPUR,31,41,10,37,54,19);
+    block(END,30,54,9,38,58,20);
+    block(PURPUR,29,58,8,39,60,21);
+    block(PURPUR,32,60,11,36,62,18);
+    lit(0xfce3ff,33,46,9,35,52,10);
+    // A projecting lantern hangs from the roof of the stern cabin.
+    block(PURPUR,31,55,3,37,57,9);
+    block(DARK,33,52,4,35,55,6);
+    lit(0xfad9ff,32,48,3,36,52,7);
+    block(PURPUR,32,47,3,36,48,7);
+    // An elytra-shaped ornament under the stern.
+    for(int s : new int[]{-1,1}) {
+      block(PURPUR,32+s,30,5,32+s*6,34,7);
+      lit(chosen(1) ? 0xeaaaff : 0x814da6,32+s*3,30,4,32+s*5,32,5);
+    }
+  }
+
+  // A Nether forest growing out of cracked lava, facing an End island with
+  // obsidian spires. Separate living landscapes grow around the offerings.
+  private void wilds() {
+    String bark="crimson_planks", cap="nether_wart_block", soil="soul_soil";
+    block(TILE,-39,0,8,39,6,23);
+    block(soil,-39,6,8,0,16,23);
+    block(END,0,6,8,39,16,23);
+    for(int s : new int[]{-1,1}) {
+      block(TILE,s*8,0,-6,s*39,4,8);
+      block(s<0 ? soil : END,s*8,4,-5,s*38,12,8);
+      block(s<0 ? WALL : DARK,s*8,12,-7,s*40,15,8);
+      block(s<0 ? SCARLET : PURPUR,s*9,15,-6,s*23,16,7);
+      for (int x : new int[]{13,21,30}) {
+        block(s<0 ? bark : PURPUR,s*x,6,-6,s*(x+2),12,-5);
+        block(s<0 ? bark : PURPUR,s*(x+2),4,-7,s*(x+5),10,-5);
+        lit(chosen(s) ? (s<0 ? FIRE:VOID) : 0x755968,s*(x+2),6,-8,s*(x+4),8,-7);
+      }
+    }
+    molten("lava_still",-39,15,-6,-25,17,7);
+    block("netherrack",-38,16,8,-9,25,21);
+    block("magma",-40,25,8,-8,29,22);
+    block("netherrack",-40,29,8,-8,31,22);
+    block(bark,-39,17,2,-34,31,8);
+    block(bark,-37,31,4,-31,53,14);
+    block(bark,-31,37,10,-25,41,14);
+    block(bark,-25,37,10,-22,47,14);
+    block(cap,-40,53,-5,-24,60,22);
+    block(cap,-38,60,1,-27,63,18);
+    block(cap,-24,53,8,-17,58,22);
+    block("shroomlight",-40,49,-5,-35,53,2);
+    block("shroomlight",-29,48,8,-24,53,13);
+    block(cap,-26,47,13,-18,53,21);
+    block(cap,-31,50,-5,-24,53,2);
+    // The second squat mushroom and its illuminated gills.
+    block(bark,-17,31,11,-13,40,18);
+    block(cap,-21,40,8,-8,45,22);
+    block("shroomlight",-19,38,8,-16,40,11);
+    block(cap,-18,45,11,-11,47,20);
+    block("netherrack",-33,25,2,-25,31,8);
+    molten("lava_flow",-32,17,-1,-26,31,2);
+    for (int i : new int[]{-39,-36,-26}) {
+      int tip = 33+Math.floorMod(i,5);
+      block("red_nether_bricks",i,tip,-5,i+1,i == -26 ? 50 : 49,-4);
+      lit(0xff6321,i,tip-2,-5,i+1,tip,-4);
+    }
+    // Obsidian towers with independently floating End crystals.
+    block("purpur_block",24,15,-5,39,19,7);
+    block("end_stone_bricks",8,16,8,39,24,22);
+    for(int i=0;i<3;i++) {
+      int x = 13+i*10, top = new int[]{46,33,53}[i];
+      block(DARK,x-4,24,10,x+4,top,20);
+      block("bedrock",x-3,top,11,x+3,top+2,19);
+      float y=top+4+wave(i)*.9F;
+      tint("pink_wool",0xffddff,x-2,y,13,x+2,y+4,17);
+      lit(0xf578ff,x-1,y+1,12,x+1,y+3,13);
+      lit(0xffe8ff,x-1,y+4,14,x+1,y+5,16);
+    }
+    // A forked chorus shoot reaches up in front of the tallest pillar.
+    block("purple_terracotta",35,40,4,38,49,7);
+    block("purple_terracotta",29,43,4,35,46,7);
+    block("purple_terracotta",29,46,4,32,51,7);
+    block(PURPUR,28,51,3,33,55,8);
+    lit(0xffdcff,29,52,2,32,54,3);
+    block(END,34,49,3,39,52,8);
+    block(PURPUR,28,19,2,34,32,7);
+    block(PURPUR,34,26,2,39,30,7);
+    block(PURPUR,35,30,2,38,36,7);
+    block(END,34,36,1,39,40,8);
+    block(END,27,32,1,33,36,8);
+    block(DARK,11,16,-2,21,32,6);
+    block("end_stone_bricks",10,32,-22,22,35,8);
+    block(PURPUR,11,35,-20,21,38,7);
+    block("purpur_pillar",12,38,-15,15,42,-9);
+    block("purpur_pillar",17,38,-15,20,42,-9);
+    lit(0xf6aaff,14,35,-21,18,37,-20);
+    for (int a = 0; a<5; a++) {
+      float h = (time*(active ? .42F : .15F) + a*3)%12;
+      float x = 26+a*3;
+      lit(VOID,x,20+h,-4,x+1,21+h,-3);
     }
   }
 }

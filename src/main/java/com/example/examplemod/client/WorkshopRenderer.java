@@ -162,7 +162,7 @@ public final class WorkshopRenderer
       return;
     }
     if (f.kind == WorkshopKind.SCULK && f.layout == 1) {
-      var temple = new WorkshopLayers(0, 0);
+      var temple = new WorkshopLayers(f.design, 0, f.progress);
       com.example.examplemod.SculkTemple.build(temple, f.time, f.phase > 0, f.progress,
           s.target != null && !s.corrupted);
       if (s.target != null) {
@@ -183,16 +183,22 @@ public final class WorkshopRenderer
       float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
       poses.pushPose();
       poses.translate(0, 2 * contact, 5 * contact);
-      display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light, 0, 17, 10);
+      boolean fitted = f.kind == WorkshopKind.TRANSFER && f.layout == 1;
+      display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light,
+          0, fitted ? 20 : 17, 10);
       poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
           ? 1 - smooth(f.progress / .55F) : 1;
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
-          29 + 3 * mass, 9 * mass);
+          fitted ? 32 - (f.design == 1 ? 5 * sin(f.progress * 3.14159F) : 0) : 29 + 3 * mass, 9 * mass);
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
     layers.submit(poses, collector, f.light);
+    if (f.kind == WorkshopKind.TRANSFER && f.layout == 1) {
+      poses.popPose();
+      return;
+    }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       var effects = new Effects(p, v, f);
       effects.selection();
@@ -433,7 +439,7 @@ public final class WorkshopRenderer
       boolean ring = f.layout % 2 == 0;
       int color = ring ? DEW.lip : MAGMA.glint;
       valve(16, f.rightPull, -1, ring ? DEW : MAGMA);
-      if (f.phase == 0 || f.design > 0) return;
+      if (f.phase == 0 || f.layout != 0) return;
       for (int arm = 0; arm < 4; arm++) {
         for (int i = 0; i < 5; i++) {
           float t = clamp(f.progress * 1.3F - i * .075F);
@@ -458,17 +464,9 @@ public final class WorkshopRenderer
       float wave = sin(t * 3.14159F);
       switch (f.kind) {
         case BATH -> {
-          pool(0, 13, wave * 1.7F, WATER);
           for (int i = 0; i < 9; i++) {
             float u = (t * 3 + i / 9F) % 1;
             spark(4 * sin(i * 2.4F), 14 + u * 12, 4 * cos(i * 2.4F), .9F * wave, color);
-          }
-        }
-        case UNVEILER -> {
-          // A scanning bar closes on the component from below and above.
-          for (int s = -1; s <= 1; s += 2) {
-            float y = 18 + s * (4 - 4 * t);
-            glow(-5 * wave, y, -4, 5 * wave, y + .52F, -3.4F, color);
           }
         }
         case INFLUENCE -> {

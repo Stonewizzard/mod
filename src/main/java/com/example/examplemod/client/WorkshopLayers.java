@@ -60,19 +60,42 @@ final class WorkshopLayers implements WorkshopGeometry {
     current.add(m -> m.beam(rgb, x, y, z, X, Y, Z, w));
   }
 
-  // Standalone textures include all frames in a vertical strip. Sample one full square
-  // instead of squeezing the entire sculk animation onto each block face.
-  private static final Map<String, Float> FRAME_HEIGHTS = new java.util.concurrent.ConcurrentHashMap<>();
+  // Entity geometry samples the original vertical texture strip. Follow the pack's
+  // actual frame order (including the reversing lava pool) on the level clock.
+  private record Strip(int count, int duration, int[] order) {
+    static final Strip STATIC = new Strip(1, 1, new int[] {0});
 
-  private static float frameHeight(Identifier id) {
-    try (var in = new DataInputStream(Minecraft.getInstance().getResourceManager().getResourceOrThrow(id).open())) {
-      in.skipNBytes(16);
-      int width = in.readInt(), height = in.readInt();
-      return width > 0 && height >= width ? (float)width / height : 1;
-    } catch (IOException missing) {
-      return 1;
+    static Strip read(Identifier id) {
+      var resources = Minecraft.getInstance().getResourceManager();
+      try (var in = new DataInputStream(resources.getResourceOrThrow(id).open())) {
+        in.skipNBytes(16);
+        int width = in.readInt(), height = in.readInt();
+        if (width <= 0 || height <= width || height % width != 0) return STATIC;
+        int count = height / width, duration = 1;
+        int[] frames = java.util.stream.IntStream.range(0, count).toArray();
+        var meta = resources.getResource(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath() + ".mcmeta"));
+        if (meta.isPresent()) {
+          try (var reader = new java.io.InputStreamReader(meta.get().open(), java.nio.charset.StandardCharsets.UTF_8)) {
+            var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("animation");
+            if (json != null && json.has("frametime")) duration = Math.max(1, json.get("frametime").getAsInt());
+            if (json != null && json.has("frames")) {
+              var list = new ArrayList<Integer>();
+              for (var entry : json.getAsJsonArray("frames")) {
+                int index = entry.isJsonObject() ? entry.getAsJsonObject().get("index").getAsInt() : entry.getAsInt();
+                if (index >= 0 && index < count) list.add(index);
+              }
+              if (!list.isEmpty()) frames = list.stream().mapToInt(Integer::intValue).toArray();
+            }
+          }
+        }
+        return new Strip(count, duration, frames);
+      } catch (IOException | RuntimeException invalidPack) {
+        return STATIC;
+      }
     }
   }
+
+  private static final Map<Identifier, Strip> STRIPS = new java.util.concurrent.ConcurrentHashMap<>();
 
   void submit(PoseStack poses, SubmitNodeCollector collector, int light) {
     layers.forEach((name, draw) -> {
@@ -99,15 +122,20 @@ final class WorkshopLayers implements WorkshopGeometry {
         throw new IllegalStateException("Missing workshop material " + texture);
       VERIFIED.add(texture);
     }
-    float height = switch (name) {
-      case "sculk", "sea_lantern", "prismarine" ->
-          FRAME_HEIGHTS.computeIfAbsent(name, key -> frameHeight(texture));
-      default -> 1;
+    var strip = switch (name) {
+      case "sculk", "sea_lantern", "prismarine", "lava_flow", "lava_still", "water_flow", "water_still",
+          "magma", "soul_fire_0", "fire_0" -> STRIPS.computeIfAbsent(texture, Strip::read);
+      default -> Strip.STATIC;
     };
+    var level = Minecraft.getInstance().level;
+    int frame = strip.count == 1 || level == null ? 0
+        : strip.order[Math.floorMod(level.getGameTime() / strip.duration, strip.order.length)];
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
       var mesh = new WorkshopMesh(pose, vertices, light);
       mesh.tile = tile;
-      mesh.frameHeight = height;
+      mesh.frameHeight = 1F / strip.count;
+      mesh.frame = frame;
+      mesh.flow = name.endsWith("_flow");
       draw.accept(mesh);
     });
   }

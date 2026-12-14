@@ -193,14 +193,57 @@ public final class WorkshopPattern {
           "...../#...#/##@##/#...#/.###.",
           "...../#..P#/#g_g#/#r#r#/.###.",
           "...../##.##/.#.#./#####/.#r#.",
-          "...../...../...../.#r#./..#.."));
+          "...../...../...../.#r#./..#.."),
+      // A fitted transfer forge. Keep the early open channel for saved machines.
+      new WorkshopPattern(WorkshopKind.TRANSFER, 1, 4, 1,
+          "......./####@##/#######/.#####.",
+          ".....p./.oee_d./#######/.#####.",
+          ".....#./.gggg#./#######/..###..",
+          "......./.##g##./#######/..###..",
+          "......./......./..#g#../......."),
+      // Odd array numbers are repair stations. New cells follow the previous review's pieces.
+      new WorkshopPattern(WorkshopKind.ARRAY, 7, 2, 2,
+          "..g../..#../g#@#g/#####/..#..",
+          "...../...P./.#_##/##r##/.....",
+          "...../...#./.#r##/#####/.....",
+          "...../...../...../.###./....."),
+      new WorkshopPattern(WorkshopKind.ARRAY, 9, 2, 2,
+          "...../#...#/##@##/#####/.###.",
+          "...../#..P#/#g_g#/#r#r#/.###.",
+          "...../##.##/.#r#./#####/.#r#.",
+          "...../...../.###./.#r#./.###.",
+          "...../...../...../.#.#./.#.#."));
 
-  boolean singleDesign() { return temple() || kind == WorkshopKind.ARRAY; }
+  static final List<Integer> REPAIRS = List.of(1, 7, 9);
+  private static final List<Integer> ARRAYS = List.of(2, 1, 7, 9);
+  private static final List<Integer> PRIMARY = List.of(0), REPLACEMENT = List.of(1);
 
-  int fixedDesign() { return kind == WorkshopKind.ARRAY ? layout / 2 : 0; }
+  static List<Integer> current(WorkshopKind kind) {
+    return switch (kind) {
+      case FOUNDRY, STILL, TRANSFER, SCULK -> REPLACEMENT;
+      case ARRAY -> ARRAYS;
+      default -> PRIMARY;
+    };
+  }
 
-  static final List<String> ARRAY_NAMES = List.of("Gleaning Circle", "Whetstone Cross",
-      "Soul Willow", "Ember Mill", "Sunwell Gate", "Iron Mantis");
+  boolean retired() { return !current(kind).contains(layout); }
+  boolean fittedForge() { return kind == WorkshopKind.TRANSFER && layout == 1; }
+  boolean singleDesign() { return guardian() || kind == WorkshopKind.ARRAY && layout != 2; }
+
+  int fixedDesign() {
+    if (kind != WorkshopKind.ARRAY) return 0;
+    return retired() ? layout / 2 : Math.max(0, REPAIRS.indexOf(layout));
+  }
+
+  static String arrayName(int layout) {
+    return switch (layout) {
+      case 2 -> "Soul Willow";
+      case 1 -> "The Bookbinder";
+      case 7 -> "Spindle Hollow";
+      case 9 -> "Dragon's Breath";
+      default -> layout % 2 == 0 ? "Gleaning Circle" : "Whetstone Cross";
+    };
+  }
 
   static WorkshopPattern of(WorkshopKind kind, int layout) {
     for (var p : ALL) if (p.kind == kind && p.layout == layout) return p;
@@ -212,6 +255,14 @@ public final class WorkshopPattern {
   boolean press() { return kind == WorkshopKind.STILL && layout == 1; }
 
   boolean guardian() { return kind == WorkshopKind.FOUNDRY && layout == 1; }
+
+  private final WorkshopBounds[] surfaces = new WorkshopBounds[3];
+
+  synchronized net.minecraft.world.phys.shapes.VoxelShape workSurface(int design, Direction front) {
+    if (surfaces[design] == null)
+      surfaces[design] = new WorkshopBounds(this, new Cell(0, 0, 0, '@'), design);
+    return surfaces[design].shape(front);
+  }
 
   private final java.util.Map<Cell, Integer> parts = new java.util.HashMap<>();
 

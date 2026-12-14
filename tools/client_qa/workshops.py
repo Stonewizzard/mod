@@ -23,20 +23,27 @@ def temple_clip(qa, name='workshop-temple'):
         raise RuntimeError('Could not save the Sculk Temple clip')
 
 
-def gallery(process, command, expect, capture):
+def gallery(qa, process, command, expect, capture):
     process('xdotool', 'key', 'F1')
     try:
         machines = ('foundry', 'still', 'bath', 'unveiler', 'transfer', 'influence', 'sculk', 'circle', 'cross')
         for i, machine in enumerate(machines):
-            for style in range(3):
+            for style in range(1 if i == 0 else 3):
                 index = 3*i + style
                 for second in (False, True):
                     command('shop_gallery', index=index, second=second)
                     expect(shopScene=f'gallery_{index}_{str(second).lower()}', shopFormed=True,
-                           shopDesign=style, shopLayout=(2*style + i-7 if i >= 7 else int(i in (0, 1))))
+                           shopDesign=style, shopLayout=([1, 7, 9][style] if i == 8 else 2 if i == 7 else int(i in (0, 1, 4, 6))))
                     label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
-                    capture(label, .62 if second else 3.1)
-                for detail in {3: ('roof', 'axle'), 15: ('realms',), 18: ('reference',)}.get(index, ()):
+                    capture(label, .75 if second else 3.1)
+                    if i == 5 and not second and style == 0:
+                        with temple_clip(qa, 'workshop-realms'):
+                            time.sleep(3.3)
+                    if i == 6 and not second:
+                        command('shop_sanctuary')
+                        expect(shopScene='shop_sanctuary')
+                        capture(label[:-1]+'summit', .7)
+                for detail in {3: ('roof', 'axle'), 15: ('realms',)}.get(index, ()):
                     command('shop_' + detail)
                     expect(shopScene='shop_' + detail, shopFormed=True)
                     capture('workshop-detail-' + detail)
@@ -158,6 +165,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
                                           ('crucible', 'Target'), ('crucible', 'Donor')), 1):
         key(slot)
         aim(place)
+        if slot == 3:
+            capture('workshop-detail-cup', .45)
         use()
         expect(shopHandEmpty=True, **{'shop'+flag: True})
     view('casting', 'guardian-loaded')
@@ -257,7 +266,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     expect(shopTarget=False, shopHandEmpty=False)
     (qa/'result.json').write_text(json.dumps({
         'pass': True, 'scope': 'workshops', 'connector': 1, 'grade': 'A to S',
-        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'layouts': 14, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
+        'distillate': 3, 'tier': 'T6 to T3', 'templeClimbed': prepared, 'layouts': 11, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
 def previews(qa, process):

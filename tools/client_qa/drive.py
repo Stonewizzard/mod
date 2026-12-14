@@ -376,7 +376,7 @@ def run():
         workshop_builder.run(QA, process, native_chat_command, expect, capture)
         import workshops
         try:
-            workshops.gallery(process, command, expect, capture)
+            workshops.gallery(QA, process, command, expect, capture)
             workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for, prepared=True)
             import workshop_pack_test
             return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture, prepared=True)

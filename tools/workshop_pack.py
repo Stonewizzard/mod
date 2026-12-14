@@ -16,16 +16,13 @@ COURT = {
     ("STILL", 1): ("still", 6, 3),
     ("BATH", 0): ("bath", -11, 9),
     ("UNVEILER", 0): ("unveil", -11, 15),
-    ("TRANSFER", 0): ("transfer", 11, 7),
+    ("TRANSFER", 1): ("transfer", 11, 7),
     ("INFLUENCE", 0): ("influence", -11, 19),
-    ("SCULK", 0): ("sculk", 11, 11),
     ("SCULK", 1): ("temple", 0, 10),
-    ("ARRAY", 0): ("circle", 11, 15),
     ("ARRAY", 1): ("cross", 11, 21),
     ("ARRAY", 2): ("willow", -11, 26),
-    ("ARRAY", 3): ("mill", -4, 26),
-    ("ARRAY", 4): ("sunwell", 4, 26),
-    ("ARRAY", 5): ("mantis", 11, 27),
+    ("ARRAY", 7): ("spindle", -4, 26),
+    ("ARRAY", 9): ("dragon", 11, 27),
 }
 BLOCKS = {
     "#": "runestone", "g": "runeglass", "r": "red_runeglass", "b": "blue_runeglass",
@@ -51,8 +48,9 @@ def plans():
         assert any(rows[front][left] == "@" for rows in layers)
         assert len({len(rows) for rows in layers}) == len({len(row) for rows in layers for row in rows}) == 1
         assert sum(row.count("@") for rows in layers for row in rows) == 1
-        # The first two patterns remain only for worlds with saved machines.
-        if layout == 0 and kind in ("FOUNDRY", "STILL"):
+        # The retired plans only serve previously saved controllers.
+        if (layout == 0 and kind in ("FOUNDRY", "STILL", "TRANSFER", "SCULK")
+                or kind == "ARRAY" and layout in (0, 3, 4, 5)):
             continue
         result[kind, layout] = (layers, kinds[kind] + "_rune")
     assert result.keys() == COURT.keys()
@@ -115,6 +113,8 @@ def build():
     # Old shortcut names still place the supported frames.
     function("guardian", ["function ad:foundry"])
     function("press", ["function ad:still"])
+    function("sculk", ["function ad:temple"])
+    function("circle", ["function ad:willow"])
     data = BytesIO()
     with ZipFile(data, "w") as z:
         for name, content in files.items():

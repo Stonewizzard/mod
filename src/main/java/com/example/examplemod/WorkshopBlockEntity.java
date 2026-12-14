@@ -26,7 +26,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   private final WorkshopKind kind;
   private final WorkshopProcess process;
   private int layout, design;
-  // Only controllers saved with the retired footprint can keep running that footprint.
+  // An old world may resume and repair its own retired layout until the controller is rebuilt.
   private boolean legacy;
   public int design() { return design; }
   public void setDesign(int style) {
@@ -35,9 +35,6 @@ public final class WorkshopBlockEntity extends BlockEntity {
     sync();
   }
 
-  private boolean heavy() {
-    return kind == WorkshopKind.FOUNDRY || kind == WorkshopKind.STILL;
-  }
   private boolean ambiguous;
   private boolean reconcile = true;
 
@@ -45,7 +42,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     super(WorkshopContent.ENTITY.get(), pos, state);
     kind = ((WorkshopBlock) state.getBlock()).kind;
     process = new WorkshopProcess(kind);
-    if (heavy()) layout = 1;
+    layout = WorkshopPattern.current(kind).getFirst();
   }
 
   public WorkshopKind kind() { return kind; }
@@ -87,17 +84,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
     }
   }
 
-  private int options() {
-    if (kind == WorkshopKind.ARRAY) return WorkshopPattern.ARRAY_NAMES.size();
-    return heavy() || kind == WorkshopKind.SCULK ? 2 : 1;
-  }
-
   boolean refresh(ServerLevel server) {
     if (isRemoved() || !server.hasChunkAt(worldPosition) || server.getBlockEntity(worldPosition) != this)
       return false;
     int match = -1;
     ambiguous = false;
-    for (int i = heavy() && !legacy ? 1 : 0; i < options(); i++) {
+    for (int i : WorkshopPattern.current(kind)) {
       var plan = WorkshopPattern.of(kind, i);
       if (plan.missing(server, worldPosition, front(), null) != null) continue;
       if (match >= 0) {
@@ -106,22 +98,26 @@ public final class WorkshopBlockEntity extends BlockEntity {
       }
       match = i;
     }
+    if (match < 0 && legacy && WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null) == null)
+      match = layout;
     boolean valid = match >= 0 && !ambiguous;
     boolean changed = valid && layout != match;
     if (formed() && (!valid || changed))
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
     if (valid) {
       layout = match;
-      if (layout == 1) legacy = false;
       var plan = WorkshopPattern.of(kind, layout);
+      if (!plan.retired()) legacy = false;
       if (plan.singleDesign()) design = plan.fixedDesign();
     }
     if (valid && (!formed() || changed || reconcile)) {
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
       reconcile = false;
     }
-    if (formed() != valid) {
-      server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid), Block.UPDATE_ALL);
+    boolean inset = valid && !legacy;
+    if (formed() != valid || getBlockState().getValue(WorkshopBlock.INSET) != inset) {
+      server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid)
+          .setValue(WorkshopBlock.INSET, inset), Block.UPDATE_ALL);
       if (valid) {
         server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
             SoundSource.BLOCKS, .65F, 1.15F);
@@ -143,11 +139,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
         || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
     if (!refresh(server)) {
       if (ambiguous) {
-        AnvilWork.message(player, "Two patterns overlap • Remove the extra ring or cross");
+        AnvilWork.message(player, "Two patterns overlap • Complete only one workshop");
         return;
       }
-      if (options() > 1 && !heavy() && player.isShiftKeyDown()) {
-        layout = (layout + 1) % options();
+      var options = WorkshopPattern.current(kind);
+      if (!legacy && options.size() > 1 && player.isShiftKeyDown()) {
+        layout = options.get((options.indexOf(layout) + 1) % options.size());
         sync();
       }
       var missing = WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null);
@@ -158,7 +155,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
         case 'w' -> "Water source";
         default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind == WorkshopKind.ARRAY ? WorkshopPattern.ARRAY_NAMES.get(layout)
+      var name = kind == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(layout)
           : kind == WorkshopKind.SCULK && layout == 1 ? "Sculk Temple" : kind.title;
       AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
       if (server.hasChunkAt(at))
@@ -234,11 +231,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
     p.choice = in.getIntOr("Choice", 0);
     design = Math.clamp(in.getIntOr("Design", 0), 0, 2);
-    legacy = heavy() && in.getIntOr("Layout", 0) == 0
-        && in.getBooleanOr("LegacyFrame", true);
-    layout = heavy() ? (legacy ? 0 : 1)
-        : Math.clamp(in.getIntOr("Layout", 0), 0, options() - 1);
-    var plan = WorkshopPattern.of(kind, layout);
+    int saved = in.getIntOr("Layout", 0);
+    var plan = WorkshopPattern.ALL.stream().filter(a -> a.kind == kind && a.layout == saved)
+        .findFirst().orElseGet(() -> WorkshopPattern.of(kind, WorkshopPattern.current(kind).getFirst()));
+    legacy = plan.retired() && (kind != WorkshopKind.FOUNDRY && kind != WorkshopKind.STILL
+        || in.getBooleanOr("LegacyFrame", true));
+    if (!legacy && plan.retired()) plan = WorkshopPattern.of(kind, WorkshopPattern.current(kind).getFirst());
+    layout = plan.layout;
     if (plan.singleDesign()) design = plan.fixedDesign();
   }
 

@@ -18,6 +18,8 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   private final int light;
   boolean tile;
   float frameHeight = 1;
+  int frame;
+  boolean flow;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -154,7 +156,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private void vertex(Point p, Point n, int value, int tint, float u, float v) {
-    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(u, v * frameHeight)
+    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(flow ? .25F + u*.5F : u, (frame + (flow ? .25F + v*.5F : v)) * frameHeight)
         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(value).setNormal(pose, -n.x, n.y, n.z);
   }
 }

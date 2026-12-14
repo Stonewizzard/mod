@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 /** The hot stroke ends above the mould. Waiting on either valve holds the actual pose.
  * All motion follows the synchronized batch, including on reconnect or repair. */
@@ -34,9 +33,10 @@ final class GuardianRenderer {
       case WorkshopProcess.QUENCH -> 9.45F + 5.55F * progress;
       default -> 0;
     };
-    float left=ease(t,2.05F,3.94F), cross=ease(t,6.52F,9.45F), home=ease(t,12.12F,14.9F);
+    float left=ease(t,2.86F,3.94F), cross=ease(t,6.52F,9.45F), home=ease(t,12.12F,13.7F);
     float x = -42*left+72*cross-30*home;
-    float y = 23 - 6*left+18*(ease(t,6.25F,7.66F)-ease(t,13.02F,14.74F))+6*home;
+    // Lift clear before moving sideways. The last part of the return lowers the cup into its socket.
+    float y = 7 + 10*ease(t,2.05F,2.86F) + 18*ease(t,6.25F,7.66F) - 28*ease(t,13.7F,15);
     float tilt = 44*(ease(t,9.48F,10.35F)-ease(t,11.24F,12.11F));
     float dip=8*(ease(t,11.64F,12.24F)-ease(t,13.64F,14.51F));
     for (var layer : GuardianFoundryModel.layers(design)) {
@@ -66,8 +66,8 @@ final class GuardianRenderer {
       WorkshopRenderer.display(poses, collector, target, light, x-4, y+6, 8*mass);
       WorkshopRenderer.display(poses, collector, donor, light, x+4, y+6, 8*mass);
     }
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p,v)->{
-      var m=new WorkshopMesh(p,v,light);
+    var m = new WorkshopLayers(design, 0);
+    {
 
       for (int j=0; j<3; j++) {
         if (j<heat) m.glow(0xff9c30,-68+3*j,10,-7,-66+3*j,11,-6);
@@ -79,12 +79,13 @@ final class GuardianRenderer {
         m.glow(0xff8411,-47,32-2*glow,9,-37,32+2*glow,10);
       }
       float fill=ease(t,4.31F,5.76F)-ease(t,10,11.36F);
+      m.material("lava_flow");
       if(t>3.98F && t<6.37F){
         for(int i=0;i<11;i++){
           float f=i/10F;
           if(t<3.98F+.38F*f || t>5.98F+.38F*f) continue;
           float z=10-i, h=32+5*f-(21-6*fill)*f*f;
-          m.glow(0xff5b09,-45,h-2,z,-39,h+2,z+1);
+          m.glow(0xffffff,-45,h-2,z,-39,h+2,z+1);
           m.glow(0xffa512,-44,h+2,z,-40,h+2.5F,z+1);
           if((i+((int)(t*24)))%5<3)m.glow(0xffed70,-43,h+2.5F,z,-41,h+3,z+1);
         }
@@ -92,7 +93,7 @@ final class GuardianRenderer {
       if(fill>.005F){
         float top=y-3+8*fill;
         float start=x-7+tilt*.22F, stop=x+7+tilt*.15F;
-        m.glow(0xff5907,start,top-2,-4,stop,top,4);
+        m.glow(0xffffff,start,top-2,-4,stop,top,4);
         m.glow(0xff9d19,start+1,top,-3,stop-.5F,top+.5F,3);
         m.glow(0xffec5c,start+2,top+.5F,-2,start+4,top+1,2);
         if(t>4.32F && t<6.74F) for(int j=0;j<12;j++){
@@ -107,6 +108,7 @@ final class GuardianRenderer {
         float lipY=y+(float)(6*Math.cos(a)-14*Math.sin(a));
         stream(m,t,lipX,lipY,20,10.14F,11.29F);
       }
+      m.material("metal");
       if(t>=10.25F){
         float cast=ease(t,10.25F,11.36F), base=20-dip;
         int body=t<12.04F?0xff6408:t<12.22F?0xbc4a27:0x99948c;
@@ -130,16 +132,15 @@ final class GuardianRenderer {
         }
       }
 
-    });
+    }
+    m.submit(poses, collector, light);
   }
 
-  private static void stream(WorkshopMesh m,float t,float x,float top,float bottom,float a,float b) {
+  private static void stream(WorkshopLayers m,float t,float x,float top,float bottom,float a,float b) {
     if (t<a || t>b+.19F) return;
     float lo=top-(top-bottom)*ease(t,a,a+.16F),hi=top-(top-bottom)*ease(t,b,b+.19F);
     if(hi<=lo) return;
-    m.glow(0xff5b10,x-3,lo,-2,x+3,hi,2);
-    m.glow(0xffac14,x-2,lo,-2.3F,x+1,hi,1);
-    m.glow(0xffdf57,x+.7F,lo,-2.5F,x+1.8F,hi,0);
+    m.glow(0xffffff,x-3,lo,-2,x+3,hi,2);
     for(int j=0;j<5;j++){
       float f=(t*2+j*.2F)%1, u=x-5+(j*7)%11;
       float h=lo+f*3;

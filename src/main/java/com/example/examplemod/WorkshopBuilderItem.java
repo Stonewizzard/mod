@@ -30,10 +30,10 @@ final class WorkshopBuilderItem extends BlockItem {
   enum Design {
     GUARDIAN(WorkshopKind.FOUNDRY, 1, WorkshopKind.FOUNDRY.title),
     PRESS(WorkshopKind.STILL, 1, WorkshopKind.STILL.title),
-    BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER),
-    INFLUENCE(WorkshopKind.INFLUENCE), SCULK(WorkshopKind.SCULK),
+    BATH(WorkshopKind.BATH), UNVEILER(WorkshopKind.UNVEILER), TRANSFER(WorkshopKind.TRANSFER, 1, WorkshopKind.TRANSFER.title),
+    INFLUENCE(WorkshopKind.INFLUENCE),
     TEMPLE(WorkshopKind.SCULK, 1, "Sculk Temple"),
-    CIRCLE(WorkshopKind.ARRAY, 0, "Gleaning Circle"),
+    CIRCLE(WorkshopKind.ARRAY, 2, "Soul Willow"),
     CROSS(WorkshopKind.ARRAY, 1, "Whetstone Cross");
 
     final String title;
@@ -44,9 +44,9 @@ final class WorkshopBuilderItem extends BlockItem {
     Design(WorkshopKind kind, int layout, String title) {
       this.title = title;
       for (int i = 0; i < styles.length; i++) {
-        int plan = kind == WorkshopKind.ARRAY ? layout + 2 * i : layout;
+        int plan = kind == WorkshopKind.ARRAY && layout == 1 ? WorkshopPattern.REPAIRS.get(i) : layout;
         styles[i] = new Footprint(WorkshopPattern.of(kind, plan),
-            kind == WorkshopKind.ARRAY ? WorkshopPattern.ARRAY_NAMES.get(plan) : title);
+            kind == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(plan) : title);
       }
     }
 
@@ -89,10 +89,12 @@ final class WorkshopBuilderItem extends BlockItem {
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var id = data.getStringOr(KEY, "");
     for (var design : Design.values()) if (design.name().equals(id)) return design;
+    if (id.equals("SCULK")) return Design.TEMPLE;
     return id.equals("STILL") ? Design.PRESS : Design.GUARDIAN;
   }
 
   static int style(ItemStack stack) {
+    if (selected(stack) == Design.GUARDIAN) return 0;
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     return Math.clamp(data.getIntOr("examplemod:workshop_design", 0), 0, 2);
   }
@@ -102,7 +104,7 @@ final class WorkshopBuilderItem extends BlockItem {
   }
 
   private static char letter(ItemStack stack) {
-    return selected(stack) == Design.TEMPLE ? 'D' : (char)('A' + style(stack));
+    return (char)('A' + style(stack));
   }
 
   @Override
@@ -122,6 +124,7 @@ final class WorkshopBuilderItem extends BlockItem {
       var next = designs[(selected(stack).ordinal() + 1) % designs.length];
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
       data.putString(KEY, next.name());
+      data.putInt("examplemod:workshop_design", 0);
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
@@ -136,7 +139,7 @@ final class WorkshopBuilderItem extends BlockItem {
     if (player.isShiftKeyDown()) return cycle(player, stack);
     if (player instanceof ServerPlayer server) {
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-      if (selected(stack) != Design.TEMPLE) data.putInt("examplemod:workshop_design", (style(stack) + 1) % 3);
+      if (selected(stack) != Design.GUARDIAN) data.putInt("examplemod:workshop_design", (style(stack) + 1) % 3);
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
@@ -175,7 +178,7 @@ final class WorkshopBuilderItem extends BlockItem {
       AnvilWork.message(server, "Could not place the workshop here");
       return InteractionResult.FAIL;
     }
-    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(design.pattern.temple() ? 0 : style(stack));
+    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(style(stack));
     AnvilWork.message(server, label(stack));
     return InteractionResult.SUCCESS;
   }

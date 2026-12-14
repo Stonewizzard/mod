@@ -65,11 +65,11 @@ public final class WorkshopTests extends GameTestInstance {
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
-    if (WorkshopBuilderItem.Design.values().length != 10)
+    if (WorkshopBuilderItem.Design.values().length != 9)
       throw h.assertionException("Missing Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
-      for (int style = 0; style < (design == WorkshopBuilderItem.Design.TEMPLE ? 1 : 3); style++) {
+      for (int style = 0; style < (design == WorkshopBuilderItem.Design.GUARDIAN ? 1 : 3); style++) {
         if (WorkshopBuilderItem.style(stack) != style) throw h.assertionException("Cannot choose style " + style);
         var footprint = design.footprint(style);
         var plan = footprint.pattern;
@@ -102,6 +102,13 @@ public final class WorkshopTests extends GameTestInstance {
                 + " at " + origin + " result " + placed + " missing " + plan.missing(level, origin, front, player));
           if (!be.refresh(level) || be.design() != style)
             throw h.assertionException("Failed design change " + design + " " + style);
+          var state = level.getBlockState(origin);
+          var socket = state.getShape(level, origin);
+          if (!state.getValue(WorkshopBlock.INSET) || socket.isEmpty())
+            throw h.assertionException("Missing work surface on " + design + " " + style);
+          if (plan.guardian() && (socket.bounds().minY != 0 || socket.toAabbs().stream()
+              .anyMatch(box -> box.maxX > .125 && box.minX < .875 && box.maxZ > .125 && box.minZ < .875 && box.maxY > 13 / 16.0)))
+            throw h.assertionException("Crucible must rest at floor level");
           for (var cell : plan.cells) {
             if (!cell.frame()) continue;
             var at = cell.at(origin, front);
@@ -143,9 +150,16 @@ public final class WorkshopTests extends GameTestInstance {
     for (var pattern : WorkshopPattern.ALL) {
       var pos = h.absolutePos(new BlockPos(3, 2, 3));
       if (pattern.temple()) pos = new BlockPos((pos.getX() & ~15)+8, 38, (pos.getZ() & ~15)+8);
-      if ((pattern.kind == WorkshopKind.FOUNDRY || pattern.kind == WorkshopKind.STILL) && pattern.layout == 0) {
-        var retired = WorkshopPattern.build(level, pos, Direction.NORTH, pattern.kind, 0);
-        if (retired.formed()) throw h.assertionException("Retired layout still forms");
+      if (pattern.retired()) {
+        var retired = WorkshopPattern.build(level, pos, Direction.NORTH, pattern.kind, pattern.layout);
+        if (retired.formed()) throw h.assertionException("Retired layout still forms " + pattern.kind + pattern.layout);
+        var old = retired.getUpdateTag(level.registryAccess());
+        old.putInt("Layout", pattern.layout);
+        old.remove("LegacyFrame");
+        retired.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), old));
+        if (!retired.refresh(level) || retired.getBlockState().getValue(WorkshopBlock.INSET))
+          throw h.assertionException("Existing frame needs a working legacy controller " + pattern.kind + pattern.layout);
+        level.removeBlock(pos, false);
         for (var c : pattern.cells) level.setBlock(c.at(pos, Direction.NORTH), Blocks.AIR.defaultBlockState(), 2);
         continue;
       }
@@ -177,7 +191,7 @@ public final class WorkshopTests extends GameTestInstance {
       if (c.symbol() == '#' && level.getBlockState(at).isAir())
         level.setBlockAndUpdate(at, AncientAnvilContent.RUNESTONE.get().defaultBlockState());
     }
-    if (ring.refresh(level)) throw h.assertionException("Never activate two overlapping circuits");
+    if (!ring.refresh(level) || ring.layout() != 1) throw h.assertionException("Retired floor must not mask a current pattern");
     for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 2, 2)))
       level.removeBlock(at.immutable(), false);
     // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.

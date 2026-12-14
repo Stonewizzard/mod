@@ -28,7 +28,7 @@ public final class WorkshopArrayTests {
     // Keep both entirely in one loaded chunk, clear of the enclosing ceiling.
     var room = h.absolutePos(new BlockPos(3, 24, 3));
     var at = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
-    for (int layout = 0; layout <= 4; layout += 2) {
+    for (int layout : WorkshopPattern.REPAIRS) {
       testPair(h, at, layout);
       for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 7, 3)))
         if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
@@ -38,8 +38,8 @@ public final class WorkshopArrayTests {
   private static void testPair(GameTestHelper h, BlockPos at, int layout) {
     var level = h.getLevel();
     var core = at.above(6);
-    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout);
-    check(h, ring.formed() && ring.layout() == layout, "Form Gleaning Circle");
+    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 2);
+    check(h, ring.formed() && ring.layout() == 2, "Form Gleaning Circle");
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 2.5);
@@ -76,8 +76,8 @@ public final class WorkshopArrayTests {
     // Leave the bank overhead, clear the floor and build the matching repair array.
     for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 5, 3)))
       if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
-    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout + 1);
-    check(h, cross.formed() && cross.layout() == layout + 1, "Form Whetstone Cross");
+    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, layout);
+    check(h, cross.formed() && cross.layout() == layout, "Form Whetstone Cross");
     pull(cross, player);
     check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
     var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());

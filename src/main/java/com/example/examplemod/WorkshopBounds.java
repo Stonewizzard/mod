@@ -40,12 +40,20 @@ final class WorkshopBounds implements WorkshopGeometry {
     if (plan.temple() && cell.y() >= 0) {
       SculkTemple.build(this, 7, true, .34F, true);
       SculkTemple.build(this, 8, true, .39F, true);
+      if (design == 1) {
+        SculkTemple.build(this, -7, false);
+        SculkTemple.build(this, 7, false);
+      }
+      if (design != 0) {
+        for (int tick = 1; tick <= 22; tick++)
+          SculkTemple.build(this, tick, true, tick / 50F, true);
+      }
     }
-    if (plan.kind == WorkshopKind.TRANSFER && design == 1) {
-      // The shard and its reflections bob independently of the treatment timer.
-      progress = .5F;
-      for (int tick = 0; tick < 57; tick += 2)
+    if (plan.fittedForge() || plan.kind == WorkshopKind.UNVEILER) {
+      for (int tick = 0; tick <= 50; tick++) {
+        progress = tick / 50F;
         model(plan.kind, plan.layout, false, false, tick, true);
+      }
     }
     if (plan.kind == WorkshopKind.ARRAY) {
       for (int tick = 1; tick <= 24; tick++) {
@@ -57,8 +65,8 @@ final class WorkshopBounds implements WorkshopGeometry {
       choice = 1;
       model(plan.kind, plan.layout, true, true, 16, true);
     }
-    if (plan.kind == WorkshopKind.BATH || plan.kind == WorkshopKind.UNVEILER) {
-      // Sample the opposite strokes of the floodgate and loom beyond their resting position.
+    if (plan.kind == WorkshopKind.BATH) {
+      // Sample the stroke of the floodgate beyond the resting position.
       for (int t : new int[] {4, 7, 8, 13, 21, 25, 28})
         model(plan.kind, plan.layout, true, true, t, true);
     }
