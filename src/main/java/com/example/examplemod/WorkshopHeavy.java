@@ -158,28 +158,35 @@ final class WorkshopHeavy {
     m.wheel(EDGE, x, y, -23.4F, -22.7F, 1.7F);
   }
 
+  // The furnace end uses warm copper. Verdigris builds up around the cold side.
+  private static final int PATINA = 0x448173, SHALE = 0x393339, BRASS = 0xce9951;
+
   /** A squat firepot feeds the exposed vapor riser. Copper tubing winds continuously
    * around the riser, leaving a viewing slot between each of the three turns. */
   private static void retort(WorkshopGeometry m) {
     for (int x : new int[] {48, 80}) {
       m.box(SOOT, x - 7, 0, -7, x + 7, 3, 23);
       m.box(IRON, x - 6, 3, -5, x + 6, 5, 22);
-      m.drum(UMBER, x, 2, 5, 20, 6.5F);
-      m.drum(BRONZE, x, 2, 9, 11, 7);
+      m.drum(COPPER, x, 2, 5, 20, 6.5F);
+      m.drum(SHALE, x, 2, 9, 11, 7);
       m.drum(COPPER, x, 2, 20, 24, 5.5F);
-      m.drum(GOLD, x, 2, 24, 25, 4.5F);
+      m.drum(BRASS, x, 2, 24, 25, 4.5F);
       m.drum(TEAL, x, 2, 25, 28, 3.4F);
       m.beam(BRONZE, x, 27, 2, x, 27, 16, 3);
       m.beam(COPPER, x, 27, 16, 64, 27, 16, 3);
     }
     m.drum(FRAME, 64, 8, 1, 5, 14);
-    m.drum(UMBER, 64, 8, 5, 13, 15.6F);
-    m.drum(BRONZE, 64, 8, 13, 15, 16);
+    m.drum(SHALE, 64, 8, 5, 13, 15.6F);
+    m.drum(BRASS, 64, 8, 13, 15, 16);
     m.drum(TEAL, 64, 8, 15, 16, 14);
-    for (int x = 59; x <= 69; x += 2) {
-      m.glow(0xff7633, x - .65F, 6, -7.9F, x + .65F, 11, -7.3F);
-      m.glow(IVORY, x - .65F, 6, -8, x + .65F, 7, -7.9F);
-    }
+    // A stepped kiln mouth recessed between two stone jambs.
+    m.box(SOOT, 57, 4, -7.7F, 71, 13, -5);
+    m.glow(0xe34e1d, 59, 6, -7.8F, 69, 10, -7.7F);
+    m.glow(0xe34e1d, 61, 10, -7.8F, 67, 12, -7.7F);
+    m.glow(0xff9b27, 59, 6, -7.9F, 69, 8, -7.8F);
+    m.glow(0xff9b27, 62, 8, -7.9F, 66, 10, -7.8F);
+    m.glow(IVORY, 61, 6, -8, 67, 7, -7.9F);
+    for (int x : new int[] {60, 67}) m.box(UMBER, x, 5, -8, x + 1, 11, -7.9F);
     m.drum(COPPER, 64, 16, 16, 30, 6);
     m.drum(GOLD, 64, 16, 22, 23, 6.5F);
     m.drum(TEAL, 64, 16, 30, 31, 5);
@@ -198,7 +205,7 @@ final class WorkshopHeavy {
       float x = 64 + 5.4F * (float) Math.cos(a), z = 5.4F * (float) Math.sin(a);
       float X = 64 + 5.4F * (float) Math.cos(b), Z = 5.4F * (float) Math.sin(b);
       float y = 32.7F + i * .84F;
-      m.beam(i % 6 == 0 ? GOLD : z < 0 ? BRONZE : COPPER, x, y, z, X, y + .84F, Z, 1.6F);
+      m.beam(z < 0 ? 0xe3985c : COPPER, x, y, z, X, y + .84F, Z, 1.6F);
     }
   }
 
@@ -206,38 +213,43 @@ final class WorkshopHeavy {
   private static void column(WorkshopGeometry m, float time) {
     m.box(SOOT, -23, 0, 8, 23, 4, 24);
     m.box(TEAL, -20, 4, 10, 20, 15, 21);
-    m.drum(FRAME, 0, 16, 15, 72, 7.7F);
-    for (int y = 16; y <= 72; y += 14) m.drum(COPPER, 0, 16, y, y + 2, 8);
+    m.drum(SHALE, 0, 16, 15, 72, 7.7F);
+    // A dark glass backing keeps the level readable even against a busy wall.
+    m.box(0x183036, -7, 33, 6.2F, 7, 77, 8);
     for (int side : new int[] {-1, 1}) {
       int x = 16 * side;
       m.box(SOOT, x - 8, 0, -8, x + 8, 3, 22);
-      m.box(FRAME, x - 7, 3, -7, x + 7, 13, 21);
+      m.box(SHALE, x - 7, 3, -7, x + 7, 13, 21);
       m.box(TEAL, x - 8, 13, -8, x + 8, 15, 22);
-      m.box(BRONZE, x - 8, 15, -8, x + 8, 16, 22);
-      m.wheel(UMBER, x, 8, -7.4F, -7, 4.5F);
-      m.wheel(BRONZE, x, 8, -7.75F, -7.4F, 3.5F);
-      m.wheel(TEAL, x, 8, -8, -7.75F, 2.6F);
+      m.box(BRASS, x - 8, 15, -8, x + 8, 16, 22);
+      // Inlaid stairs run into the controller rune. No dummy controls on the plinth.
+      for (int i = 0; i < 3; ++i) {
+        int u = x + side * (4 - 4 * i);
+        m.box(TEAL, u - 2, 9 - 2 * i, -7.6F, u + 2, 13, -7);
+        m.box(BRASS, u - 2, 8 - 2 * i, -7.8F, u + 2, 9 - 2 * i, -7);
+      }
 
       m.drum(UMBER, x, 16, 16, 21, 6);
       m.drum(TEAL, x, 16, 21, 70, 5.5F);
-      for (int y : new int[] {22, 45, 66}) m.drum(GOLD, x, 16, y, y + 2, 6);
+      for (int y : new int[] {22, 66}) m.drum(BRASS, x, 16, y, y + 2, 6);
       m.drum(COPPER, x, 16, 70, 74, 4.8F);
       m.beam(BRONZE, x, 72, 16, 5 * side, 76, 16, 3.4F);
       m.beam(TEAL, x, 41, 15, x, 41, 2, 5);
       m.beam(COPPER, x, 57, 15, x, 57, 1, 3);
       // The horizontal feed must remain visible at the right shoulder.
-      float top = side < 0 ? 79 : 62;
+      float top = side < 0 ? 80 : 62;
       m.drum(FRAME, x, 0, 32, 35, 6);
-      m.drum(COPPER, x, 0, 35, top, 4);
-      m.drum(GOLD, x, 0, top, top + 1, 4.75F);
-      for (int y : new int[] {38, 53}) m.drum(TEAL, x, 0, y, y + 3, 5);
-      if (side < 0) m.beam(BRONZE, x, 78, 0, -5, 82, 0, 3.6F);
+      m.drum(0xa65b3c, x, 0, 35, top, 4);
+      m.drum(PATINA, x, 0, 35, 40, 4.1F);
+      m.drum(BRASS, x, 0, top, top + 1, 4.75F);
+      m.drum(TEAL, x, 0, 40, 43, 5);
+
 
       float rail = side * 7;
       for (float z : new float[] {-6.75F, 6.75F}) {
         m.box(TEAL, rail - .92F, 33, z - .9F, rail + .92F, 78, z + .9F);
         m.box(MINT, rail - .4F, 33, z - 1, rail + .4F, 78, z - .9F);
-        for (int y : new int[] {34, 48, 64, 75})
+        for (int y : new int[] {34, 75})
           m.box(BRONZE, rail - 1.4F, y, z - 1.15F, rail + 1.4F, y + 2, z + 1.2F);
       }
     }
@@ -247,32 +259,51 @@ final class WorkshopHeavy {
     m.drum(BRONZE, 16, 0, 28, 30, 6);
     m.box(TEAL, 11, 32, -19, 21, 38, 0);
     m.beam(BRONZE, 16, 43, -16, 16, 39, 0, 4);
-    gear(m, 16, 40, time * .015F);
+    handwheel(m, time * .015F);
 
-    // Cast compression rings and a crowned return bend over the tall viewing chamber.
     m.drum(UMBER, 0, 0, 32, 33.3F, 8);
-    m.drum(BRONZE, 0, 0, 76.5F, 78, 8);
+    m.drum(BRASS, 0, 0, 76.5F, 78, 8);
     m.drum(TEAL, 0, 0, 78, 81, 8);
-    m.drum(GOLD, 0, 0, 81, 82, 7.6F);
-    m.drum(COPPER, 0, 0, 82, 85, 7);
-    m.drum(BRONZE, 0, 0, 85, 87, 6);
-    m.drum(GOLD, 0, 0, 87, 88, 5);
-    m.drum(TEAL, 0, 0, 88, 91, 3.8F);
-    m.drum(BRONZE, 0, 0, 91, 92, 3);
-    m.drum(IRON, 0, 0, 92, 95, 1.8F);
+    crown(m);
+  }
 
-    // A spring relief on the left return and a gauge on the high-pressure shoulder.
-    m.drum(UMBER, -16, 0, 80, 83, 4.4F);
-    m.drum(BRONZE, -16, 0, 83, 84, 4.8F);
-    m.drum(IRON, -16, 0, 84, 90, 2.1F);
-    for (int y : new int[] {85, 87, 89}) m.drum(GOLD, -16, 0, y, y + .75F, 3);
-    m.drum(TEAL, -16, 0, 90, 92, 3.6F);
-    m.beam(BRONZE, 4, 83, 0, 16, 86, 0, 3.5F);
-    m.wheel(TEAL, 16, 87, -2, 3, 6.3F);
-    m.wheel(GOLD, 16, 87, -3, -2, 5.9F);
-    m.wheel(SOOT, 16, 87, -3.5F, -3, 4.9F);
-    m.wheel(IVORY, 16, 87, -3.85F, -3.5F, 4.2F);
-    m.beam(UMBER, 16, 87, -4.3F, 17.5F, 90, -4.3F, .8F);
-    m.wheel(TEAL, 16, 87, -5, -4, 1);
+  /** Carved Runestone lintel. The two steps echo the hearth on the donor side.
+   * A single cut hourglass on the keystone identifies the still from across the room. */
+  private static void crown(WorkshopGeometry m) {
+    m.box(SHALE, -22, 81, -5, 22, 86, 6);
+    m.box(TEAL, -23, 86, -6, 23, 89, 7);
+    m.box(BRASS, -23, 89, -6, 23, 90, 7);
+    m.box(PATINA, -18, 90, -5, 18, 92, 6);
+    m.box(TEAL, -12, 92, -4, 12, 94, 5);
+    for (int s : new int[] {-1, 1}) {
+      int x = s * 17;
+      m.box(TEAL, x - 4, 80, -5.5F, x + 4, 85, 6);
+      m.box(BRASS, x - 2, 81, -5.7F, x + 2, 83, -5.5F);
+      m.beam(BRASS, s * 8, 82, -5.3F, s * 13, 87, -5.3F, 1.6F);
+    }
+    m.box(BRASS, -8, 80, -7, 8, 95, 6);
+    m.box(SOOT, -7, 81, -7.5F, 7, 94, -7);
+    for (int i = 0; i < 4; i++) {
+      int w = 5 - i;
+      m.box(MINT, -w, 92 - i, -7.9F, 1 - w, 93 - i, -7.5F);
+      m.box(MINT, w - 1, 92 - i, -7.9F, w, 93 - i, -7.5F);
+      m.glow(0x83d99a, -w, 82 + i, -7.9F, w, 83 + i, -7.5F);
+    }
+    m.box(MINT, -4, 92, -7.9F, 4, 93, -7.5F);
+    m.glow(0xd3f6a1, -1, 87, -7.9F, 1, 89, -7.5F);
+  }
+
+  /** Open spokes show the chain shaft behind the rotating bronze rim. */
+  private static void handwheel(WorkshopGeometry m, float angle) {
+    m.wheel(SHALE, 16, 40, -21, -14, 3);
+    for (int i = 0; i < 12; i++) {
+      double a = angle + i * Math.PI / 6, b = a + Math.PI / 6;
+      float x = 16 + 6.1F * (float) Math.cos(a), y = 40 + 6.1F * (float) Math.sin(a);
+      m.beam(BRASS, x, y, -21, 16 + 6.1F * (float) Math.cos(b),
+          40 + 6.1F * (float) Math.sin(b), -21, 1.8F);
+      if (i % 3 == 0) m.beam(TEAL, x, y, -21, 16, 40, -21, 2.1F);
+    }
+    m.wheel(UMBER, 16, 40, -22.7F, -21.3F, 2.8F);
+    m.wheel(BRASS, 16, 40, -23.4F, -22.7F, 1.7F);
   }
 }
