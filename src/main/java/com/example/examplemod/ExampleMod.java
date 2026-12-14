@@ -164,6 +164,7 @@ public class ExampleMod {
                 output.accept(SpecimenBlockEntity.hardenedSample());
                 for (var deposit : SpecimenVolume.Deposit.values())
                     output.accept(GeodeShell.unopened(deposit));
+                output.accept(GeodeShell.unopenedLayered());
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(RootsnoutContent.FOSSIL.get());
                 output.accept(RootsnoutContent.EGG.get());
