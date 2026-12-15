@@ -105,12 +105,31 @@ public final class WorkshopTests extends GameTestInstance {
     }
   }
 
+  // The 13-wide temple doesn't fit inside empty_drop_test. Reserve one empty
+  // volume in its chunk before testing any of the obstructed placements.
+  // Reuse it for every rotation so leftovers from earlier attempts still fail.
+  private static BlockPos builderSpace(GameTestHelper h) {
+    var room = h.absolutePos(new BlockPos(3, 48, 3));
+    var center = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
+    var level = h.getLevel();
+    for (; level.isInWorldBounds(center.above(7)); center = center.above(9)) {
+      boolean clear = true;
+      for (var at : BlockPos.betweenClosed(center.offset(-6, -1, -6), center.offset(6, 7, 6))) {
+        if (!level.isEmptyBlock(at)) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) return center;
+    }
+    throw h.assertionException("No empty space for the workshop placement tests");
+  }
+
   private void builder(GameTestHelper h) {
     var level = h.getLevel();
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
-    var room = h.absolutePos(new BlockPos(3, 48, 3));
-    var middle = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
+    var middle = builderSpace(h);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
@@ -134,6 +153,12 @@ public final class WorkshopTests extends GameTestInstance {
           player.snapTo(eye.x, eye.y, eye.z, front.getOpposite().toYRot(), 28);
           var origin = footprint.origin(center, front);
           var obstacle = plan.cells.getLast().at(origin, front);
+          for (var cell : plan.cells) {
+            var at = cell.at(origin, front);
+            if (!level.isEmptyBlock(at))
+              throw h.assertionException("Before " + design + " " + style + " " + front
+                  + " found " + level.getBlockState(at) + " at " + at);
+          }
           level.setBlock(obstacle, Blocks.BARREL.defaultBlockState(), 2);
           var barrel = level.getBlockEntity(obstacle);
           if (stack.getItem().useOn(context) != InteractionResult.FAIL || level.getBlockEntity(obstacle) != barrel)
@@ -141,7 +166,8 @@ public final class WorkshopTests extends GameTestInstance {
           for (var cell : plan.cells) {
             var at = cell.at(origin, front);
             if (!at.equals(obstacle) && !level.isEmptyBlock(at))
-              throw h.assertionException("Partial build at " + at);
+              throw h.assertionException("Partial " + design + " " + style + " " + front
+                  + " left " + level.getBlockState(at) + " at " + at);
           }
           level.removeBlock(obstacle, false);
           var placed = stack.getItem().useOn(context);
