@@ -1,5 +1,7 @@
 # Ancient Discoveries · Workshop review 4
 
+This gallery records the earlier options. See [Workshop fittings](workshop-fittings.md) for the selected designs and current controls.
+
 [Watch the nine builds in motion](../visuals/review-4/compare.mp4?raw=1) · [Download the tested mod](https://github.com/Stonewizzard/mod/actions/runs/49452987675/artifacts/16838129279) · [Creative shortcuts](../playtest/README.md) · [Construction plans](workshop-plans.md) · [Controls](workshop-controls.md)
 
 **Choose a bath and a table.** Each row runs A, B, C from left to right. 03A and 04B stay closest to [last round’s picks](workshop-review-3.md#restoration-unveiling-and-transfer). The second sheet shows the selected forge, the combined temple and the repair bed with its track removed.

@@ -2,6 +2,19 @@
 
 ## Pick up here
 
+### Workshop fittings · 15 December 2026
+
+[PR #125](https://github.com/Stonewizzard/mod/pull/125) merged. Continue on [draft #126](https://github.com/Stonewizzard/mod/pull/126) and wait for a new merge request. Check the [Minecraft gallery](docs/workflows/workshop-fittings.md), including the views with the cursor visible.
+
+- The player chose **02C Moonfall** over the Still in the lineup photo. New builds also use **01A Basalt Wyrm**, **03A Bluefall Weir**, **04B Cartographer’s Archive**, **05A Cinderstamp**, **06A Far Kingdoms**, **08A Lanternheart** and **09B Spindle Hollow**. Leave the sculk pyramid for a separate review.
+- The [Workshop Builder](docs/playtest/README.md) shows one named design per workshop. Sneak-use cycles workshops. Plain use in air shows the size. Retain old design IDs for existing machines and append new frame pieces after the current groups.
+- Check both hoist chains and the gap next to the cup. The bath uses the blue water drop, the willow uses the gold-rimmed lantern and the spider uses the blue silk knot. The [controls](docs/workflows/workshop-controls.md) still use the same ingredients, costs and Linking Rod. Preserve the flowing water, beeswax candle and clear path to the spider.
+- Finish texture and fit feedback before revisiting animation. The player wants to refine Moonfall’s motion and later have the spider lift a tool with its arms.
+
+## Earlier reviews
+
+These entries record earlier choices and controls at the time of each review.
+
 ### Workshop design review 4 · 15 December 2026
 
 Continue on [draft #125](https://github.com/Stonewizzard/mod/pull/125). Wait for an explicit merge request. Use the letters in the [fourth gallery](docs/workflows/workshop-review-4.md). Check each revision in a real Minecraft window. Preserve unmarked features.

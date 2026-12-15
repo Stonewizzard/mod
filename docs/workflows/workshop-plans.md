@@ -13,7 +13,7 @@ Each drawing shows one layer from above. **Start at layer 0 with the front edge 
 | `g` `r` `b` | Clear, red, blue Runeglass |
 | `a` `t` `v` | Cyan, tinted, purple Runeglass |
 | `H` `C` `O` | Runic Intake for heat, coolant or a donor |
-| `L` `R` `P` | Runic Valve for heat, quenching or a pressure pull |
+| `L` `R` `P` | Runic Valve for heat, quenching or the main control |
 | `D` `=` | Runic Dial and horizontal Runic Sluice |
 | `w` `s` | Water source and sculk block |
 | `_` `.` | Required air and unused space |
@@ -50,7 +50,7 @@ Layer 3        Layer 4
 
 ### Iron Press layout
 
-Use the **Rune of Distillation**. Allow **9 × 3 blocks, six blocks tall**. Leave room to walk along the front. Place the rune in the middle row, third block from the left. Place the four sluices end to end across the upper channel. Keep the five spaces marked `_` clear for the hood and side wheel.
+Use the **Rune of Distillation**. Allow **9 × 3 blocks, six blocks tall**. Leave room to walk along the front. Place the rune in the middle row, third block from the left. Place the four sluices end to end across the upper channel. Keep the five spaces marked `_` clear. When Moonfall forms, the rune becomes the reflecting pool beneath the crescent.
 
 Gather 105 Runestone, nine clear Runeglass, two red Runeglass, four Runic Sluices, one Runic Intake, one Runic Dial, one Runic Valve and the Rune of Distillation. Stand at the bottom edge of each diagram, facing the back wall.
 
@@ -66,11 +66,13 @@ Layer 3     Layer 4     Layer 5
 ##g#.###_   ####.###.   .........
 ```
 
-[Operate the iron press](workshop-controls.md#scaling-still)
+[Operate Moonfall](workshop-controls.md#scaling-still)
 
 ## Restoration Bath
 
 Use the **Rune of Cleansing**. Allow **5 × 5 blocks, five blocks tall**. Gather 36 Runestone, one Runic Valve, ten clear Runeglass, nine cyan Runeglass, three blue Runeglass and three water sources. Fill the channel after placing the walls. Leave air above the rune.
+
+Place the valve at `P` on layer 1. Once Bluefall Weir forms, the **blue drop on the right bank** operates the valve. Place a recovered component in the lower bowl and [tap the drop to preview restoration](workshop-controls.md#other-component-workshops).
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
@@ -84,6 +86,8 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 ## Unveiling Table
 
 Use the **Rune of Unveiling**. Allow **5 × 2 blocks, four blocks tall**. Gather 18 Runestone, one Runic Dial, one Runic Valve, seven clear Runeglass and one purple Runeglass. Stand at the front to place the dial on the left and the valve on the right.
+
+The candle on the left stack of ledgers appears automatically when Cartographer’s Archive forms. It needs no extra materials or lighting.
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3
@@ -161,6 +165,6 @@ Climb the front steps. Tap the cyan sensor to read the cost. **Placing a valid o
 
 ## Minecraft gallery
 
-[See the current workshop designs](workshop-review-4.md). Hand-built frames use the first available style for each workshop. First Scream and [Spindle Hollow](workshop-arrays.md) keep their B labels. The Workshop Builder can switch styles for the Still, Bath, Unveiling Table, Influence Altar and Soul Willow.
+[See the current workshop designs](workshop-fittings.md) and [First Scream](workshop-review-4.md#07b-first-scream). Hand-built frames and the [Creative Workshop Builder](../playtest/README.md) use the same design for each workshop. Sneak-use the Builder to cycle workshops. Use it in air while standing to check the selected design and dimensions.
 
 Previously built workshops can resume on their old frames. Keep the central rune in place when repairing them. A fresh rune uses the plans in this guide.
