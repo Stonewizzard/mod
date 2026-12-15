@@ -22,6 +22,9 @@ def wait_for(predicate,description,timeout=20):
         client_log=QA/'client.log'
         if client_log.exists():
             errors=client_log.read_text(errors='replace')
+            if 'Missing workshop material ' in errors:
+                missing=errors.split('Missing workshop material ',1)[1].splitlines()[0]
+                raise AssertionError(f'Missing workshop material {missing}')
             if 'Failed to create backend OpenGL' in errors and 'Failed to create backend Vulkan' in errors:
                 raise AssertionError('Both native graphics backends failed; inspect graphics.txt, vulkan.txt and client.log')
         pid=os.environ.get('CLIENT_QA_PID')
@@ -373,7 +376,15 @@ def run():
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
-        return workshop_builder.run(QA, process, native_chat_command, expect, capture)
+        workshop_builder.run(QA, process, native_chat_command, expect, capture)
+        import workshops
+        try:
+            workshops.gallery(QA, process, command, expect, capture)
+            workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for, prepared=True)
+            import workshop_pack_test
+            return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture, prepared=True)
+        finally:
+            workshops.previews(QA, process)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)

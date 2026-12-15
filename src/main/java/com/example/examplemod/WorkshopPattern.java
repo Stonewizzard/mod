@@ -79,13 +79,15 @@ public final class WorkshopPattern {
   private WorkshopPattern(WorkshopKind kind, int layout, int left, int front, String... layers) {
     this.kind = kind;
     this.layout = layout;
+    int base = 0;
+    for (int i = 0; i < layers.length; i++) if (layers[i].contains("@")) base = i;
     List<Cell> positions = new ArrayList<>();
     for (int y = 0; y < layers.length; y++) {
       var rows = layers[y].split("/");
       for (int z = 0; z < rows.length; z++) {
         for (int x = 0; x < rows[z].length(); x++) {
           char marker = rows[z].charAt(x);
-          if (marker != '.') positions.add(new Cell(x - left, y, z - front, marker));
+          if (marker != '.') positions.add(new Cell(x - left, y - base, z - front, marker));
         }
       }
     }
@@ -158,16 +160,150 @@ public final class WorkshopPattern {
           "##g#.#_#_/##g###g#./##g###_#.",
           "##g#.###_/##g###g#./##g###_#.",
           "####.###./##geeee##/#########",
-          "........./#####..../#####...."));
+          "........./#####..../#####...."),
+      // Five receding terraces support a raised offering and an enclosed rear sanctuary.
+      new WorkshopPattern(WorkshopKind.SCULK, 1, 6, 6,
+          "as##########a/s############/s############/s############/s############/s############/s#####s#####s/############s/############s/############s/############s/############s/a###########a",
+          "_____________/_ts########t_/_s##########_/_s##########_/_s##########_/_s##########_/_s####s####s_/_##########s_/_##########s_/_##########s_/_##########s_/_t#########t_/_____________",
+          "...._____..../.___________./._as######a_./._s########_./._s########_./._s########_./._s###s###s_./._########s_./._########s_./._########s_./._a#######a_./.___________./.............",
+          "...._____..../...._____..../.._________../.._ts####t_../.._s######_../.._s######_../.._s##s##s_../.._######s_../.._######s_../.._t#####t_../.._________../............./.............",
+          "...._____..../...._____..../...._____..../..._______.../..._as##a_.../..._s####_.../..._s#s#s_.../..._####s_.../..._a###a_.../..._______.../............./............./.............",
+          "............./............./...._____..../...._____..../...._____..../...._____..../....#s@a#..../....##t##..../....##t##..../............./............./............./.............",
+          "............./............./...._____..../...._____..../...._____..../...._____..../...._____..../....#sas#..../....#sas#..../............./............./............./.............",
+          "............./............./............./............./............./...._____..../...._____..../...._____..../....#ata#..../............./............./............./............."),
+      // Each new array pair has its own structure. Even layouts glean, odd layouts mend.
+      new WorkshopPattern(WorkshopKind.ARRAY, 2, 3, 2,
+          "..#g#../.#...#./.g.@.g./.#####./..###..",
+          "......./....P../..._.../..###../..###..",
+          "......./..a.a../.a...a./...##../...##..",
+          "......./.#####./a#####a/.#####./..###..",
+          "......./..###../.#####./.#####./..###.."),
+      new WorkshopPattern(WorkshopKind.ARRAY, 3, 2, 2,
+          "..g../..#../g#@#g/#####/..#..",
+          "...../...P./.#_##/##r##/.....",
+          "...../...#./.#.##/#####/.....",
+          "...../...../...../.###./....."),
+      new WorkshopPattern(WorkshopKind.ARRAY, 4, 2, 2,
+          "...../#...#/##@##/#####/.###.",
+          "...../#..P#/#._.#/#aga#/.....",
+          "...../#..##/#...#/#aga#/.....",
+          "...../...../#...#/#aga#/.....",
+          "...../...../...../.#g#./....."),
+      new WorkshopPattern(WorkshopKind.ARRAY, 5, 2, 2,
+          "...../#...#/##@##/#...#/.###.",
+          "...../#..P#/#g_g#/#r#r#/.###.",
+          "...../##.##/.#.#./#####/.#r#.",
+          "...../...../...../.#r#./..#.."),
+      // A fitted transfer forge. Keep the early open channel for saved machines.
+      new WorkshopPattern(WorkshopKind.TRANSFER, 1, 4, 1,
+          "......./####@##/#######/.#####.",
+          ".....p./.oee_d./#######/.#####.",
+          ".....#./.gggg#./#######/..###..",
+          "......./.##g##./#######/..###..",
+          "......./......./..#g#../......."),
+      // Odd array numbers are repair stations. New cells follow the previous review's pieces.
+      new WorkshopPattern(WorkshopKind.ARRAY, 7, 2, 2,
+          "..g../..#../g#@#g/#####/..#..",
+          "...../...P./.#_##/##r##/.....",
+          "...../...#./.#r##/#####/.....",
+          "...../...../...../.###./....."),
+      new WorkshopPattern(WorkshopKind.ARRAY, 9, 2, 2,
+          "...../#...#/##@##/#####/.###.",
+          "...../#..P#/#g_g#/#r#r#/.###.",
+          "...../##.##/.#r#./#####/.#r#.",
+          "...../...../.###./.#r#./.###.",
+          "...../...../...../.#.#./.#.#."),
+      // Keep the shallow trough and earlier table at their original frame indices.
+      new WorkshopPattern(WorkshopKind.BATH, 1, 2, 1,
+          "...../##@##/#####/#bbb#/#####",
+          "...P./#g_g#/#ggg#/#www#/#####",
+          "...#./...#./...../.aaa./#aga#",
+          "...../...../...../.ggg./#a#a#",
+          "...../...../...../...../#aga#"),
+      new WorkshopPattern(WorkshopKind.UNVEILER, 1, 2, 0,
+          "##@##/#####",
+          ".d_p./#ggg#",
+          ".ggg./##v##",
+          "..g../.###."),
+      // Spindle Hollow retains its rear footing and hanging pull. The old glass and
+      // stone beneath the track are outside the new station's footprint.
+      new WorkshopPattern(WorkshopKind.ARRAY, 11, 2, 1,
+          "...../g#@#g/#####/..#..",
+          "...P./.#_##/##r##/.....",
+          "...#./.#r##/#####/.....",
+          "...../...../.###./....."));
+
+  static final int SPINDLE = 11;
+  private static final List<Integer> ARRAYS = List.of(2, SPINDLE);
+  private static final List<Integer> PRIMARY = List.of(0), REPLACEMENT = List.of(1);
+
+  static List<Integer> current(WorkshopKind kind) {
+    return switch (kind) {
+      case FOUNDRY, STILL, BATH, UNVEILER, TRANSFER, SCULK -> REPLACEMENT;
+      case ARRAY -> ARRAYS;
+      default -> PRIMARY;
+    };
+  }
+
+  boolean retired() { return !current(kind).contains(layout); }
+  boolean fittedForge() { return kind == WorkshopKind.TRANSFER && layout == 1; }
+  boolean fittedControls() { return fittedForge() || kind == WorkshopKind.UNVEILER && layout == 1; }
+
+  // Some older frames already included the working surface in their own model.
+  boolean hasInset() {
+    return !retired() || kind == WorkshopKind.BATH || kind == WorkshopKind.UNVEILER
+        || kind == WorkshopKind.ARRAY && (layout == 1 || layout == 7 || layout == 9);
+  }
+
+  // The Builder and fresh runes use the shortlisted designs. Older saves can
+  // retain a different skin, so their collision still depends on the saved ID.
+  List<Integer> buildStyles() {
+    if (temple() || spindle()) return List.of(1);
+    if (guardian() || fittedForge()) return List.of(0);
+    return List.of(0, 1, 2);
+  }
+
+  boolean spindle() { return kind == WorkshopKind.ARRAY && layout == SPINDLE; }
+
+  boolean singleDesign() {
+    return guardian() || spindle() || kind == WorkshopKind.ARRAY && retired() && layout != 7;
+  }
+
+  int fixedDesign() {
+    if (spindle()) return 1;
+    if (kind != WorkshopKind.ARRAY || !retired() || layout == 7) return 0;
+    return layout == 9 ? 2 : layout / 2;
+  }
+
+  static String arrayName(int layout) {
+    return switch (layout) {
+      case 2 -> "Soul Willow";
+      case 1 -> "The Bookbinder";
+      case 7 -> "Tool Repair";
+      case SPINDLE -> "Spindle Hollow";
+      case 9 -> "Dragon's Breath";
+      default -> layout % 2 == 0 ? "Gleaning Circle" : "Whetstone Cross";
+    };
+  }
 
   static WorkshopPattern of(WorkshopKind kind, int layout) {
     for (var p : ALL) if (p.kind == kind && p.layout == layout) return p;
     throw new IllegalArgumentException("Invalid layout for " + kind);
   }
 
+  boolean temple() { return kind == WorkshopKind.SCULK && layout == 1; }
+
   boolean press() { return kind == WorkshopKind.STILL && layout == 1; }
 
   boolean guardian() { return kind == WorkshopKind.FOUNDRY && layout == 1; }
+
+  private final WorkshopBounds[] surfaces = new WorkshopBounds[3];
+
+  synchronized net.minecraft.world.phys.shapes.VoxelShape workSurface(int design, Direction front) {
+    if (surfaces[design] == null)
+      surfaces[design] = new WorkshopBounds(this, new Cell(0, 0, 0, '@'), design);
+    return surfaces[design].shape(front);
+  }
 
   private final java.util.Map<Cell, Integer> parts = new java.util.HashMap<>();
 
@@ -176,14 +312,19 @@ public final class WorkshopPattern {
   }
 
   void assemble(ServerLevel level, BlockPos origin, Direction front, boolean assemble) {
+    int design = level.getBlockEntity(origin) instanceof WorkshopBlockEntity be ? be.design() : 0;
     for (var cell : cells) {
       if (!cell.frame()) continue;
       var pos = cell.at(origin, front);
       if (!level.hasChunkAt(pos)) continue;
       var raw = cell.state(kind, front);
-      var framed = WorkshopFrameBlock.formed(this, cell, front);
-      if (level.getBlockState(pos) == (assemble ? raw : framed))
-        level.setBlock(pos, assemble ? framed : raw, Block.UPDATE_CLIENTS);
+      var framed = WorkshopFrameBlock.formed(this, cell, front, design);
+      var state = level.getBlockState(pos);
+      boolean matches = WorkshopFrameBlock.matches(state, this, cell, front);
+      if (assemble && (state == raw || matches && state != framed))
+        level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
+      else if (!assemble && matches)
+        level.setBlock(pos, raw, Block.UPDATE_CLIENTS);
     }
   }
 

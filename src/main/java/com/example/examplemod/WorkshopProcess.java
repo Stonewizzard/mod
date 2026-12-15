@@ -29,6 +29,42 @@ public final class WorkshopProcess {
     this.kind = kind;
   }
 
+  public static String offeringHint(boolean creative) {
+    return creative ? "Place to corrupt permanently" : "Place to corrupt permanently • 100 XP points";
+  }
+
+  public static boolean offeringEligible(ItemStack stack) {
+    return WorkshopTreatments.valid(stack, false);
+  }
+
+  /** Summit only. The old chamber keeps its two-step control, including on old saves.
+   * Commit the result and the cost together before the first visible tick. */
+  String offer(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
+    if (kind != WorkshopKind.SCULK || !player.isAlive() || player.isSpectator()
+        || !player.getAbilities().mayBuild || hand != InteractionHand.MAIN_HAND)
+      return "Use your main hand at the summit";
+    if (phase != IDLE) return "The sculk is feeding • Wait for the chime";
+    var held = player.getItemInHand(hand);
+    if (port != WorkshopPort.TARGET || held.isEmpty() && target.isEmpty())
+      return offeringHint(player.getAbilities().instabuild) + " • Stats may worsen";
+    // A component left unconfirmed by an older build can be lifted safely.
+    if (held.isEmpty()) return seat(player, hand, false);
+    if (!target.isEmpty()) return "Take the previous offering with an empty hand";
+    if (!offeringEligible(held)) return "Use one recovered, uncorrupted component";
+    if (!player.getAbilities().instabuild && AnvilExperience.available(player) < 100)
+      return "Need 100 XP points to corrupt";
+    var result = held.copy();
+    if (!ComponentWork.apply(ComponentStationKind.CORRUPTOR, result, 0, player.getRandom()))
+      return "The sculk rejected this component";
+    if (!AnvilExperience.spend(player, 100)) return "Need 100 XP points to corrupt";
+    preview = null;
+    player.setItemInHand(hand, ItemStack.EMPTY);
+    target = result;
+    choice = 0;
+    start(TREAT, 50);
+    return "The sculk has claimed the component • Corruption is permanent";
+  }
+
   public String use(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
     if (!player.isAlive() || player.isSpectator() || !player.getAbilities().mayBuild)
       return "Cannot operate this workshop";
@@ -67,9 +103,11 @@ public final class WorkshopProcess {
       return "Need " + infusionCost() + " Runic Distillate • Stored " + fluid;
     if (!player.isShiftKeyDown()) {
       arm(player, port);
-      return action.hint() + " • Sneak + pull to confirm";
+      return action.hint() + (kind == WorkshopKind.SCULK
+          ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
-    if (!approved(player, port)) return "Pull standing to review before confirming";
+    if (!approved(player, port)) return kind == WorkshopKind.SCULK
+        ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
     preview = null;
     // Charge XP and apply irreversible legacy actions together. A broken structure returns
     // the processed target. Two-input pours instead commit both slots at the final tick.
@@ -118,7 +156,8 @@ public final class WorkshopProcess {
 
   private String describe() {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
-    if (option != null) return option.hint() + " • Pull to review";
+    if (option != null) return option.hint() + (kind == WorkshopKind.SCULK
+        ? " • Use right control to review" : " • Pull to review");
     if (target.isEmpty()) return "Place a recovered component on the work surface";
     return switch (kind) {
       case BATH -> "Already at maximum quality";

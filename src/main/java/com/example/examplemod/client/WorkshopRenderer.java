@@ -41,6 +41,8 @@ public final class WorkshopRenderer
   private record Dye(int body, int lip, int glint) {}
 
   private final ItemModelResolver resolver;
+  // Rebuild the sprite masks when Minecraft recreates renderers on resource reload.
+  private final SculkOffering offerings = new SculkOffering();
   private final WeakHashMap<WorkshopBlockEntity, Motion> motions = new WeakHashMap<>();
 
   public WorkshopRenderer(BlockEntityRendererProvider.Context context) {
@@ -49,19 +51,22 @@ public final class WorkshopRenderer
 
   @Override
   public AABB getRenderBoundingBox(WorkshopBlockEntity be) {
+    if (be.kind() == WorkshopKind.SCULK && be.layout() == 1)
+      return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, -5, 0).expandTowards(0, 2, 0);
     return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, 5, 0);
   }
 
   /** Snapshot all mutable process data before the deferred geometry pass. */
-  private record Frame(WorkshopKind kind, int phase, int layout, int choice, int heat, int chill,
+  private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
       float time, float progress, float leftPull, float rightPull, float level,
       boolean hot, boolean cold, int light) {}
 
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
-    private boolean finished;
+    private boolean finished, corrupted;
     private ItemStackRenderState target, donor;
+    private SculkOffering.Skin skin;
   }
 
   // Fill the gap between server updates, without predicting a phase change or recipe result.
@@ -93,7 +98,7 @@ public final class WorkshopRenderer
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
-      return new Frame(be.kind(), phase, be.layout(), p.choice, heat, chill, now % 65536 + partial,
+      return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill, now % 65536 + partial,
           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
           p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), light);
     }
@@ -126,6 +131,10 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.corrupted = be.kind() == WorkshopKind.SCULK
+        && com.example.examplemod.ComponentWork.corrupted(p.target);
+    s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
+        ? offerings.skin(p.target) : null;
     s.target = item(be, p.target, 0);
     s.donor = item(be, p.donor, 1);
   }
@@ -147,13 +156,26 @@ public final class WorkshopRenderer
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
     if (f.kind == WorkshopKind.STILL && f.layout == 1) {
       IronPressRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.rightPull,
-          f.level, f.choice, s.target, s.donor);
+          f.level, f.choice, s.target, s.donor, f.design);
       poses.popPose();
       return;
     }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
-          s.target, s.donor, s.finished, f.heat, f.chill);
+          s.target, s.donor, s.finished, f.heat, f.chill, f.design);
+      poses.popPose();
+      return;
+    }
+    if (f.kind == WorkshopKind.SCULK && f.layout == 1) {
+      var temple = new WorkshopLayers(f.design, 0, f.progress);
+      com.example.examplemod.SculkTemple.build(temple, f.time, f.phase > 0, f.progress,
+          s.target != null && (f.phase > 0 || !s.corrupted));
+      if (s.target != null) {
+        float y = SculkOffering.bloom(temple, f.time, f.progress, f.phase > 0, s.corrupted);
+        display(poses, collector, s.target, f.phase > 0 ? BRIGHT : f.light, 0, y, SculkOffering.SIZE);
+        SculkOffering.coat(s.skin, temple, poses, collector, f.light, y, f.phase > 0, s.corrupted);
+      }
+      temple.submit(poses, collector, f.light);
       poses.popPose();
       return;
     }
@@ -164,16 +186,25 @@ public final class WorkshopRenderer
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
       display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
     } else {
-      display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light, 0, 17, 10);
+      float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
+      poses.pushPose();
+      poses.translate(0, 2 * contact, 5 * contact);
+      boolean fitted = f.kind == WorkshopKind.TRANSFER && f.layout == 1;
+      display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light,
+          0, fitted ? 20 : 17, 10);
+      poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
-          ? 1 - smooth(f.progress / .55F) : 1;
+          ? 1 - smooth(f.progress / (fitted ? .35F : .55F)) : 1;
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
-          29 + 3 * mass, 9 * mass);
+          fitted ? 32 : 29 + 3 * mass, 9 * mass);
     }
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WorkshopMesh.TEXTURE), (p, v) -> {
-      var mesh = new WorkshopMesh(p, v, f.light);
-      mesh.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
-    });
+    var layers = new WorkshopLayers(f.design, f.choice, f.progress);
+    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
+    layers.submit(poses, collector, f.light);
+    if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1) {
+      poses.popPose();
+      return;
+    }
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE), (p, v) -> {
       var effects = new Effects(p, v, f);
       effects.selection();
@@ -411,17 +442,11 @@ public final class WorkshopRenderer
     }
 
     void array() {
-      boolean ring = f.layout == 0;
+      boolean ring = f.layout % 2 == 0;
       int color = ring ? DEW.lip : MAGMA.glint;
       valve(16, f.rightPull, -1, ring ? DEW : MAGMA);
+      if (f.phase == 0 || f.layout != 0) return;
       for (int arm = 0; arm < 4; arm++) {
-        int dx = (arm == 0 ? 1 : arm == 2 ? -1 : 0);
-        int dz = (arm == 1 ? 1 : arm == 3 ? -1 : 0);
-        // Light a small matching cross in each of the four embedded pieces of Runeglass.
-        int x = 32 * dx, z = 32 * dz;
-        glow(x - 1, 14, z - 3, x + 1, 15, z + 3, color);
-        glow(x - 3, 14, z - 1, x + 3, 14.9F, z + 1, color);
-        if (f.phase == 0) continue;
         for (int i = 0; i < 5; i++) {
           float t = clamp(f.progress * 1.3F - i * .075F);
           float a = (float) (arm * Math.PI / 2) + (ring ? t * 1.35F : 0);
@@ -445,17 +470,9 @@ public final class WorkshopRenderer
       float wave = sin(t * 3.14159F);
       switch (f.kind) {
         case BATH -> {
-          pool(0, 13, wave * 1.7F, WATER);
           for (int i = 0; i < 9; i++) {
             float u = (t * 3 + i / 9F) % 1;
             spark(4 * sin(i * 2.4F), 14 + u * 12, 4 * cos(i * 2.4F), .9F * wave, color);
-          }
-        }
-        case UNVEILER -> {
-          // A scanning bar closes on the component from below and above.
-          for (int s = -1; s <= 1; s += 2) {
-            float y = 18 + s * (4 - 4 * t);
-            glow(-5 * wave, y, -4, 5 * wave, y + .52F, -3.4F, color);
           }
         }
         case INFLUENCE -> {

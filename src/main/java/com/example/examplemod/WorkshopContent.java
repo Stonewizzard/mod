@@ -25,6 +25,7 @@ public final class WorkshopContent {
       "workshop_builder", p -> new WorkshopBuilderItem(BUILDER.get(), p),
       p -> p.stacksTo(1).component(DataComponents.LORE, new ItemLore(List.of(
           Component.literal("Creative only • Sneak + use to cycle layouts"),
+          Component.literal("Use in air for A / B / C • One foundry"),
           Component.literal("Place at the front center on clear ground")))));
   static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
       "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).randomTicks());
@@ -49,7 +50,7 @@ public final class WorkshopContent {
     ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem("runic_sluice", SLUICE));
     for (var kind : WorkshopKind.values()) {
       var rune = ExampleMod.BLOCKS.registerBlock(kind.id, p -> new WorkshopBlock(kind, p),
-          p -> material(p).lightLevel(s -> s.getValue(WorkshopBlock.FORMED) ? 8 : 0));
+          p -> material(p).dynamicShape().lightLevel(s -> s.getValue(WorkshopBlock.FORMED) ? 8 : 0));
       RUNES.put(kind, rune);
       ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem(kind.id, rune));
     }

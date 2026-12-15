@@ -39,18 +39,21 @@ public final class WorkshopBlock extends BaseEntityBlock {
   public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
   static final net.minecraft.world.level.block.state.properties.BooleanProperty FORMED =
       net.minecraft.world.level.block.state.properties.BooleanProperty.create("formed");
+  // The same controller keeps the inventory. The formed model supplies the work surface.
+  static final net.minecraft.world.level.block.state.properties.BooleanProperty INSET =
+      net.minecraft.world.level.block.state.properties.BooleanProperty.create("inset");
   private static final VoxelShape TRAY = Block.box(0, 0, 0, 16, 15, 16);
   final WorkshopKind kind;
 
   WorkshopBlock(WorkshopKind kind, BlockBehaviour.Properties properties) {
     super(properties);
     this.kind = kind;
-    registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false));
+    registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false).setValue(INSET, false));
   }
 
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(FACING, FORMED);
+    builder.add(FACING, FORMED, INSET);
   }
 
   @Override
@@ -70,12 +73,16 @@ public final class WorkshopBlock extends BaseEntityBlock {
 
   @Override
   protected RenderShape getRenderShape(BlockState state) {
-    return RenderShape.MODEL;
+    return state.getValue(INSET) ? RenderShape.INVISIBLE : RenderShape.MODEL;
   }
 
   @Override
   protected VoxelShape getShape(
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    if (state.getValue(INSET) && level.getBlockEntity(pos) instanceof WorkshopBlockEntity be) {
+      var plan = WorkshopPattern.of(kind, be.layout());
+      if (plan.hasInset()) return plan.workSurface(be.design(), state.getValue(FACING));
+    }
     return TRAY;
   }
 

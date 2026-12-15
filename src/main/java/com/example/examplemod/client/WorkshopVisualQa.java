@@ -19,9 +19,153 @@ final class WorkshopVisualQa {
   private static volatile BlockPos aim;
   private static volatile String scene;
   private static boolean guardian;
+  private static volatile boolean galleryTemple;
+
+  /** Same sunlight and camera for each design, in the disposable Creative world. */
+  static void gallery(ServerPlayer p, int index, boolean second) {
+    var level = p.level();
+    var kind = WorkshopKind.values()[Math.min(index / 3, WorkshopKind.ARRAY.ordinal())];
+    if (at == null) {
+      // Level grass east of the two Creative placements. Keep the horizon continuous.
+      at = p.blockPosition().east(18).below(4);
+    }
+    if (!second) {
+      level.removeBlock(at, false);
+      level.removeBlock(at.above(5), false);
+      for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-7), at.offset(7,7,7)))
+        if (!level.getBlockState(cell).isAir())
+          level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
+      int layout = switch (kind) {
+        case ARRAY -> index < 24 ? 2 : 11;
+        case FOUNDRY, STILL, BATH, UNVEILER, TRANSFER, SCULK -> 1;
+        default -> 0;
+      };
+      var be = WorkshopPattern.build(level, kind == WorkshopKind.SCULK ? at.above(5) : at, Direction.SOUTH, kind, layout);
+      be.setDesign(index % 3);
+    }
+    galleryTemple = kind == WorkshopKind.SCULK;
+    var base = Vec3.atBottomCenterOf(at);
+    var target = switch (kind) {
+      case STILL -> base.add(1.9, 2.63, 0);
+      case FOUNDRY -> base.add(0, 2.3, -.6);
+      case BATH -> base.add(0, 2.1, -1.02);
+      case SCULK -> base.add(0, 3.2, 0);
+      case TRANSFER -> base.add(-1, 2.16, -.4);
+      case ARRAY -> base.add(0, index < 24 ? 2.25 : 1.84, -.18);
+      default -> base.add(0, 1.86, -.3);
+    };
+    var eye = switch (kind) {
+      case STILL -> second ? base.add(6, 6.65, 5.8) : base.add(.4, 3.5, 5.75);
+      case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.25, 3.45, 5.65);
+      case BATH -> second ? base.add(-3.55,6.2,4.05) : base.add(-1.05,3.65,4.46);
+      case SCULK -> second ? base.add(10.8,12.6,10.9) : base.add(-3.85,8.45,13.3);
+      case TRANSFER -> second ? base.add(2.7, 5.8, 4.8) : base.add(-2.4, 3.13, 5.47);
+      case ARRAY -> index < 24
+          ? second ? base.add(-4.7, 4.3, 4.7) : base.add(-.6, 3.1, 5.78)
+          : second ? base.add(-2.3, 5.8, 3.0) : base.add(-1.0, 2.68, 4.35);
+      default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.60, 3.89);
+    };
+    RegionalVisualQa.look(p, eye, target);
+    scene = "gallery_" + index + "_" + second;
+  }
 
   static void command(ServerPlayer p, String action) {
+    if (action.equals("shop_spindle_walk")) {
+      // Start beyond the former track. The player must reach the bed on foot.
+      p.setGameMode(GameType.SURVIVAL);
+      p.getInventory().clearContent();
+      var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      drill.setDamageValue(21);
+      p.getInventory().setItem(0, drill);
+      p.inventoryMenu.broadcastChanges();
+      p.getAbilities().flying = false;
+      p.onUpdateAbilities();
+      p.setDeltaMovement(Vec3.ZERO);
+      aim = at;
+      var base = Vec3.atBottomCenterOf(at);
+      p.connection.teleport(base.x, base.y, base.z + 3.8, 180, 30);
+      scene = action;
+      return;
+    }
+    if (action.equals("shop_gallery_cycle")) {
+      WorkshopTests.galleryCycle(p, at);
+      scene = action;
+      return;
+    }
+    if (action.equals("shop_sanctuary")) {
+      var altar = Vec3.atBottomCenterOf(at.above(5));
+      RegionalVisualQa.look(p, altar.add(-.32, 2.08, 3.18), altar.add(0, 1.55, 0));
+      scene = action;
+      return;
+    }
+    galleryTemple = false;
     var level = p.level();
+    if (action.equals("shop_temple")) {
+      level.removeBlock(at, false);
+      for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-7), at.offset(7,7,7)))
+        if (!level.getBlockState(cell).isAir())
+          level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
+      at = at.above(5);
+      WorkshopPattern.build(level, at, Direction.SOUTH, WorkshopKind.SCULK, 1);
+    }
+    if (action.startsWith("shop_temple") || action.equals("shop_stairs")) {
+      var base = Vec3.atBottomCenterOf(at);
+      aim = null;
+      switch (action) {
+        case "shop_temple" -> RegionalVisualQa.look(p, base.add(-3.85,3.45,13.3), base.add(0,-1.94,.35));
+        case "shop_temple_pulse" -> RegionalVisualQa.look(p, base.add(.15,1.3,13.6), base.add(0,-1.45,0));
+        case "shop_temple_side" -> RegionalVisualQa.look(p, base.add(10.8,7.6,10.9), base.add(0,-1.6,0));
+        case "shop_temple_scream", "shop_temple_fault", "shop_temple_sun" -> {
+          if (level.getBlockEntity(at) instanceof WorkshopBlockEntity be)
+            be.setDesign(action.equals("shop_temple_scream") ? 1 : action.equals("shop_temple_fault") ? 2 : 0);
+        }
+        case "shop_stairs" -> {
+          p.setGameMode(GameType.SURVIVAL);
+          p.getInventory().clearContent();
+          p.getInventory().setItem(0, StrengthViseTests.target());
+          p.getInventory().setItem(1, StrengthViseTests.donor());
+          p.getInventory().setItem(2, StrengthViseTests.target());
+          p.getInventory().setItem(3, StrengthViseTests.target());
+          p.inventoryMenu.broadcastChanges();
+          p.giveExperiencePoints(450);
+          p.getAbilities().flying = false;
+          p.onUpdateAbilities();
+          p.setDeltaMovement(Vec3.ZERO);
+          p.connection.teleport(base.x, base.y-5, base.z+9.75, 180, -12);
+        }
+        default -> {
+          // Reframe on the landing after the walk. The crosshair must hit with both eye heights.
+          boolean sensor = action.equals("shop_temple_pull");
+          aim = sensor ? at.east() : at;
+          p.setDeltaMovement(Vec3.ZERO);
+          // Offset the close view so the cleft in the wall stays visible past the offering.
+          if (action.equals("shop_temple_view"))
+            p.connection.teleport(base.x - .50, base.y, base.z + 1.78, 196, 6);
+          else
+            p.connection.teleport(base.x, base.y, base.z + 1.12, sensor ? 225 : 180, sensor ? 36 : 46);
+        }
+      }
+      scene = action;
+      return;
+    }
+    // Revisit the roof seam, hub, opposing pillars and a native sculk reference.
+    if (action.equals("shop_roof") || action.equals("shop_axle")
+        || action.equals("shop_realms") || action.equals("shop_river") || action.equals("shop_reference")) {
+      var center = Vec3.atBottomCenterOf(at);
+      switch (action) {
+        case "shop_roof" -> RegionalVisualQa.look(p, center.add(-2,7.6,-1.6), center.add(.3,5.1,0));
+        case "shop_axle" -> RegionalVisualQa.look(p, center.add(4.5,3.05,2.3), center.add(5,3.2,1));
+        case "shop_realms" -> RegionalVisualQa.look(p, center.add(-.35,1.63,3.5), center.add(0,1.94,0));
+        case "shop_river" -> RegionalVisualQa.look(p, center.add(-1.38,2.68,1.72), center.add(-1.9,2.02,.02));
+        case "shop_reference" -> {
+          level.setBlock(at.offset(3,0,1), Blocks.SCULK.defaultBlockState(), 2);
+          level.setBlock(at.offset(3,1,1), Blocks.SCULK.defaultBlockState(), 2);
+          RegionalVisualQa.look(p, center.add(.6,1.66,4.1), center.add(.52,1.9,0));
+        }
+      }
+      scene = action;
+      return;
+    }
     if (action.equals("shop_setup") || action.equals("shop_guardian") || action.equals("shop_press")) {
       guardian = action.equals("shop_guardian");
       at = p.blockPosition().above(5);
@@ -51,7 +195,7 @@ final class WorkshopVisualQa {
       case "shop_still", "shop_press" -> WorkshopKind.STILL;
       case "shop_bath" -> WorkshopKind.BATH;
       case "shop_unveil" -> WorkshopKind.UNVEILER;
-      case "shop_transfer" -> WorkshopKind.TRANSFER;
+      case "shop_transfer", "shop_brassworks", "shop_wraith" -> WorkshopKind.TRANSFER;
       case "shop_influence" -> WorkshopKind.INFLUENCE;
       case "shop_sculk" -> WorkshopKind.SCULK;
       case "shop_ring", "shop_cross" -> WorkshopKind.ARRAY;
@@ -62,7 +206,20 @@ final class WorkshopVisualQa {
       for (var cell : BlockPos.betweenClosed(at.offset(-7, 0, -4), at.offset(7, 6, 3)))
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
-      WorkshopPattern.build(level, at, Direction.SOUTH, kind, guardian || action.equals("shop_press") || action.equals("shop_cross") ? 1 : 0);
+      int layout = switch (action) {
+        case "shop_ring" -> 2;
+        case "shop_cross" -> 11;
+        case "shop_guardian", "shop_press", "shop_transfer", "shop_brassworks", "shop_wraith", "shop_sculk", "shop_bath", "shop_unveil" -> 1;
+        default -> 0;
+      };
+      var machine = WorkshopPattern.build(level, at, Direction.SOUTH, kind, layout);
+      if (action.equals("shop_press")) machine.setDesign(2);
+      if (action.equals("shop_brassworks") || action.equals("shop_wraith")) {
+        machine.setDesign(action.equals("shop_brassworks") ? 1 : 2);
+        p.getInventory().setItem(5, StrengthViseTests.target());
+        p.getInventory().setItem(6, StrengthViseTests.donor());
+        p.inventoryMenu.broadcastChanges();
+      }
     }
     if (action.equals("shop_setup")) level.removeBlock(at.offset(-5, 0, 1), false);
     if (action.equals("shop_guardian")) level.removeBlock(at.offset(2, 0, 1), false);
@@ -76,14 +233,14 @@ final class WorkshopVisualQa {
       case "shop_gap" -> guardian ? new BlockPos(2, -1, 1) : new BlockPos(-5, -1, 1);
       case "shop_hot" -> guardian ? new BlockPos(-4, 0, 0) : new BlockPos(-5, 1, 0);
       case "shop_cold" -> guardian ? new BlockPos(3, 0, 1) : new BlockPos(5, 1, 0);
-      case "shop_crucible" -> new BlockPos(0, 1, 0);
+      case "shop_crucible" -> BlockPos.ZERO;
       case "shop_result" -> new BlockPos(3, 1, 1);
       case "shop_target" -> BlockPos.ZERO;
       case "shop_left" -> guardian ? new BlockPos(-4, 1, 0) : new BlockPos(-2, 1, 1);
       case "shop_right" -> guardian ? new BlockPos(4, 1, 1) : new BlockPos(2, 1, 1);
       case "shop_donor" -> new BlockPos(4, 1, 0);
       case "shop_cup" -> new BlockPos(-3, 1, 0);
-      case "shop_pull" -> new BlockPos(1, 1, 1);
+      case "shop_transfer_pull", "shop_pull" -> new BlockPos(1, 1, 1);
       default -> null;
     };
     if (offset != null) {
@@ -92,8 +249,16 @@ final class WorkshopVisualQa {
       p.getAbilities().flying = false;
       p.onUpdateAbilities();
       p.setDeltaMovement(Vec3.ZERO);
-      p.connection.teleport(target.x, at.getY(), target.z + 2.7, 180,
-          action.equals("shop_result") ? 9 : offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1);
+      // Aim at the cap standing and the right side of the chain link when crouched.
+      float pitch = switch (action) {
+        case "shop_transfer_pull" -> 0;
+        case "shop_crucible" -> 22;
+        case "shop_result" -> 9;
+        case "shop_press_donor" -> 4;
+        default -> offset.getY() < 0 ? 31 : offset.getY() == 0 ? 24 : 1;
+      };
+      double x = target.x + (action.equals("shop_crucible") ? 4.0 : action.equals("shop_pull") ? 2.5 : 0) / 16.0;
+      p.connection.teleport(x, at.getY(), target.z + 2.7, 180, pitch);
     } else {
       aim = null;
       if (action.equals("shop_casting") || action.equals("shop_guardian"))
@@ -107,7 +272,7 @@ final class WorkshopVisualQa {
       else if (kind == WorkshopKind.ARRAY)
         RegionalVisualQa.look(p, base.add(-1, 6.0, 2.3), base.add(0, .25, 0));
       else if (action.equals("shop_spill"))
-        RegionalVisualQa.look(p, base.add(.25, 2.85, 4.3), base.add(-1.25, 1.28, 0));
+        RegionalVisualQa.look(p, base.add(-1.4, 3, 4.8), base.add(-1, 2, 0));
       else if (action.equals("shop_nozzle"))
         RegionalVisualQa.look(p, base.add(-1.1, 2.15, 2.9), base.add(.25, 1.55, 0));
       else
@@ -119,12 +284,20 @@ final class WorkshopVisualQa {
 
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null
-        || !(mc.level.getBlockEntity(at) instanceof WorkshopBlockEntity be)) return;
+        || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
     state.addProperty("shopScene", scene);
+    state.addProperty("shopXP", AnvilExperience.available(mc.player));
+    state.addProperty("shopAltitude", mc.player.getY() - at.getY());
+    state.addProperty("shopAtBed", mc.player.onGround() && Math.abs(mc.player.getY()-at.getY()) < .01
+        && Math.abs(mc.player.getZ()-at.getZ()-.5) < 1.54);
+    state.addProperty("shopSummit", mc.player.onGround() && Math.abs(mc.player.getY() - at.getY()) < .01);
+    state.addProperty("shopCorrupt", ComponentWork.corrupted(p.target));
+    state.addProperty("shopCollected", ComponentWork.corrupted(mc.player.getMainHandItem()));
     state.addProperty("shopKind", be.kind().name());
     state.addProperty("shopFormed", be.formed());
     state.addProperty("shopLayout", be.layout());
+    state.addProperty("shopDesign", be.design());
     state.addProperty("shopPhase", p.phase);
     state.addProperty("shopTicks", p.ticks);
     state.addProperty("shopTank", p.fluid);

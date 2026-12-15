@@ -2,13 +2,39 @@
 
 ## Pick up here
 
-### Creative workshop shortcuts · 14 December
+### Workshop design review 4 · 15 December 2026
 
-[Workshop Builder in #123](https://github.com/Stonewizzard/mod/pull/123) is the preferred shortcut for the player's Creative test world. Search for **Workshop Builder**, sneak-use to cycle all eleven layouts, then click clear ground at the middle of the front edge. Guardian Foundry comes first, then Iron Press Still. The real frame forms facing you. Keep it simple and reuse the existing workshop patterns.
+Continue on [draft #125](https://github.com/Stonewizzard/mod/pull/125). Wait for an explicit merge request. Use the letters in the [fourth gallery](docs/workflows/workshop-review-4.md). Check each revision in a real Minecraft window. Preserve unmarked features.
 
-The [cleanup shortlist](docs/workflows/cleanup-review.md) is for review only. Start with Creative tab clutter. Sniffer and Cruncher finds still depend on the Archaeology Table.
+- **03** has three variations on Bluefall. **04** has three variations on the Scribe’s Archive. The player has yet to choose between the new designs. The frame, water sources, item height and controls stay the same.
+- Keep **05A Cinderstamp**, **07B First Scream** with **07A**’s five lower terraces, stairway and serpent rails, and **09B Spindle Hollow** without rails. At the summit, placing a valid offering immediately spends 100 XP points in Survival and irreversibly corrupts it. The climb, sensor and 50-tick animation stay intact.
+- **01A** keeps the floor cup. The player favors **02C** and **06A** pending playtesting. The three **08** Soul Willows are unchanged. The [Builder](docs/playtest/README.md) now offers 19 designs on [nine plans](docs/workflows/workshop-plans.md). Preserve the letters, including B for First Scream and Spindle Hollow.
+- Keep WorkshopPattern.ALL append-only. Repair frame 11 leaves both spaces in front of the tool empty. Previous frame 7 B releases one Runestone and one clear Runeglass as ordinary blocks on reassembly. Keep the saved tool, other frame 7 designs and saved 05 and 07 alternatives playable. The [array plans](docs/workflows/workshop-arrays.md) and yard pack reflect the smaller footprint. Test that the player can walk up to the bed from level ground.
 
-For the entire test yard, [#122](https://github.com/Stonewizzard/mod/pull/122) provides an [optional test pack](docs/playtest/README.md) for the existing #121 JAR. In Creative with commands enabled, use `/function ad:all` on a clear site or `/function ad:guardian` and `/function ad:press` individually. Preserve normal formation, material costs and Survival recipes. Regenerate the pack when workshop layouts change.
+The earlier reviews below describe their original controls and options.
+
+### Workshop design review 3 · 14 December 2026
+
+Keep [draft #125](https://github.com/Stonewizzard/mod/pull/125) open until the player asks to merge. Use the letters in the [third gallery](docs/workflows/workshop-review-3.md). All images and clips come from the game. Preserve features the player has left alone. In particular, keep **01A** Basalt Wyrm with floor loading, **02C** Moonfall and **06A** Far Kingdoms. Moonfall is tentative until the player tests it.
+
+- **03, 04, 05** explore new springs, revealing tools and working transfer forges. **08** stays close to Lanternheart, especially A. **09** builds on Spindle Hollow. Every repair design now uses the same frame. The Builder supports all 25 choices on nine [plans](docs/workflows/workshop-plans.md) including [two arrays](docs/workflows/workshop-arrays.md).
+- **07** keeps the climb and lower terraces. The player wants the summit to look like a place people once worked tools, now overrun by sculk. A breaks a gilded anvil tablet, B opens shrieker ribs and C tears through a carved pick shrine. Preserve the first-person view of the item and the stair pulse.
+- **Placement is final by explicit request.** On the summit a valid component costs 100 XP points in Survival and corrupts on first use. The sensor gives information only. No second input. The result is committed before the 50-tick motion so breaking or unloading the temple cannot undo the roll. Old unconfirmed items can still be collected. Retired chambers retain their preview. See [controls](docs/workflows/workshop-controls.md#sculk-temple).
+- Preserve the saved frame indices in WorkshopPattern.ALL. The tall bath and shallow unveiling table append new frames. Prior components and controllers need their legacy render and shape paths. Check actual gameplay, texture flicker, tool visibility and hit surfaces in the Minecraft window. The new QA covers Moonfall infusion and each transfer forge, plus gallery cycles driven through the integrated server.
+
+The earlier dated reviews below record their original controls and options.
+
+### Workshop design review 2 · 14 December 2026
+
+Keep [draft #125](https://github.com/Stonewizzard/mod/pull/125) open until the player requests a merge. Use the [second Minecraft gallery](docs/workflows/workshop-review-2.md) and its new letters. The [first gallery](docs/workflows/workshop-studies.md) records the earlier options. Preserve unmarked features. For the next batch, check what is visible at playing distance and what the crosshair actually hits. Show the player real client captures.
+
+- **01A** is the only Foundry. Load through the cup at ground level. Keep the moving hoist, molten pour, quench and old costs. **02A** keeps the mill. B and C are Suncomb and Moonfall. **03** builds on the previous C with three ancient ice springs.
+- **04, 05 and 09** were rejected as sets. The new workshops have separate mechanisms for the same operations. **06A** keeps the player's favored Nether fortress and End city. B and C explore a harbour and forest. Use the actual animated Minecraft fluid strips for small flows. Preserve the three real water sources in the bath.
+- **07** keeps only the pyramid. All three temples share a 13 × 13 footprint, five terraces and a summit interaction. The server checks footing and elevation. Preview the irreversible change on the cyan sensor before confirming. The 50-tick ritual costs 100 XP in Survival. **08** keeps Soul Willow, the earlier 08B, in three forms. The near-original silhouette is now A. The three repair stations are **09A** The Bookbinder, **09B** Spindle Hollow and **09C** Dragon’s Breath.
+- The [Workshop Builder](docs/playtest/README.md) cycles through nine families. Use in air to change the letter. Eleven [construction plans](docs/workflows/workshop-plans.md) cover 25 builds, including the [four resonance arrays](docs/workflows/workshop-arrays.md). A formed rune stays in the save and supplies the inventory and interaction. Its fitted model and outline follow the work surface. An incomplete frame shows its stone rune again. The two earlier Foundry and Still models remain in [f9fc42d](https://github.com/Stonewizzard/mod/tree/f9fc42dee01bb0cc546d39fbbdbf9a4fb7f9dd58/src/main/java/com/example/examplemod).
+- Keep WorkshopPattern.ALL append-only for old frame indices. Transfer layout 1 and repair layouts 7 and 9 follow all earlier cells. Saved retired frames can resume if their controller is still in place. A new controller uses the current plans. Preserve the legacy render paths. Use WorkshopSurfaceTests for coplanar faces, WorkshopBounds for movement and outlines, server GameTests for all four directions and tools/client_qa/workshops.py for native controls and pictures.
+
+No geode, recipe or balance changes. Older notes below describe prior builds.
 
 ### Combined in-game review · 14 December 2026
 

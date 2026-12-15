@@ -17,6 +17,9 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   private final VertexConsumer vertices;
   private final int light;
   boolean tile;
+  float frameHeight = 1;
+  int frame;
+  boolean flow;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -69,10 +72,11 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     var f = b.add(k);
     var g = c.add(k);
     var h = e.add(k);
-    face(value, rgb, a, c, e, b);
-    face(value, rgb, d, f, h, g);
-    face(value, rgb, a, d, g, c);
-    face(value, rgb, b, e, h, f);
+    // Horizontal U and downward V keep the courses of bricks level on all four sides.
+    face(value, rgb, c, e, b, a);
+    face(value, rgb, h, g, d, f);
+    face(value, rgb, g, c, a, d);
+    face(value, rgb, e, h, f, b);
     face(value, rgb, a, b, f, d);
     face(value, rgb, c, g, h, e);
   }
@@ -152,7 +156,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private void vertex(Point p, Point n, int value, int tint, float u, float v) {
-    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(u, v)
+    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(flow ? .25F + u*.5F : u, (frame + (flow ? .25F + v*.5F : v)) * frameHeight)
         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(value).setNormal(pose, -n.x, n.y, n.z);
   }
 }

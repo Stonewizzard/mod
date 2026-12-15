@@ -17,6 +17,7 @@ def run(qa, process, chat, expect, capture):
 
     key("Escape")
     expect(screen="InGame")
+    chat("difficulty peaceful")
     chat("time set noon")
     chat("give @s examplemod:workshop_builder")
     chat("give @s iron_ingot")
@@ -42,6 +43,8 @@ def run(qa, process, chat, expect, capture):
     key("F1")
     capture("workshop-builder-pair", 1)
     key("F1")
+    # Start the matched gallery on fresh grass, out of sight of the two builds.
+    chat("tp @s 60.5 ~ 8 180 14")
     log = (qa / "client.log").read_text(errors="replace")
     for marker in ("GUARDIAN_OK", "PRESS_OK"):
         assert "[Dev] " + marker in log, marker
