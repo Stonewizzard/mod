@@ -142,7 +142,7 @@ final class UnveilingDesigns {
       if (tip>x) light(ink, x,34,8, Math.min(x+13,tip),35,9);
       for (int j=0; j<4; j++) {
         int a=x+j*3;
-        int h=((choice + i + j*3)&1)+1;
+        int h=1 + (((choice >> (j % 3)) + i + j) & 1);
         if (tip>=a+2) light(ink, a,35,8, a+2,35+h,9);
       }
     }
