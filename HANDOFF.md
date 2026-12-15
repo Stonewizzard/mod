@@ -2,6 +2,17 @@
 
 ## Pick up here
 
+### Workshop design review 4 · 15 December 2026
+
+Continue on [draft #125](https://github.com/Stonewizzard/mod/pull/125). Wait for an explicit merge request. Use the letters in the [fourth gallery](docs/workflows/workshop-review-4.md). Check each revision in a real Minecraft window. Preserve unmarked features.
+
+- **03** has three variations on Bluefall. **04** has three variations on the Scribe’s Archive. The player has yet to choose between the new designs. The frame, water sources, item height and controls stay the same.
+- Keep **05A Cinderstamp**, **07B First Scream** with **07A**’s five lower terraces, stairway and serpent rails, and **09B Spindle Hollow** without rails. At the summit, placing a valid offering immediately spends 100 XP points in Survival and irreversibly corrupts it. The climb, sensor and 50-tick animation stay intact.
+- **01A** keeps the floor cup. The player favors **02C** and **06A** pending playtesting. The three **08** Soul Willows are unchanged. The [Builder](docs/playtest/README.md) now offers 19 designs on [nine plans](docs/workflows/workshop-plans.md). Preserve the letters, including B for First Scream and Spindle Hollow.
+- Keep WorkshopPattern.ALL append-only. Repair frame 11 leaves both spaces in front of the tool empty. Previous frame 7 B releases one Runestone and one clear Runeglass as ordinary blocks on reassembly. Keep the saved tool, other frame 7 designs and saved 05 and 07 alternatives playable. The [array plans](docs/workflows/workshop-arrays.md) and yard pack reflect the smaller footprint. Test that the player can walk up to the bed from level ground.
+
+The earlier reviews below describe their original controls and options.
+
 ### Workshop design review 3 · 14 December 2026
 
 Keep [draft #125](https://github.com/Stonewizzard/mod/pull/125) open until the player asks to merge. Use the letters in the [third gallery](docs/workflows/workshop-review-3.md). All images and clips come from the game. Preserve features the player has left alone. In particular, keep **01A** Basalt Wyrm with floor loading, **02C** Moonfall and **06A** Far Kingdoms. Moonfall is tentative until the player tests it.

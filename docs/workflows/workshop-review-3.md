@@ -1,5 +1,7 @@
 # Ancient Discoveries · Workshop review 3
 
+This is an archived comparison. See [review 4](workshop-review-4.md) for the current baths, archives, forge, temple and repair station.
+
 **[Watch all 18 revised designs side by side](../visuals/review-3/compare.mp4?raw=1)** · [Get the tested mod](https://github.com/Stonewizzard/mod/actions/runs/49413035685/artifacts/16819057718)
 
 This round covers 03, 04, 05, 07, 08 and 09. The last sheet includes the Foundry, Still and Influence Altar for reference. All 25 are playable. Each image and clip comes from the [Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/49413035679).
