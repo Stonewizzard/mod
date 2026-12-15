@@ -79,7 +79,7 @@ public final class WorkshopArray {
   private static String quote(WorkshopBlockEntity be, ItemStack tool) {
     int wear = Math.min(tool.getDamageValue(), MEND_LIMIT);
     String instruction = be.layout() == WorkshopPattern.SPINDLE
-        ? "Use linked rod on the blue silk knot" : "Pull with a linked rod";
+        ? "Use the linked rod on the blue silk knot" : "Pull with a linked rod";
     return WorkshopPattern.arrayName(be.layout()) + " • " + instruction + " • +" + wear + " durability for " + cost(wear) + " XP";
   }
 
@@ -98,7 +98,9 @@ public final class WorkshopArray {
     p.target = result;
     pulse(be, player.level());
     return "Restored " + wear + " durability • Spent " + price + " XP"
-        + (result.getDamageValue() == 0 ? " • Fully repaired" : " • Pull again or take the tool");
+        + (result.getDamageValue() == 0 ? " • Fully repaired"
+            : be.layout() == WorkshopPattern.SPINDLE ? " • Tap the knot again or take the tool"
+            : " • Pull again or take the tool");
   }
 
   // Native orbs can merge. getValue() names one member. Reject an unreadable count

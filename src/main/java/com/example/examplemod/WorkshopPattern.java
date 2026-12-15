@@ -225,7 +225,7 @@ public final class WorkshopPattern {
           ".d_p./#ggg#",
           ".ggg./##v##",
           "..g../.###."),
-      // Spindle Hollow retains its rear footing and hanging pull. The old glass and
+      // Spindle Hollow retains its rear footing and valve position. The old glass and
       // stone beneath the track are outside the new station's footprint.
       new WorkshopPattern(WorkshopKind.ARRAY, 11, 2, 1,
           "...../g#@#g/#####/..#..",
@@ -289,7 +289,13 @@ public final class WorkshopPattern {
     // The ladle travels along the front, suspended from the winch in the
     // middle row. Two cells behind it contain the quench tank fittings.
     return switch (cell.z) {
-      case -1 -> cell.x >= -3 && (cell.y != 1 || cell.x <= 0) && (cell.y != 2 || cell.x >= -2);
+      case -1 -> switch (cell.y) {
+        case 0, 1 -> cell.x >= -3 && cell.x <= 0;
+        case 2 -> cell.x >= -2;
+        case 3 -> cell.x >= -3;
+        case 4 -> cell.x >= -3 && cell.x <= 2;
+        default -> false;
+      };
       case 0 -> cell.x <= 2;
       case 1 -> cell.x == cell.y && (cell.y == 2 || cell.y == 3);
       default -> false;

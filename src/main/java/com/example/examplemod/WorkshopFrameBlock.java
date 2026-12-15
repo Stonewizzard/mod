@@ -36,13 +36,21 @@ final class WorkshopFrameBlock extends Block {
 
   private static final List<Part> PARTS = new ArrayList<>();
   static {
-    // Freeze the existing piece IDs, including all earlier unmodified layouts.
-    for (var plan : WorkshopPattern.ALL)
+    // Persisted piece IDs. Keep the original group through Spindle Hollow,
+    // then its retrofit parts, then append any new plans after both groups.
+    var plans = WorkshopPattern.ALL;
+    var spindle = WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
+    int boundary = plans.indexOf(spindle) + 1;
+    var existing = plans.subList(0, boundary);
+    for (var plan : existing)
       for (var cell : plan.cells)
         if (cell.frame()) register(plan, cell);
-    for (var plan : WorkshopPattern.ALL)
+    for (var plan : existing)
       for (var cell : plan.cells)
         if (plan.addedFrame(cell)) register(plan, cell);
+    for (var plan : plans.subList(boundary, plans.size()))
+      for (var cell : plan.cells)
+        if (cell.frame() || plan.addedFrame(cell)) register(plan, cell);
   }
 
   private static void register(WorkshopPattern plan, WorkshopPattern.Cell cell) {
@@ -53,7 +61,6 @@ final class WorkshopFrameBlock extends Block {
     PARTS.add(new Part(plan, cell, bounds));
   }
 
-  // Save format: append new patterns after the original nine. Never reorder old cells.
   private static final IntegerProperty PIECE = IntegerProperty.create("piece", 0, PARTS.size() - 1);
   private static final IntegerProperty DESIGN = IntegerProperty.create("design", 0, 2);
 

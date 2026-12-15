@@ -144,6 +144,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
       var plan = WorkshopPattern.of(kind, layout);
       if (!plan.retired()) legacy = false;
       if (plan.singleDesign()) design = plan.fixedDesign();
+      else if (changed && !plan.retired()) design = plan.buildDesign();
     }
     if (valid && (!formed() || changed || reconcile)) {
       WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
@@ -180,6 +181,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
       var options = WorkshopPattern.current(kind);
       if (!legacy && options.size() > 1 && player.isShiftKeyDown()) {
         layout = options.get((options.indexOf(layout) + 1) % options.size());
+        design = WorkshopPattern.of(kind, layout).buildDesign();
         sync();
       }
       var missing = WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null);

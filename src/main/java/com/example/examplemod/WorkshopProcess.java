@@ -156,7 +156,7 @@ public final class WorkshopProcess {
 
   private String describe() {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
-    if (option != null) return option.hint() + (kind == WorkshopKind.SCULK
+    if (option != null) return option.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
         ? " • Use right control to review" : " • Pull to review");
     if (target.isEmpty()) return "Place a recovered component on the work surface";
     return switch (kind) {
