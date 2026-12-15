@@ -17,17 +17,13 @@ final class IronPressRenderer {
       float pull, float level, int choice, ItemStackRenderState target, ItemStackRenderState donor, int design) {
     boolean distill = phase == WorkshopProcess.DISTILL;
     boolean infuse = phase == WorkshopProcess.INFUSE;
-    float close = distill ? ease(t, .06F, .31F) - ease(t, .66F, .94F) : 0;
-    float descent = infuse ? ease(t, 0, .19F) - ease(t, .79F, 1) : 0;
+    var pose = IronPressModel.pose(phase, t, pull);
     for (var layer : IronPressModel.layers(design)) {
       poses.pushPose();
-      switch (layer.part()) {
-        case HOOD -> poses.translate(0, -19 * close, 0);
-        case RATCHET -> GuardianRenderer.spin(poses, 80, 51, -143 * close);
-        case PULL -> poses.translate(0, -3 * pull, 0);
-        case WINGS -> poses.translate(0, close * (Math.cos(t * Math.PI * 22) - 1), 0);
-        case STAR -> poses.translate(0, -6 * descent, 0);
-      }
+      if (layer.part() == IronPressModel.Part.RATCHET)
+        GuardianRenderer.spin(poses, 80, 51, pose.turn());
+      else if (layer.part() != IronPressModel.Part.FIXED)
+        poses.translate(0, pose.lift(layer.part()), 0);
       WorkshopLayers.submitLayer(poses, collector, light, layer.texture(), layer::draw);
       poses.popPose();
     }
@@ -42,27 +38,11 @@ final class IronPressRenderer {
     int tooth = Math.floorMod(choice, 8);
     float x = -22 + 2*(tooth%4), y = tooth < 4 ? 26 : 23;
     g.glow(0xffdc75, x, y, -13, x+2, y+2, -12);
-    // Extend the cable into the housing while pulling, including the last partial link.
-    if (pull > 0) {
-      switch (design) {
-        case 0 -> {
-          g.material("polished_deepslate");
-          g.box(0xffffff, 19,46-3*pull,-13, 21,46,-9);
-        }
-        case 1 -> {
-          g.material("yellow_terracotta");
-          g.box(0xffffff, 17,37-3*pull,-12, 20,37,-10);
-        }
-        case 2 -> {
-          g.material("gold_block");
-          g.box(0xf2c18c, 18,32-3*pull,-11, 19,32,-10);
-        }
-      }
-    }
+    pose.cable(g, design);
     switch (design) {
       case 0 -> mill(g, level, distill, t);
-      case 1 -> hive(g, level, distill, t, close);
-      case 2 -> moon(g, level, distill, t, descent);
+      case 1 -> hive(g, level, distill, t, pose.close());
+      case 2 -> moon(g, level, distill, t);
     }
     if (infuse) pour(g, t, design);
     g.submit(poses, collector, light);
@@ -133,11 +113,7 @@ final class IronPressRenderer {
     }
   }
 
-  private static void moon(WorkshopGeometry g, float level, boolean distill, float t, float descent) {
-    if (descent > 0) {
-      g.material("gold_block");
-      g.box(0xf2c18c, 0,74-6*descent,1, 2,74,3);
-    }
+  private static void moon(WorkshopGeometry g, float level, boolean distill, float t) {
     g.material("sea_lantern");
     float stars = level * IronPressModel.STARS.size();
     for (var s : IronPressModel.STARS) {

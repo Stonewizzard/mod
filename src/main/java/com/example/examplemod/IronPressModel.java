@@ -593,23 +593,70 @@ public final class IronPressModel {
   // Build only after the well and socket positions have been initialized.
   private static final List<List<Layer>> PRESSES = List.of(build(0), build(1), build(2));
 
-  static void bounds(WorkshopGeometry g, int design) {
-    for (Layer layer : layers(design)) {
-      int drop = switch (layer.part) {
-        case HOOD -> 19;
-        case PULL -> 3;
-        case STAR -> 6;
-        case WINGS -> 2;
+  /** The travelling die, crank and star occupy just their current positions. */
+  public record Pose(float close, float descent, float pull, double wings) {
+    public float turn() { return -143 * close; }
+
+    public double lift(Part part) {
+      return switch (part) {
+        case HOOD -> -19 * close;
+        case PULL -> -3 * pull;
+        case WINGS -> wings;
+        case STAR -> -6 * descent;
         default -> 0;
       };
-      for (Block b : layer.blocks)
-        g.box(0, b.x,b.y-drop,b.z, b.X,b.Y,b.Z);
     }
-    // Swept handgrip remains inside a single column of the frame.
-    switch (design) {
-      case 0 -> g.box(0, 72,43,-22, 88,59,-11);
-      case 1 -> g.box(0, 72,43,-18, 88,59,-14);
-      case 2 -> g.box(0, 73,44,-20, 87,58,-15);
+
+    // Extend the cable into the housing while pulling, including the last partial link.
+    public void cable(WorkshopGeometry g, int design) {
+      if (design == 2 && descent > 0) {
+        g.material("gold_block");
+        g.box(0xf2c18c, 0,74-6*descent,1, 2,74,3);
+      }
+      if (pull <= 0) return;
+      switch (design) {
+        case 0 -> {
+          g.material("polished_deepslate");
+          g.box(0xffffff, 19,46-3*pull,-13, 21,46,-9);
+        }
+        case 1 -> {
+          g.material("yellow_terracotta");
+          g.box(0xffffff, 17,37-3*pull,-12, 20,37,-10);
+        }
+        case 2 -> {
+          g.material("gold_block");
+          g.box(0xf2c18c, 18,32-3*pull,-11, 19,32,-10);
+        }
+      }
     }
+  }
+
+  public static Pose pose(int phase, float t, float pull) {
+    float close = phase == WorkshopProcess.DISTILL
+        ? GuardianFoundryModel.ease(t, .06F, .31F) - GuardianFoundryModel.ease(t, .66F, .94F) : 0;
+    float descent = phase == WorkshopProcess.INFUSE
+        ? GuardianFoundryModel.ease(t, 0, .19F) - GuardianFoundryModel.ease(t, .79F, 1) : 0;
+    return new Pose(close, descent, pull, close * (Math.cos(t * Math.PI * 22) - 1));
+  }
+
+  static void bounds(WorkshopGeometry g, int design) {
+    bounds(g, design, WorkshopProcess.IDLE, 0);
+  }
+
+  static void bounds(WorkshopGeometry g, int design, int phase, float progress) {
+    // The operating pull travels for the first eight ticks of the 60-tick infusion.
+    float age = progress * 60;
+    float pull = phase == WorkshopProcess.INFUSE && age < 8 ? (float)Math.sin(age * Math.PI / 8) : 0;
+    var pose = pose(phase, progress, pull);
+    for (Layer layer : layers(design)) {
+      float dy = (float) pose.lift(layer.part);
+      for (Block b : layer.blocks) {
+        if (layer.part == Part.RATCHET)
+          GuardianFoundryModel.spin(g, 80, 51, pose.turn(), b.x,b.y,b.z, b.X,b.Y,b.Z);
+        else
+          g.box(0, b.x,b.y+dy,b.z, b.X,b.Y+dy,b.Z);
+      }
+    }
+    pose.cable(g, design);
   }
 }

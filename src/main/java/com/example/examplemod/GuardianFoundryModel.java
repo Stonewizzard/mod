@@ -54,23 +54,23 @@ public final class GuardianFoundryModel {
     box(material, -42+a, y, z, -42+b, Y, Z);
   }
 
-  private static final List<Layer> WYRM = build();
+  private static final Map<Skin, List<Box>> WYRM = build();
+  private static final List<Layer> LAYERS = WYRM.entrySet().stream().map(entry -> {
+    Skin key = entry.getKey();
+    return new Layer(key.part, key.texture, g -> {
+      for (Box box : entry.getValue()) box.draw(g);
+    });
+  }).toList();
 
   public static List<Layer> layers(int design) {
-    return WYRM;
+    return LAYERS;
   }
 
-  private static List<Layer> build() {
+  private static Map<Skin, List<Box>> build() {
     var model = new GuardianFoundryModel();
     model.wyrm();
     model.wyrmRig();
-    return model.batches.entrySet().stream().map(entry -> {
-      Skin key = entry.getKey();
-      var boxes = List.copyOf(entry.getValue());
-      return new Layer(key.part, key.texture, g -> {
-        for (Box box : boxes) box.draw(g);
-      });
-    }).toList();
+    return model.batches;
   }
 
   // Basalt Wyrm. The open jaw is the firebox. The spine reappears as the quench claws.
@@ -231,15 +231,28 @@ public final class GuardianFoundryModel {
       box(pin,i+1,68,-9,i+4,72,-8);
       box(band,i,61,-9,i+5,64,-8);
     }
-    box(beam,-5,59,-6,5,61,3);
+    box(beam,-5,59,-6,5,61,1);
 
-    // A cantilevered cradle leaves the rear clear for the furnace jet.
+    // Match the two pivot pins. The rear lift steps aside to clear the incoming lava.
     part=Part.HOIST;
-    box(IRON,-1,0,-8,1,38,-6);
+    box(IRON,-1,0,-8,1,38,-7);
     for (int y=3; y<38; y+=5) {
-      box(lining,-2,y,-8, -1,y+3,-6);
-      box(lining,1,y,-8, 2,y+3,-6);
+      box(lining,-2,y,-8, -1,y+3,-7);
+      box(lining,1,y,-8, 2,y+3,-7);
     }
+
+    box(IRON,-1,0,6,1,3,7);
+    box(lining,-2,3,6,6,5,7);
+    box(IRON,4,5,6,6,9,7);
+    box(lining,4,9,1,6,11,7);
+    box(IRON,4,11,1,6,38,3);
+    for (int y=13; y<38; y+=5) {
+      box(lining,3,y,1,4,y+3,3);
+      box(lining,6,y,1,7,y+3,3);
+    }
+
+    box(IRON,-2,-2,-8,2,0,-6);
+    box(IRON,-2,-2,6,2,0,7);
 
     part=Part.BUCKET;
     box(IRON,-8,-7,-5,8,-4,5);
@@ -247,7 +260,7 @@ public final class GuardianFoundryModel {
     rim(band,-11,3,-6,11,6,6,2);
     for (int x : new int[]{-9,6}) box(pin,x,-4,-7,x+3,6,-6);
     box(pin,-3,-2,-9,3,2,-8);
-    box(IRON,-2,-2,-8,2,0,-6);
+    box(pin,-3,-2,7,3,2,8);
 
     box(IRON,11,3,-3,14,6,3);
     for (int x : new int[]{-7,4}) box(BONE,x,-5,-8,x+3,0,-7);
@@ -271,32 +284,87 @@ public final class GuardianFoundryModel {
     box(handle,x-4,y-6,z-1,x+4,y-4,z+1);
   }
 
-  static void bounds(WorkshopGeometry g, int design) {
-    for (Layer layer : layers(design)) {
-      if (layer.part == Part.FIXED || layer.part == Part.LAVA || layer.part == Part.WATER)
-        layer.draw.accept(g);
-    }
-    // Load straight into the open cup. Its bottom is at y=0 and the rim at 13.
-    g.box(0,-8,0,-5,8,3,5);
-    g.box(0,-10,3,-6,10,10,-4);
-    g.box(0,-10,3,4,10,10,6);
-    g.box(0,-10,3,-4,-8,10,4);
-    g.box(0,8,3,-4,10,10,4);
-    g.box(0,-11,10,-6,11,13,-4);
-    g.box(0,-11,10,4,11,13,6);
-    g.box(0,-11,10,-4,-9,13,4);
-    g.box(0,9,10,-4,14,13,4);
-    g.box(0,-3,5,-9,3,9,-8);
-    g.box(0,-2,5,-8,2,61,-6);
-    for (int x : new int[]{-9,6}) g.box(0,x,3,-7,x+3,13,-6);
-    for (int x : new int[]{-7,4}) g.box(0,x,2,-8,x+3,7,-7);
+  // Rendering and picking use the same clock. In particular, stopping either
+  // valve freezes the actual assembly instead of filling the whole rail path.
+  public record Pose(float time, float x, float y, float tilt, float dip) {
+    public float winch() { return -x * 5 + dip * 9; }
+    public float hoistScale() { return (61 - y) / 38; }
+  }
 
-    // The moving assembly only needs its swept volume above the loading cell.
-    g.box(0,31,9,-6,55,22,6);
-    g.box(0,36,20,-4,50,30,4);
-    g.box(0,-53,16,-8,45,46,8);
-    g.box(0,53,41,-20,75,63,-11);
-    g.box(0,-54,59,-9,42,74,8);
-    g.box(0,-44,17,-8,32,61,8);
+  public static float ease(float t, float a, float b) {
+    float u = Math.clamp((t - a) / (b - a), 0F, 1F);
+    return u * u * (3 - 2 * u);
+  }
+
+  public static Pose pose(int phase, float progress) {
+    float t = switch (phase) {
+      case WorkshopProcess.MELT -> 2.05F + 7.40F * progress;
+      case WorkshopProcess.QUENCH -> 9.45F + 5.55F * progress;
+      default -> 0;
+    };
+    float left = ease(t,2.86F,3.94F), cross = ease(t,6.52F,9.45F), home = ease(t,12.12F,13.7F);
+    float x = -42*left + 72*cross - 30*home;
+    float y = 7 + 10*ease(t,2.05F,2.86F) + 18*ease(t,6.25F,7.66F) - 28*ease(t,13.7F,15);
+    float tilt = 44*(ease(t,9.48F,10.35F) - ease(t,11.24F,12.11F));
+    float dip = 8*(ease(t,11.64F,12.24F) - ease(t,13.64F,14.51F));
+    return new Pose(t, x, y, tilt, dip);
+  }
+
+  static void bounds(WorkshopGeometry g, int design) {
+    bounds(g, design, WorkshopProcess.IDLE, 0, false, false);
+  }
+
+  static void bounds(WorkshopGeometry g, int design, int phase, float progress, boolean hot, boolean cold) {
+    var p = pose(phase, progress);
+    for (var entry : WYRM.entrySet()) {
+      var part = entry.getKey().part;
+      if (part == Part.WATER && !cold || part == Part.LAVA && !hot) continue;
+      for (Box b : entry.getValue()) {
+        switch (part) {
+          case WINCH -> spin(g, 64, 52, p.winch(), b.x,b.y,b.z, b.X,b.Y,b.Z);
+          case TRAY -> g.box(0, b.x,b.y-p.dip,b.z, b.X,b.Y-p.dip,b.Z);
+          case TROLLEY -> g.box(0, b.x+p.x,b.y,b.z, b.X+p.x,b.Y,b.Z);
+          case HOIST -> g.box(0, b.x+p.x,b.y*p.hoistScale()+p.y,b.z,
+              b.X+p.x,b.Y*p.hoistScale()+p.y,b.Z);
+          case BUCKET -> spin(g, p.x, p.y, p.tilt, b.x+p.x,b.y+p.y,b.z, b.X+p.x,b.Y+p.y,b.Z);
+          default -> b.draw(g);
+        }
+      }
+    }
+  }
+
+  // A tilted rectangle fills only part of its axis-aligned envelope. Clip each
+  // pixel row against its two local axes so a turning spoke has open corners.
+  // The renderer mirrors X, hence the clockwise rotation in model coordinates.
+  static void spin(WorkshopGeometry g, float cx, float cy, float degrees,
+      float x, float y, float z, float X, float Y, float Z) {
+    if (degrees == 0) {
+      g.box(0, x,y,z, X,Y,Z);
+      return;
+    }
+    double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a);
+    double ac = Math.abs(c), as = Math.abs(s);
+    double w = (X-x)/2, h = (Y-y)/2, dx = x+w-cx, dy = y+h-cy;
+    double mx = cx + dx*c + dy*s, my = cy - dx*s + dy*c;
+    double rx = ac*w + as*h, ry = as*w + ac*h;
+    // Edge-only contact must not add an extra voxel at exact quarter turns.
+    final double epsilon = 1e-9;
+    for (int row = (int)Math.floor(my-ry+epsilon); row < my+ry-epsilon; row++) {
+      double v = row + .5 - my, lo = -rx, hi = rx;
+      if (ac > epsilon) {
+        double mid = v*s/c, radius = (w + as*.5)/ac;
+        lo = Math.max(lo, mid-radius);
+        hi = Math.min(hi, mid+radius);
+      }
+      if (as > epsilon) {
+        double mid = -v*c/s, radius = (h + ac*.5)/as;
+        lo = Math.max(lo, mid-radius);
+        hi = Math.min(hi, mid+radius);
+      }
+      if (hi-lo > epsilon) {
+        int first = (int)Math.floor(mx+lo+epsilon), end = (int)Math.ceil(mx+hi-epsilon);
+        if (first < end) g.box(0, first,row,z, end,row+1,Z);
+      }
+    }
   }
 }

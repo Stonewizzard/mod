@@ -8,6 +8,13 @@ public interface WorkshopGeometry {
   /** Subsequent surfaces use this block texture at one texel per pixel. */
   default void material(String texture) {}
   void box(int rgb, float x, float y, float z, float X, float Y, float Z);
+  /** Water, spray and other details that never block the player or catch the cursor. */
+  default void effect(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    box(rgb, x, y, z, X, Y, Z);
+  }
+  default void luminousEffect(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    glow(rgb, x, y, z, X, Y, Z);
+  }
   void glow(int rgb, float x, float y, float z, float X, float Y, float Z);
   void drum(int rgb, float x, float z, float bottom, float top, float radius);
   void wheel(int rgb, float x, float y, float front, float back, float radius);

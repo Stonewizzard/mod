@@ -35,6 +35,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     sync();
   }
 
+  final WorkshopBounds.MovingParts movingParts = new WorkshopBounds.MovingParts();
+
   private boolean ambiguous;
   private boolean reconcile = true;
 
@@ -43,7 +45,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     kind = ((WorkshopBlock) state.getBlock()).kind;
     process = new WorkshopProcess(kind);
     layout = WorkshopPattern.current(kind).getFirst();
-    design = WorkshopPattern.of(kind, layout).buildStyles().getFirst();
+    design = WorkshopPattern.of(kind, layout).buildDesign();
   }
 
   public WorkshopKind kind() { return kind; }
@@ -51,6 +53,28 @@ public final class WorkshopBlockEntity extends BlockEntity {
   public Direction front() { return getBlockState().getValue(WorkshopBlock.FACING); }
   public boolean formed() { return getBlockState().getValue(WorkshopBlock.FORMED); }
   public int layout() { return layout; }
+
+  static void ambience(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
+    if (!be.formed() || be.layout != 1) return;
+    var front = be.front();
+    var right = front.getCounterClockWise();
+    double x, y, z;
+    boolean candle = be.kind == WorkshopKind.UNVEILER && be.design == 1;
+    if (candle) {
+      x = UnveilingDesigns.WICK_X;
+      y = UnveilingDesigns.WICK_Y;
+      z = UnveilingDesigns.WICK_Z;
+    } else if (be.kind == WorkshopKind.BATH && be.design == 0) {
+      if (level.getRandom().nextInt(be.process.phase == WorkshopProcess.IDLE ? 6 : 2) != 0) return;
+      x = level.getRandom().nextInt(11) - 5;
+      y = 35;
+      z = 28;
+    } else return;
+    level.addParticle(candle ? ParticleTypes.SMALL_FLAME : ParticleTypes.SPLASH,
+        pos.getX() + .5 + (right.getStepX()*x - front.getStepX()*z)/16,
+        pos.getY() + y/16,
+        pos.getZ() + .5 + (right.getStepZ()*x - front.getStepZ()*z)/16, 0, 0, 0);
+  }
 
   static void tick(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
     if (!(level instanceof ServerLevel server)) return;
@@ -84,6 +108,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
     }
   }
+
+  void reconcileNextTick() { reconcile = true; }
 
   boolean refresh(ServerLevel server) {
     if (isRemoved() || !server.hasChunkAt(worldPosition) || server.getBlockEntity(worldPosition) != this)

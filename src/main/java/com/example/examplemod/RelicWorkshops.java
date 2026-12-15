@@ -52,7 +52,8 @@ final class RelicWorkshops {
 
   private void flow(float x, float y, float z, float X, float Y, float Z) {
     mesh.material(FLOW);
-    mesh.box(0x529fff, x,y,z, X,Y,Z);
+    if (mesh.design() == 0) mesh.effect(0x529fff, x,y,z, X,Y,Z);
+    else mesh.box(0x529fff, x,y,z, X,Y,Z);
   }
 
   private float fill(int y, int color) {
@@ -150,20 +151,24 @@ final class RelicWorkshops {
         glow(RIME, 0xdbffff, -1,i<0 ? 55-arm : 57,28, 1,i<0 ? 55 : 57+arm,29);
       }
     }
+    // The water_flow strip runs down the sheet and folds over the lower lip.
+    // Tint the thin edge and the eddies where it breaks against the ice.
     flow(-8,48,33, 8,52,39);
     flow(-7,34,33, 7,48,38);
     float surge = 2 * pulse;
-    flow(-5-surge,34,31, 4+surge,49,33);
-    flow(-7,34,29, 7,35,31);
-    flow(-6,32,28, 6,34,29);
-    flow(-6,34,28, 6,35,29);
-    for (int i=0; i<5; i++) {
-      float x=-6+i*2.5F;
-      float y=35+(time*(active ? .26F : .13F)+i*2)%5;
-      glow("white_concrete", 0x9eeaff, x,y,28, x+1,y+1,29);
-    }
-    // Creeping ice on one edge makes the fall asymmetric. Flecks of foam
-    // run down both faces, interrupting the blue sheet.
+    flow(-5-surge,34,31, -4,49,33);
+    mesh.effect(0x60b6ff, -4,34,31, 3,49,33);
+    mesh.effect(0x84ceff, 3,34,31, 4+surge,49,33);
+    mesh.effect(0x83cfff, -7,34,29, 7,35,31);
+    mesh.effect(0x58adf7, -6,32,28, 6,35,29);
+    // Foam clings to the spillway. None of it contributes to the outline.
+    mesh.effect(0xbbf3ff, -6,35,29, -3,36,31);
+    mesh.effect(0xf1ffff, -4,36,30, -3,37,31);
+    mesh.effect(0xe6ffff, -3,35,28, 0,36,30);
+    mesh.effect(0x8edcff, -3,35,30, 2,36,31);
+    mesh.effect(0xaffaff, 2,35,29, 5,36,31);
+    mesh.effect(0xddffff, 2,36,30, 4,37,31);
+    // Creeping ice on one edge makes the fall asymmetric.
     flow(-13,33,30, -11,39,33);
     flow(-13,32,28, -11,33,33);
     flow(-13,39,31, -11,41,33);
@@ -171,10 +176,6 @@ final class RelicWorkshops {
     block(RIME, 10,36,32, 11,42,33);
     block(RIME, 11,32,32, 13,42,33);
     block(SNOW, 10,42,32, 13,43,33);
-    for (int i=0; i<3; i++) {
-      float y=46-(time*.5F+i*4)%11;
-      glow("white_concrete", 0x9cdffe, -5+3*i,y,30, -3+3*i,y+1,31);
-    }
     // A few uneven teeth break up the cornice.
     for (int x : new int[]{-12,-10,9,11}) {
       int y=43+Math.floorMod(x,5);
@@ -227,14 +228,28 @@ final class RelicWorkshops {
     glow("white_concrete", 0x83edff, -2,8,-8, 2,10,-7);
     pour(24, fill(11,0x69d5ff));
 
-    // The valve hangs on the broken iron brace of a lift.
-    block(IRON, 12,23,3, 21,36,8);
-    block(COPPER, 11,26,1, 22,29,3);
-    block(ROCK, 13,32,-20, 20,36,3);
-    block(TIDE, 11,32,-22, 21,38,-20);
-    block(ICE, 12,36,-19, 20,39,-12);
-    block(SNOW, 13,39,-19, 19,41,-13);
-    block(COPPER, 14,33,-23, 18,37,-22);
+    // A frost-bound tap set into the right bank. The entire bronze face is
+    // in the valve cell, immediately above the rim of the trough.
+    block(BLUE, 11,15,-7, 22,20,0);
+    block(ICE, 13,17,-9, 21,20,-7);
+    block(RIME, 11,20,-8, 22,23,3);
+    block(ICE, 11,23,-8, 22,31,6);
+    block(RIME, 22,20,-10, 24,29,0);
+    block(ICE, 22,29,-10, 24,33,-3);
+    block(RIME, 12,31,-11, 22,34,4);
+    block(ICE, 15,34,-7, 22,37,4);
+    block(SNOW, 16,37,-7, 22,38,3);
+    block(SNOW, 12,34,-10, 17,35,-7);
+    block(COPPER, 11,20,-11, 22,31,-8);
+    block(IRON, 12,21,-12, 21,30,-11);
+    int drop = active ? 0xbcffff : 0x34badd;
+    glow("white_concrete", drop, 16,27,-13, 17,29,-12);
+    glow("white_concrete", drop, 15,26,-13, 18,27,-12);
+    glow("white_concrete", drop, 14,23,-13, 15,26,-12);
+    glow("white_concrete", 0xd9ffff, 15,24,-13, 16,26,-12);
+    glow("white_concrete", drop, 16,24,-13, 19,26,-12);
+    glow("white_concrete", drop, 15,23,-13, 19,24,-12);
+    glow("white_concrete", active ? 0x6bdcff : 0x1881ac, 15,22,-13, 18,23,-12);
   }
 
   private void cliff(int x, int y, int z, int X, int Y, int Z) {

@@ -4,6 +4,9 @@ package com.example.examplemod;
  * exposes the inscription. The same moving parts close over it when locking.
  * The altar in the middle is the clickable controller, with a lip at y=15. */
 final class UnveilingDesigns {
+  // Tip of the archive's wick, in model pixels from the controller's bottom center.
+  static final float WICK_X = -29.5F, WICK_Y = 46, WICK_Z = 13.5F;
+
   private static final String GOLD = "workshop/reveal3_gold", BRASS = "workshop/reader_brass",
       WOOD = "stripped_dark_oak_log", OAK = "stripped_spruce_log", RED = "red_terracotta",
       INK = "polished_blackstone", PAPER = "workshop/reveal3_vellum", HIDE = "workshop/reveal3_hide",
@@ -197,6 +200,21 @@ final class UnveilingDesigns {
     light(tint, 14,y-8,-6, 18,y-6,-5);
   }
 
+  private void archiveCandle() {
+    // Brass saucer on the ledgers. The drips cling to the wax. Only the
+    // vanilla flame particle moves, so the wick has a steady outline.
+    box(BRASS, -33,35,10, -26,36,17);
+    box(BRASS, -34,36,9, -25,37,18);
+    String wax = "workshop/archive_wax";
+    box(wax, -32,37,11, -27,44,16);
+    box(wax, -32,41,10, -31,44,11);
+    box(wax, -31,43,10, -30,44,11);
+    box(wax, -27,42,14, -26,44,15);
+    float x = WICK_X - .5F, z = WICK_Z - .5F;
+    box(INK, x,WICK_Y-2,z, x+1,WICK_Y-1,z+1);
+    light(0xffa341, x,WICK_Y-1,z, x+1,WICK_Y,z+1);
+  }
+
   // Cartographer's Archive. A treasure map hangs from the open case. The bottom
   // roller travels down two hide straps, revealing the lost half of the map.
   private void archive() {
@@ -286,12 +304,7 @@ final class UnveilingDesigns {
 
     box(GREEN, -34,30,8, -32,33,9);
     box(GREEN, -28,30,8, -26,33,9);
-    box(BRASS, -34,35,10, -24,37,18);
-    box("bone_block_side", -32,37,11, -26,42,17);
-    box("bone_block_side", -33,39,10, -32,42,14);
-    box(INK, -30,42,13, -29,44,14);
-    light(0xffa129, -31,44,12, -27,46,16);
-    light(0xffecc3, -30,46,13, -28,47+(int)(time/3)%2,15);
+    archiveCandle();
     box(WOOD, -23,15,1, -9,30,8);
     box(OAK, -24,30,-3, -8,32,8);
     box(BRASS, -24,15,-4, -8,17,1);

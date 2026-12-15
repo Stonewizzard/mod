@@ -2,7 +2,7 @@ package com.example.examplemod;
 
 /**
  * Soul Willow and Ember Mill. Origin at the foot of the rune, with +X to the
- * operator's right and +Z towards the back. The real hanging valve is directly under the right lantern.
+ * operator's right and +Z towards the back. The right lantern operates the array.
  */
 final class SpiritArray {
   private static final String
@@ -57,8 +57,7 @@ final class SpiritArray {
     mesh.glow(tint, x,y,z, X,Y,Z);
   }
 
-  /** The roots leave the centre clear for XP. The gold-capped soul lantern
-   * carries the real pull, and the three other lights channel the charge. */
+  /** The roots leave the centre clear for XP. The gold-capped lantern accepts a linked rod. */
   private void lanternheart() {
     roots();
     heartCup();
@@ -83,7 +82,8 @@ final class SpiritArray {
       float x = r*(float)Math.cos(angle), z = r*(float)Math.sin(angle);
       float y = 30-14*t;
       float w = .65F + .175F*(float)Math.sin(t*Math.PI);
-      glow(i%2 == 0 ? 0xa5ff45 : 0xfffc71, x-w,y,z-w, x+w,y+2*w,z+w);
+      mesh.material(GEM);
+      mesh.luminousEffect(i%2 == 0 ? 0xa5ff45 : 0xfffc71, x-w,y,z-w, x+w,y+2*w,z+w);
     }
   }
 
@@ -358,11 +358,16 @@ final class SpiritArray {
     block(COPPER, x-3,y+11,z-3, x+3,y+12,z+3);
     for (int i = -5; i <= 3; i += 8) for (int j = -5; j <= 3; j += 8)
       block(JADE, x+i,y+2,z+j, x+i+2,y+9,z+j+2);
-    // A pear-shaped flame inside the cage. Only the front lamp carries a chain.
+    // A pear-shaped flame inside the cage. The gold base wraps the working lamp.
     glow(active ? 0x9eff44 : 0x3df3be, x-3,y+2,z-3, x+3,y+7,z+3);
     glow(active ? 0xd2ff57 : 0x48fcbd, x-2,y+7,z-2, x+2,y+9,z+2);
     glow(active ? 0xffffaa : 0xc2fff5, x-1,y+3,z-4, x+1,y+7,z-3);
-    if (!pull) {
+    if (pull) {
+      // Lower the casing into the valve cell. The whole lamp responds to the rod.
+      block(BRONZE, x-4,y-2,z-4, x+4,y,z+4);
+      block(JADE, x-3,y-3,z-3, x+3,y-2,z+3);
+      glow(surge(.20F,0x89ffc4), x-2,y-4,z-2, x+2,y-3,z+2);
+    } else {
       block(COPPER, x-2,y-1,z-2, x+2,y,z+2);
       block(GNARL, x-1,y-3,z-1, x+1,y-1,z+1);
       glow(surge(.20F,0x89ffc4), x-1,y-5,z-1, x+1,y-3,z+1);

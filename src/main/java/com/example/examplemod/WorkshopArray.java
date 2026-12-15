@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** XP collection and tool repair. The pulled chain reads the bank on the user's rod.
+/** XP collection and tool repair. The control reads the bank on the user's rod.
  * The controller rechecks the physical layout immediately before dispatching each use. */
 public final class WorkshopArray {
   private static final int MEND_LIMIT = 16;
@@ -47,7 +47,9 @@ public final class WorkshopArray {
     if (be.layout() % 2 == 1 && !worn(p.target))
       return p.target.isEmpty() ? WorkshopPattern.arrayName(be.layout()) + " • Place a worn drill, hammer or brush on the center"
           : "Tool fully repaired • Take it from the center with an empty hand";
-    String hint = be.layout() % 2 == 0 ? WorkshopPattern.arrayName(be.layout()) + " • Pull with a linked rod to bank the nearest XP orb"
+    String hint = be.layout() % 2 == 0 ? WorkshopPattern.arrayName(be.layout())
+        + (be.layout() == 2 && be.design() == 0 ? " • Use the linked rod on the gold-rimmed lantern to bank XP"
+            : " • Pull with a linked rod to bank the nearest XP orb")
         : quote(be, p.target);
     if (port != WorkshopPort.PULL) return hint;
     if (!held.is(RunicContent.ROD.get()) || held.getCount() != 1) return hint;
@@ -76,7 +78,9 @@ public final class WorkshopArray {
 
   private static String quote(WorkshopBlockEntity be, ItemStack tool) {
     int wear = Math.min(tool.getDamageValue(), MEND_LIMIT);
-    return WorkshopPattern.arrayName(be.layout()) + " • Pull with a linked rod • +" + wear + " durability for " + cost(wear) + " XP";
+    String instruction = be.layout() == WorkshopPattern.SPINDLE
+        ? "Use linked rod on the blue silk knot" : "Pull with a linked rod";
+    return WorkshopPattern.arrayName(be.layout()) + " • " + instruction + " • +" + wear + " durability for " + cost(wear) + " XP";
   }
 
   private static String mend(WorkshopBlockEntity be, ServerPlayer player, RunicLink link) {

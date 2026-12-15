@@ -19,6 +19,12 @@ final class SpiderWorkshops {
     if (!legacy) {
       spider.box(STONE, -7,0,24, 7,4,36);
       spider.hollow();
+      // A knot of silk and the same blue stone as the cocoon on the right.
+      // The knot and the last segment of the leg are one repair control.
+      spider.box(SILK, 12,29,-20, 20,32,-12);
+      spider.box(SHELL, 13,27,-19, 19,29,-13);
+      spider.box(ORE, 14,28,-21, 18,32,-20);
+      spider.lit(active ? 0xa8fff5 : 0x4bdef5, 15,29,-22, 17,31,-21);
       return;
     }
     switch (mesh.design()) {

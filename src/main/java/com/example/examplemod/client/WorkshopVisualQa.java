@@ -11,6 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Disposable scene. Only the player's real inputs load, activate or collect from a machine. */
@@ -30,6 +31,7 @@ final class WorkshopVisualQa {
       at = p.blockPosition().east(18).below(4);
     }
     if (!second) {
+      p.setGameMode(GameType.SPECTATOR);
       level.removeBlock(at, false);
       level.removeBlock(at.above(5), false);
       for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-7), at.offset(7,7,7)))
@@ -40,8 +42,8 @@ final class WorkshopVisualQa {
         case FOUNDRY, STILL, BATH, UNVEILER, TRANSFER, SCULK -> 1;
         default -> 0;
       };
-      var be = WorkshopPattern.build(level, kind == WorkshopKind.SCULK ? at.above(5) : at, Direction.SOUTH, kind, layout);
-      be.setDesign(index % 3);
+      // Let fresh runes choose their own design. The driver checks the result.
+      WorkshopPattern.build(level, kind == WorkshopKind.SCULK ? at.above(5) : at, Direction.SOUTH, kind, layout);
     }
     galleryTemple = kind == WorkshopKind.SCULK;
     var base = Vec3.atBottomCenterOf(at);
@@ -67,6 +69,39 @@ final class WorkshopVisualQa {
     };
     RegionalVisualQa.look(p, eye, target);
     scene = "gallery_" + index + "_" + second;
+  }
+
+  // Use the same camera for the clean view and the crosshair check. Spectators
+  // cannot target ordinary blocks, so use a real player with an empty hand.
+  private static void detail(ServerPlayer player, Vec3 eye, Vec3 target, BlockPos expected) {
+    player.setGameMode(GameType.CREATIVE);
+    player.getInventory().clearContent();
+    player.inventoryMenu.broadcastChanges();
+    aim = expected;
+    RegionalVisualQa.look(player, eye, target);
+  }
+
+  // All gallery stations face south. Model +Z points away from the viewer.
+  private static boolean galleryDetail(ServerPlayer p, String action) {
+    var c = Vec3.atBottomCenterOf(at);
+    switch (action) {
+      case "shop_suspension" -> RegionalVisualQa.look(p, c.add(2.7,2.35,2.9), c.add(0,2.15,0));
+      // Look horizontally through the old sweep to the right of the idle hoist.
+      case "shop_clearance" -> detail(p, c.add(15.0/16,1.625,2.4), c.add(15.0/16,1.625,0), null);
+      case "shop_basin" -> detail(p, c.add(1.89,1.93,2.24),
+          c.add(16.5/16,25.5/16,13.0/16), at.offset(1,1,1));
+      // The ray should pass through the falling water and reach the ice behind it.
+      case "shop_waterfall" -> detail(p, c.add(0,2.75,.25),
+          c.add(0,42.0/16,-31.0/16), at.offset(0,2,-3));
+      case "shop_candle" -> RegionalVisualQa.look(p, c.add(-2.46,3.05,.12), c.add(-1.84,2.65,-.84));
+      case "shop_lantern" -> detail(p, c.add(1.7,2.32,2.48),
+          c.add(1,37.0/16,20.0/16), at.offset(1,2,1));
+      case "shop_spindle" -> detail(p, c.add(1.68,1.675,2.57),
+          c.add(1,30.0/16,22.0/16), at.offset(1,1,1));
+      default -> { return false; }
+    }
+    scene = action;
+    return true;
   }
 
   static void command(ServerPlayer p, String action) {
@@ -98,6 +133,7 @@ final class WorkshopVisualQa {
       scene = action;
       return;
     }
+    if (at != null && galleryDetail(p, action)) return;
     galleryTemple = false;
     var level = p.level();
     if (action.equals("shop_temple")) {
@@ -213,7 +249,6 @@ final class WorkshopVisualQa {
         default -> 0;
       };
       var machine = WorkshopPattern.build(level, at, Direction.SOUTH, kind, layout);
-      if (action.equals("shop_press")) machine.setDesign(2);
       if (action.equals("shop_brassworks") || action.equals("shop_wraith")) {
         machine.setDesign(action.equals("shop_brassworks") ? 1 : 2);
         p.getInventory().setItem(5, StrengthViseTests.target());
@@ -303,7 +338,11 @@ final class WorkshopVisualQa {
     state.addProperty("shopTank", p.fluid);
     state.addProperty("shopChoice", p.choice);
     state.addProperty("shopSneak", mc.player.isShiftKeyDown());
-    state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(aim));
+    if (mc.hitResult instanceof BlockHitResult block)
+      state.addProperty("shopPick", block.getType() + " " + block.getBlockPos().subtract(at).toShortString());
+    state.addProperty("shopClear", mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS);
+    state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit
+        && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(aim));
     state.addProperty("shopHot", p.hot.is(Items.LAVA_BUCKET));
     state.addProperty("shopCold", p.cold.is(Items.WATER_BUCKET));
     state.addProperty("shopTarget", !p.target.isEmpty());

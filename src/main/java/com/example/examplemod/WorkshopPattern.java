@@ -257,10 +257,47 @@ public final class WorkshopPattern {
 
   // The Builder and fresh runes use the shortlisted designs. Older saves can
   // retain a different skin, so their collision still depends on the saved ID.
-  List<Integer> buildStyles() {
-    if (temple() || spindle()) return List.of(1);
-    if (guardian() || fittedForge()) return List.of(0);
-    return List.of(0, 1, 2);
+  int buildDesign() {
+    if (temple() || spindle() || kind == WorkshopKind.UNVEILER && layout == 1) return 1;
+    return press() ? 2 : 0;
+  }
+
+  // These three existing construction plans all put a valve under a support.
+  // The valve still costs the same block and returns to it when dismantled.
+  boolean hasFittedValve() {
+    return kind == WorkshopKind.BATH && layout == 1 || kind == WorkshopKind.ARRAY && layout == 2 || spindle();
+  }
+
+  public static boolean fittedValve(WorkshopKind kind, int layout, int design) {
+    return (kind == WorkshopKind.BATH || kind == WorkshopKind.ARRAY) && of(kind, layout).fittedValve(design);
+  }
+
+  boolean fittedValve(int design) {
+    return hasFittedValve() && (spindle() || design == 0);
+  }
+
+  boolean valveSupport(Cell cell) {
+    return hasFittedValve() && cell.x == 1 && cell.z == -1 && cell.y == 2;
+  }
+
+  // A few reserved air cells contain real moving hardware. Give them clipped
+  // shapes and restore air on teardown, without consuming construction blocks.
+  boolean extension(Cell cell) {
+    if (cell.symbol != '_') return false;
+    if (press()) return cell.x == 4 && cell.y == 3 && cell.z == 1;
+    if (!guardian()) return false;
+    // The ladle travels along the front, suspended from the winch in the
+    // middle row. Two cells behind it contain the quench tank fittings.
+    return switch (cell.z) {
+      case -1 -> cell.x >= -3 && (cell.y != 1 || cell.x <= 0) && (cell.y != 2 || cell.x >= -2);
+      case 0 -> cell.x <= 2;
+      case 1 -> cell.x == cell.y && (cell.y == 2 || cell.y == 3);
+      default -> false;
+    };
+  }
+
+  boolean addedFrame(Cell cell) {
+    return cell.symbol == 'P' && hasFittedValve() || extension(cell);
   }
 
   boolean spindle() { return kind == WorkshopKind.ARRAY && layout == SPINDLE; }
@@ -297,11 +334,13 @@ public final class WorkshopPattern {
 
   boolean guardian() { return kind == WorkshopKind.FOUNDRY && layout == 1; }
 
+  static final Cell SURFACE = new Cell(0, 0, 0, '@');
+
   private final WorkshopBounds[] surfaces = new WorkshopBounds[3];
 
   synchronized net.minecraft.world.phys.shapes.VoxelShape workSurface(int design, Direction front) {
     if (surfaces[design] == null)
-      surfaces[design] = new WorkshopBounds(this, new Cell(0, 0, 0, '@'), design);
+      surfaces[design] = new WorkshopBounds(this, SURFACE, design);
     return surfaces[design].shape(front);
   }
 
@@ -314,16 +353,17 @@ public final class WorkshopPattern {
   void assemble(ServerLevel level, BlockPos origin, Direction front, boolean assemble) {
     int design = level.getBlockEntity(origin) instanceof WorkshopBlockEntity be ? be.design() : 0;
     for (var cell : cells) {
-      if (!cell.frame()) continue;
+      if (!cell.frame() && !addedFrame(cell)) continue;
       var pos = cell.at(origin, front);
       if (!level.hasChunkAt(pos)) continue;
       var raw = cell.state(kind, front);
       var framed = WorkshopFrameBlock.formed(this, cell, front, design);
       var state = level.getBlockState(pos);
       boolean matches = WorkshopFrameBlock.matches(state, this, cell, front);
-      if (assemble && (state == raw || matches && state != framed))
+      boolean cover = assemble && (cell.symbol != 'P' || fittedValve(design));
+      if (cover && (state == raw || matches && state != framed))
         level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
-      else if (!assemble && matches)
+      else if (!cover && matches)
         level.setBlock(pos, raw, Block.UPDATE_CLIENTS);
     }
   }
@@ -339,7 +379,7 @@ public final class WorkshopPattern {
       if (cell.symbol == '@') {
         if (!actual.is(WorkshopContent.RUNES.get(kind).get())
             || actual.getValue(WorkshopBlock.FACING) != front) return cell;
-      } else if (cell.frame() && WorkshopFrameBlock.matches(actual, this, cell, front)) {
+      } else if ((cell.frame() || addedFrame(cell)) && WorkshopFrameBlock.matches(actual, this, cell, front)) {
         continue;
       } else if (cell.symbol == '_' ? !actual.isAir() : actual != cell.state(kind, front)) return cell;
     }

@@ -103,10 +103,10 @@ public final class WorkshopProcess {
       return "Need " + infusionCost() + " Runic Distillate • Stored " + fluid;
     if (!player.isShiftKeyDown()) {
       arm(player, port);
-      return action.hint() + (kind == WorkshopKind.SCULK
+      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
-    if (!approved(player, port)) return kind == WorkshopKind.SCULK
+    if (!approved(player, port)) return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
         ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
     preview = null;
     // Charge XP and apply irreversible legacy actions together. A broken structure returns

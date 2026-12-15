@@ -81,7 +81,10 @@ public final class WorkshopBlock extends BaseEntityBlock {
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     if (state.getValue(INSET) && level.getBlockEntity(pos) instanceof WorkshopBlockEntity be) {
       var plan = WorkshopPattern.of(kind, be.layout());
-      if (plan.hasInset()) return plan.workSurface(be.design(), state.getValue(FACING));
+      if (plan.hasInset()) {
+        var front = state.getValue(FACING);
+        return be.movingParts.shape(plan, WorkshopPattern.SURFACE, be, plan.workSurface(be.design(), front));
+      }
     }
     return TRAY;
   }
@@ -94,9 +97,11 @@ public final class WorkshopBlock extends BaseEntityBlock {
   @Override
   public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
       Level level, BlockState state, BlockEntityType<T> type) {
-    return level instanceof ServerLevel
-        ? createTickerHelper(type, WorkshopContent.ENTITY.get(), WorkshopBlockEntity::tick)
-        : null;
+    if (level instanceof ServerLevel)
+      return createTickerHelper(type, WorkshopContent.ENTITY.get(), WorkshopBlockEntity::tick);
+    if (kind == WorkshopKind.UNVEILER || kind == WorkshopKind.BATH)
+      return createTickerHelper(type, WorkshopContent.ENTITY.get(), WorkshopBlockEntity::ambience);
+    return null;
   }
 
   // The two physical inputs drop separately. Only previously banked measures travel in the rune.
