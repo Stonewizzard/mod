@@ -36,7 +36,7 @@ final class WorkshopVisualQa {
         if (!level.getBlockState(cell).isAir())
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
       int layout = switch (kind) {
-        case ARRAY -> index < 24 ? 2 : 7;
+        case ARRAY -> index < 24 ? 2 : 11;
         case FOUNDRY, STILL, BATH, UNVEILER, TRANSFER, SCULK -> 1;
         default -> 0;
       };
@@ -57,19 +57,36 @@ final class WorkshopVisualQa {
     var eye = switch (kind) {
       case STILL -> second ? base.add(6, 6.65, 5.8) : base.add(.4, 3.5, 5.75);
       case FOUNDRY -> second ? base.add(3.7, 7.6, 5.9) : base.add(-1.25, 3.45, 5.65);
-      case BATH -> second ? base.add(-3.55,6.2,4.05) : base.add(-1.08,3.35,4.6);
+      case BATH -> second ? base.add(-3.55,6.2,4.05) : base.add(-1.05,3.65,4.46);
       case SCULK -> second ? base.add(10.8,12.6,10.9) : base.add(-3.85,8.45,13.3);
       case TRANSFER -> second ? base.add(2.7, 5.8, 4.8) : base.add(-2.4, 3.13, 5.47);
       case ARRAY -> index < 24
           ? second ? base.add(-4.7, 4.3, 4.7) : base.add(-.6, 3.1, 5.78)
-          : second ? base.add(-2.2, 6.6, 3.1) : base.add(-1.2, 3.21, 5.48);
-      default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.27, 3.91);
+          : second ? base.add(-2.3, 5.8, 3.0) : base.add(-1.0, 2.68, 4.35);
+      default -> second ? base.add(2.35, 4.25, 3.7) : base.add(-.56, 2.60, 3.89);
     };
     RegionalVisualQa.look(p, eye, target);
     scene = "gallery_" + index + "_" + second;
   }
 
   static void command(ServerPlayer p, String action) {
+    if (action.equals("shop_spindle_walk")) {
+      // Start beyond the former track. The player must reach the bed on foot.
+      p.setGameMode(GameType.SURVIVAL);
+      p.getInventory().clearContent();
+      var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      drill.setDamageValue(21);
+      p.getInventory().setItem(0, drill);
+      p.inventoryMenu.broadcastChanges();
+      p.getAbilities().flying = false;
+      p.onUpdateAbilities();
+      p.setDeltaMovement(Vec3.ZERO);
+      aim = at;
+      var base = Vec3.atBottomCenterOf(at);
+      p.connection.teleport(base.x, base.y, base.z + 3.8, 180, 30);
+      scene = action;
+      return;
+    }
     if (action.equals("shop_gallery_cycle")) {
       WorkshopTests.galleryCycle(p, at);
       scene = action;
@@ -191,7 +208,7 @@ final class WorkshopVisualQa {
           level.setBlock(cell.immutable(), Blocks.AIR.defaultBlockState(), 2);
       int layout = switch (action) {
         case "shop_ring" -> 2;
-        case "shop_cross" -> 7;
+        case "shop_cross" -> 11;
         case "shop_guardian", "shop_press", "shop_transfer", "shop_brassworks", "shop_wraith", "shop_sculk", "shop_bath", "shop_unveil" -> 1;
         default -> 0;
       };
@@ -272,6 +289,8 @@ final class WorkshopVisualQa {
     state.addProperty("shopScene", scene);
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
     state.addProperty("shopAltitude", mc.player.getY() - at.getY());
+    state.addProperty("shopAtBed", mc.player.onGround() && Math.abs(mc.player.getY()-at.getY()) < .01
+        && Math.abs(mc.player.getZ()-at.getZ()-.5) < 1.54);
     state.addProperty("shopSummit", mc.player.onGround() && Math.abs(mc.player.getY() - at.getY()) < .01);
     state.addProperty("shopCorrupt", ComponentWork.corrupted(p.target));
     state.addProperty("shopCollected", ComponentWork.corrupted(mc.player.getMainHandItem()));

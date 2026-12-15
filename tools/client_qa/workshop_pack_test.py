@@ -32,6 +32,7 @@ def run(root, qa, process, native_chat_command, expect, capture, prepared=False)
     chat("function ad:check")
     # The temple occupies the middle of the yard. Check its summit above the fifth terrace.
     chat("execute if block ~ ~5 ~-16 examplemod:binding_rune[formed=true,facing=south] run say SUMMIT_OK")
+    chat("execute if block ~11 ~ ~-27 examplemod:resonance_rune[formed=true,facing=south] if block ~11 ~ ~-26 air if block ~11 ~ ~-25 air run say SPINDLE_CLEAR")
     capture("workshop-pack-check", .5)
     chat("gamemode spectator")
     chat("tp @s ~ ~20 ~8 180 44")
@@ -39,7 +40,7 @@ def run(root, qa, process, native_chat_command, expect, capture, prepared=False)
     capture("workshop-pack-gallery", 1.5)
     process("xdotool", "key", "F1")
     log = (qa / "client.log").read_text(errors="replace")
-    for marker in ("No room for spindle", "FIRST_EMPTY", "All 9 workshops formed.", "SUMMIT_OK"):
+    for marker in ("No room for spindle", "FIRST_EMPTY", "All 9 workshops formed.", "SUMMIT_OK", "SPINDLE_CLEAR"):
         assert marker in log, marker
     result = qa / "result.json"
     report = json.loads(result.read_text()) if prepared else {}

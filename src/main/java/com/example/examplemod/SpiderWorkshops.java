@@ -1,7 +1,6 @@
 package com.example.examplemod;
 
-/** Tool repair on the abandoned railway. Each spider spins the linked anvil's
- * experience into a pair of threads. The front rail leads to the tool, at y=17. */
+/** Each spider spins the linked anvil's experience into threads over the tool at y=17. */
 final class SpiderWorkshops {
   private static final String TILE = "workshop/spider3_";
   private static final String IRON = "iron_block", GOLD = "gold_block", LIGHT = "quartz_block_top",
@@ -15,11 +14,19 @@ final class SpiderWorkshops {
   private final int tick;
   private final boolean blink;
 
-  static void build(WorkshopGeometry mesh, float time, boolean active) {
+  static void build(WorkshopGeometry mesh, float time, boolean active, boolean legacy) {
     var spider = new SpiderWorkshops(mesh, time, active);
+    if (!legacy) {
+      spider.box(STONE, -7,0,24, 7,4,36);
+      spider.hollow();
+      return;
+    }
     switch (mesh.design()) {
       case 0 -> spider.loom();
-      case 1 -> spider.hollow();
+      case 1 -> {
+        spider.track(STONE, PLANK, IRON, 0x6bfff3);
+        spider.hollow();
+      }
       case 2 -> spider.brood();
     }
   }
@@ -93,7 +100,6 @@ final class SpiderWorkshops {
   // Spindle Hollow. The familiar diamond drift, now with a lamp lit behind the silk,
   // a reinforced pithead and eight gripping limbs on the old crossbeam.
   private void hollow() {
-    track(STONE,PLANK,IRON,0x6bfff3);
     box(STONE, -37,0,9, 37,6,24);
     box(ORE, -37,0,-8, 37,5,8);
     box(STONE, -37,0,8, 37,5,9);

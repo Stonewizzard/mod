@@ -18,7 +18,8 @@ public interface WorkshopGeometry {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
       case ARRAY -> {
         if (layout == 2) SpiritArray.willow(this, time, active);
-        else if (layout == 7) SpiderWorkshops.build(this, time, active);
+        else if (layout == 7 || layout == WorkshopPattern.SPINDLE)
+          SpiderWorkshops.build(this, time, active, layout == 7);
         else if (layout == 1 || layout == 9) RepairWorkshops.build(this, time, active);
         else WorkshopCircuit.build(this, layout % 2 == 0, time, active);
       }

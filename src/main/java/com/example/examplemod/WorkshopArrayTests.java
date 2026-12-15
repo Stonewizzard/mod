@@ -77,9 +77,9 @@ public final class WorkshopArrayTests {
     // Leave the bank overhead, clear the floor and build the matching repair array.
     for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 5, 3)))
       if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
-    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 7);
-    cross.setDesign(style);
-    check(h, cross.refresh(level) && cross.layout() == 7 && cross.design() == style, "Form Spindle Hollow");
+    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
+    check(h, cross.refresh(level) && cross.layout() == WorkshopPattern.SPINDLE && cross.design() == 1,
+        "Form Spindle Hollow directly without a rail");
     pull(cross, player);
     check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
     var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());

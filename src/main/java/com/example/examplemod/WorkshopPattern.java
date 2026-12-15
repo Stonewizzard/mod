@@ -224,9 +224,17 @@ public final class WorkshopPattern {
           "##@##/#####",
           ".d_p./#ggg#",
           ".ggg./##v##",
-          "..g../.###."));
+          "..g../.###."),
+      // Spindle Hollow retains its rear footing and hanging pull. The old glass and
+      // stone beneath the track are outside the new station's footprint.
+      new WorkshopPattern(WorkshopKind.ARRAY, 11, 2, 1,
+          "...../g#@#g/#####/..#..",
+          "...P./.#_##/##r##/.....",
+          "...#./.#r##/#####/.....",
+          "...../...../.###./....."));
 
-  private static final List<Integer> ARRAYS = List.of(2, 7);
+  static final int SPINDLE = 11;
+  private static final List<Integer> ARRAYS = List.of(2, SPINDLE);
   private static final List<Integer> PRIMARY = List.of(0), REPLACEMENT = List.of(1);
 
   static List<Integer> current(WorkshopKind kind) {
@@ -244,13 +252,26 @@ public final class WorkshopPattern {
   // Some older frames already included the working surface in their own model.
   boolean hasInset() {
     return !retired() || kind == WorkshopKind.BATH || kind == WorkshopKind.UNVEILER
-        || kind == WorkshopKind.ARRAY && (layout == 1 || layout == 9);
+        || kind == WorkshopKind.ARRAY && (layout == 1 || layout == 7 || layout == 9);
   }
 
-  boolean singleDesign() { return guardian() || kind == WorkshopKind.ARRAY && retired(); }
+  // The Builder and fresh runes use the shortlisted designs. Older saves can
+  // retain a different skin, so their collision still depends on the saved ID.
+  List<Integer> buildStyles() {
+    if (temple() || spindle()) return List.of(1);
+    if (guardian() || fittedForge()) return List.of(0);
+    return List.of(0, 1, 2);
+  }
+
+  boolean spindle() { return kind == WorkshopKind.ARRAY && layout == SPINDLE; }
+
+  boolean singleDesign() {
+    return guardian() || spindle() || kind == WorkshopKind.ARRAY && retired() && layout != 7;
+  }
 
   int fixedDesign() {
-    if (kind != WorkshopKind.ARRAY || !retired()) return 0;
+    if (spindle()) return 1;
+    if (kind != WorkshopKind.ARRAY || !retired() || layout == 7) return 0;
     return layout == 9 ? 2 : layout / 2;
   }
 
@@ -259,6 +280,7 @@ public final class WorkshopPattern {
       case 2 -> "Soul Willow";
       case 1 -> "The Bookbinder";
       case 7 -> "Tool Repair";
+      case SPINDLE -> "Spindle Hollow";
       case 9 -> "Dragon's Breath";
       default -> layout % 2 == 0 ? "Gleaning Circle" : "Whetstone Cross";
     };

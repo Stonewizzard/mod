@@ -59,6 +59,6 @@ An unconfirmed offering saved in an earlier build can still be lifted safely wit
 Use a Linking Rod on an expanded Ancient Anvil first. Keep the anvil loaded within 64 blocks. Use the linked rod in your main hand on the pull at the front right. See the [two plans](workshop-arrays.md) for each arrangement around the Rune of Resonance. Keep only one pattern complete at a time.
 
 - **Soul Willow** banks the nearest eligible XP orb over the array. Leave the center empty.
-- Each of **Silkweaver’s Loom**, **Spindle Hollow** and **Broodstone** repairs a worn excavation drill, hammer or brush on the center. Each pull restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
+- **Spindle Hollow** repairs a worn excavation drill, hammer or brush on the center. Each pull restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
 
 See [the earlier single-block trials](workshop-review.md) for the existing Strength Vise and Casting Bench.

@@ -20,7 +20,7 @@ COURT = {
     ("INFLUENCE", 0): ("influence", -11, 19),
     ("SCULK", 1): ("temple", 0, 10),
     ("ARRAY", 2): ("willow", -11, 26),
-    ("ARRAY", 7): ("spindle", 11, 26),
+    ("ARRAY", 11): ("spindle", 11, 26),
 }
 BLOCKS = {
     "#": "runestone", "g": "runeglass", "r": "red_runeglass", "b": "blue_runeglass",
@@ -48,7 +48,7 @@ def plans():
         assert sum(row.count("@") for rows in layers for row in rows) == 1
         # The retired plans only serve previously saved controllers.
         if (layout == 0 and kind in ("FOUNDRY", "STILL", "BATH", "UNVEILER", "TRANSFER", "SCULK")
-                or kind == "ARRAY" and layout not in (2, 7)):
+                or kind == "ARRAY" and layout not in (2, 11)):
             continue
         result[kind, layout] = (layers, kinds[kind] + "_rune")
     assert result.keys() == COURT.keys()

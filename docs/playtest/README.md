@@ -2,13 +2,13 @@
 
 ## Place with the Workshop Builder
 
-Find **Workshop Builder** in Creative. Start with the **Alloy Foundry** or sneak-use once for the **Scaling Still**. Sneak-use cycles through nine workshops. For 02 through 09, **right-click in air** to choose design A, B or C. The item name shows your selection.
+Find **Workshop Builder** in Creative. Start with the **Alloy Foundry** or sneak-use once for the **Scaling Still**. Sneak-use cycles through nine workshops. For 02, 03, 04, 06 and 08, **right-click in air** to choose design A, B or C. The item name shows your selection.
 
-All three Sculk Temples use the [same stepped pyramid](../workflows/workshop-plans.md#sculk-temple). The next sneak-use selects Soul Willow, followed by tool repair.
+01A Basalt Wyrm, 05A Cinderstamp, [07B First Scream](../workflows/workshop-plans.md#sculk-temple) and [09B Spindle Hollow](../workflows/workshop-arrays.md) each have one current design.
 
 Right-click clear ground at the center of the front edge. The workshop extends away from you and forms with the controls facing you. Reuse the same block for another workshop. No commands or data pack required.
 
-[Compare all 25 designs in Minecraft](../workflows/workshop-review-3.md)
+[Compare the current designs in Minecraft](../workflows/workshop-review-4.md)
 
 ## Spawn a whole yard with commands
 
@@ -33,8 +33,8 @@ Each command always builds north of your feet, with the controls facing south. L
 | `/function ad:influence` | Influence Altar | 5 × 3 × 4 |
 | `/function ad:temple` | Sculk Temple | 13 × 13 × 8 |
 | `/function ad:willow` | Soul Willow | 7 × 5 × 5 |
-| `/function ad:spindle` | Tool repair | 5 × 5 × 4 |
+| `/function ad:spindle` | Spindle Hollow | 5 × 4 × 4 |
 
-The older shortcut `/function ad:cross` also places the spider loom. The pack places design A. Use the Builder for B or C. At the temple, **placing a component immediately corrupts it**. The 100 XP point cost applies in Survival.
+The older shortcut `/function ad:cross` also places Spindle Hollow. The pack places the first available style of each workshop. At the temple, **placing a component immediately corrupts it**. The 100 XP point cost applies in Survival.
 
 After editing layouts, regenerate the pack with `python3 tools/workshop_pack.py`. The client test installs the ZIP in a disposable world, obstructs the last frame and checks that the first rune is absent. It then removes the obstruction and checks all nine formed runes, including the temple summit.

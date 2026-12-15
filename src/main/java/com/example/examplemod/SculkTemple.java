@@ -5,7 +5,7 @@ package com.example.examplemod;
  * All carving, including the raised inlay on the rails, uses the 16px block grid. */
 public final class SculkTemple {
   private static final String
-      BELL = "workshop/echo_bronze", SONG = "workshop/echo_tablet", LAPIS = "workshop/wet_slate",
+      BELL = "workshop/echo_bronze", LAPIS = "workshop/wet_slate",
       THORN = "workshop/sculk_spine", BLOOM = "workshop/sculk_blossom", PITH = "workshop/sculk_pith",
       BRICK = "deepslate_bricks", TILE = "deepslate_tiles", STONE = "workshop/nightstone",
       FRET = "workshop/gate_fret", BROKEN = "workshop/split_fret", TREAD = "workshop/temple_tread",
@@ -146,10 +146,7 @@ public final class SculkTemple {
 
   private void face(int side, int tier, int start, String row) {
     int end = start + 8*row.length();
-    if (design == 1) {
-      gallery(side, tier, start, end);
-      return;
-    }
+    // Sunfall and First Scream share the overgrown serpent stair and masonry.
     if (design == 2) {
       thicket(side, tier, start, end);
       return;
@@ -234,7 +231,7 @@ public final class SculkTemple {
    * flush with the treads so there is no lip to catch the player during the climb. */
   private void flight(int tier) {
     int b = -80 + tier*16, front = b-24;
-    String step = design == 1 ? LAPIS : design == 2 ? VINE : TREAD;
+    String step = design == 2 ? VINE : TREAD;
     for (int i = 0; i < (tier == 4 ? 2 : 4); i++) {
       int y = b+(tier == 4 ? 8 : 4)*(i+1), z = front+(tier == 4 ? 5 : 4)*i;
       int end = tier == 4 ? (i == 0 ? front+5 : front+16) : z+4;
@@ -246,17 +243,16 @@ public final class SculkTemple {
       block(step, -12, y-2, z, -half, y, z+1);
       block(step, half, y-2, z, 12, y, z+1);
       if (active) light(signal, -half, y-2, z, half, y, z+1);
-      else block(design == 1 ? BELL : design == 2 ? BLOOM : ROOT, -half, y-2, z, half, y, z+1);
+      else block(design == 2 ? BLOOM : ROOT, -half, y-2, z, half, y, z+1);
       for (int s = -1; s <= 1; s += 2) {
         block(JADE, s*12, b, z, s*16, y-1, end);
-        block(design == 1 ? BELL : design == 2 ? PITH : s < 0 ? ROOT : TILE, s*12, y-1, z, s*14, y, end);
+        block(design == 2 ? PITH : s < 0 ? ROOT : TILE, s*12, y-1, z, s*14, y, end);
         light(signal, s*14, y-1, z, s*15, y, end);
         block(SCULK, s*15, y-1, z, s*16, y, end);
       }
     }
     for (int s = -1; s <= 1; s += 2) {
-      if (design == 1) bellRail(s, tier, b, front);
-      else if (design == 2) briar(s, tier, b, front);
+      if (design == 2) briar(s, tier, b, front);
       else if (tier == 0) serpent(s);
       else plumage(s, tier, b, front);
     }
@@ -396,74 +392,6 @@ public final class SculkTemple {
         light(glow, edge-1, 14, z, edge, 15, z+1);
       }
     }
-  }
-
-  // Hanging chimes in the galleries answer the beat from the top of the stair.
-  private static final String CAST = "workshop/bell_cast";
-  private static final int BRONZE = 0x965538, EMBER = 0xffba67;
-
-  private float strike(float station) {
-    if (!active) return 0;
-    float delay = .32F * station;
-    return Math.max(peak(progress, delay+.045F, .05F),
-        Math.max(.89F*peak(progress, delay+.26F, .075F), .71F*peak(progress, delay+.51F, .08F)));
-  }
-
-  private void gallery(int side, int tier, int start, int end) {
-    wall(LAPIS, side, tier, start, 0, 4, end, 2, 16);
-    wall(SCULK, side, tier, start, 2, 13, end, 12, 16);
-    wall(JADE, side, tier, start, 12, 3, end, 14, 16);
-    wall(LAPIS, side, tier, start, 14, 0, end, 16, 16);
-    int width = (end-start)%16 == 8 && start == 32 ? 8 : 16;
-    for (int u = start, i = 0; u < end; i++, u += width, width = 16) {
-      width = Math.min(width, end-u);
-      int v = u+width;
-      int mid = (u+v)/2;
-      int index = side*5+3*tier+i;
-      float delay = tier*.15F + .12F*(1F-Math.abs(mid)/104F);
-      int gold = blend(BRONZE, EMBER, strike(delay));
-      if (i == 0 || v == end || width == 8 || i%3 == 0) {
-        // A solid pier faced with an inset cast tablet, copper breaking
-        // through the green patina where the upper stones bear down.
-        wall(TILE, side, tier, u, 2, 6, v, 12, 13);
-        wall(index%4 == 0 ? ROOT : i%3 == 0 ? SONG : LAPIS, side, tier, u, 2, 2, v, 12, 6);
-        wall(BELL, side, tier, u, 12, 1, v, 14, 3);
-        wall(CAST, side, tier, u+1, 0, 1, v-1, 2, 4);
-        if (width == 16) {
-          wall(JADE, side, tier, u, 2, 0, u+2, 12, 2);
-          wall(JADE, side, tier, v-2, 2, 0, v, 12, 2);
-          vein(gold, side, tier, mid-3, 9, mid+3, 10);
-          vein(pulse(delay), side, tier, mid-1, 5, mid+1, 9);
-        }
-      } else if (index%7 == 1) {
-        wall(ROOT, side, tier, u, 2, 2, v, 12, 13);
-        wall(CRUST, side, tier, u, 0, 0, v, 2, 4);
-        vein(pulse(delay), side, tier, u+3, 6, u+10, 8);
-      } else {
-        for (int j = 0; j < 3; j++) {
-          int x = u+2+5*j, h = 3+(index+j*2)%4;
-          wall(JADE, side, tier, x, h+2, 3, x+2, 12, 6);
-          wall(BELL, side, tier, x-1, h, 2, x+3, h+2, 7);
-          vein(gold, side, tier, x, h, x+2, h+1);
-        }
-      }
-    }
-  }
-
-  private void bellRail(int s, int tier, int b, int z) {
-    int x = s*24;
-    int fire = blend(BRONZE, EMBER, strike(.15F*tier));
-    block(LAPIS, x-8, b, z, x+8, b+3, z+16);
-    block(BELL, x-7, b+3, z+1, x+7, b+5, z+15);
-    block(SCULK, x-6, b+5, z+3, x+6, b+13, z+14);
-    block(tier%2 == 0 ? SONG : ROOT, x-5, b+5, z+1, x+5, b+13, z+3);
-    block(JADE, x-7, b+13, z+2, x+7, b+15, z+15);
-    block(tier%2 == 0 ? BELL : CAST, x-6, b+15, z+3, x+6, b+16, z+14);
-    for (int i = -1; i <= 1; i += 2) {
-      block(TEAL, x+i*6, b+5, z+2, x+i*8, b+13, z+6);
-      light(fire, x+i*6, b+8, z+1, x+i*8, b+10, z+2);
-    }
-    light(pulse(.16F*tier), x-1, b+7, z, x+1, b+11, z+1);
   }
 
   // The original courses of stone have been heaved apart by

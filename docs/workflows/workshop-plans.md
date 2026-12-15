@@ -121,7 +121,7 @@ Layer 3
 
 ## Sculk Temple
 
-Each design occupies a 13 × 13 base and rises eight blocks. Gather 391 Runestone, 55 sculk blocks, 17 cyan Runeglass, 11 tinted Runeglass and one Rune of Binding. The cyan glass on your right becomes a sensor.
+First Scream occupies a 13 × 13 base and rises eight blocks. Gather 391 Runestone, 55 sculk blocks, 17 cyan Runeglass, 11 tinted Runeglass and one Rune of Binding. The cyan glass on your right becomes a sensor.
 
 Build five receding terraces. Place the rune in the middle of layer 5, facing the stairs. Build the shrine behind it. Clear the marked air spaces for the stair and the rising offering.
 
@@ -161,6 +161,6 @@ Climb the front steps. Tap the cyan sensor to read the cost. **Placing a valid o
 
 ## Minecraft gallery
 
-[Compare all 25 designs](workshop-review-3.md). Use the Workshop Builder to switch styles. A hand-built frame gives you A. All three [tool repair designs](workshop-arrays.md) use the same Spindle Hollow frame.
+[See the current workshop designs](workshop-review-4.md). Hand-built frames use the first available style for each workshop. First Scream and [Spindle Hollow](workshop-arrays.md) keep their B labels. The Workshop Builder can switch styles for the Still, Bath, Unveiling Table, Influence Altar and Soul Willow.
 
 Previously built workshops can resume on their old frames. Keep the central rune in place when repairing them. A fresh rune uses the plans in this guide.

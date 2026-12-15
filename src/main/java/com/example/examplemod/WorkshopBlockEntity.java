@@ -43,6 +43,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     kind = ((WorkshopBlock) state.getBlock()).kind;
     process = new WorkshopProcess(kind);
     layout = WorkshopPattern.current(kind).getFirst();
+    design = WorkshopPattern.of(kind, layout).buildStyles().getFirst();
   }
 
   public WorkshopKind kind() { return kind; }
@@ -97,6 +98,14 @@ public final class WorkshopBlockEntity extends BlockEntity {
         break;
       }
       match = i;
+    }
+    if (legacy && kind == WorkshopKind.ARRAY && layout == 7 && match == WorkshopPattern.SPINDLE) {
+      // The compact footprint is a subset of the old loom. Keep saved A/C
+      // machines intact. For B, unframe the two spare pieces before switching.
+      if (!server.hasChunkAt(worldPosition.relative(front()))
+          || !server.hasChunkAt(worldPosition.relative(front(), 2))) return false;
+      if (design != 1 && WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null) == null)
+        match = layout;
     }
     if (match < 0 && legacy && WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null) == null)
       match = layout;

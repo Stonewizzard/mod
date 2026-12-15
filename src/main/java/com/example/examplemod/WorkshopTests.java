@@ -118,11 +118,12 @@ public final class WorkshopTests extends GameTestInstance {
       throw h.assertionException("Missing Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
-      for (int style = 0; style < (design == WorkshopBuilderItem.Design.GUARDIAN ? 1 : 3); style++) {
+      var styles = design.footprint().pattern.buildStyles();
+      for (int style : styles) {
         if (WorkshopBuilderItem.style(stack) != style) throw h.assertionException("Cannot choose style " + style);
         var footprint = design.footprint();
         var plan = footprint.pattern;
-        if (plan.singleDesign() || style == 0) WorkshopSurfaceTests.check(plan);
+        if (style == styles.getFirst()) WorkshopSurfaceTests.check(plan);
         for (var front : Direction.Plane.HORIZONTAL) {
           // Work within a single loaded chunk, above neighboring fixtures and their mock players.
           var center = middle.relative(front, (footprint.maxZ - footprint.minZ) / 2);
@@ -166,6 +167,13 @@ public final class WorkshopTests extends GameTestInstance {
                 || actual.getShape(level, at).isEmpty())
               throw h.assertionException("Missing " + design + " " + style + " " + front + " " + cell);
           }
+          if (plan.spindle()) {
+            for (int distance : new int[] {1, 2}) {
+              var at = origin.relative(front, distance);
+              if (!level.isEmptyBlock(at) || !level.isEmptyBlock(at.above()))
+                throw h.assertionException("Spindle entrance must remain open in " + front);
+            }
+          }
           if (plan.temple()) {
             level.setBlockAndUpdate(origin.above(), Blocks.STONE.defaultBlockState());
             if (be.refresh(level)) throw h.assertionException("Temple operated through a blocked offering");
@@ -186,6 +194,8 @@ public final class WorkshopTests extends GameTestInstance {
         }
         stack.getItem().use(level, player, hand);
       }
+      if (WorkshopBuilderItem.style(stack) != styles.getFirst())
+        throw h.assertionException("Builder style did not wrap for " + design);
       player.setShiftKeyDown(true);
       stack.getItem().use(level, player, hand);
       player.setShiftKeyDown(false);
@@ -201,6 +211,30 @@ public final class WorkshopTests extends GameTestInstance {
       if (pattern.temple()) pos = new BlockPos((pos.getX() & ~15)+8, 38, (pos.getZ() & ~15)+8);
       if (pattern.retired()) {
         var retired = WorkshopPattern.build(level, pos, Direction.NORTH, pattern.kind, pattern.layout);
+        if (pattern.kind == WorkshopKind.ARRAY && pattern.layout == 7) {
+          // An old railway can also satisfy the smaller layout. Recreate the saved
+          // assembly, including the two front frame states and its loaded drill.
+          if (!retired.formed() || retired.layout() != WorkshopPattern.SPINDLE)
+            throw h.assertionException("Fresh loom must form the compact layout");
+          retired.process().target = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          for (int original : new int[]{0, 2, 1}) {
+            var data = retired.getUpdateTag(level.registryAccess());
+            data.putInt("Layout", 7);
+            data.putInt("Design", original);
+            retired.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+            pattern.assemble(level, pos, Direction.NORTH, true);
+            if (!retired.refresh(level) || retired.layout() != (original == 1 ? WorkshopPattern.SPINDLE : 7)
+                || retired.design() != original || !retired.process().target.is(ExampleMod.ARCHAEOLOGY_DRILL.get()))
+              throw h.assertionException("Lost saved loom, drill or repair choice " + original);
+          }
+          if (!level.getBlockState(pos.north()).is(AncientAnvilContent.RUNESTONE.get())
+              || !level.getBlockState(pos.north(2)).is(RuneglassContent.get("clear")))
+            throw h.assertionException("Return surplus rail cells to their original materials");
+          retired.process().target = ItemStack.EMPTY;
+          level.removeBlock(pos, false);
+          for (var c : pattern.cells) level.setBlock(c.at(pos, Direction.NORTH), Blocks.AIR.defaultBlockState(), 2);
+          continue;
+        }
         if (retired.formed()) throw h.assertionException("Retired layout still forms " + pattern.kind + pattern.layout);
         var old = retired.getUpdateTag(level.registryAccess());
         old.putInt("Layout", pattern.layout);
@@ -216,6 +250,7 @@ public final class WorkshopTests extends GameTestInstance {
         var be = WorkshopPattern.build(level, pos, front, pattern.kind, pattern.layout);
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
+        if (be.design() != pattern.buildStyles().getFirst()) throw h.assertionException("Wrong hand-built style " + label);
         if (pattern.guardian()) guardian(h, be, pattern);
         if (pattern.press()) press(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
@@ -235,12 +270,12 @@ public final class WorkshopTests extends GameTestInstance {
     }
     var pos = h.absolutePos(new BlockPos(3, 2, 3));
     var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
-    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 7).cells) {
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE).cells) {
       var at = c.at(pos, Direction.NORTH);
       if (c.symbol() != '_' && c.symbol() != '@')
         level.setBlockAndUpdate(at, c.state(WorkshopKind.ARRAY, Direction.NORTH));
     }
-    if (!ring.refresh(level) || ring.layout() != 7) throw h.assertionException("Retired floor must not mask a current pattern");
+    if (!ring.refresh(level) || ring.layout() != WorkshopPattern.SPINDLE) throw h.assertionException("Retired floor must not mask a current pattern");
     for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 3, 2)))
       level.removeBlock(at.immutable(), false);
     // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.

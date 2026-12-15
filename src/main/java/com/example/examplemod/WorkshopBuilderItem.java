@@ -34,7 +34,7 @@ final class WorkshopBuilderItem extends BlockItem {
     INFLUENCE(WorkshopKind.INFLUENCE),
     TEMPLE(WorkshopKind.SCULK, 1, "Sculk Temple"),
     CIRCLE(WorkshopKind.ARRAY, 2, "Soul Willow"),
-    CROSS(WorkshopKind.ARRAY, 7, "Tool Repair");
+    CROSS(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE, "Spindle Hollow");
 
     final String title;
     private final Footprint footprint;
@@ -90,7 +90,8 @@ final class WorkshopBuilderItem extends BlockItem {
   }
 
   static int style(ItemStack stack) {
-    if (selected(stack) == Design.GUARDIAN) return 0;
+    var choices = selected(stack).footprint().pattern.buildStyles();
+    if (choices.size() == 1) return choices.getFirst();
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     return Math.clamp(data.getIntOr("examplemod:workshop_design", 0), 0, 2);
   }
@@ -120,7 +121,7 @@ final class WorkshopBuilderItem extends BlockItem {
       var next = designs[(selected(stack).ordinal() + 1) % designs.length];
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
       data.putString(KEY, next.name());
-      data.putInt("examplemod:workshop_design", 0);
+      data.putInt("examplemod:workshop_design", next.footprint().pattern.buildStyles().getFirst());
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
@@ -135,7 +136,9 @@ final class WorkshopBuilderItem extends BlockItem {
     if (player.isShiftKeyDown()) return cycle(player, stack);
     if (player instanceof ServerPlayer server) {
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-      if (selected(stack) != Design.GUARDIAN) data.putInt("examplemod:workshop_design", (style(stack) + 1) % 3);
+      var choices = selected(stack).footprint().pattern.buildStyles();
+      int next = (choices.indexOf(style(stack)) + 1) % choices.size();
+      data.putInt("examplemod:workshop_design", choices.get(next));
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
