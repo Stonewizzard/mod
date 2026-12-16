@@ -168,7 +168,6 @@ public class ExampleMod {
                 output.accept(RootsnoutContent.FOSSIL.get());
                 output.accept(RootsnoutContent.EGG.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
-                output.accept(SculkCollarContent.ITEM.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
@@ -224,6 +223,7 @@ public class ExampleMod {
                 output.accept(ReconstructionContent.TABLE_ITEM.get());
                 output.accept(ANCIENT_GEODE_ITEM.get());
                 output.accept(VaultContent.SEAL.get());
+                output.accept(SculkCollarContent.ITEM.get());
                 ArchaeologyContent.artifacts().forEach(output::accept);
                 output.accept(ArchaeologyContent.PICKAXE_HEAD.get());
                 output.accept(ArchaeologyContent.AXE_HEAD.get());

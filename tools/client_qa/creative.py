@@ -9,7 +9,7 @@ STATIONS = {"Unveiler", "Anuller", "Corruptor", "Locker", "Restorer", "Influence
 ARTIFACTS = {prefix + "Ancient Artifact" for prefix in ("", "Uncommon ", "Rare ", "Epic ", "Legendary ", "Unique ")}
 HEADS = {"Ancient " + tool + " Head" for tool in ("Pickaxe", "Axe", "Shovel", "Hoe", "Mace")}
 HEADS.update({"Ancient Sword Blade", "Ancient Spear Tip"})
-MOVED = STATIONS | ARTIFACTS | HEADS | {"Ancient Geode", "Reconstruction Table", "Cold Vault Seal"}
+MOVED = STATIONS | ARTIFACTS | HEADS | {"Ancient Geode", "Reconstruction Table", "Cold Vault Seal", "Sculk Collection Collar"}
 SAMPLES = ("Random Test ", "Scaling Test Pickaxe ", "Ancient Test ")
 
 
@@ -29,7 +29,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
         state = wait_for(lambda s: "creativeContents" in s, "Creative inventory")
         contents = state["creativeContents"]
         testing = contents.get(TEST, [])
-        assert len(testing) == (50 if enabled else 0), testing
+        assert len(testing) == (51 if enabled else 0), testing
         for name in (MOD, "Functional Blocks", "Ingredients", "Natural Blocks") + (() if enabled else ("Search Items",)):
             entries = contents[name]
             assert not MOVED.intersection(entries), name
@@ -69,7 +69,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     capture("creative-testing")
     point(testing, 90, 54, "click", "5")
     process("xdotool", "mousemove", "--window", window, "5", "5")
-    expect(creativeGrid=testing["creativeContents"][TEST][9:] + [""] * 4)
+    expect(creativeGrid=testing["creativeContents"][TEST][9:] + [""] * 3)
     capture("creative-testing-bottom")
     inventory(False)
     (qa / "result.json").write_text(json.dumps({
