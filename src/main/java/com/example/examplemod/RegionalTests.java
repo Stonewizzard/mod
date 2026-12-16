@@ -456,6 +456,22 @@ public final class RegionalTests extends GameTestInstance {
       }
     check(h, !sheet.preview(sheetTarget(sheet, 5, 5), Direction.UP, Tool.DRILL).changes(),
         "A miss outside the arms is harmless");
+    // Packed cuts can contain individual gaps. Only a missing junction cell breaks the bore.
+    for (int z : new int[] {5, 6}) {
+      var gap = BitSet.valueOf(sheet.cuts());
+      gap.set(sheetTarget(sheet, 6, z));
+      var chipped = sheet.withCuts(gap, 0, true);
+      int target = sheetTarget(chipped, 9, 9);
+      var mask = (BitSet) expected.clone();
+      mask.andNot(gap);
+      if (z == 6) {
+        for (int i = mask.nextSetBit(0); i >= 0; i = mask.nextSetBit(i + 1))
+          if (x(i) < 8) mask.clear(i);
+      }
+      check(h, (chipped.layerColor(target) == 0x57dcff) == (z == 5)
+          && chipped.preview(target, Direction.UP, Tool.DRILL).cells().equals(mask),
+          "Only a gap in the crossing should disable the double bore");
+    }
     var pair = sheet.work(sheetTarget(sheet, 7, 7), Direction.UP, Tool.DRILL);
     var changed = BitSet.valueOf(pair.cuts());
     changed.xor(BitSet.valueOf(sheet.cuts()));
