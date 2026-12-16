@@ -33,7 +33,7 @@ public enum RegionalChallenge {
   WHISPERING(0x38283a, 0x695766, 0xd7bda0, 0x75fff3,
       "Hammer the singing pipes from shortest to tallest • Follow the blue note"),
   BROOD(0x321529, 0x731941, 0xd74862, 0xffbc74,
-      "Drill into the gold nest from above to open a vent for a Cindercoil"),
+      "Drill the bright gold square from above"),
   MIRROR(0x352956, 0x6c5f9a, 0x949bd6, 0xe0ffff,
       "The drill also bores from the opposite face • Hammer for a single strike"),
   ORBIT(0x261d41, 0x55437d, 0xb072e5, 0xffd7ff,
@@ -63,6 +63,7 @@ public enum RegionalChallenge {
   MYCELIAL(0x40293f, 0x744558, 0xb86b87, 0xf3f7e2,
       "Brush white spores on the walls • Each patch pulls out its connected cap");
 
+  private static final int BROOD_GOLD = 0xffeda1;
   private final int shadow, stone, ridge, signal;
   private final String guide;
 
@@ -293,11 +294,47 @@ public enum RegionalChallenge {
     };
   }
 
+  // The original center cut opens a 4x4 shaft. Each passage joins it from one
+  // outer wall. Check the entire route again at contact, including after packing.
+  private static boolean nestOpen(SpecimenVolume v) {
+    for (int x = 6; x <= 9; x++)
+      for (int z = 6; z <= 9; z++)
+        if (v.material(cell(x, 12, z)) != Material.AIR) return false;
+    return true;
+  }
+
+  private static boolean airwayOpen(SpecimenVolume v, Direction side) {
+    if (side.getAxis() != Direction.Axis.X) return false;
+    int start = side == Direction.WEST ? 0 : 10;
+    for (int x = start; x < start + 6; x++)
+      for (int y = 12; y <= 13; y++)
+        for (int z = 6; z <= 9; z++)
+          if (v.material(cell(x, y, z)) != Material.AIR) return false;
+    return true;
+  }
+
+  private static boolean airwayEdge(int i, Direction face) {
+    return radius(z(i)) < 2 && (face == Direction.WEST && x(i) == 0
+        || face == Direction.EAST && x(i) == 15);
+  }
+
+  private static boolean airwayMouth(int i, Direction face) {
+    return (y(i) == 12 || y(i) == 13) && airwayEdge(i, face);
+  }
+
+  static boolean broodLip(int i, Direction face) {
+    return y(i) == 11 && airwayEdge(i, face);
+  }
+
+  boolean ready(SpecimenVolume v, Direction side) {
+    return ready(v) && (this != BROOD || airwayOpen(v, side));
+  }
+
   boolean ready(SpecimenVolume v) {
     if (v.layerActive() || v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
     return switch (this) {
       case AMBER -> !rock(v, 4, 14, 8) && !rock(v, 11, 14, 8);
-      case BROOD -> !rock(v, 8, 12, 8);
+      case BROOD -> nestOpen(v) && (airwayOpen(v, Direction.WEST) || airwayOpen(v, Direction.EAST));
       case STARFALL -> !rock(v, 8, 15, 4) && !rock(v, 4, 15, 11) && !rock(v, 11, 15, 11);
       default -> false;
     };
@@ -321,8 +358,12 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (this == BROOD && capped(v) && nestOpen(v)) {
+      return ready(v) ? "Creative Cindercoil test • Use the gold lip below the opening with empty hands"
+          : "Drill a gold airway from the east or west side";
+    }
     if (ready(v)) {
-      String helper = this == AMBER ? "Sapwing" : this == BROOD ? "Cindercoil" : "Orbit ray";
+      String helper = this == AMBER ? "Sapwing" : "Orbit ray";
       return helper + " needed • Creative test: use with empty hands";
     }
     return switch (this) {
@@ -373,7 +414,19 @@ public enum RegionalChallenge {
       case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? 0xe6f3ff : base;
       case CINDER -> y >= 13 || y == 12 && !rock(v, x < 8 ? 3 : 12, 14, 8) ? signal : y == 12 ? shadow : base;
       case WHISPERING -> y <= 12 ? base : (x - 2) / 4 == note(v) ? signal : ridge;
-      case BROOD -> y == 12 && (r < 2 || z < 7 && radius(x) == 1) ? signal : y >= 14 ? ridge : base;
+      case BROOD -> {
+        if (y == 12 && r < 2) yield BROOD_GOLD;
+        if (y == 12 && z < 6 && radius(x) == 1) yield 0xc47556;
+        if (y >= 11 && radius(z) < 2 && radius(x) >= 2 && !v.layerActive()
+            && capped(v) && nestOpen(v)) {
+          var side = x < 8 ? Direction.WEST : Direction.EAST;
+          boolean clear = airwayOpen(v, side);
+          if (clear ? broodLip(i, side) : airwayMouth(i, side)) yield BROOD_GOLD;
+          // Carry a dimmer trail over the rim to each remaining side target.
+          if (!clear && radius(z) == 0 && y == height(x, z)) yield 0xdf885c;
+        }
+        yield y >= 14 ? ridge : base;
+      }
       case MIRROR -> radius(x) <= 1 || y == 7 || y == 8 ? signal : radius(z) % 2 == 0 ? stone : ridge;
       case ORBIT -> r % 3 == 0 ? (y % 4 == 0 ? signal : ridge) : base;
       case VOID -> island(i) ? y % 4 == 3 ? signal : ridge : x % 4 == 0 ? shadow : stone;
@@ -554,8 +607,14 @@ public enum RegionalChallenge {
         yield select(v, hammer && y >= 13 && (x - 2) / 4 == next,
             i -> next == 2 ? y(i) >= 12 : y(i) >= 13 && (x(i) - 2) / 4 == next);
       }
-      case BROOD -> select(v, drill && face == Direction.UP && y == 12 && radius(x, z) < 2,
-          i -> y(i) >= 12 && radius(x(i), z(i)) < 2);
+      case BROOD -> {
+        if (face == Direction.UP)
+          yield select(v, drill && y == 12 && radius(x, z) < 2,
+              i -> y(i) == 12 && radius(x(i), z(i)) < 2);
+        yield select(v, drill && airwayMouth(hit, face) && nestOpen(v),
+            i -> (face == Direction.WEST ? x(i) < 6 : x(i) > 9)
+                && (y(i) == 12 || y(i) == 13) && radius(z(i)) < 2);
+      }
       case STARFALL -> select(v, hammer && y >= 13,
           i -> y(i) >= 13 && star(x(i), z(i)) == star(x, z));
       default -> throw new IllegalStateException("No cap for " + this);

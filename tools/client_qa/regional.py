@@ -122,6 +122,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldCuts=counts['frostbound'], fieldCondition=100)
             command('regional_view')
             clean('frost-vent')
+        if group in (4, 7, 8):
+            time.sleep(3.4)  # Clear the third specimen's placement hint before the cursor view.
         if group == 4:
             command('regional_center')
             command('regional_brood_stripe')
@@ -146,9 +148,31 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             command('regional_view')
             capture('regional-brood-ready')
             use()
+            capture('regional-brood-center-only', .5)
+            expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
+            time.sleep(3.4)
+            command('regional_brood_mouth')
+            key(4)
+            s = expect(fieldVariant='BROOD', fieldRole=1, fieldFace='WEST', fieldReady=True,
+                       fieldHit=12 * 16 + 8 * 256, fieldPreview=48, fieldRisk=0, fieldCuts=16)
+            capture('regional-brood-mouth', .4)
+            use()
+            counts['broodWest'] = s['fieldPreview']
+            expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
+            key(9)
+            for side, x in (('east', 15), ('west', 0)):
+                command('regional_brood_' + side)
+                expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=side.upper(),
+                       fieldHit=x + 11 * 16 + 8 * 256, fieldCuts=64, fieldCondition=100)
+                capture('regional-brood-' + side, .4)
+                use()
+                if side == 'east':
+                    capture('regional-brood-wrong-side', .5)
+                    expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
             released = wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
                      and t.get('fieldCondition') == 100, 'Creative Cindercoil stand-in')
-            print('BROOD_CREATIVE_CENTER_ONLY', released['fieldCuts'], flush=True)
+            print('BROOD_CREATIVE_WEST', released['fieldCuts'], flush=True)
+            command('regional_view')
             clean('brood-open')
         if group == 5:
             command('regional_left')

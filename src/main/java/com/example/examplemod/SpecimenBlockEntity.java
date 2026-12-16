@@ -238,6 +238,21 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
   }
 
+  // Leave a two-block-high approach immediately outside the entire gold lip.
+  // A large study can straddle two columns even when the clicked pixel is clear.
+  private boolean clearBroodApproach(ServerLevel server, Direction side) {
+    int n = span();
+    int x = side == Direction.WEST ? -1 : n;
+    int y = 11 * n / volume.height();
+    var from = worldPosition.offset(x, y, 6 * n / SIZE);
+    var to = worldPosition.offset(x, y + 1, (10 * n - 1) / SIZE);
+    for (var pos : BlockPos.betweenClosed(from, to))
+      if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+          || !server.getWorldBorder().isWithinBounds(pos) || !server.getBlockState(pos).isAir())
+        return false;
+    return true;
+  }
+
   void interact(Player player, InteractionHand hand, BlockHitResult hit) {
     if (!(level instanceof ServerLevel server)
         || !(player instanceof ServerPlayer p)
@@ -273,7 +288,20 @@ public final class SpecimenBlockEntity extends BlockEntity {
     var challenge = volume.deposit().challenge;
     // Until the creatures land, Creative can stand in for one prepared animal interaction.
     if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
-        && player.getOffhandItem().isEmpty() && challenge.ready(volume)) {
+        && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
+      if (challenge == RegionalChallenge.BROOD) {
+        var side = hit.getDirection();
+        if (!player.getMainHandItem().isEmpty() || !RegionalChallenge.broodLip(i, side)
+            || first.getDirection() != side || target(first) != i
+            || (eye.x - hit.getLocation().x) * side.getStepX() <= 0) {
+          AnvilWork.message(p, hint());
+          return;
+        }
+        if (!clearBroodApproach(server, side)) {
+          AnvilWork.message(p, "Clear two blocks high beside the opening or drill the other side");
+          return;
+        }
+      }
       update(challenge.release(volume));
       server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
           SoundSource.BLOCKS, 1F, .65F);
@@ -285,6 +313,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
     if (player.getCooldowns().isOnCooldown(held)) return;
+    if (challenge == RegionalChallenge.BROOD && !volume.layerActive() && tool == Tool.DRILL
+        && first.getDirection() != hit.getDirection()) return;
     var previous = volume;
     var next = previous.work(i, hit.getDirection(), tool);
     if (next == volume) {

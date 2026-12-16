@@ -290,17 +290,6 @@ jobs:
             build/client-qa/captures/regional-dripstone-*
             build/client-qa/result.json
           retention-days: 14
-      - name: Expose native geode PNGs for read-only review through the job log
-        if: success() && env.CLIENT_QA_SCOPE == 'regional' && github.event_name == 'push'
-        run: |
-          python3 - <<'PY'
-          import base64, pathlib
-          for path in sorted(pathlib.Path('build/client-qa/captures').glob('regional-*.png')):
-              if path.name.startswith(('regional-brood-', 'regional-dripstone-', 'regional-fulgurite-')):
-                  data = base64.b64encode(path.read_bytes()).decode()
-                  for i in range(0, len(data), 8000):
-                      print('GEODE_PNG', path.name, i, data[i:i+8000])
-          PY
       - name: Upload close views of the foundry and temple cycles
         if: always() && env.CLIENT_QA_SCOPE == 'workshop_builder' && matrix.seed == 20261213
         uses: actions/upload-artifact@v4

@@ -15,13 +15,16 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class RegionalTests extends GameTestInstance {
@@ -60,7 +63,7 @@ public final class RegionalTests extends GameTestInstance {
             && ItemStack.matches(sample, RegionalStudies.sample(seed, deposit, 2)),
             "Seed must seal the same pose and offers every time");
         if (deposit.challenge == null) verifyOpening(h, raw);
-        else verifyChallenge(h, raw);
+        else verifyChallenge(h, raw, sample);
         finish(h, new Route(raw, 0, 0), sample);
       }
     }
@@ -70,7 +73,7 @@ public final class RegionalTests extends GameTestInstance {
     h.succeed();
   }
 
-  private static void verifyChallenge(GameTestHelper h, SpecimenVolume v) {
+  private static void verifyChallenge(GameTestHelper h, SpecimenVolume v, ItemStack sample) {
     var up = Direction.UP;
     var drill = Tool.DRILL;
     var hammer = Tool.HAMMER;
@@ -95,7 +98,10 @@ public final class RegionalTests extends GameTestInstance {
           && v.work(cell(12, 15, 8), up, hammer).work(center, up, drill).cleared() > 180;
       case WHISPERING -> v.work(cell(11, 15, 8), up, hammer) == v
           && v.work(cell(3, 13, 8), up, hammer).cleared() > 0;
-      case BROOD -> v.work(center, up, hammer) == v && v.deposit().challenge.ready(v.work(center, up, drill));
+      case BROOD -> {
+        verifyBrood(h, v, sample);
+        yield v.work(center, up, hammer) == v && v.work(center, up, brush) == v;
+      }
       case MIRROR -> v.work(FRONT, NORTH, drill).material(cell(8, 9, 15)) == Material.AIR;
       case ORBIT -> v.work(cell(1, 15, 8), up, hammer).material(cell(14, 15, 7)) == Material.AIR;
       case VOID -> {
@@ -440,29 +446,144 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos, false);
   }
 
+  private static SpecimenVolume drillNest(GameTestHelper h, SpecimenVolume v, int hit,
+      Direction face, BitSet expected) {
+    var preview = v.preview(hit, face, Tool.DRILL);
+    var next = v.work(hit, face, Tool.DRILL);
+    var changed = BitSet.valueOf(next.cuts());
+    changed.xor(BitSet.valueOf(v.cuts()));
+    check(h, v.visibleFrom(hit, face) && expected.get(hit) && preview.damage() == 0
+        && preview.cells().equals(expected) && changed.equals(expected) && next.condition() == 100,
+        "Match the complete Brood drill preview and cut from " + face + " in " + v.pose());
+    return next;
+  }
+
+  private static void verifyBrood(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+    var nest = RegionalChallenge.BROOD;
+    int center = cell(8, 12, 8);
+    int target = nest.color(raw, center);
+    var square = new BitSet();
+    for (int x = 6; x <= 9; x++) for (int z = 6; z <= 9; z++)
+      square.set(cell(x, 12, z));
+    var open = drillNest(h, raw, center, Direction.UP, square);
+    for (int x : new int[] {6, 9}) for (int z = 0; z < 6; z++) {
+      int stripe = cell(x, 12, z);
+      check(h, raw.visibleFrom(stripe, Direction.UP) && nest.color(raw, stripe) != target
+          && !raw.preview(stripe, Direction.UP, Tool.DRILL).changes()
+          && raw.work(stripe, Direction.UP, Tool.DRILL) == raw
+          && open.work(stripe, Direction.UP, Tool.DRILL) == open,
+          "The approach stripe guides the drill without accepting a cut");
+    }
+    check(h, !nest.ready(open) && nest.release(open) == open, "The center alone cannot vent the nest");
+
+    var released = new BitSet();
+    for (int i = 0; i < CELLS; i++) {
+      boolean rim = x(i) < 2 || x(i) > 13 || z(i) < 2 || z(i) > 13;
+      if (raw.material(i) == Material.ROCK && (y(i) >= 12 || rim && y(i) >= 4)) released.set(i);
+    }
+    for (var side : new Direction[] {Direction.WEST, Direction.EAST}) {
+      int x = side == Direction.WEST ? 0 : 15;
+      int mouth = cell(x, 12, 8), lip = cell(x, 11, 8);
+      var other = side.getOpposite();
+      check(h, raw.work(mouth, side, Tool.DRILL) == raw && nest.color(raw, mouth) != target
+          && nest.color(open, mouth) == target && open.work(mouth, side, Tool.HAMMER) == open
+          && open.work(cell(x, 13, 8), Direction.UP, Tool.DRILL) == open,
+          "Drilling the center reveals a lateral drill target on " + side);
+      var airway = new BitSet();
+      for (int depth = 0; depth < 6; depth++)
+        for (int y = 12; y <= 13; y++) for (int z = 6; z <= 9; z++)
+          airway.set(cell(x - depth * side.getStepX(), y, z));
+      var prepared = drillNest(h, open, mouth, side, airway);
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, prepared);
+      var restored = SpecimenBlockEntity.read(packed);
+      check(h, Arrays.equals(restored.cuts(), prepared.cuts()) && restored.pose() == raw.pose()
+          && nest.ready(restored, side) && !nest.ready(restored, other)
+          && nest.color(restored, lip) == target && nest.color(open, lip) != target
+          && BitSet.valueOf(nest.release(restored).cuts()).equals(released),
+          "Only the selected side is prepared after packing, with the original release footprint");
+      var blocked = BitSet.valueOf(restored.cuts());
+      blocked.clear(cell(x - 3 * side.getStepX(), 12, 8));
+      var partial = restored.withCuts(blocked, 0, false);
+      check(h, !nest.ready(partial) && nest.release(partial) == partial,
+          "A single rock left inside the airway blocks release");
+      var both = restored.work(cell(15 - x, 12, 8), other, Tool.DRILL);
+      check(h, nest.ready(both, side) && nest.ready(both, other),
+          "Keep the opposite airway available as a fallback");
+      finish(h, new Route(restored, 2, 0), packed);
+    }
+  }
+
+  private static void useNest(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
+      int cell, Direction face) {
+    var aim = Vec3.atLowerCornerOf(be.getBlockPos()).add(
+        (x(cell) + .5) / SIZE, (y(cell) + .5) / be.volume().height(), (z(cell) + .5) / SIZE);
+    var from = aim.add(2.5 * face.getStepX(), 2.5 * face.getStepY(), 2.5 * face.getStepZ());
+    player.snapTo(from.x, from.y - player.getEyeHeight(), from.z);
+    var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), aim,
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the Brood target from " + face);
+    be.interact(player, MAIN_HAND, hit);
+  }
+
   private static void verifyPreparedNest(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
-    var player = h.makeMockServerPlayerInLevel();
-    player.setGameMode(GameType.SURVIVAL);
-    player.snapTo(pos.getX() + 8.5 / 16, pos.getY() + 9.5 / 16 - player.getEyeHeight(), pos.getZ() - 2);
-    var sample = RegionalStudies.sample(42, Deposit.BROOD);
-    var open = SpecimenBlockEntity.read(sample).work(cell(8, 12, 8), Direction.UP, Tool.DRILL);
-    SpecimenBlockEntity.write(sample, open);
-    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
-    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
-    be.place(sample);
-    var eye = player.getEyePosition();
-    var hit = level.clip(new ClipContext(eye, eye.add(0, 0, 4), ClipContext.Block.OUTLINE,
-        ClipContext.Fluid.NONE, player));
-    be.interact(player, MAIN_HAND, hit);
-    check(h, be.volume().cleared() == open.cleared() && RegionalChallenge.BROOD.ready(be.volume()),
-        "Survival cannot stand in for the missing creature");
-    player.setGameMode(GameType.CREATIVE);
-    be.interact(player, MAIN_HAND, hit);
-    check(h, be.volume().cleared() == RegionalChallenge.BROOD.release(open).cleared()
-        && !RegionalChallenge.BROOD.ready(be.volume()), "Creative can test the prepared interaction");
-    level.removeBlock(pos, false);
+    var nest = RegionalChallenge.BROOD;
+    for (var side : new Direction[] {Direction.WEST, Direction.EAST}) {
+      int x = side == Direction.WEST ? 0 : 15;
+      int lip = cell(x, 11, 8);
+      var sample = RegionalStudies.sample(42, Deposit.BROOD);
+      level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+      var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      be.place(sample);
+      var player = h.makeMockServerPlayerInLevel();
+      player.setGameMode(GameType.SURVIVAL);
+      var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      player.setItemInHand(MAIN_HAND, drill);
+      useNest(h, player, be, cell(6, 12, 3), Direction.UP);
+      check(h, be.strokes() == 0 && be.volume().cleared() == 0 && drill.getDamageValue() == 0
+          && !player.getCooldowns().isOnCooldown(drill), "The dim stripe costs no work, wear or cooldown");
+      useNest(h, player, be, cell(8, 12, 8), Direction.UP);
+      var packed = be.pickup();
+      level.removeBlock(pos, false);
+      level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+      be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      be.place(packed);
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      player.setGameMode(GameType.CREATIVE);
+      useNest(h, player, be, lip, side);
+      check(h, ItemStack.matches(packed, be.pickup()) && be.volume().cleared() == 16
+          && be.strokes() == 1 && drill.getDamageValue() == 1 && !nest.ready(be.volume()),
+          "A packed center hole needs a side even in Creative");
+
+      player.setGameMode(GameType.SURVIVAL);
+      player.setItemInHand(MAIN_HAND, drill);
+      for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
+      useNest(h, player, be, cell(x, 12, 8), side);
+      var prepared = be.volume();
+      check(h, be.strokes() == 2 && drill.getDamageValue() == 2 && prepared.cleared() == 64
+          && nest.ready(prepared, side), "A second drill stroke opens the " + side + " airway");
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      useNest(h, player, be, lip, side);
+      check(h, be.volume() == prepared, "Survival cannot stand in for the missing creature");
+      player.setGameMode(GameType.CREATIVE);
+      useNest(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
+      check(h, be.volume() == prepared, "A shut side cannot release the nest");
+      // Block the approach above the eye ray so the lip remains clickable.
+      var obstruction = pos.relative(side).above();
+      level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+      useNest(h, player, be, lip, side);
+      check(h, be.volume() == prepared && be.strokes() == 2, "A blocked approach preserves preparation");
+      level.removeBlock(obstruction, false);
+      useNest(h, player, be, lip, side);
+      check(h, Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
+          && !nest.ready(be.volume()) && be.strokes() == 2 && be.volume().condition() == 100
+          && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(sample))
+          && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(sample)),
+          "Creative release from " + side + " preserves work, condition and the sealed find");
+      level.removeBlock(pos, false);
+    }
   }
 
   private static void verifyTreatment(GameTestHelper h) {

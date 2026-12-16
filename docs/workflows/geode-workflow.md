@@ -84,3 +84,15 @@ Both native runs reported regional scope, 47 PNGs, 142 cells previewed and remov
 **Verdict** — automated mechanics pass. Keep visual acceptance open. The reviewer noted that recess shading can darken the neck. Inspect the lip, refusal, stand, ground and open PNGs, including the action bar after the click. Unchanged cuts alone cannot distinguish refusal from a missed click. This session had no execution workspace to open the ZIPs. The temporary branch-only visual trigger was removed after both runs. GitHub had started only push builds on this draft. Use the existing visual workflow dispatch on codex/geode-workflow if PR checks still do not start.
 
 **Next** — review the captures and compare Rime’s last vent with Iceberg and bare Dripstone before deciding on a cap change. Keep the human discovery trial separate. Brood is next in the original queue. Test both airway choices and the blocked center-only case before integrating a real Cindercoil.
+
+### Brood
+
+[Baseline driver](https://github.com/Stonewizzard/mod/commit/36c927de345092cf8c11d87c79873404b7c32ca5) · [Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/49734459217) · [GameTests](https://github.com/Stonewizzard/mod/actions/runs/49734459362)
+
+The design judge called out the north approach stripe. A player following the gold can land on the wrong square. The independent reviewer checked the straight-down rays to (9, 12, 3) and (8, 12, 8). The driver requires a drill in hand, UP on those exact cells, zero risk and previews of zero and 16 respectively. It records the response to the stripe click and checks the real center cut count. The existing Creative stand-in accepts the center alone. That is the behavior to reverse.
+
+The first build failed in anvil_tier6 and forge_rune_integration. Retried without changing either system. [All 78 required tests passed on retry](https://github.com/Stonewizzard/mod/actions/runs/49734459362/job/153209251383). The regional run logged 16 center cuts followed by 1,408 total cuts with neither side prepared. [Cursor PNGs, hit records and result](https://github.com/Stonewizzard/mod/actions/runs/49734459217/artifacts/16970110487). The Creative click simulates a release. No live animal, charge or human playtest was involved.
+
+The visual judge inspected 13 native PNGs from the baseline. The stripe and square look continuous and the refusal did not distinguish the center. The Dripstone action bar confirmed the overhead refusal and both horizontal views showed the intended quadrant. Its dark neck still needs a human discovery trial. Fulgurite's lower branches cleared with upper stubs intact. Placement messages from the adjacent specimens obscured the initial views, so the next driver waits for them to clear.
+
+**In test** — drill the center, then enter one of two lateral passages from its outer face. Check that the blocked side and the untouched side refuse release, then try the prepared lip with both hands empty. Keep Cindercoil integration separate. Review the side cues and compare the old and new cursor views before acceptance.

@@ -127,6 +127,12 @@ final class RegionalVisualQa {
       case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
       // Look straight down at the gold approach stripe (9, 12, 3), outside the nest.
       case "regional_brood_stripe" -> look(player, foot.add(.09375, 3.1, -.28125), foot.add(.09375, 0, -.28125));
+      // Stay in the gap between samples. Sight the west channel or the lip below either exit.
+      case "regional_brood_mouth", "regional_brood_west", "regional_brood_east" -> {
+        double height = action.equals("regional_brood_mouth") ? .78125 : .71875;
+        double side = action.equals("regional_brood_east") ? 1.15 : -1.15;
+        look(player, foot.add(side, height, .03125), foot.add(0, height, .03125));
+      }
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
