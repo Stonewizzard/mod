@@ -35,7 +35,7 @@ The 18 follow-ups below use the tests in the sequence review. Keep the other 14 
 - [ ] Rime
 - [ ] Snowfield
 - [ ] Permafrost
-- [ ] Rosin
+- [x] Rosin
 - [ ] Sundew
 - [ ] Kiln
 - [ ] Thunderhead
@@ -230,4 +230,12 @@ The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807
 
 **Independent review.** A minimum count could also accept an ordinary bore. The follow-up checks the entire patch and independently traces each of twelve lines up to the first obstruction. The upright tip's dust shortens the lower cut. The client now checks each of the six brush addresses as well as the two drills.
 
-**Client pending.** [First attempt](https://github.com/Stonewizzard/mod/actions/runs/49819454478/job/153497541012) finished Lichen and then rejected an unregistered QA command. No Rosin verdict. The corrected client registers all six commands. Compare the original RegionalChallenge from 24e437f against the revised class with the same driver, inspect all six views per build and remove the temporary workflow edits. Human discovery remains open. Next is Truffle's trail to the Bog outlet. Keep Sapwing first in the helper queue.
+**Native comparison.** The [first attempt](https://github.com/Stonewizzard/mod/actions/runs/49819454478/job/153497541012) stopped after Lichen because the client bridge did not recognize Rosin. The corrected driver registers all six commands.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49823481806/artifacts/17011069241) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49823481806/artifacts/17012153199)
+
+[Original client](https://github.com/Stonewizzard/mod/actions/runs/49823481806/job/153512014808) and [revised client](https://github.com/Stonewizzard/mod/actions/runs/49823481806/job/153512014081) used the same driver and Creative flat sample, seed 123. Only the original job restored RegionalChallenge from 24e437f. Both logs show ROSIN_ROUTE and REGIONAL_NATIVE_PASS. The two Amber strokes removed 126 each and the four spore strokes 63 each. West hit 1488 and north hit 165 each previewed and removed 192. Total 888 at 100 condition. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49823481646/job/153513780784) with the stronger masks after retrying an unrelated exposed_debris failure. No debris code changed.
+
+**Visual pass.** The design judge compared six reduced screenshot previews per build. The last spore preview stays cyan. In `regional-rosin-after-lichen_se.png` a cream rectangle on the right sits one band above the one around the left corner. Both drill cursors land on the marks. The upper mark disappears after the first drill and the lower one stays visible. The final notches match the original. The shaded upper patch is subtler and the cursor tints the marks gold. These stand views do not establish action-bar readability or human discovery. The temporary comparison workflow edits are removed.
+
+**Next.** Test Truffle’s trail to the low turquoise Bog outlet from all four sides and retire it on drainage. Continue pending named comparisons and earlier Riverbed and Cinder captures. Keep Sapwing, Cindercoil and Orbit ray in that order.
