@@ -581,7 +581,7 @@ public final class RegionalTests extends GameTestInstance {
       }
       check(h, amber.ready(v) && amber.color(v, center) != dim && amber.hint(v).contains("Sapwing"),
           "Both threads reveal the landing patch");
-      if (v.shells().isEmpty()) verifySapwingPull(h, packed);
+      if (v.shells().isEmpty()) verifySapwingPull(h, sample, first);
       finishCuts(h, new Route(v, route.strokes() + 2, route.brushes() + 2), packed);
     }
   }
@@ -1541,7 +1541,7 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
-  private static void useNest(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
+  private static void useRegionalTarget(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
       int cell, Direction face) {
     var aim = Vec3.atLowerCornerOf(be.getBlockPos()).add(
         (x(cell) + .5) / SIZE, (y(cell) + .5) / be.volume().height(), (z(cell) + .5) / SIZE);
@@ -1549,12 +1549,12 @@ public final class RegionalTests extends GameTestInstance {
     player.snapTo(from.x, from.y - player.getEyeHeight(), from.z);
     var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), aim,
         ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-    check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the Brood target from " + face);
+    check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the regional target from " + face);
     be.interact(player, MAIN_HAND, hit);
   }
 
   // Exercise the server contract with simulated foot positions and ticks, without spawning a mob.
-  private static void verifySapwingPull(GameTestHelper h, ItemStack packed) {
+  private static void verifySapwingPull(GameTestHelper h, ItemStack sample, int first) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
     var feet = new Vec3(pos.getX() + .5, pos.getY() + 14.0 / 16, pos.getZ() + .5);
@@ -1563,9 +1563,21 @@ public final class RegionalTests extends GameTestInstance {
     int hold = SpecimenBlockEntity.SapwingPull.HOLD;
     level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
     var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
-    be.place(packed);
-    var saved = be.pickup();
+    be.place(sample);
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    var brush = new ItemStack(Items.BRUSH);
+    player.setItemInHand(MAIN_HAND, brush);
     long t = 0;
+    useRegionalTarget(h, player, be, cell(first, 15, 8), Direction.UP);
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "One thread cannot support the pull");
+    for (int i = 0; i < 40 && player.getCooldowns().isOnCooldown(brush); i++)
+      player.getCooldowns().tick();
+    useRegionalTarget(h, player, be, cell(15 - first, 15, 8), Direction.UP);
+    check(h, be.strokes() == 2 && be.volume().cleared() == 120
+        && RegionalChallenge.AMBER.ready(be.volume()), "Two Survival strokes prepare Amber");
+    var saved = be.pickup();
     for (int i = 0; i < hold; i++)
       check(h, !pull.tick(be, feet.add(0, .0625, 0), t++), "Hovering cannot pull resin");
     for (int i = 0; i < hold; i++)
@@ -1578,6 +1590,9 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos.above(), false);
     for (int i = 1; i < hold; i++)
       check(h, !pull.tick(be, feet, t++), "Removing a roof requires fresh contact");
+    check(h, !pull.tick(be, feet.add(0, .125, 0), t++), "Taking off breaks contact");
+    for (int i = 1; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "Landing again starts a fresh pull");
     t++;
     check(h, !pull.tick(be, feet, t) && !pull.tick(be, feet, t++), "Missed ticks reset the pull");
     check(h, ItemStack.matches(saved, be.pickup()), "Interrupted pulls preserve both threads and find");
@@ -1598,7 +1613,7 @@ public final class RegionalTests extends GameTestInstance {
         && !rival.tick(replacement, feet, t) && !pull.tick(replacement, feet, t + 1),
         "Only one helper may claim the release");
     check(h, Arrays.equals(replacement.volume().cuts(), RegionalChallenge.AMBER.release(prepared).cuts())
-        && replacement.volume().condition() == 100 && replacement.strokes() == be.strokes()
+        && replacement.volume().condition() == 100 && replacement.strokes() == 2
         && ArtifactProfile.read(replacement.pickup()).equals(ArtifactProfile.read(saved))
         && ArtifactModifiers.read(replacement.pickup()).equals(ArtifactModifiers.read(saved)),
         "Pull only the crown and preserve the sealed find");
@@ -1620,10 +1635,10 @@ public final class RegionalTests extends GameTestInstance {
       player.setGameMode(GameType.SURVIVAL);
       var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
       player.setItemInHand(MAIN_HAND, drill);
-      useNest(h, player, be, cell(6, 12, 3), Direction.UP);
+      useRegionalTarget(h, player, be, cell(6, 12, 3), Direction.UP);
       check(h, be.strokes() == 0 && be.volume().cleared() == 0 && drill.getDamageValue() == 0
           && !player.getCooldowns().isOnCooldown(drill), "The dim stripe costs no work, wear or cooldown");
-      useNest(h, player, be, cell(8, 12, 8), Direction.UP);
+      useRegionalTarget(h, player, be, cell(8, 12, 8), Direction.UP);
       var packed = be.pickup();
       level.removeBlock(pos, false);
       level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
@@ -1631,7 +1646,7 @@ public final class RegionalTests extends GameTestInstance {
       be.place(packed);
       player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
       player.setGameMode(GameType.CREATIVE);
-      useNest(h, player, be, lip, side);
+      useRegionalTarget(h, player, be, lip, side);
       check(h, ItemStack.matches(packed, be.pickup()) && be.volume().cleared() == 16
           && be.strokes() == 1 && drill.getDamageValue() == 1 && !nest.ready(be.volume()),
           "A packed center hole needs a side even in Creative");
@@ -1639,29 +1654,29 @@ public final class RegionalTests extends GameTestInstance {
       player.setGameMode(GameType.SURVIVAL);
       player.setItemInHand(MAIN_HAND, drill);
       for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
-      useNest(h, player, be, cell(x, 12, 8), side);
+      useRegionalTarget(h, player, be, cell(x, 12, 8), side);
       var prepared = be.volume();
       check(h, be.strokes() == 2 && drill.getDamageValue() == 2 && prepared.cleared() == 64
           && nest.ready(prepared, side), "A second drill stroke opens the " + side + " airway");
       player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
-      useNest(h, player, be, lip, side);
+      useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared, "Survival cannot stand in for the missing creature");
       player.setGameMode(GameType.CREATIVE);
-      useNest(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
+      useRegionalTarget(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
       check(h, be.volume() == prepared, "A shut side cannot release the nest");
-      useNest(h, player, be, cell(x, 10, 8), side);
+      useRegionalTarget(h, player, be, cell(x, 10, 8), side);
       check(h, be.volume() == prepared, "Contact below the open lip cannot release the nest");
       player.setItemInHand(OFF_HAND, new ItemStack(Items.IRON_INGOT));
-      useNest(h, player, be, lip, side);
+      useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared, "The Creative stand-in needs an empty offhand");
       player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
       // Block the approach above the eye ray so the lip remains clickable.
       var obstruction = pos.relative(side).above();
       level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
-      useNest(h, player, be, lip, side);
+      useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared && be.strokes() == 2, "A blocked approach preserves preparation");
       level.removeBlock(obstruction, false);
-      useNest(h, player, be, lip, side);
+      useRegionalTarget(h, player, be, lip, side);
       check(h, Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
           && !nest.ready(be.volume()) && be.strokes() == 2 && be.volume().condition() == 100
           && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(sample))
