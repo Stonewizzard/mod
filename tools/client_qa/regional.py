@@ -361,6 +361,40 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                     clean('lichen-after-' + stage)
                     time.sleep(3.4)
             print('LICHEN_ROUTE', lichen, flush=True)
+            key(2)
+            command('regional_rosin')
+            command('regional_center')
+            expect(fieldHeld='find', fieldModel='examplemod:rosin_geode', fieldFloor=True)
+            use()
+            expect(fieldVariant='PETRIFIED', fieldCuts=0, fieldCondition=100)
+            rosin = {}
+            total = 0
+            for stage in ('resin_w', 'resin_e', 'lichen_nw', 'lichen_ne', 'lichen_sw',
+                          'lichen_se', 'rosin_high', 'rosin_low'):
+                drill = stage.startswith('rosin_')
+                key(4 if drill else 5)
+                command('regional_' + stage)
+                face, hit = {'rosin_high': ('WEST', 1488), 'rosin_low': ('NORTH', 165)}.get(
+                    stage, ('UP', None))
+                s = expect(fieldVariant='PETRIFIED', fieldFace=face, fieldRole=1 if drill else 2,
+                           fieldReady=True, fieldRisk=0, fieldCuts=total)
+                assert s['fieldPreview'] > 0 and (not drill or
+                    (s['fieldHit'] == hit and s['fieldPreview'] == 192)), s
+                show = drill or stage == 'lichen_se'
+                if show:
+                    capture('regional-rosin-' + stage + '-aim', .4)
+                use()
+                total += s['fieldPreview']
+                expect(fieldCuts=total, fieldCondition=100)
+                rosin[stage] = {'hit': s['fieldHit'], 'preview': s['fieldPreview'], 'cuts': total}
+                if show:
+                    key(9)
+                    expect(fieldHeld='empty')
+                    command('regional_rosin_view')
+                    time.sleep(1.2)
+                    clean('rosin-after-' + stage)
+                    time.sleep(2.5)
+            print('ROSIN_ROUTE', rosin, flush=True)
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
@@ -378,7 +412,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
-        'mycelial': mycelial, 'lichen': lichen, 'previewEqualsRemoval': counts,
+        'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)

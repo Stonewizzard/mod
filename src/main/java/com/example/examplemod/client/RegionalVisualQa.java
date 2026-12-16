@@ -102,6 +102,13 @@ final class RegionalVisualQa {
         nextBatch(player);
         return;
       }
+      case "regional_rosin" -> {
+        current = origin;
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.PETRIFIED,
+            GeodeShell.AMBER, GeodeShell.MYCELIAL));
+        player.inventoryMenu.broadcastChanges();
+      }
       case "regional_left" -> current = origin.east(2);
       case "regional_center" -> current = origin;
       case "regional_right" -> current = origin.west(2);
@@ -157,6 +164,15 @@ final class RegionalVisualQa {
         var spot = foot.add((x - 7.5) / 16, 0, (z - 7.5) / 16);
         look(player, spot.add(0, 3.1, 0), spot);
       }
+      case "regional_resin_w", "regional_resin_e" -> {
+        var spot = foot.add(action.endsWith("_w") ? -.28125 : .21875, 0, -.03125);
+        look(player, spot.add(0, 3.1, 0), spot);
+      }
+      case "regional_rosin_high" -> look(player, foot.add(-1.4, 13.5 / 18, -.15625),
+          foot.add(0, 13.5 / 18, -.15625));
+      case "regional_rosin_low" -> look(player, foot.add(-.15625, 10.5 / 18, -2.23),
+          foot.add(-.15625, 10.5 / 18, 0));
+      case "regional_rosin_view" -> look(player, foot.add(-1.4, 1.25, -1.85), foot.add(0, .53, 0));
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
