@@ -448,7 +448,7 @@ public final class IronPressModel {
     k.b(ENAMEL, -32,5,16, 80,9,20);
     for (int x : new int[]{-30, 25, 49, 75}) {
       k.b(GILT, x,5,-16, x+3,9,-15);
-      k.b(PRISM, x+1,6,-17, x+2,8,-16);
+      k.b(VIOLET, x+1,6,-17, x+2,8,-16);
     }
     // Recessed reflecting basin, with the selection scale set into its left cheek.
     k.b(PEARL, -26,9,-12, 24,11,15);
@@ -490,13 +490,14 @@ public final class IronPressModel {
     k.b(PRISM, 18,24,-15, 19,26,-14);
     k.part = Part.FIXED;
     crescent(k);
+    starChart(k);
     pendant(k);
     telescope(k);
   }
 
   public static final List<Seat> STARS = List.of(new Seat(11,34,-9), new Seat(2,32,-9), new Seat(-7,32,-9),
       new Seat(-16,35,-9), new Seat(-23,40,-9), new Seat(-28,47,-9), new Seat(-30,56,-9), new Seat(-30,65,-9),
-      new Seat(-27,74,-9), new Seat(-21,77,-9), new Seat(-13,85,-6), new Seat(-4,89,-6));
+      new Seat(-26,73,-10), new Seat(-21,80,-7), new Seat(-13,85,-6), new Seat(-4,89,-6));
 
   private static void crescent(Kit k) {
     // Each course has a thin gilt back, a broad porcelain face and a beveled inner edge.
@@ -530,6 +531,37 @@ public final class IronPressModel {
     }
   }
 
+  /** The reverse is a night sky. Small brass dots trace the arc between its stars. */
+  private static void starChart(Kit k) {
+    int[][] stars = {{12,34}, {-5,32}, {-20,40}, {-29,55}, {-26,70}, {-14,84}, {1,89}, {14,86}};
+    for (int i = 0; i < stars.length; i++) {
+      int x = stars[i][0], y = stars[i][1];
+      int r = (i & 1) == 0 ? 1 : 2;
+      k.b(GILT, x-r,y,17, x+r+1,y+1,18);
+      k.b(GILT, x,y-r-1,17, x+1,y,18);
+      k.b(GILT, x,y+1,17, x+1,y+r+2,18);
+      k.b(PEARL, x,y,18, x+1,y+1,19);
+      if (i == 0) continue;
+      int dx = stars[i-1][0]-x, dy = stars[i-1][1]-y;
+      for (int step = 1; step < 4; step++) {
+        int u = x+Math.round(dx*step/4F), v = y+Math.round(dy*step/4F);
+        k.b(GILT, u,v,17, u+1,v+1,18);
+      }
+    }
+    // Waxing, full and waning moons on the back of the reflecting pool.
+    k.b(GILT, -11,14,14, 11,25,15);
+    k.b(ENAMEL, -10,15,15, 10,24,16);
+    for (int x : new int[]{-7, 0, 7}) {
+      k.b(PEARL, x-1,17,16, x+2,22,17);
+      k.b(PEARL, x-2,18,16, x-1,21,17);
+      k.b(PEARL, x+2,18,16, x+3,21,17);
+      if (x != 0) {
+        int edge = x < 0 ? x : x-2;
+        k.b(ENAMEL, edge,18,17, edge+3,21,18);
+      }
+    }
+  }
+
   private static void pendant(Kit k) {
     k.b(GILT, 0,74,1, 2,80,3);
     k.b(GILT, -2,80,-1, 4,83,5);
@@ -554,7 +586,11 @@ public final class IronPressModel {
     k.b(GILT, -2,60,-11, 0,62,-10);
     k.b(GILT, 2,60,-11, 4,62,-10);
     k.lit(0xfff8cb, 0,60,-12, 2,62,-11);
-    k.b(INLAY, -4,56,8, 6,66,9);
+    k.b(VIOLET, -4,56,8, 6,66,9);
+    k.b(PEARL, 0,57,9, 2,65,10);
+    k.b(PEARL, -2,60,9, 0,62,10);
+    k.b(PEARL, 2,60,9, 4,62,10);
+    k.b(GILT, 0,60,10, 2,62,11);
     k.part = Part.FIXED;
   }
 
@@ -578,7 +614,7 @@ public final class IronPressModel {
     k.b(ENAMEL, 49,11,-10, 76,13,14);
     k.b(GILT, 50,13,-11, 76,15,12);
     k.b(ENAMEL, 52,15,-10, 74,19,11);
-    k.b(INLAY, 54,16,-11, 72,19,-10);
+    k.b(PEARL, 54,16,-11, 72,19,-10);
     k.b(VIOLET, 53,19,-9, 73,21,10);
     k.b(GILT, 51,21,-11, 75,22,11);
     k.b(PEARL, 53,22,-9, 73,23,9);
@@ -600,6 +636,8 @@ public final class IronPressModel {
       k.b(ENAMEL, x-4,top,-15, x+4,top+7,16);
       k.b(GILT, x-3,top+1,-16, x+3,top+6,-15);
       k.b(PRISM, x-2,top+2,-17, x+2,top+5,-16);
+      k.b(GILT, x-3,top+1,16, x+3,top+6,17);
+      k.b(VIOLET, x-2,top+2,17, x+2,top+5,18);
     }
     // The draw wheel keeps its old axis, swept space and independent crank.
     k.b(ENAMEL, 75,47,-15, 85,56,-14);
@@ -637,6 +675,7 @@ public final class IronPressModel {
     k.b(PRISM, 94,56,-4, 95,64,6);
     // Graduations on the drawtube and a narrow finder on two brass shoes.
     k.b(GILT, 55,56,-9, 73,57,-8);
+    k.b(GILT, 55,59,10, 73,60,11);
     // Forward saddle of the finder.
     k.b(ENAMEL, 54,67,-10, 56,71,11);
     for (int x = 56; x < 73; x += 2)

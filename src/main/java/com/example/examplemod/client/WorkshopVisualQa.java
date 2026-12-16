@@ -94,6 +94,9 @@ final class WorkshopVisualQa {
       case "shop_ice" -> RegionalVisualQa.look(p, c.add(-.29,2.74,-1.13), c.add(-.75,2.23,-1.875));
       case "shop_basin" -> detail(p, c.add(1.84,1.64,2.35),
           c.add(29.5/16,17.5/16,2./16), at.offset(2,1,0));
+      case "shop_moon_back" -> RegionalVisualQa.look(p, c.add(2.52,2.79,-5.14), c.add(1.80,2.85,0));
+      case "shop_moon_arc" -> RegionalVisualQa.look(p, c.add(-1.12,4.57,2.47), c.add(-1.02,4.62,0));
+      case "shop_moon_lights" -> RegionalVisualQa.look(p, c.add(-.51,2.14,1.78), c.add(-.43,2.2,0));
       case "shop_moonfall" -> RegionalVisualQa.look(p, c.add(1.83,1.68,5.75), c.add(1.83,2.82,0));
       case "shop_crescent" -> RegionalVisualQa.look(p, c.add(-.64,3.77,3.85), c.add(-.17,3.78,0));
       case "shop_optics" -> RegionalVisualQa.look(p, c.add(7.62,5.1,3.6), c.add(4.08,3.46,0));
@@ -232,10 +235,14 @@ final class WorkshopVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
-      inv.setItem(0, new ItemStack(Items.LAVA_BUCKET));
-      inv.setItem(1, new ItemStack(Items.WATER_BUCKET));
-      inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get()));
-      inv.setItem(3, new ItemStack(Items.COPPER_INGOT));
+      if (action.equals("shop_press")) {
+        for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.donor());
+      } else {
+        inv.setItem(0, new ItemStack(Items.LAVA_BUCKET));
+        inv.setItem(1, new ItemStack(Items.WATER_BUCKET));
+        inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get()));
+        inv.setItem(3, new ItemStack(Items.COPPER_INGOT));
+      }
       inv.setItem(4, StrengthViseTests.donor());
       inv.setItem(5, StrengthViseTests.target());
       inv.setItem(6, StrengthViseTests.donor());

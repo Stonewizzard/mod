@@ -116,16 +116,13 @@ final class IronPressRenderer {
   }
 
   private static void moon(WorkshopGeometry g, float level, boolean distill, float t) {
-    g.material("workshop/moon_amethyst");
+    g.material("workshop/moon_lit");
     float stars = level * IronPressModel.STARS.size();
     for (var s : IronPressModel.STARS) {
       if (stars <= 0) break;
       int x = s.x(), y = s.y(), z = s.front();
       float top = y - 2 + Math.min(1, stars) * 4;
       g.glow(0xffffff, x-2,y-2,z-1, x+2,top,z);
-      g.material("workshop/moon_ivory");
-      g.glow(0xffffff, x-1,y-2,z-2, x+1,top,z-1);
-      g.material("workshop/moon_amethyst");
       stars--;
     }
     if (!distill) return;
