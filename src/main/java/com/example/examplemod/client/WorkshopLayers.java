@@ -117,7 +117,7 @@ final class WorkshopLayers implements WorkshopGeometry {
   static void submitLayer(PoseStack poses, SubmitNodeCollector collector, int light,
       String name, Consumer<WorkshopMesh> draw) {
     boolean tile = !name.equals("metal");
-    var texture = name.startsWith("workshop/")
+    var texture = name.startsWith("workshop/") || name.startsWith("block/")
         ? Identifier.fromNamespaceAndPath(com.example.examplemod.ExampleMod.MODID, "textures/" + name + ".png")
         : tile ? Identifier.withDefaultNamespace("textures/block/" + name + ".png")
         : WorkshopMesh.TEXTURE;
