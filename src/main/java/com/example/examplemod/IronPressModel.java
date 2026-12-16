@@ -490,7 +490,7 @@ public final class IronPressModel {
     k.b(PRISM, 18,24,-15, 19,26,-14);
     k.part = Part.FIXED;
     crescent(k);
-    starChart(k);
+    moonPhases(k);
     pendant(k);
     telescope(k);
   }
@@ -500,7 +500,7 @@ public final class IronPressModel {
       new Seat(-26,73,-10), new Seat(-21,80,-7), new Seat(-13,85,-6), new Seat(-4,89,-6));
 
   private static void crescent(Kit k) {
-    // Each course has a thin gilt back, a broad porcelain face and a beveled inner edge.
+    // Porcelain shows on both faces between the gilt rim and the beveled amethyst edge.
     for (int[] row : new int[][] {
         {-11,26,12,29}, {-17,29,18,32}, {-22,32,23,35}, {-26,35,28,38},
         {-30,38,-3,42}, {-33,42,-10,46}, {-36,46,-14,51}, {-38,51,-17,56},
@@ -512,7 +512,6 @@ public final class IronPressModel {
       k.b(PEARL, x+2,y,-4, X-4,Y,15);
       k.b(VIOLET, X-4,y,-3, X-2,Y,14);
       k.b(PEARL, X-2,y,-1, X,Y,12);
-      k.b(ENAMEL, x+3,y,15, X-4,Y,17);
     }
     // Sharpen the horns. The forward edge of the narrow central bay ends at z=-8.
     k.b(PEARL, 12,38,-5, 27,41,14);
@@ -531,23 +530,7 @@ public final class IronPressModel {
     }
   }
 
-  /** The reverse is a night sky. Small brass dots trace the arc between its stars. */
-  private static void starChart(Kit k) {
-    int[][] stars = {{12,34}, {-5,32}, {-20,40}, {-29,55}, {-26,70}, {-14,84}, {1,89}, {14,86}};
-    for (int i = 0; i < stars.length; i++) {
-      int x = stars[i][0], y = stars[i][1];
-      int r = (i & 1) == 0 ? 1 : 2;
-      k.b(GILT, x-r,y,17, x+r+1,y+1,18);
-      k.b(GILT, x,y-r-1,17, x+1,y,18);
-      k.b(GILT, x,y+1,17, x+1,y+r+2,18);
-      k.b(PEARL, x,y,18, x+1,y+1,19);
-      if (i == 0) continue;
-      int dx = stars[i-1][0]-x, dy = stars[i-1][1]-y;
-      for (int step = 1; step < 4; step++) {
-        int u = x+Math.round(dx*step/4F), v = y+Math.round(dy*step/4F);
-        k.b(GILT, u,v,17, u+1,v+1,18);
-      }
-    }
+  private static void moonPhases(Kit k) {
     // Waxing, full and waning moons on the back of the reflecting pool.
     k.b(GILT, -11,14,14, 11,25,15);
     k.b(ENAMEL, -10,15,15, 10,24,16);

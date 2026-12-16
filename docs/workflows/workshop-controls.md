@@ -18,7 +18,7 @@ Settings cycle between 0 and 3. At 1, melting takes five seconds and quenching t
 
 ## Scaling Still
 
-At the [Moonfall still](workshop-plans.md#iron-press-layout), the donor goes into the distiller on the far right. Each glowing amethyst on the front of the crescent represents one measure of Runic Distillate. Tap the crescent for an exact count. The brass stars and moon phases on the [back](../visuals/moonfall-lights/back.webp) are decorative.
+At the [Moonfall still](workshop-plans.md#iron-press-layout), the donor goes into the distiller on the far right. Each glowing amethyst on the front of the crescent represents one measure of Runic Distillate. Tap the crescent for an exact count. The three moon phases on the [back of the pool](../visuals/moonfall-lights/back.webp) are decorative.
 
 | [Three measures](../visuals/moonfall-lights/three.webp) | [Twelve measures](../visuals/moonfall-lights/charged.webp) |
 | --- | --- |
