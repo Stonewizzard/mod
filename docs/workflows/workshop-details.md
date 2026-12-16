@@ -6,6 +6,8 @@ For the Archive, Forge, Bath and Altar, use both hands empty. **Tap to preview, 
 
 ## 04B · Cartographer’s Archive
 
+See the [updated reading glass and Moonfall](workshop-optics.md) for the next revision.
+
 The hanging map shows a river crossing and a trail to a red X. The smaller island chart lies beside a brass reading lens. Tap the lens to cycle the offers and locks. The lit mark along the edge shows the selection. Use the red stamp to press the seal.
 
 | Wall map | Desk map and lens |

@@ -14,14 +14,14 @@ The [eight stations](docs/workflows/cleanup-review.md) are the Unveiler, Locker,
 
 ### Multiblock handoff · 16 December 2026
 
-Start from the latest `main` including [PR #126](https://github.com/Stonewizzard/mod/pull/126). The [six revised workshops](docs/workflows/workshop-details.md) show the changes in [PR #131](https://github.com/Stonewizzard/mod/pull/131) with Minecraft screenshots and cursor targets. See the [previous gallery](docs/workflows/workshop-fittings.md) for Moonfall and Lanternheart. The older review galleries below record discarded alternatives. Use a new PR for the next batch and wait for the player to request each merge.
+Start from the latest `main` including [PR #126](https://github.com/Stonewizzard/mod/pull/126). The [six revised workshops](docs/workflows/workshop-details.md) show the changes in [PR #131](https://github.com/Stonewizzard/mod/pull/131) with Minecraft screenshots and cursor targets. See [Moonfall and the reading glass](docs/workflows/workshop-optics.md) for the later changes in [PR #133](https://github.com/Stonewizzard/mod/pull/133) and the [earlier gallery](docs/workflows/workshop-fittings.md) for Lanternheart. The older review galleries below record discarded alternatives. Use a new PR for the next batch and wait for the player to request each merge.
 
 **Next conversation.** Follow the player’s next screenshots or instructions. Finish any remaining texture and hitbox feedback before changing animations. Preserve everything outside the request. Give candid design feedback and show real Minecraft captures, including a view with the cursor for interaction changes. **Leave 07B, the sculk pyramid, for a separate review.**
 
 | Selected workshop | What to preserve |
 | --- | --- |
 | 01A Alloy Foundry · Basalt Wyrm | Floor-level loading, both hoist chains and the open gap beside the cup. The rear chain clears the molten stream. Keep the lower crank. |
-| 02C Scaling Still · Moonfall | The crescent with twelve charge indicators is the chosen Still. The earlier lineup photo showed a different one. |
+| 02C Scaling Still · Moonfall | Keep the twelve charge lights in the white crescent, Ancient Crystal inlays, angled telescope and open donor tray. The earlier lineup photo showed a different one. |
 | 03A Restoration Bath · Bluefall Weir | Water runs toward the bowl. The stepped ice stays still. Tap the copper button to the right of the bowl to preview, then sneak-use to confirm. The waterfall and spray let the cursor through. |
 | 04B Unveiling Table · Cartographer’s Archive | Keep the lit candle and two maps. Use the reading lens to select and the red stamp to preview and confirm. |
 | 05A Transfer Forge · Cinderstamp | Keep the donor intake. Select with the outer studs and confirm on the center key. Red warns of annulment. |
@@ -31,7 +31,7 @@ Start from the latest `main` including [PR #126](https://github.com/Stonewizzard
 
 **Animation ideas still open**
 
-- [Moonfall distillation in game](docs/visuals/workshop-fittings/moonfall.mp4?raw=1). The player wants to refine the motion. The exact change is open. Start with `IronPressModel.moonfall` and `client/IronPressRenderer`. Check both distillation and infusion.
+- [Moonfall distillation in game](docs/visuals/workshop-optics/moonfall.mp4?raw=1). The player wants to refine the motion. The exact change is open. Start with `IronPressModel.moonfall` and `client/IronPressRenderer`. Check both distillation and infusion.
 - [Spindle Hollow repair](docs/visuals/workshop-details/9B.mp4?raw=1). The player wants the spider to lift and work on the actual tool with its arms. The tool currently stays on the bed. Coordinate `SpiderWorkshops.hollow` with the item transform in `client/WorkshopRenderer`. Current Spindle Hollow uses array layout 11, design 1. `WorkshopArray` applies the repair and charges the linked bank once at activation, then runs a 24-tick pulse.
 
 **Reproduce and verify**
