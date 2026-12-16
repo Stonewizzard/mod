@@ -249,6 +249,14 @@ public final class RegionalTests extends GameTestInstance {
       SpecimenBlockEntity.write(placed, volume);
       check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
           && ItemStack.matches(source, geode.template()), "Retain packed model and fresh template " + geode);
+      var exposed = removeLayers(h, placed, volume);
+      check(h, switch (exposed.deposit()) {
+        case AMBER, BROOD, STARFALL, WOODED -> false;
+        default -> true;
+      }, "Named sequences must support unaided excavation " + geode);
+      check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
+          && source.getHoverName().equals(placed.getHoverName()), "Keep the name and icon after opening " + geode);
+      finish(h, exposed, placed);
     }
     var template = GeodeShell.unopenedLayered();
     var stack = GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L));
@@ -270,37 +278,7 @@ public final class RegionalTests extends GameTestInstance {
       check(h, v.remaining() > original.remaining() + 700 && v.activeShell() == shell
           && v.work(FRONT, NORTH, Tool.DRILL) == v && !v.pullReady(),
           "Three real caps must guard the original geode " + shell);
-      int strokes = 0;
-      while (v.layerActive() && strokes < 20) {
-        int hit = OUTSIDE;
-        var tool = Tool.NONE;
-        search: for (int i = 0; i < v.limit(); i++) {
-          if (v.layerColor(i) < 0 || !v.visibleFrom(i, Direction.UP)) continue;
-          for (var t : new Tool[] {Tool.BRUSH, Tool.HAMMER, Tool.DRILL}) {
-            if (!v.preview(i, Direction.UP, t).changes()) continue;
-            hit = i;
-            tool = t;
-            break search;
-          }
-        }
-        check(h, hit != OUTSIDE, "Needs an accessible key for " + v.activeShell() + " above " + base);
-        var from = new net.minecraft.world.phys.Vec3((x(hit) + .5) / SIZE, 2, (z(hit) + .5) / SIZE);
-        var picked = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
-        check(h, picked != null && SpecimenShape.target(v, picked) == hit,
-            "Native shape and renderer disagree at layer " + v.activeShell());
-        var preview = v.preview(hit, Direction.UP, tool);
-        var next = v.work(hit, Direction.UP, tool);
-        var changed = BitSet.valueOf(v.cuts());
-        changed.xor(BitSet.valueOf(next.cuts()));
-        check(h, changed.get(hit) && changed.equals(preview.cells()) && next.condition() == 100,
-            "One band stroke must affect only its indicated pixels");
-        SpecimenBlockEntity.write(sample, next);
-        v = SpecimenBlockEntity.read(sample);
-        check(h, v.shells().equals(next.shells()) && Arrays.equals(v.cuts(), next.cuts())
-            && ItemStack.matches(sample, GeodeShell.placed(sample, h.getLevel().getRandom())),
-            "Packing must preserve the layer order and every partial cut");
-        strokes++;
-      }
+      v = removeLayers(h, sample, v);
       check(h, !v.layerActive() && original.remaining() == v.remaining() && v.pose() == original.pose()
           && v.deposit() == original.deposit(), "Reveal the intact regional puzzle");
       for (int i = 0; i < CELLS; i++)
@@ -309,6 +287,43 @@ public final class RegionalTests extends GameTestInstance {
         finish(h, v, sample);
     }
     verifyLayerHit(h);
+  }
+
+  private static SpecimenVolume removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v) {
+    var base = v.deposit();
+    int strokes = 0;
+    while (v.layerActive() && strokes < 20) {
+      int hit = OUTSIDE;
+      var tool = Tool.NONE;
+      search: for (int i = 0; i < v.limit(); i++) {
+        if (v.layerColor(i) < 0 || !v.visibleFrom(i, Direction.UP)) continue;
+        for (var t : new Tool[] {Tool.BRUSH, Tool.HAMMER, Tool.DRILL}) {
+          if (!v.preview(i, Direction.UP, t).changes()) continue;
+          hit = i;
+          tool = t;
+          break search;
+        }
+      }
+      check(h, hit != OUTSIDE, "Needs an accessible key for " + v.activeShell() + " above " + base);
+      var from = new net.minecraft.world.phys.Vec3((x(hit) + .5) / SIZE, 2, (z(hit) + .5) / SIZE);
+      var picked = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+      check(h, picked != null && SpecimenShape.target(v, picked) == hit,
+          "Native shape and renderer disagree at layer " + v.activeShell());
+      var preview = v.preview(hit, Direction.UP, tool);
+      var next = v.work(hit, Direction.UP, tool);
+      var changed = BitSet.valueOf(v.cuts());
+      changed.xor(BitSet.valueOf(next.cuts()));
+      check(h, changed.get(hit) && changed.equals(preview.cells()) && next.condition() == 100,
+          "One band stroke must affect only its indicated pixels");
+      SpecimenBlockEntity.write(sample, next);
+      v = SpecimenBlockEntity.read(sample);
+      check(h, v.shells().equals(next.shells()) && Arrays.equals(v.cuts(), next.cuts())
+          && ItemStack.matches(sample, GeodeShell.placed(sample, h.getLevel().getRandom())),
+          "Packing must preserve the layer order and every partial cut");
+      strokes++;
+    }
+    check(h, !v.layerActive(), "Every layer must open from above using tools alone");
+    return v;
   }
 
   private static void verifyLayerHit(GameTestHelper h) {

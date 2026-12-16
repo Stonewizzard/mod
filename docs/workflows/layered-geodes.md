@@ -1,10 +1,12 @@
 # Layered Ancient Geodes
 
-[Draft #118](https://github.com/Stonewizzard/mod/pull/118) builds on [the regional field trials](regional-geodes.md) at `5a76ceff49ad127e221e647e2e79a2c0146695a7`.
+[The 64-geode catalog](https://github.com/Stonewizzard/mod/pull/128) builds on [the layered excavation trial](https://github.com/Stonewizzard/mod/pull/118) and [the regional field trials](regional-geodes.md).
+
+[First rows](../visuals/geodes-64/creative-geodes.png) · [All 32 named sequences](../visuals/geodes-64/creative-geodes-bottom.png) · [Main tab](../visuals/geodes-64/creative-public.png) · [Minecraft capture run](https://github.com/Stonewizzard/mod/actions/runs/49713979263)
 
 ## Playtest
 
-Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement still rolls a fresh pose and buried find. The small icon at the upper left shows the top layer and the large icon shows the base. The separate vault reward stays in **Ancient Discoveries Testing**.
+Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement rolls a fresh pose and modifiers for a buried left pickaxe tip. The small icon at the upper left shows the top layer and the large icon shows the base. The separate vault reward stays in **Ancient Discoveries Testing**.
 
 All 32 named sequences can be solved with tools alone. Brush the two resin bands on Amber layers and hammer the three gold stars on Starfall layers. None uses Amber, Brood, Starfall or Wooded as the full base.
 
@@ -63,4 +65,4 @@ The original 16³ grid and first 4096 cut bits keep their addresses. A layer add
 
 This trial adds no Survival sources, reward bonuses or changes to regular geodes. It covers single-block geodes. The separate [large-geode branch](https://github.com/Stonewizzard/mod/pull/106) also changes picking and rendering. Reconcile the vertical row count with its footprint transform before combining the two.
 
-The field group includes `RegionalTests.verifyLayers`. It exercises every source shell, visible top access, native hit positions, partial cuts, reloads, the exposed base, a Survival drill stroke and recovery with unchanged rolls. During playtesting check whether the brightest points read clearly on steep terrain and how long stacked brush trials take relative to a regular find.
+The field group includes `RegionalTests.verifyLayers`. It solves all 32 named sequences through recovery, checking the icon and name after the last cap comes off. It exercises every source shell, visible top access, native hit positions, partial cuts, reloads, the exposed base, a Survival drill stroke and recovery with unchanged rolls. During playtesting check whether the brightest points read clearly on steep terrain and how long stacked brush trials take relative to a regular find.
