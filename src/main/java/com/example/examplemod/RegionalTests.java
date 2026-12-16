@@ -383,6 +383,13 @@ public final class RegionalTests extends GameTestInstance {
         && ItemStack.matches(be.pickup(), saved.pickup())
         && ArtifactModifiers.read(saved.pickup()).equals(ArtifactModifiers.read(sample)),
         "An actual Survival drill stroke and its seal survive reload");
+    var packed = be.pickup();
+    level.removeBlock(pos, false);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var reopened = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    reopened.place(packed);
+    check(h, reopened.strokes() == 1 && ItemStack.matches(packed, reopened.pickup()),
+        "Packing and replacing a partially opened layer preserves the stroke count and cuts");
     level.removeBlock(pos, false);
   }
 
