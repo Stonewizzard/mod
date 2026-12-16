@@ -115,7 +115,26 @@ final class GeodeLayers {
     return true;
   }
 
+  private boolean aftershock(SpecimenVolume v, int n) {
+    return n == 1 && v.deposit() == Deposit.FAULTED && v.activeShell() == GeodeShell.SPIRED
+        && shells.equals(List.of(GeodeShell.FULGURITE, GeodeShell.SPIRED));
+  }
+
+  // A normal arm bore removes a whole strip, including its half of the junction.
+  private boolean crossing(SpecimenVolume v, int n, int x, int z) {
+    if (radius(x) >= 2 || radius(z) >= 2 || !aftershock(v, n)) return false;
+    for (int row = 6; row <= 9; row++)
+      for (int col = 6; col <= 9; col++) {
+        int y = first[col + SIZE * row];
+        if (y == 0 || v.material(gridCell(col, y, row)) == Material.AIR) return false;
+      }
+    return true;
+  }
+
   String hint(SpecimenVolume v, int n) {
+    if (aftershock(v, n))
+      return crossing(v, n, 7, 7) ? "Drill the blue center for two strips or a pale arm for one"
+          : "Drill the pale arms one strip at a time";
     if (bridge(v, n, 7, 3) || bridge(v, n, 7, 4)
         || bridge(v, n, 7, 11) || bridge(v, n, 7, 12))
       return "Hammer blue seams for pairs or gold keys for singles";
@@ -198,7 +217,7 @@ final class GeodeLayers {
   int color(SpecimenVolume volume, int n, int i, int sequence) {
     var s = shells.get(n);
     int x = x(i), z = z(i);
-    if (bridge(volume, n, x, z)) return 0x57dcff;
+    if (bridge(volume, n, x, z) || crossing(volume, n, x, z)) return 0x57dcff;
     boolean lit = key(s, x, z) && (sequence < 0 || group(s, x, z) == sequence);
     int tone = lit ? ((x + 2 * z) % 4 == 0 ? 2 : 3)
         : (x / 3 + z / 3 + group(s, x, z)) % 3 == 0 ? 0 : 1;
@@ -209,12 +228,14 @@ final class GeodeLayers {
     var cuts = new BitSet();
     var s = shells.get(n);
     int group = group(s, x(hit), z(hit));
+    boolean bore = crossing(v, n, x(hit), z(hit));
     boolean pair = bridge(v, n, x(hit), z(hit));
     if (index(hit) == n && tool == pattern(s).tool() && (pair || key(s, x(hit), z(hit)))
         && (sequence < 0 || group == sequence)) {
       for (int i = bands[n].nextSetBit(0); i >= 0; i = bands[n].nextSetBit(i + 1)) {
         if (v.material(i) == Material.AIR) continue;
-        if (group == group(s, x(i), z(i)) || pair && z(i) / 8 == z(hit) / 8
+        if (group == group(s, x(i), z(i)) || bore && x(i) >= 4 && x(i) < 12
+            || pair && z(i) / 8 == z(hit) / 8
             || s == GeodeShell.TUFA
             && (x(i) / 8 == x(hit) / 8 || z(i) / 8 == z(hit) / 8)) cuts.set(i);
       }

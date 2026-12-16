@@ -364,6 +364,7 @@ public final class RegionalTests extends GameTestInstance {
 
   private static void verifyLayers(GameTestHelper h) {
     for (int seed = 0; seed < 3; seed++) {
+      verifyAftershock(h, seed);
       verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
       verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
     }
@@ -431,6 +432,65 @@ public final class RegionalTests extends GameTestInstance {
       if (v.material(i) != Material.AIR) return i;
     }
     throw new AssertionError("Missing sheet column " + x + "," + z);
+  }
+
+  private static void verifyAftershock(GameTestHelper h, int seed) {
+    var sample = RegionalStudies.layered(seed, LayeredGeode.AFTERSHOCK.recipe);
+    var start = SpecimenBlockEntity.read(sample);
+    var sheet = start.work(sheetTarget(start, 7, 3), Direction.UP, Tool.HAMMER);
+    check(h, sheet.activeShell() == GeodeShell.SPIRED && sheet.layerHint().contains("two strips"),
+        "Expose the Spired crossing with one lightning strike");
+    var expected = new BitSet();
+    for (int i = 0; i < sheet.limit(); i++)
+      if (sheet.material(i) != Material.AIR && sheet.layerColor(i) >= 0 && x(i) >= 4 && x(i) < 12) expected.set(i);
+    for (int x = 6; x <= 9; x++)
+      for (int z = 6; z <= 9; z++) {
+        int hit = sheetTarget(sheet, x, z);
+        var from = new net.minecraft.world.phys.Vec3((x + .5) / SIZE, 2, (z + .5) / SIZE);
+        var pick = new SpecimenShape(sheet).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+        check(h, pick != null && SpecimenShape.target(sheet, pick) == hit
+            && sheet.layerColor(hit) == 0x57dcff
+            && !sheet.preview(hit, Direction.UP, Tool.HAMMER).changes()
+            && sheet.preview(hit, Direction.UP, Tool.DRILL).cells().equals(expected),
+            "Only the drill should bore both center strips at the crossing");
+      }
+    check(h, !sheet.preview(sheetTarget(sheet, 5, 5), Direction.UP, Tool.DRILL).changes(),
+        "A miss outside the arms is harmless");
+    var pair = sheet.work(sheetTarget(sheet, 7, 7), Direction.UP, Tool.DRILL);
+    var changed = BitSet.valueOf(pair.cuts());
+    changed.xor(BitSet.valueOf(sheet.cuts()));
+    check(h, changed.equals(expected) && pair.condition() == 100, "Remove exactly the center strips");
+    SpecimenBlockEntity.write(sample, pair);
+    var restored = SpecimenBlockEntity.read(sample);
+    check(h, Arrays.equals(restored.cuts(), pair.cuts()), "Keep both strips open when packed");
+    for (int x : new int[] {2, 13})
+      restored = restored.work(sheetTarget(restored, x, 7), Direction.UP, Tool.DRILL);
+    check(h, !restored.layerActive() && restored.condition() == 100 && restored.remaining()
+        == SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.FAULTED)).remaining(),
+        "Two outside bores must expose untouched Faulted");
+    for (int x : new int[] {5, 10}) {
+      var one = sheet.work(sheetTarget(sheet, x, 7), Direction.UP, Tool.DRILL);
+      int other = sheetTarget(one, x == 5 ? 8 : 7, 7);
+      check(h, one != sheet && one.layerColor(other) != 0x57dcff
+          && !one.layerHint().contains("two strips"), "Retire the bonus after either middle single");
+      var two = one.work(other, Direction.UP, Tool.DRILL);
+      check(h, Arrays.equals(two.cuts(), pair.cuts()), "The remaining arm is still drillable");
+      var rest = removeLayers(h, sample.copy(), two);
+      check(h, rest.strokes() == 2 && Arrays.equals(rest.volume().cuts(), restored.cuts()),
+          "Four ordinary strokes must leave the same base");
+    }
+    var outer = sheet.work(sheetTarget(sheet, 2, 7), Direction.UP, Tool.DRILL);
+    check(h, outer != sheet && outer.preview(sheetTarget(outer, 6, 7), Direction.UP, Tool.DRILL)
+        .cells().equals(expected), "An outer stroke preserves the crossing");
+    var control = RegionalStudies.layered(seed, Deposit.SALT, GeodeShell.FULGURITE, GeodeShell.SPIRED);
+    var raw = SpecimenBlockEntity.read(control);
+    var plain = raw.work(sheetTarget(raw, 7, 3), Direction.UP, Tool.HAMMER);
+    int center = sheetTarget(plain, 7, 7);
+    var single = plain.work(center, Direction.UP, Tool.DRILL);
+    check(h, single != plain && plain.layerColor(center) != 0x57dcff
+        && removeLayers(h, control, single).strokes() == 3, "Keep unrelated Spired stacks unchanged");
+    SpecimenBlockEntity.write(sample, restored);
+    finish(h, new Route(restored, 4, 0), sample);
   }
 
   private static void verifyPairedSheet(GameTestHelper h, int seed, LayeredGeode name, int ordinary) {
