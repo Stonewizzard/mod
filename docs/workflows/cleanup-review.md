@@ -9,7 +9,7 @@
 - All six Ancient Artifact rarities move from the mod and Ingredients tabs to Testing. Sniffer and Cruncher loot stays the same.
 - The test samples include 15 Random Test parts, six Scaling Test Pickaxes and five Ancient Test parts.
 
-[Minecraft screenshots](https://github.com/Stonewizzard/mod/actions/runs/49710688840) · [First rows](../visuals/creative-cleanup/creative-public.png) · [Equipment](../visuals/creative-cleanup/creative-equipment.png) · [Testing](../visuals/creative-cleanup/creative-testing.png)
+[Minecraft screenshots](https://github.com/Stonewizzard/mod/actions/runs/49712368700) · [First rows](../visuals/creative-cleanup/creative-public.png) · [Equipment](../visuals/creative-cleanup/creative-equipment.png) · [Testing](../visuals/creative-cleanup/creative-testing.png)
 
 | Station in Testing | [Workshop with a related action](workshop-controls.md) |
 | --- | --- |
