@@ -1,0 +1,80 @@
+package com.example.examplemod;
+
+import java.util.Locale;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+/** Named, repeatable challenges. Only the geology is fixed, never the buried find. */
+enum LayeredGeode {
+  BRINE("SALT/RIVERBED"),
+  HALITE("SALT/SHALE"),
+  SALTMARSH("SALT/REEDED/BOG"),
+  EVAPORITE("SALT/RIPPLED/TUFA/DESERT"),
+  RIME("FROSTBOUND/DRIPSTONE"),
+  ICEBERG("FROSTBOUND/CORAL"),
+  SNOWFIELD("FROSTBOUND/SANDSTONE/PLAIN"),
+  PERMAFROST("FROSTBOUND/MOSSY/BOG/PETRIFIED"),
+  SUNSTONE("AMBER/MICA"),
+  COPAL("AMBER/HONEYCOMB"),
+  ROSIN("AMBER/MYCELIAL/PETRIFIED"),
+  SUNDEW("AMBER/CORAL/REEDED/BOG"),
+  OBSIDIAN("CINDER/MIRROR"),
+  SCORIA("CINDER/TUFA"),
+  KILN("CINDER/HARDENED/BASALT"),
+  CALDERA("CINDER/BASALT/FAULTED/ERODED"),
+  THUNDERHEAD("FULGURITE/LODESTONE"),
+  STORMGLASS("FULGURITE/DESERT"),
+  AFTERSHOCK("FULGURITE/SPIRED/FAULTED"),
+  TEMPEST("FULGURITE/FROSTBOUND/RIVERBED/WHISPERING"),
+  MOONSTONE("STARFALL/ORBIT"),
+  ECLIPSE("STARFALL/VOID"),
+  METEORITE("STARFALL/FAULTED/CINDER"),
+  AURORA("STARFALL/MICA/LODESTONE/FROSTBOUND"),
+  MOREL("MYCELIAL/REEDED"),
+  TRUFFLE("MYCELIAL/BOG"),
+  LICHEN("MYCELIAL/MOSSY/SHALE"),
+  FAIRYRING("MYCELIAL/HONEYCOMB/AMBER/ORBIT"),
+  ATOLL("CORAL/SALT"),
+  LAGOON("CORAL/RIVERBED"),
+  NACRE("CORAL/MICA/MIRROR"),
+  REEF("CORAL/SALT/DRIPSTONE/BASALT");
+
+  final String recipe;
+  private final String id;
+
+  LayeredGeode(String recipe) {
+    this.recipe = recipe;
+    id = name().toLowerCase(Locale.ROOT) + "_geode";
+  }
+
+  ItemStack template() {
+    var stack = GeodeShell.unopenedLayered();
+    var data = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+    data.putString("examplemod:layers", recipe);
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+    display(stack);
+    return stack;
+  }
+
+  private void display(ItemStack stack) {
+    stack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath(ExampleMod.MODID, id));
+    stack.set(DataComponents.ITEM_NAME, Component.translatable("item.examplemod." + id));
+  }
+
+  static void display(ItemStack stack, SpecimenVolume volume) {
+    if (!volume.shells().isEmpty()) {
+      var recipe = String.join("/", volume.shells().stream().map(Enum::name).toList())
+          + "/" + volume.deposit().name();
+      for (var geode : values()) {
+        if (geode.recipe.equals(recipe)) {
+          geode.display(stack);
+          return;
+        }
+      }
+    }
+    GeodeShell.of(volume).display(stack);
+  }
+}

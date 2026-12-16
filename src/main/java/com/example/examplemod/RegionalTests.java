@@ -238,6 +238,18 @@ public final class RegionalTests extends GameTestInstance {
   }
 
   private static void verifyLayers(GameTestHelper h) {
+    var recipes = new java.util.HashSet<String>();
+    for (var geode : LayeredGeode.values()) {
+      var source = geode.template();
+      var placed = GeodeShell.placed(source, net.minecraft.util.RandomSource.create(42L));
+      var volume = SpecimenBlockEntity.read(placed);
+      check(h, recipes.add(geode.recipe) && volume.layerActive()
+          && geode.recipe.equals(String.join("/", volume.shells().stream().map(Enum::name).toList())
+              + "/" + volume.deposit().name()), "Check layers and base of " + geode);
+      SpecimenBlockEntity.write(placed, volume);
+      check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
+          && ItemStack.matches(source, geode.template()), "Retain packed model and fresh template " + geode);
+    }
     var template = GeodeShell.unopenedLayered();
     var stack = GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L));
     check(h, ItemStack.matches(stack, GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L)))
