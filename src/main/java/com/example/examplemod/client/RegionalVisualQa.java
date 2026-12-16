@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import com.example.examplemod.RegionalStudies;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -109,6 +110,14 @@ final class RegionalVisualQa {
             GeodeShell.AMBER, GeodeShell.MYCELIAL));
         player.inventoryMenu.broadcastChanges();
       }
+      case "regional_truffle" -> {
+        // Leave a clear approach on all four sides, away from the three gallery stands.
+        current = origin.north(4);
+        player.level().setBlock(current.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
+        player.getInventory().setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.BOG,
+            GeodeShell.MYCELIAL));
+        player.inventoryMenu.broadcastChanges();
+      }
       case "regional_left" -> current = origin.east(2);
       case "regional_center" -> current = origin;
       case "regional_right" -> current = origin.west(2);
@@ -173,6 +182,22 @@ final class RegionalVisualQa {
       case "regional_rosin_low" -> look(player, foot.add(-.15625, 10.5 / 18, -2.23),
           foot.add(-.15625, 10.5 / 18, 0));
       case "regional_rosin_view" -> look(player, foot.add(-1.4, 1.25, -1.85), foot.add(0, .53, 0));
+      case "regional_truffle_roof" -> look(player, foot.add(.03125, 3.1, -.40625),
+          foot.add(.03125, 0, -.40625));
+      case "regional_truffle_west", "regional_truffle_east" -> {
+        int side = action.endsWith("west") ? -1 : 1;
+        look(player, foot.add(side * 1.8, player.getEyeHeight() - 1, .03125),
+            foot.add(side * .5, .5, .03125));
+      }
+      case "regional_truffle_north", "regional_truffle_south", "regional_truffle_rear_high",
+          "regional_truffle_drain", "regional_truffle_drain_high" -> {
+        boolean drain = action.startsWith("regional_truffle_drain");
+        int side = drain || action.endsWith("north") ? -1 : 1;
+        double height = player.getEyeHeight() - (action.endsWith("high") ? 0 : 1);
+        // The removed cap still counts towards the grid height. Aim at row 2 on the wall.
+        look(player, foot.add(.03125, height, side * 1.8),
+            foot.add(.03125, drain ? 2.5 / 17 : .5, side * .5));
+      }
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
@@ -198,6 +223,12 @@ final class RegionalVisualQa {
     }
   }
 
+  private static JsonArray cells(java.util.BitSet mask) {
+    var indices = new JsonArray();
+    mask.stream().forEach(indices::add);
+    return indices;
+  }
+
   static void observe(Minecraft mc, JsonObject state) {
     var at = current;
     if (at == null || mc.level == null || mc.player == null) return;
@@ -219,11 +250,14 @@ final class RegionalVisualQa {
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
+    boolean traceBog = v.deposit() == SpecimenVolume.Deposit.BOG && v.height() == 17;
+    if (traceBog) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);
     var stroke = v.preview(i, hit.getDirection(), SpecimenVolume.Tool.of(ArchaeologyContent.role(held)));
     state.addProperty("fieldHit", i);
     state.addProperty("fieldFace", hit.getDirection().name());
+    if (traceBog) state.add("fieldPreviewCells", cells(stroke.cells()));
     state.addProperty("fieldPreview", stroke.cells().cardinality());
     state.addProperty("fieldRisk", stroke.damage());
   }

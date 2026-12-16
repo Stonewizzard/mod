@@ -395,6 +395,67 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                     clean('rosin-after-' + stage)
                     time.sleep(2.5)
             print('ROSIN_ROUTE', rosin, flush=True)
+            key(2)
+            command('regional_truffle')
+            expect(fieldHeld='find', fieldModel='examplemod:truffle_geode', fieldFloor=True)
+            use()
+            expect(fieldVariant='BOG', fieldPose='FLAT', fieldCuts=0, fieldCondition=100)
+            truffle = {}
+
+            def truffle_stroke(stage, before):
+                use()
+                if stage == 'roof':
+                    capture('regional-truffle-refusal', .5)
+                after = expect(fieldVariant='BOG', fieldCondition=100,
+                               fieldCuts=before['fieldCuts'] + before['fieldPreview'])
+                assert set(after['fieldCutCells']) == (
+                    set(before['fieldCutCells']) | set(before['fieldPreviewCells'])), (before, after)
+                truffle[stage] = {'hit': before['fieldHit'], 'preview': before['fieldPreview'],
+                                  'cuts': after['fieldCuts'], 'condition': after['fieldCondition']}
+
+            def truffle_views(opened):
+                key(9)
+                expect(fieldHeld='empty')
+                # The drained north wall exposes row 8 one voxel farther back.
+                for view, face, eye, hit in (
+                        ('south', 'SOUTH', 62, 3976), ('rear_high', 'SOUTH', 162, 3976),
+                        ('west', 'WEST', 62, 2176), ('east', 'EAST', 62, 2191),
+                        ('north', 'NORTH', 62, 392 if opened else 136), ('top', 'UP', 310, 2248)):
+                    command('regional_top' if view == 'top' else 'regional_truffle_' + view)
+                    expect(fieldVariant='BOG', fieldFace=face, fieldEyeY=eye, fieldHit=hit,
+                           fieldCuts=308 if opened else 252, fieldCondition=100)
+                    clean(('truffle-open-' if opened else 'truffle-') + view)
+
+            key(5)
+            # Same four spore positions as Lichen, now on the Bog skyline.
+            for n, (stage, hit) in enumerate([('nw', 754), ('ne', 762), ('sw', 2802), ('se', 2794)]):
+                command('regional_lichen_' + stage)
+                s = expect(fieldVariant='BOG', fieldRole=2, fieldFace='UP', fieldHit=hit,
+                           fieldReady=True, fieldRisk=0, fieldCuts=n * 63, fieldPreview=63)
+                if stage == 'se':
+                    time.sleep(3.4)
+                    capture('regional-truffle-last-spore', .4)
+                truffle_stroke(stage, s)
+            capture('regional-truffle-transition', .5)
+            truffle_views(False)
+            key(4)
+            command('regional_truffle_roof')
+            s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='UP', fieldHit=504,
+                       fieldReady=True, fieldRisk=0, fieldCuts=252, fieldPreview=0)
+            capture('regional-truffle-roof', .4)
+            truffle_stroke('roof', s)
+            time.sleep(3.4)
+            for view, eye in [('drain_high', 162), ('drain', 62)]:
+                command('regional_truffle_' + view)
+                s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='NORTH', fieldEyeY=eye,
+                           fieldHit=40, fieldReady=True, fieldRisk=0, fieldCuts=252, fieldPreview=56)
+                assert set(s['fieldPreviewCells']) == {
+                    x + y * 16 for x in range(6, 10) for y in range(1, 15)}, s
+                capture('regional-truffle-' + view + '-aim', .4)
+            truffle_stroke('drain', s)
+            capture('regional-truffle-drained', .5)
+            truffle_views(True)
+            print('TRUFFLE_ROUTE', truffle, flush=True)
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
@@ -413,6 +474,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
-        'condition': 100, 'refusalFree': True,
+        'truffle': truffle, 'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
