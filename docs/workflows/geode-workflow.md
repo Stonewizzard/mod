@@ -30,7 +30,7 @@ The 18 follow-ups below use the tests in the sequence review. Keep the other 14 
 - [ ] Fairyring
 - [ ] Caldera
 - [ ] Meteorite
-- [ ] Saltmarsh
+- [x] Saltmarsh
 - [ ] Evaporite
 - [ ] Rime
 - [ ] Snowfield
@@ -264,4 +264,14 @@ The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807
 
 The log confirms regional_environment ran. Independent code review found no blocking issues. Across three poses the test checks 192 final hits and repeats each drill into the roof without opening the drain. Packing before the last strip and after one representative finish per strip preserves the cuts. Salt removes 252 cells, reeds another 252 and the separate low drill 56, for 560 at full condition. One route per pose continues through the reward check. Stroke and brush totals are solver counts. No human playtest.
 
-**Next.** Compare the last strip and exposed Bog against bare Bog and Truffle in the Minecraft window, including roof refusal and both drain cursor heights. Keep visual acceptance open.
+**Implementation and review.** [Native comparison driver](https://github.com/Stonewizzard/mod/commit/eae30eff6adc455e18b960ffe84d8a2884d76ab2) · [Leaf trail and cue tests](https://github.com/Stonewizzard/mod/commit/f512ef4f45c6ca89e5b0580961e6f156e4cf8e54) · [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49845535890/job/153592067169) after retrying unrelated anvil_tier6 and pickaxe_fittings failures. The independent reviewer confirmed 146 changed Bog cells, no lost gold targets and the three camera heights for the different grids. The review flagged a missed roof click as a possible false pass, so the refusal prompt matters.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49845535786/artifacts/17024080415) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49845535786/artifacts/17021644814)
+
+**Native comparison.** The [original](https://github.com/Stonewizzard/mod/actions/runs/49845535786/job/153590372567) restored the three rule and test files from eae30ef. The [revision](https://github.com/Stonewizzard/mod/actions/runs/49845535786/job/153597879724) ran after a package mirror retry. Both logged SALTMARSH_ROUTE, BOG_ROUTE, TRUFFLE_ROUTE and REGIONAL_NATIVE_PASS with regional scope. The final drill at 2557 took 62, the roof attempt at 2541 took zero, and the low drill at 40 took 56. Both JSON records end at 560 cuts and 100 condition. Bare Bog and Truffle ended at 56 and 308. The clients used Creative input, seed 123, flat pose and two simulated heights on the same pedestal.
+
+**Visual pass.** The judge inspected 28 reduced frames from each job. Compare `regional-saltmarsh-last-strip.png`, `-last-stalk.png`, `-top.png`, `-south.png` and `-refusal.png`. The old roof was blank. Two green leaf pairs now point along the stem. From behind, either direction leads around to the front. The sides are dimmer against the earth bands. The refusal restores the leaf hint. Both drain aim views show the crosshair inside the outlet. The high cursor almost fills the target vertically. Only the low aim supplies the click. All six open views lose the trail. Human first attempts remain open.
+
+### Sundew
+
+**Decision under test.** The design judge chose two blue Y forks on the Reeded sheet, one per half. Each joins two strips without replacing a gold key. Taking a single extinguishes only its own fork. The independent reviewer checked the 16 new targets and advised confirming old misses in post-click views. Check all three poses, both orders, six to eight cap strokes, partial packing, a broken fork, a separate drain and the original reward. Compare the two native routes against Saltmarsh and bare Bog before acceptance.

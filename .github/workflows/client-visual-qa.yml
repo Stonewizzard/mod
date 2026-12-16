@@ -124,9 +124,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Compare Saltmarsh against the original rules with the same driver
+      - name: Compare Sundew against the original rules with the same driver
         if: matrix.variant == 'original'
-        run: git restore --source=eae30eff6adc455e18b960ffe84d8a2884d76ab2 -- src/main/java/com/example/examplemod/{RegionalChallenge,RegionalTests,GeodeLayers}.java
+        run: |
+          git restore --source=704dbf823b533b26d10e05f39c01c3141bf4630d -- src/main/java/com/example/examplemod/{RegionalTests,GeodeLayers}.java
+          echo "SUNDEW_ORIGINAL=1" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -250,12 +252,12 @@ jobs:
       - name: Export real screenshots for visual inspection
         if: always()
         run: python3 tools/client_qa/export_evidence.py
-      - name: Preview Saltmarsh views for draft review
+      - name: Preview Sundew views for draft review
         if: always() && github.ref == 'refs/heads/codex/geode-workflow'
         run: |
           cd build/client-qa/captures
           if [[ -f ../result.json ]]; then cat ../result.json; echo; fi
-          for name in regional-saltmarsh-*.png regional-{bog,truffle}-{south,top,north,drain-aim}.png; do
+          for name in regional-sundew-*.png regional-saltmarsh-{last-strip,top,drain-aim}.png; do
             if [[ -f "$name" ]]; then
               echo "VIEW_START $name"
               convert "$name" -resize 720x -quality 90 jpeg:- | base64 -w 8192

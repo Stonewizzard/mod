@@ -110,8 +110,8 @@ final class RegionalVisualQa {
             GeodeShell.AMBER, GeodeShell.MYCELIAL));
         player.inventoryMenu.broadcastChanges();
       }
-      case "regional_bog", "regional_truffle", "regional_saltmarsh" -> {
-        // Use the same isolated pedestal for all three Bog approaches.
+      case "regional_bog", "regional_truffle", "regional_saltmarsh", "regional_sundew" -> {
+        // Use the same isolated pedestal for all Bog approaches.
         current = origin.north(4);
         player.level().removeBlock(current, false);
         player.level().setBlock(current.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
@@ -119,6 +119,8 @@ final class RegionalVisualQa {
         player.getInventory().setItem(1, switch (action) {
           case "regional_bog" -> RegionalStudies.sample(123, bog);
           case "regional_truffle" -> RegionalStudies.layered(123, bog, GeodeShell.MYCELIAL);
+          case "regional_sundew" -> RegionalStudies.layered(123, bog,
+              GeodeShell.AMBER, GeodeShell.CORAL, GeodeShell.REEDED);
           default -> RegionalStudies.layered(123, bog, GeodeShell.SALT, GeodeShell.REEDED);
         });
         player.inventoryMenu.broadcastChanges();
@@ -178,6 +180,11 @@ final class RegionalVisualQa {
         int x = action.endsWith("west") ? 3 : action.endsWith("east") ? 11 : action.endsWith("w") ? 2 : 10;
         int z = action.endsWith("st") ? 8 : action.contains("_n") ? 2 : 10;
         var spot = foot.add((x - 7.5) / 16, 0, (z - 7.5) / 16);
+        look(player, spot.add(0, 3.1, 0), spot);
+      }
+      case "regional_fan_n", "regional_fan_s" -> {
+        boolean north = action.endsWith("_n");
+        var spot = foot.add(north ? -.28125 : .21875, 0, north ? -.40625 : .40625);
         look(player, spot.add(0, 3.1, 0), spot);
       }
       case "regional_resin_w", "regional_resin_e" -> {

@@ -1,5 +1,6 @@
 """Exercise all three deposits with Survival inputs and compare exact previews with actual cuts."""
 import json
+import os
 import time
 
 
@@ -410,6 +411,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                     use()
                     if stage == 'roof':
                         capture(prefix + 'refusal', .5)
+                    elif stage.startswith('fork_') and not before['fieldPreview']:
+                        capture(prefix + stage + '-refusal', .5)
                     total += before['fieldPreview']
                     after = expect(fieldVariant='BOG', fieldCondition=100, fieldCuts=total)
                     assert set(after['fieldCutCells']) == (
@@ -430,27 +433,44 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                                fieldCuts=total, fieldCondition=100)
                         clean(name + ('-open-' if opened else '-') + view)
 
+                def reed_view(label):
+                    key(9)
+                    expect(fieldHeld='empty')
+                    command('regional_top')
+                    expect(fieldCuts=total, fieldFace='UP')
+                    clean(name + '-' + label)
+
                 for stage, view, role, hit, cells in layers:
                     if name == 'saltmarsh' and stage == 'east':
-                        key(9)
-                        command('regional_top')
-                        expect(fieldHeld='empty', fieldCuts=442, fieldFace='UP')
-                        clean('saltmarsh-last-strip')
+                        reed_view('last-strip')
+                    if stage == 'fork_w':
+                        for angle, eye in [('south', 62), ('rear_high', 162)]:
+                            key(9)
+                            command('regional_truffle_' + angle)
+                            expect(fieldHeld='empty', fieldEyeY=eye, fieldFace='SOUTH', fieldCuts=504)
+                            clean('sundew-reeds-' + angle)
+                        reed_view('reeds')
                     key(3 + role)
                     command('regional_' + view)
                     s = expect(fieldVariant='BOG', fieldRole=role, fieldFace='UP', fieldHit=hit,
                                fieldReady=True, fieldRisk=0, fieldCuts=total, fieldPreview=cells)
-                    if stage == layers[-1][0]:
+                    if stage.startswith('fork_'):
+                        time.sleep(3.4)
+                        capture(prefix + stage + '-aim', .4)
+                    elif stage == layers[-1][0]:
                         time.sleep(3.4)
                         capture(prefix + ('last-spore' if role == 2 else 'last-stalk'), .4)
                     stroke(stage, s)
+                    if stage == 'fork_w':
+                        reed_view('after-west')
                 if layers:
                     capture(prefix + 'transition', .5)
                 views(False)
                 key(4)
-                marsh = name == 'saltmarsh'
-                command('regional_river_next_east' if marsh else 'regional_truffle_roof')
-                s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='UP', fieldHit=2541 if marsh else 504,
+                roof, roof_hit = {'saltmarsh': ('river_next_east', 2541),
+                                  'sundew': ('lichen_east', 2267)}.get(name, ('truffle_roof', 504))
+                command('regional_' + roof)
+                s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='UP', fieldHit=roof_hit,
                            fieldReady=True, fieldRisk=0, fieldCuts=total, fieldPreview=0)
                 capture(prefix + 'roof', .4)
                 stroke('roof', s)
@@ -476,6 +496,18 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                 ('salt', 'top', 2, 2280, 252), ('west', 'lichen_nw', 1, 754, 62),
                 ('inner_west', 'stalk', 1, 1509, 64), ('inner_east', 'lichen_se', 1, 2794, 64),
                 ('east', 'river_next_east', 1, 2557, 62)])
+            # The original comparison build must miss both fork positions, then use all four singles.
+            original = os.getenv('SUNDEW_ORIGINAL') == '1'
+            pair = 0 if original else 126
+            sundew_layers = [
+                ('amber_w', 'resin_w', 2, 4467, 126), ('amber_e', 'resin_e', 2, 4219, 126),
+                ('fan_n', 'fan_n', 2, 4371, 126), ('fan_s', 'fan_s', 2, 4587, 126),
+                ('fork_w', 'lichen_west', 1, 2291, pair), ('fork_e', 'lichen_east', 1, 2283, pair)]
+            if original:
+                sundew_layers.extend([
+                    ('west', 'lichen_nw', 1, 754, 62), ('inner_west', 'stalk', 1, 1509, 64),
+                    ('inner_east', 'lichen_se', 1, 2794, 64), ('east', 'river_next_east', 1, 2557, 62)])
+            sundew = bog_route('sundew', sundew_layers)
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
@@ -494,6 +526,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
-        'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'condition': 100, 'refusalFree': True,
+        'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
+        'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)

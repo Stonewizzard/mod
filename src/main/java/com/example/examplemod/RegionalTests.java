@@ -611,6 +611,7 @@ public final class RegionalTests extends GameTestInstance {
       verifyRosin(h, seed);
       verifyTruffle(h, seed);
       verifySaltmarsh(h, seed);
+      verifySundew(h, seed);
       verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
       verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
     }
@@ -703,6 +704,119 @@ public final class RegionalTests extends GameTestInstance {
       check(h, pick != null && pick.getDirection() == face && SpecimenShape.target(v, pick) == i,
           "See the spore at " + i + " from " + face + " at eye height " + eye);
     }
+  }
+
+  private static void verifySundew(GameTestHelper h, int seed) {
+    var up = Direction.UP;
+    var drill = Tool.DRILL;
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.BOG));
+    var sample = RegionalStudies.layered(seed, LayeredGeode.SUNDEW.recipe);
+    var sheet = SpecimenBlockEntity.read(sample);
+    // Amber halves, Coral fans and reed strips on the original Bog skyline.
+    var masks = new BitSet[8];
+    for (int n = 0; n < masks.length; n++) masks[n] = new BitSet();
+    var halves = new BitSet[] {new BitSet(), new BitSet()};
+    var forks = new BitSet();
+    for (int i = 0; i < CELLS; i++) {
+      if (!bare.exposed(i, up)) continue;
+      int x = x(i), y = y(i), z = z(i), u = x % 8;
+      masks[x / 8].set(gridCell(x, y + 3, z));
+      masks[2 + z / 8].set(gridCell(x, y + 2, z));
+      int reed = gridCell(x, y + 1, z);
+      masks[4 + x / 4].set(reed);
+      halves[x / 8].set(reed);
+      if (z == 7 && (u == 2 || u == 5) || z == 8 && u >= 2 && u <= 5
+          || z == 9 && (u == 3 || u == 4)) forks.set(reed);
+    }
+    int outlet = cell(8, 2, 0);
+    var covered = new BitSet();
+    for (int n = 0; n < 4; n++) {
+      int hit = sheetTarget(sheet, n % 2 == 0 ? 3 : 11, n < 2 ? 7 : n == 2 ? 1 : 14);
+      check(h, sheet.layerColor(forks.nextSetBit(0)) != 0x57dcff && !sheet.layerHint().contains("fork")
+          && sheet.preview(hit, up, Tool.BRUSH).cells().equals(masks[n]),
+          "Finish both resin bands and both coral fans before lighting the forks");
+      sheet = sheet.work(hit, up, Tool.BRUSH);
+      covered.or(masks[n]);
+      check(h, BitSet.valueOf(sheet.cuts()).equals(covered), "Brush one intact cap half");
+    }
+    var other = SpecimenBlockEntity.read(RegionalStudies.layered(seed, "CORAL/AMBER/REEDED/BOG"))
+        .withCuts(covered, 0, true);
+    check(h, forks.cardinality() == 16 && sheet.activeShell() == GeodeShell.REEDED
+        && other.activeShell() == GeodeShell.REEDED && sheet.layerHint().contains("fork")
+        && !other.layerHint().contains("fork"), "Only Sundew offers paired reeds");
+    var packed = sample.copy();
+    for (int i = 0; i < sheet.limit(); i++) {
+      if (sheet.material(i) == Material.AIR || sheet.layerColor(i) < 0) continue;
+      check(h, sheet.layerColor(i) == (forks.get(i) ? 0x57dcff : other.layerColor(i)),
+          "Keep the ordinary stalks and mark exactly two Y forks");
+      int side = x(i) / 8;
+      if (!forks.get(i)) {
+        check(h, sheet.preview(i, up, drill).cells().equals(other.preview(i, up, drill).cells()),
+            "Keep each ordinary drill target and miss");
+        continue;
+      }
+      check(h, sheet.visibleFrom(i, up) && sheet.preview(i, up, drill).cells().equals(halves[side])
+          && sheet.work(i, up, Tool.BRUSH) == sheet && sheet.work(i, up, Tool.HAMMER) == sheet
+          && other.layerColor(i) != 0x57dcff && other.work(i, up, drill) == other,
+          "Every cyan point drills only its half, in Sundew alone");
+      var gap = (BitSet) covered.clone();
+      gap.set(i);
+      SpecimenBlockEntity.write(packed, sheet.withCuts(gap, 0, true));
+      var chipped = SpecimenBlockEntity.read(packed);
+      int near = sheetTarget(sheet, 8 * side + (x(i) % 8 == 3 ? 4 : 3), 8);
+      int far = sheetTarget(sheet, 8 * (1 - side) + 3, 8);
+      check(h, chipped.layerColor(near) == other.layerColor(near) && chipped.work(near, up, drill) == chipped
+          && chipped.layerColor(far) == 0x57dcff && chipped.preview(far, up, drill).cells().equals(halves[1 - side]),
+          "Losing any fork cell cancels just that pair after packing");
+    }
+    var gap = (BitSet) covered.clone();
+    gap.set(sheetTarget(sheet, 1, 6));
+    var chipped = sheet.withCuts(gap, 0, true);
+    var west = (BitSet) halves[0].clone();
+    west.andNot(gap);
+    check(h, chipped.preview(sheetTarget(sheet, 3, 8), up, drill).cells().equals(west),
+        "A chip outside the fork leaves the rest of the pair available");
+    var drain = BitSet.valueOf(bare.work(outlet, NORTH, drill).cuts());
+    for (int first = 0; first < 2; first++)
+      for (int singles = 0; singles < 4; singles++) {
+        var v = sheet;
+        var expected = (BitSet) covered.clone();
+        int strokes = 4;
+        for (int n = 0; n < 2; n++) {
+          int side = first ^ n;
+          boolean split = (singles & (1 << side)) != 0;
+          for (int k = 0; k <= (split ? 1 : 0); k++) {
+            int strip = side * 2 + (first ^ k);
+            int fork = sheetTarget(v, side * 8 + (strip % 2 == 0 ? 3 : 4), 8);
+            int hit = split ? sheetTarget(v, strip * 4 + 1, 5) : fork;
+            var mask = split ? masks[4 + strip] : halves[side];
+            check(h, (v.layerColor(fork) == 0x57dcff) == (k == 0)
+                && (k == 0 || v.work(fork, up, drill) == v)
+                && v.layerHint().contains("fork") == (n == 0 || k == 0)
+                && v.work(outlet, NORTH, drill) == v && v.preview(hit, up, drill).cells().equals(mask),
+                "Offer only intact pairs and keep single gold stalks usable");
+            SpecimenBlockEntity.write(packed, v.work(hit, up, drill));
+            v = SpecimenBlockEntity.read(packed);
+            expected.or(mask);
+            strokes++;
+            check(h, BitSet.valueOf(v.cuts()).equals(expected) && v.condition() == 100,
+                "Packing must preserve exactly the previewed reed cuts");
+          }
+        }
+        int roof = sheetTarget(v, 3, 8);
+        check(h, strokes == 6 + Integer.bitCount(singles) && !v.layerActive() && v.remaining() == bare.remaining()
+            && v.work(roof, up, drill) == v && v.visibleFrom(outlet, NORTH)
+            && v.preview(outlet, NORTH, drill).cells().equals(drain),
+            "Six to eight strokes must expose the untouched Bog");
+        SpecimenBlockEntity.write(packed, v.work(outlet, NORTH, drill));
+        var drained = SpecimenBlockEntity.read(packed);
+        expected.or(drain);
+        check(h, BitSet.valueOf(drained.cuts()).equals(expected) && drained.cleared() == 812
+            && drained.condition() == 100 && ArtifactModifiers.read(packed).equals(ArtifactModifiers.read(sample)),
+            "Drill the original outlet separately and keep the find");
+        // Finish one route of each length.
+        if (first == 0 && singles != 2) finishCuts(h, new Route(drained, strokes + 1, 4), packed);
+      }
   }
 
   private static void verifySaltmarsh(GameTestHelper h, int seed) {

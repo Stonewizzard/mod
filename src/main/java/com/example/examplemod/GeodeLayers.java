@@ -148,6 +148,30 @@ final class GeodeLayers {
     return left == 1;
   }
 
+  private boolean sundew(SpecimenVolume v, int n) {
+    return n == 2 && v.deposit() == Deposit.BOG && v.activeShell() == GeodeShell.REEDED
+        && shells.equals(List.of(GeodeShell.AMBER, GeodeShell.CORAL, GeodeShell.REEDED));
+  }
+
+  private static boolean forkCell(int x, int z) {
+    int u = x % 8;
+    return z == 7 && (u == 2 || u == 5) || z == 8 && u >= 2 && u <= 5
+        || z == 9 && (u == 3 || u == 4);
+  }
+
+  // A single strip takes half the fork. Check all eight cells on the original skyline.
+  private boolean reedFork(SpecimenVolume v, int n, int x, int z) {
+    if (!forkCell(x, z) || !sundew(v, n)) return false;
+    int left = x / 8 * 8 + 2;
+    for (int row = 7; row <= 9; row++)
+      for (int col = left; col < left + 4; col++) {
+        if (!forkCell(col, row)) continue;
+        int y = first[col + SIZE * row];
+        if (y == 0 || v.material(gridCell(col, y, row)) != Material.ROCK) return false;
+      }
+    return true;
+  }
+
   private boolean lichen(SpecimenVolume v, int n) {
     return n == 1 && v.deposit() == Deposit.SHALE && v.activeShell() == GeodeShell.MOSSY
         && shells.equals(List.of(GeodeShell.MYCELIAL, GeodeShell.MOSSY));
@@ -167,6 +191,10 @@ final class GeodeLayers {
 
   String hint(SpecimenVolume v, int n) {
     if (lastReed(v, n)) return "Drill the last gold stalk • Follow the green leaves";
+    if (sundew(v, n))
+      return reedFork(v, n, 3, 8) || reedFork(v, n, 11, 8)
+          ? "Drill a blue fork for two strips or a gold stalk for one"
+          : "Drill the remaining gold stalks";
     if (lichen(v, n))
       return rootKnot(v, n, 3, 7) || rootKnot(v, n, 11, 7)
           ? "Brush a blue knot for two strips or a green root for one"
@@ -262,7 +290,7 @@ final class GeodeLayers {
       if (z % 4 == (middle ? 0 : 1)) return REED_LEAF;
     }
     if (bridge(volume, n, x, z) || crossing(volume, n, x, z)
-        || rootKnot(volume, n, x, z)) return 0x57dcff;
+        || rootKnot(volume, n, x, z) || reedFork(volume, n, x, z)) return 0x57dcff;
     boolean lit = key(s, x, z) && (sequence < 0 || group(s, x, z) == sequence);
     int tone = lit ? ((x + 2 * z) % 4 == 0 ? 2 : 3)
         : (x / 3 + z / 3 + group(s, x, z)) % 3 == 0 ? 0 : 1;
@@ -275,15 +303,15 @@ final class GeodeLayers {
     int group = group(s, x(hit), z(hit));
     boolean bore = crossing(v, n, x(hit), z(hit));
     boolean pair = bridge(v, n, x(hit), z(hit));
-    boolean knot = rootKnot(v, n, x(hit), z(hit));
+    boolean half = rootKnot(v, n, x(hit), z(hit)) || reedFork(v, n, x(hit), z(hit));
     if (index(hit) == n && tool == pattern(s).tool()
-        && (pair || knot || key(s, x(hit), z(hit)))
+        && (pair || half || key(s, x(hit), z(hit)))
         && (sequence < 0 || group == sequence)) {
       for (int i = bands[n].nextSetBit(0); i >= 0; i = bands[n].nextSetBit(i + 1)) {
         if (v.material(i) == Material.AIR) continue;
         if (group == group(s, x(i), z(i)) || bore && x(i) >= 4 && x(i) < 12
             || pair && z(i) / 8 == z(hit) / 8
-            || knot && x(i) / 8 == x(hit) / 8
+            || half && x(i) / 8 == x(hit) / 8
             || s == GeodeShell.TUFA
             && (x(i) / 8 == x(hit) / 8 || z(i) / 8 == z(hit) / 8)) cuts.set(i);
       }
