@@ -61,7 +61,7 @@ public final class RegionalTests extends GameTestInstance {
             "Seed must seal the same pose and offers every time");
         if (deposit.challenge == null) verifyOpening(h, raw);
         else verifyChallenge(h, raw);
-        finish(h, raw, sample);
+        finish(h, new Route(raw, 0, 0), sample);
       }
     }
     verifyLayers(h);
@@ -203,10 +203,15 @@ public final class RegionalTests extends GameTestInstance {
         "Even cutting all the way around the lock cannot replace the north opening");
   }
 
+  // Carry wear and reward stroke counts across the boundary between caps and base.
+  private record Route(SpecimenVolume volume, int strokes, int brushes) {}
+
   /** Choose only visible pixels, on the four walls or top. Never pass through the stand. */
-  private static void finish(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+  private static void finish(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
     var v = raw.braided() ? raw.work(FRONT, NORTH, Tool.BRUSH).loosen() : raw;
-    int strokes = raw.braided() ? 1 : 0, brushes = strokes, cursor = FRONT;
+    int braid = raw.braided() ? 1 : 0;
+    int strokes = route.strokes() + braid, brushes = route.brushes() + braid, cursor = FRONT;
     while (!v.complete() && strokes < 400) {
       var challenge = v.deposit().challenge;
       if (challenge != null && challenge.ready(v)) {
@@ -270,14 +275,20 @@ public final class RegionalTests extends GameTestInstance {
       SpecimenBlockEntity.write(placed, volume);
       check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
           && ItemStack.matches(source, geode.template()), "Retain packed model and fresh template " + geode);
-      var exposed = removeLayers(h, placed, volume);
-      check(h, switch (exposed.deposit()) {
+      check(h, switch (volume.deposit()) {
         case AMBER, BROOD, STARFALL, WOODED -> false;
         default -> true;
       }, "Named sequences must support unaided excavation " + geode);
+      var exposed = removeLayers(h, placed, volume);
       check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
           && source.getHoverName().equals(placed.getHoverName()), "Keep the name and icon after opening " + geode);
       finish(h, exposed, placed);
+      // The Creative template above rolls one pose. Cover the other two with fixed seeds.
+      for (int seed = 0; seed < 3; seed++) {
+        var sample = RegionalStudies.layered(seed, geode.recipe);
+        var other = SpecimenBlockEntity.read(sample);
+        if (other.pose() != volume.pose()) finish(h, removeLayers(h, sample, other), sample);
+      }
     }
     var template = GeodeShell.unopenedLayered();
     var stack = GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L));
@@ -299,20 +310,21 @@ public final class RegionalTests extends GameTestInstance {
       check(h, v.remaining() > original.remaining() + 700 && v.activeShell() == shell
           && v.work(FRONT, NORTH, Tool.DRILL) == v && !v.pullReady(),
           "Three real caps must guard the original geode " + shell);
-      v = removeLayers(h, sample, v);
+      var route = removeLayers(h, sample, v);
+      v = route.volume();
       check(h, !v.layerActive() && original.remaining() == v.remaining() && v.pose() == original.pose()
           && v.deposit() == original.deposit(), "Reveal the intact regional puzzle");
       for (int i = 0; i < CELLS; i++)
         check(h, original.material(i) == v.material(i), "Protect every witness, root, grain and relic");
       if (base == Deposit.BROOD || base == Deposit.WOODED || base == Deposit.BASALT)
-        finish(h, v, sample);
+        finish(h, route, sample);
     }
     verifyLayerHit(h);
   }
 
-  private static SpecimenVolume removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v) {
+  private static Route removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v) {
     var base = v.deposit();
-    int strokes = 0;
+    int strokes = 0, brushes = 0;
     while (v.layerActive() && strokes < 20) {
       int hit = OUTSIDE;
       var tool = Tool.NONE;
@@ -341,10 +353,11 @@ public final class RegionalTests extends GameTestInstance {
       check(h, v.shells().equals(next.shells()) && Arrays.equals(v.cuts(), next.cuts())
           && ItemStack.matches(sample, GeodeShell.placed(sample, h.getLevel().getRandom())),
           "Packing must preserve the layer order and every partial cut");
+      if (tool == Tool.BRUSH) brushes++;
       strokes++;
     }
     check(h, !v.layerActive(), "Every layer must open from above using tools alone");
-    return v;
+    return new Route(v, strokes, brushes);
   }
 
   private static void verifyLayerHit(GameTestHelper h) {
