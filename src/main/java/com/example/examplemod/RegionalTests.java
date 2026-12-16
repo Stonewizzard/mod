@@ -581,6 +581,7 @@ public final class RegionalTests extends GameTestInstance {
       }
       check(h, amber.ready(v) && amber.color(v, center) != dim && amber.hint(v).contains("Sapwing"),
           "Both threads reveal the landing patch");
+      if (v.shells().isEmpty()) verifySapwingPull(h, packed);
       finishCuts(h, new Route(v, route.strokes() + 2, route.brushes() + 2), packed);
     }
   }
@@ -1550,6 +1551,58 @@ public final class RegionalTests extends GameTestInstance {
         ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the Brood target from " + face);
     be.interact(player, MAIN_HAND, hit);
+  }
+
+  // Exercise the server contract with simulated foot positions and ticks, without spawning a mob.
+  private static void verifySapwingPull(GameTestHelper h, ItemStack packed) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 3, 4));
+    var feet = new Vec3(pos.getX() + .5, pos.getY() + 14.0 / 16, pos.getZ() + .5);
+    var pull = new SpecimenBlockEntity.SapwingPull();
+    var rival = new SpecimenBlockEntity.SapwingPull();
+    int hold = SpecimenBlockEntity.SapwingPull.HOLD;
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(packed);
+    var saved = be.pickup();
+    long t = 0;
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet.add(0, .0625, 0), t++), "Hovering cannot pull resin");
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet.add(.125, 0, 0), t++), "The outer edge misses the landing");
+    for (int i = 1; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "Contact must precede the pull");
+    level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "A roof interrupts contact and prevents another landing");
+    level.removeBlock(pos.above(), false);
+    for (int i = 1; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "Removing a roof requires fresh contact");
+    t++;
+    check(h, !pull.tick(be, feet, t) && !pull.tick(be, feet, t++), "Missed ticks reset the pull");
+    check(h, ItemStack.matches(saved, be.pickup()), "Interrupted pulls preserve both threads and find");
+    var stale = new SpecimenBlockEntity.SapwingPull();
+    for (int i = 1; i < hold; i++)
+      check(h, !stale.tick(be, feet, t - hold + i), "Prime a second attempt before packing");
+    level.removeBlock(pos, false);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var replacement = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    replacement.place(saved);
+    var prepared = replacement.volume();
+    check(h, !stale.tick(be, feet, t), "A packed study cannot release");
+    for (int i = 1; i < hold; i++, t++) {
+      check(h, !pull.tick(replacement, feet, t) && !pull.tick(replacement, feet, t)
+          && !rival.tick(replacement, feet, t), "Replacement and duplicate ticks cannot shorten contact");
+    }
+    check(h, pull.tick(replacement, feet, t)
+        && !rival.tick(replacement, feet, t) && !pull.tick(replacement, feet, t + 1),
+        "Only one helper may claim the release");
+    check(h, Arrays.equals(replacement.volume().cuts(), RegionalChallenge.AMBER.release(prepared).cuts())
+        && replacement.volume().condition() == 100 && replacement.strokes() == be.strokes()
+        && ArtifactProfile.read(replacement.pickup()).equals(ArtifactProfile.read(saved))
+        && ArtifactModifiers.read(replacement.pickup()).equals(ArtifactModifiers.read(saved)),
+        "Pull only the crown and preserve the sealed find");
+    level.removeBlock(pos, false);
   }
 
   private static void verifyPreparedNest(GameTestHelper h) {

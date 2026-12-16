@@ -29,6 +29,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One physical study. The table's 28 by 12 records and its reward logic are independent. */
@@ -119,6 +120,60 @@ public final class SpecimenBlockEntity extends BlockEntity {
         || server.getBlockEntity(worldPosition) != this || !volume.pullReady()) return false;
     update(volume.loosen(side));
     return true;
+  }
+
+  /** One transient attempt per Sapwing. Only a successful tick may trigger payment. */
+  static final class SapwingPull {
+    static final int HOLD = 10;
+    private SpecimenBlockEntity target;
+    private SpecimenVolume prepared;
+    private long lastTick;
+    private int ticks;
+
+    void cancel() {
+      target = null;
+      prepared = null;
+      ticks = 0;
+    }
+
+    boolean tick(SpecimenBlockEntity study, Vec3 feet, long gameTime) {
+      if (!study.canPullAmber(feet)) {
+        cancel();
+        return false;
+      }
+      if (target != study || prepared != study.volume || gameTime != lastTick + 1) {
+        if (target == study && prepared == study.volume && gameTime == lastTick) return false;
+        target = study;
+        prepared = study.volume;
+        ticks = 0;
+      }
+      lastTick = gameTime;
+      if (++ticks < HOLD) return false;
+      var opened = RegionalChallenge.AMBER.release(prepared);
+      cancel();
+      if (opened == study.volume) return false;
+      study.update(opened);
+      return true;
+    }
+  }
+
+  private boolean canPullAmber(Vec3 feet) {
+    if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
+        || server.getBlockEntity(worldPosition) != this || !RegionalChallenge.AMBER.ready(volume))
+      return false;
+    int n = span();
+    double x = (feet.x - worldPosition.getX()) * SIZE / n;
+    double z = (feet.z - worldPosition.getZ()) * SIZE / n;
+    double surface = worldPosition.getY() + 14.0 * n / volume.height();
+    if (!(x >= 6 && x < 10 && z >= 6 && z < 10 && Math.abs(feet.y - surface) <= 1.0 / 64))
+      return false;
+    int low = 6 * n / SIZE, high = (10 * n - 1) / SIZE;
+    for (var pos : BlockPos.betweenClosed(worldPosition.offset(low, n, low),
+        worldPosition.offset(high, n, high)))
+      if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+          || !server.getWorldBorder().isWithinBounds(pos) || !server.getBlockState(pos).isAir())
+        return false;
+    return accessible(server, null);
   }
 
   static SpecimenVolume read(ItemStack stack) {
