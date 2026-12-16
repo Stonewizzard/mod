@@ -116,6 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        specimen: ${{ fromJSON(github.ref == 'refs/heads/codex/geode-workflow' && '["original","revised"]' || '["standard"]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -128,6 +129,20 @@ jobs:
           java-version: '25'
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
+      - name: Use the pre-runner rules with the same camera and intact pull
+        if: matrix.specimen == 'original'
+        run: |
+          file=src/main/java/com/example/examplemod/RegionalChallenge.java
+          git show 7e5e1d8c8f4e8a3ffefde155dcea2d80f057dc45:$file > "$file"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("tools/client_qa/regional.py")
+          script = path.read_text()
+          start = script.index("            total = counts['mycelial']")
+          end = script.index("        if 'fulgurite' in trio:", start)
+          script = script[:start] + "            mycelial = {'original': counts['mycelial']}\n" + script[end:]
+          path.write_text(script.replace("assert s['fieldPreview'] == 207", "assert s['fieldPreview'] == 205"))
+          PY
       - name: Build and validate catalog
         run: |
           chmod +x gradlew
@@ -246,15 +261,26 @@ jobs:
       - name: Export real screenshots for visual inspection
         if: always()
         run: python3 tools/client_qa/export_evidence.py
+      - name: Show selected geode PNGs for draft review
+        if: always() && github.ref == 'refs/heads/codex/geode-workflow'
+        run: |
+          cd build/client-qa/captures
+          for name in regional-mycelial-* regional-river-* regional-cinder-*; do
+            if [[ "$name" == *.png && -f "$name" ]]; then
+              echo "GEODE_START $name"
+              base64 -w 8192 "$name"
+              echo "GEODE_END $name"
+            fi
+          done
       - name: Upload screenshots, video, live state and client log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
+          name: real-minecraft-visual-qa${{ matrix.specimen == 'original' && '-original' || '' }}${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
-        if: always() && matrix.seed == 20261213
+        if: always() && matrix.seed == 20261213 && matrix.specimen != 'original'
         uses: actions/upload-artifact@v4
         with:
           name: anvil-design-previews
