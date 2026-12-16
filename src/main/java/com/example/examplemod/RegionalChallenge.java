@@ -2,6 +2,7 @@ package com.example.examplemod;
 
 import static com.example.examplemod.SpecimenVolume.*;
 
+import java.util.ArrayDeque;
 import java.util.BitSet;
 import net.minecraft.core.Direction;
 
@@ -171,6 +172,32 @@ public enum RegionalChallenge {
     int fork = Math.abs(3 - y(i) % 7);
     return (radius(x(i)) == fork || y(i) % 7 == 3 && radius(x(i)) <= 3)
         && (radius(z(i)) == 7 || radius(z(i)) == 0);
+  }
+
+  private static Stroke discharge(SpecimenVolume v, int hit) {
+    var cuts = new BitSet(CELLS);
+    var pending = new ArrayDeque<Integer>();
+    cuts.set(hit);
+    pending.add(hit);
+    while (!pending.isEmpty()) {
+      int i = pending.removeFirst();
+      // The zigzags step diagonally down in X. Follow horizontal junctions and
+      // the thickness of the central vein, but never climb or bridge a gap.
+      for (int dx = -1; dx <= 1; dx++) {
+        conduct(v, cell(x(i) + dx, y(i) - 1, z(i)), cuts, pending);
+        if (dx != 0) conduct(v, cell(x(i) + dx, y(i), z(i)), cuts, pending);
+      }
+      conduct(v, cell(x(i), y(i), z(i) - 1), cuts, pending);
+      conduct(v, cell(x(i), y(i), z(i) + 1), cuts, pending);
+    }
+    return new Stroke(cuts, 0);
+  }
+
+  private static void conduct(SpecimenVolume v, int i, BitSet cuts, ArrayDeque<Integer> pending) {
+    if (i != OUTSIDE && !cuts.get(i) && lightning(i) && v.material(i) == Material.ROCK) {
+      cuts.set(i);
+      pending.addLast(i);
+    }
   }
 
   private static boolean stem(int i) {
@@ -375,8 +402,7 @@ public enum RegionalChallenge {
     if (this == BOG && y(hit) >= 12)
       return select(v, tool == Tool.BRUSH, i -> y(i) == y(hit));
     if (this == FULGURITE && lightning(hit) && tool == Tool.HAMMER)
-      return select(v, true, i -> y(i) <= y(hit) && (lightning(i)
-          || lightning(cell(x(i), y(i), Math.min(15, z(i) + 1)))));
+      return discharge(v, hit);
     if (this == REEDED && face == Direction.UP && tool == Tool.DRILL && reed(x(hit), z(hit)))
       return bundles(v, hit, face);
     if (this == PETRIFIED && tool == Tool.DRILL

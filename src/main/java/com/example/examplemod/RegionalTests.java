@@ -117,7 +117,10 @@ public final class RegionalTests extends GameTestInstance {
       case BOG -> v.work(FRONT, NORTH, drill) == v
           && v.work(cell(8, 2, 0), NORTH, drill).work(center, up, brush).cleared() > 80;
       case PETRIFIED -> v.work(cell(1, 11, 0), NORTH, drill).material(cell(1, 11, 15)) == Material.AIR;
-      case FULGURITE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(11, 0, 0)) == Material.AIR;
+      case FULGURITE -> {
+        verifyDischarge(h, v);
+        yield v.work(cell(8, 10, 0), NORTH, hammer).material(cell(11, 0, 0)) == Material.AIR;
+      }
       case LODESTONE -> {
         var turned = v.work(FRONT, NORTH, drill);
         yield turned.material(cell(15, 9, 2)) == Material.AIR
@@ -135,6 +138,24 @@ public final class RegionalTests extends GameTestInstance {
           "A remote shock at risk turns the entire Orbit hammer preview red");
     }
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
+  }
+
+  private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
+    // Sever the left fork below the crossbar. The isolated foot remains exposed.
+    var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
+    int hit = cell(4, 3, 0), foot = cell(4, 0, 0);
+    check(h, split.material(cell(5, 1, 0)) == Material.AIR && split.material(foot) == Material.ROCK,
+        "Drill a gap above the left foot");
+    var flash = split.preview(hit, NORTH, Tool.HAMMER);
+    var after = split.work(hit, NORTH, Tool.HAMMER);
+    var changed = BitSet.valueOf(after.cuts());
+    changed.xor(BitSet.valueOf(split.cuts()));
+    var expected = new BitSet();
+    for (int x = 4; x <= 11; x++) expected.set(cell(x, 3, 0));
+    for (int y = 2; y >= 0; y--) expected.set(cell(11 - y, y, 0));
+    check(h, flash.cells().equals(expected), "Preview only the crossbar and intact diagonal fork");
+    check(h, changed.equals(expected) && after.condition() == split.condition(),
+        "A flash cannot cross a gap, climb, jump to the far wall or cut unmarked stone");
   }
 
   private static void verifyOpening(GameTestHelper h, SpecimenVolume raw) {
