@@ -746,6 +746,14 @@ public final class RegionalTests extends GameTestInstance {
       check(h, v.activeShell() == GeodeShell.REEDED && BitSet.valueOf(v.cuts()).equals(expected)
           && v.pose() == raw.pose() && v.shells().equals(raw.shells()) && v.deposit() == Deposit.BOG
           && v.work(outlet, NORTH, drill) == v, "The last strip still locks the drain after packing");
+      check(h, v.layerHint().contains("leaves") && !reeds.layerHint().contains("leaves"),
+          "Only the last strip points toward the drain");
+      for (int i = strips[last].nextSetBit(0); i >= 0; i = strips[last].nextSetBit(i + 1)) {
+        boolean center = x(i) % 4 == 1 || x(i) % 4 == 2;
+        boolean leaf = z(i) % 4 == (center ? 0 : 1);
+        check(h, v.layerColor(i) == (leaf ? GeodeLayers.REED_LEAF : reeds.layerColor(i)),
+            "Point above the stalks without repainting a gold drill target");
+      }
       expected.or(strips[last]);
       // Each of four clusters in this strip offers four legal last hits.
       for (int x = last * 4 + 1; x <= last * 4 + 2; x++)
@@ -775,6 +783,24 @@ public final class RegionalTests extends GameTestInstance {
           && drained.condition() == 100 && ArtifactProfile.read(packed).equals(ArtifactProfile.read(sample))
           && ArtifactModifiers.read(packed).equals(ArtifactModifiers.read(sample)),
           "Preserve the find and cut exactly the 56 outlet cells");
+      var bog = RegionalChallenge.BOG;
+      var plain = bare.work(outlet, NORTH, drill);
+      check(h, bog.hint(open).contains("leaves") && bog.hint(drained).equals(bog.hint(plain)),
+          "Retire the leaf hint on drainage");
+      int marks = 0;
+      for (int i = 0; i < CELLS; i++) {
+        if (bog.color(open, i) != bog.color(bare, i)) marks++;
+        check(h, open.material(i) == bare.material(i) && bog.color(drained, i) == bog.color(plain, i)
+            && (bog.color(open, i) == 0x5ff2db) == (bog.color(bare, i) == 0x5ff2db),
+            "Preserve the Bog and its outlet, then retire the entire trail");
+      }
+      check(h, marks == 146 && bog.color(open, cell(8, 4, 0)) == 0xabc338
+          && bog.color(open, cell(4, 12, 15)) == GeodeLayers.REED_LEAF
+          && bog.color(open, cell(0, 12, 4)) == GeodeLayers.REED_LEAF
+          && bog.color(open, cell(15, 12, 4)) == GeodeLayers.REED_LEAF
+          && bog.color(open, sheetTarget(open, 1, 7)) == GeodeLayers.REED_LEAF
+          && bog.color(open, sheetTarget(open, 14, 7)) == GeodeLayers.REED_LEAF,
+          "Point around both sides and over the roof toward the turquoise outlet");
       if (last == 0) finishCuts(h, new Route(drained, 6, 1), packed);
     }
   }
@@ -837,7 +863,7 @@ public final class RegionalTests extends GameTestInstance {
     var expected = new BitSet();
     for (int x = 6; x <= 9; x++)
       for (int y = 1; y <= 14; y++) expected.set(cell(x, y, 0));
-    for (var stack : new ItemStack[] {RegionalStudies.layered(seed, LayeredGeode.SALTMARSH.recipe),
+    for (var stack : new ItemStack[] {RegionalStudies.layered(seed, LayeredGeode.SUNDEW.recipe),
         RegionalStudies.layered(seed, "SALT/MYCELIAL/BOG")}) {
       var control = removeLayers(h, stack, SpecimenBlockEntity.read(stack)).volume();
       check(h, bog.hint(control).equals(bog.hint(bare))

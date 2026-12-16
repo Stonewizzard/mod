@@ -131,6 +131,23 @@ final class GeodeLayers {
     return true;
   }
 
+  static final int REED_LEAF = 0xb4ef73;
+
+  static boolean saltmarsh(SpecimenVolume v) {
+    var stack = v.shells();
+    return v.deposit() == Deposit.BOG && stack.size() == 2
+        && stack.get(0) == GeodeShell.SALT && stack.get(1) == GeodeShell.REEDED;
+  }
+
+  private boolean lastReed(SpecimenVolume v, int n) {
+    if (n != 1 || v.activeShell() != GeodeShell.REEDED || !saltmarsh(v)) return false;
+    // Strips lift as a unit. Read one stalk per strip from the original skyline.
+    int left = 0;
+    for (int x = 1; x < SIZE; x += 4)
+      if (v.material(gridCell(x, first[x + SIZE], 1)) == Material.ROCK) left++;
+    return left == 1;
+  }
+
   private boolean lichen(SpecimenVolume v, int n) {
     return n == 1 && v.deposit() == Deposit.SHALE && v.activeShell() == GeodeShell.MOSSY
         && shells.equals(List.of(GeodeShell.MYCELIAL, GeodeShell.MOSSY));
@@ -149,6 +166,7 @@ final class GeodeLayers {
   }
 
   String hint(SpecimenVolume v, int n) {
+    if (lastReed(v, n)) return "Drill the last gold stalk • Follow the green leaves";
     if (lichen(v, n))
       return rootKnot(v, n, 3, 7) || rootKnot(v, n, 11, 7)
           ? "Brush a blue knot for two strips or a green root for one"
@@ -238,6 +256,11 @@ final class GeodeLayers {
   int color(SpecimenVolume volume, int n, int i, int sequence) {
     var s = shells.get(n);
     int x = x(i), z = z(i);
+    if (lastReed(volume, n) && volume.material(i) == Material.ROCK) {
+      // Frame each gold cluster with a leaf pointing toward the outlet wall.
+      boolean middle = x % 4 == 1 || x % 4 == 2;
+      if (z % 4 == (middle ? 0 : 1)) return REED_LEAF;
+    }
     if (bridge(volume, n, x, z) || crossing(volume, n, x, z)
         || rootKnot(volume, n, x, z)) return 0x57dcff;
     boolean lit = key(s, x, z) && (sequence < 0 || group(s, x, z) == sequence);

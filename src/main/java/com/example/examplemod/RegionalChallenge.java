@@ -166,6 +166,24 @@ public enum RegionalChallenge {
     return z(i) == 0 && radius(x(i)) < 2 && y(i) >= 1 && y(i) <= 3;
   }
 
+  private boolean saltmarsh(SpecimenVolume v) {
+    return this == BOG && !v.layerActive() && GeodeLayers.saltmarsh(v) && capped(v);
+  }
+
+  // A stalk bends over the lip. The rear splits toward both side walls.
+  private static int reedTrail(SpecimenVolume v, int i, int base) {
+    if (v.material(i) != Material.ROCK) return base;
+    int x = x(i), y = y(i), z = z(i), dx = radius(x), dy = Math.abs(y - 10);
+    if (z == 0 && y >= 4 && dx <= 2 && (dx == 0 || y == 4 + dx || y == 9 + dx))
+      return dx == 0 ? REEDED.ridge : GeodeLayers.REED_LEAF;
+    if (dy <= 2 && (z == 15 && (dy == 0 ? inward(x) >= 2 : inward(x) == 2 + dy)
+        || dx == 7 && (dy == 0 ? z >= 2 : z == 2 + dy || z == 9 + dy)))
+      return dy == 0 ? REEDED.ridge : GeodeLayers.REED_LEAF;
+    if ((dx == 0 || dx <= 6 && (z == dx + 1 || z == dx + 7)) && v.exposed(i, Direction.UP))
+      return dx == 0 ? REEDED.ridge : GeodeLayers.REED_LEAF;
+    return base;
+  }
+
   private boolean truffle(SpecimenVolume v) {
     return this == BOG && !v.layerActive() && v.deposit() == Deposit.BOG && capped(v)
         && v.shells().size() == 1 && v.shells().get(0) == GeodeShell.MYCELIAL;
@@ -504,6 +522,7 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (saltmarsh(v)) return "Follow the leaves down • Drill the low turquoise outlet";
     if (truffle(v)) return "Follow the spores over the rim • Drill the low turquoise outlet";
     if (this == PETRIFIED && rosin(v))
       return "Drill pale ends sideways • Grain turns every three rows";
@@ -565,6 +584,7 @@ public enum RegionalChallenge {
       case BOG -> {
         if (outlet(i)) yield signal;
         int mud = y >= 12 ? capped(v) ? shadow : ridge : base;
+        if (saltmarsh(v)) yield reedTrail(v, i, mud);
         yield truffle(v) ? sporeTrail(v, i, mud) : mud;
       }
       case PETRIFIED -> {
