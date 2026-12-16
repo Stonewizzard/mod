@@ -306,6 +306,18 @@ The [original client](https://github.com/Stonewizzard/mod/actions/runs/498586896
 
 The judge inspected all 14 reduced views. Compare regional-amber-before.png, -w-aim, -w-top, -e-aim, -e-top and both angled views. Both cursors select only their raised band. The first cream thread turns inward while the center stays dim. It survives aiming at the second band. The pair joins a smaller gold patch. The prompt was fading, so human readability and discovery remain open.
 
-The independent reviewer checked both orders across all three poses. The server tests include packing after each stroke, premature refusal, the existing one-shot simulated release and completion. The follow-up assertions check both bends, all 16 landing cells and the 60-cell masks. Confirm the follow-up Build. The standard visual workflow is restored.
+The independent reviewer checked both orders across all three poses. The server tests include packing after each stroke, premature refusal, the existing one-shot simulated release and completion. The follow-up assertions check both bends, all 16 landing cells and the 60-cell masks. The follow-up Build passed as recorded below. The standard visual workflow is restored.
 
 **Next.** Implement the Sapwing separately. Check a blocked landing and interruption preserve both threads, actual contact precedes the pull and competing animals cannot release twice. Then Cindercoil and the Orbit ray. The native Amber captures cover preparation only. Riverbed, Cinder and outstanding named comparisons still need evidence. No human playtest.
+
+## Sapwing contact and release · server contract
+
+[Amber follow-up](https://github.com/Stonewizzard/mod/actions/runs/49861094240/job/153645786114) confirmed the bend and landing assertions. [Contact checks](https://github.com/Stonewizzard/mod/commit/fd886952d6e029a0fe32a5c9915169c81513463e) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49870822752/job/153680249461).
+
+The design judge recommended continuous contact on the lit four-by-four patch. Each helper owns a temporary pull attempt. Ten consecutive ticks is a provisional half-second wind-up. Losing contact, missing a tick, blocking the landing or replacing the study interrupts it. The first successful pull opens the crown immediately. A second attempt cannot claim that opening. Only a successful return may authorize payment when the animal is connected.
+
+The independent reviewer found that the packed fixture started at zero strokes, so a reset to zero could pass. [Revised GameTest](https://github.com/Stonewizzard/mod/commit/a4b8c61f69e07523ddbe5c205ce58e5dac905f95) uses a mock Survival player to brush both bands in either order on all three poses. It checks 120 cuts, rejection after just one band, hovering, the patch boundary, a roof appearing mid-pull, takeoff, missed and duplicate ticks, replacement, competing attempts and preservation of two strokes, condition and sealed reward data.
+
+**Server verdict.** [Build](https://github.com/Stonewizzard/mod/actions/runs/49871181163/job/153681502499) ran regional_environment and passed all 78 required tests. Foot positions and ticks are simulated on single-block Amber. No animal spawned. The push client checks sculk. The earlier Amber cursor views cover preparation only. No human playtest.
+
+**Next.** Connect one attempt per live Sapwing to server time and actual feet. Check approach clearance for its body, interruption, payment once, larger footprints and a layered base. Capture the landing, taut threads, pull and recovery in the regional client before accepting Amber. Then continue Cindercoil and the Orbit ray. Riverbed, Cinder and named comparisons remain open.
