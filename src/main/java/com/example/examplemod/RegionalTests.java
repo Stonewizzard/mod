@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -71,7 +72,7 @@ public final class RegionalTests extends GameTestInstance {
     verifyLayers(h);
     verifyPreparedNest(h);
     verifyTreatment(h);
-    h.succeed();
+    verifyLanding(h);
   }
 
   private static void verifyChallenge(GameTestHelper h, SpecimenVolume v, ItemStack sample) {
@@ -145,6 +146,52 @@ public final class RegionalTests extends GameTestInstance {
           "A remote shock at risk turns the entire Orbit hammer preview red");
     }
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
+  }
+
+  // A bat supplies a real bounding box and server clock. No AI or reward is attached to it.
+  private static void verifyLanding(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(1, 1, 1));
+    var sample = RegionalStudies.layered(42, Deposit.AMBER, GeodeShell.MICA);
+    var exposed = removeLayers(h, sample, SpecimenBlockEntity.read(sample)).volume();
+    var prepared = exposed.work(cell(4, 15, 8), Direction.UP, Tool.BRUSH)
+        .work(cell(11, 15, 8), Direction.UP, Tool.BRUSH);
+    check(h, RegionalChallenge.AMBER.ready(prepared), "Peel the cap before preparing the landing");
+    SpecimenBlockEntity.write(sample, prepared);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState()
+        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(3)));
+    GeodeFootprint.fill(level, pos, 3);
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var saved = be.pickup();
+    var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    bat.setNoAi(true);
+    bat.setNoGravity(true);
+    var landing = new SpecimenBlockEntity.SapwingLanding(bat);
+    var feet = new Vec3(pos.getX() + 1.15, pos.getY() + 42.0 / 17, pos.getZ() + 1.5);
+    var obstruction = pos.offset(0, 3, 1);
+    int hold = SpecimenBlockEntity.SapwingPull.HOLD;
+    for (int step = 1; step <= 3 * hold; step++) {
+      int tick = step;
+      h.runAfterDelay(tick, () -> {
+        if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+        if (tick == hold + 1) level.removeBlock(obstruction, false);
+        bat.setPos(tick == 2 * hold ? feet.add(0, 42.0 / 16 - 42.0 / 17, 0) : feet);
+        bat.setOnGround(true);
+        boolean opened = landing.tick(be);
+        check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
+        if (tick < 3 * hold) {
+          check(h, !opened && ItemStack.matches(saved, be.pickup()),
+              "A clipped wing or wrong surface resets the entire hold at tick " + tick);
+        } else {
+          check(h, opened && Arrays.equals(be.volume().cuts(), RegionalChallenge.AMBER.release(prepared).cuts()),
+              "Ten fresh server ticks on a layered massive landing must open exactly the crown");
+          bat.discard();
+          level.removeBlock(pos, false);
+          h.succeed();
+        }
+      });
+    }
   }
 
   // Exercise the bare puzzle and the intact base exposed under Rime in every pose.

@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -122,6 +124,46 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
+  /** Held by one helper for its lifetime. Only a completed landing authorizes payment. */
+  static final class SapwingLanding {
+    private final Mob helper;
+    private final SapwingPull pull = new SapwingPull();
+
+    SapwingLanding(Mob helper) {
+      this.helper = helper;
+    }
+
+    void cancel() {
+      pull.cancel();
+    }
+
+    boolean tick(SpecimenBlockEntity study) {
+      if (!(helper.level() instanceof ServerLevel server) || study.level != server
+          || !helper.isAlive() || helper.isPassenger() || !helper.onGround()) {
+        cancel();
+        return false;
+      }
+      var body = helper.getBoundingBox();
+      var feet = new Vec3((body.minX + body.maxX) / 2, body.minY, (body.minZ + body.maxZ) / 2);
+      if (!study.canPullAmber(feet) || !clearDescent(server, study, body)) {
+        cancel();
+        return false;
+      }
+      return pull.advance(study, server.getGameTime());
+    }
+
+    private boolean clearDescent(ServerLevel server, SpecimenBlockEntity study, AABB body) {
+      // Sweep from just above the footprint down to the exposed resin, including peeled caps.
+      double rise = study.getBlockPos().getY() + study.span() - body.minY;
+      var path = body.expandTowards(0, rise, 0);
+      for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
+          BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
+        if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+            || !server.getWorldBorder().isWithinBounds(pos)) return false;
+      return server.noCollision(helper, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
+    }
+  }
+
   /** One transient attempt per Sapwing. Only a successful tick may trigger payment. */
   static final class SapwingPull {
     static final int HOLD = 10;
@@ -141,6 +183,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
         cancel();
         return false;
       }
+      return advance(study, gameTime);
+    }
+
+    private boolean advance(SpecimenBlockEntity study, long gameTime) {
       if (target != study || prepared != study.volume || gameTime != lastTick + 1) {
         if (target == study && prepared == study.volume && gameTime == lastTick) return false;
         target = study;
