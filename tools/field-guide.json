@@ -1143,13 +1143,13 @@
       {
         "title": "Choose once",
         "paragraphs": [
-          "Place a recovered component on the Influence Altar. Select Nether or End with the dial. Confirming permanently sets the influence and rerolls unlocked modifiers."
+          "Place a recovered component on the Influence Altar. Choose Nether or End. Confirming permanently sets the influence and rerolls unlocked modifiers."
         ]
       },
       {
         "title": "Confirm",
         "paragraphs": [
-          "With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. Even annulment cannot undo your choice."
+          "With both hands empty, tap the lower left button for Nether or lower right for End. On an altar with a dial, select there and preview on the right latch. Sneak and tap the same control to confirm."
         ]
       },
       {
@@ -1187,13 +1187,13 @@
       {
         "title": "Three choices",
         "paragraphs": [
-          "Place a recovered component with unreadable runes on the Unveiling Table. Turn the left selector to a Reveal option. Check the modifier, tier and scaling grade."
+          "Place a recovered component with unreadable runes on the Unveiling Table. Tap the lens or left selector to find a Reveal option. Check the modifier, tier and scaling grade."
         ]
       },
       {
         "title": "Confirm",
         "paragraphs": [
-          "With both hands empty, pull the right control to preview. Sneak and pull again to keep that choice permanently."
+          "With both hands empty, tap the red stamp to preview. Sneak and tap it again to keep that choice permanently."
         ]
       },
       {
@@ -1231,7 +1231,7 @@
       {
         "title": "Confirm",
         "paragraphs": [
-          "With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. You cannot choose which modifier disappears."
+          "With both hands empty, tap the red center key or hanging grip to preview. Sneak and tap it again to confirm. You cannot choose which modifier disappears."
         ]
       },
       {
@@ -1264,13 +1264,13 @@
       {
         "title": "Protect one",
         "paragraphs": [
-          "Place a recovered component on the Unveiling Table. Turn the left selector to choose a revealed modifier to lock. Each piece gets one permanent lock."
+          "Place a recovered component on the Unveiling Table. Tap the lens or left selector to choose a revealed modifier to lock. Each piece gets one permanent lock."
         ]
       },
       {
         "title": "Confirm",
         "paragraphs": [
-          "With both hands empty, pull the right control to preview. Sneak and pull again to confirm. You cannot move the lock later."
+          "With both hands empty, tap the red stamp to preview. Sneak and tap it again to confirm. You cannot move the lock later."
         ]
       },
       {
@@ -1339,7 +1339,7 @@
       {
         "title": "Confirm",
         "paragraphs": [
-          "With both hands empty, tap the ice rim to the right of the bowl to preview. Sneak and tap it again to confirm. Lift the piece after the chime."
+          "With both hands empty, tap the copper button to the right of the bowl to preview. On a bath with an ice control, tap the rim instead. Sneak and tap it again to confirm. Lift the piece after the chime."
         ]
       },
       {

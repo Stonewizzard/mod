@@ -510,9 +510,9 @@ Secondary breaks and remote collection cannot recursively farm resonance. Read i
 
 ## Nether and End influence
 
-Place a recovered component on the Influence Altar. Select Nether or End with the dial. Confirming permanently sets the influence and rerolls unlocked modifiers.
+Place a recovered component on the Influence Altar. Choose Nether or End. Confirming permanently sets the influence and rerolls unlocked modifiers.
 
-With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. Even annulment cannot undo your choice.
+With both hands empty, tap the lower left button for Nether or lower right for End. On an altar with a dial, select there and preview on the right latch. Sneak and tap the same control to confirm.
 
 Matching families have six times their usual weight. Neutral families remain available. Exclusive modifiers require their own influence. The excavation score stays the same.
 
@@ -524,9 +524,9 @@ The Influencer is a test block with no crafting recipe. In Creative, operators c
 
 ## Unveiling ancient runes
 
-Place a recovered component with unreadable runes on the Unveiling Table. Turn the left selector to a Reveal option. Check the modifier, tier and scaling grade.
+Place a recovered component with unreadable runes on the Unveiling Table. Tap the lens or left selector to find a Reveal option. Check the modifier, tier and scaling grade.
 
-With both hands empty, pull the right control to preview. Sneak and pull again to keep that choice permanently.
+With both hands empty, tap the red stamp to preview. Sneak and tap it again to keep that choice permanently.
 
 An Epic or rarer component may have a hidden modifier. Its three choices stay the same when you pick it up. Reveal it before assembly or corruption.
 
@@ -538,7 +538,7 @@ The Unveiler is a test block with no crafting recipe. In Creative, operators can
 
 Leave the donor intake empty on the Transfer Forge. Place a recovered component on the forge. The red mark warns that you will permanently lose one random unlocked modifier, possibly a hidden one.
 
-With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. You cannot choose which modifier disappears.
+With both hands empty, tap the red center key or hanging grip to preview. Sneak and tap it again to confirm. You cannot choose which modifier disappears.
 
 Locks and influence survive annulment. Corrupted parts cannot be changed.
 
@@ -548,9 +548,9 @@ The Anuller is a test block with no crafting recipe. In Creative, operators can 
 
 ## Locking a modifier
 
-Place a recovered component on the Unveiling Table. Turn the left selector to choose a revealed modifier to lock. Each piece gets one permanent lock.
+Place a recovered component on the Unveiling Table. Tap the lens or left selector to choose a revealed modifier to lock. Each piece gets one permanent lock.
 
-With both hands empty, pull the right control to preview. Sneak and pull again to confirm. You cannot move the lock later.
+With both hands empty, tap the red stamp to preview. Sneak and tap it again to confirm. You cannot move the lock later.
 
 Annulment and corruption spare the locked modifier. Influence must be compatible with it. A change to the whole piece’s quality can still affect its strength.
 
@@ -572,7 +572,7 @@ The prototype has no crafting recipe and works on recovered pieces.
 
 Place a recovered component in the lower bowl of the Restoration Bath. Each cycle restores 10 quality points up to 120%. Restore the part before corruption.
 
-With both hands empty, tap the ice rim to the right of the bowl to preview. Sneak and tap it again to confirm. Lift the piece after the chime.
+With both hands empty, tap the copper button to the right of the bowl to preview. On a bath with an ice control, tap the rim instead. Sneak and tap it again to confirm. Lift the piece after the chime.
 
 Quality above 100% boosts effects below their caps. The original excavation score, modifier rolls and influence stay unchanged.
 
