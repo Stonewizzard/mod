@@ -2,6 +2,10 @@
 
 ## Pick up here
 
+### Geode catalog · PR [#128](https://github.com/Stonewizzard/mod/pull/128)
+
+[Ancient Discoveries: Geodes](docs/workflows/layered-geodes.md) holds 64 excavation templates. The last 32 have fixed layer sequences and fresh finds. Keep the vault reward in Testing.
+
 ### Creative inventory cleanup · PR [#127](https://github.com/Stonewizzard/mod/pull/127)
 
 The player is cleaning up Ancient Discoveries before returning to the multiblocks. This is a private development build. If the player retires a feature, flag any effect on current play or their test world. Compatibility with other players’ worlds is not a constraint.

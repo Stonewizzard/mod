@@ -70,7 +70,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     bottom = wait_for(lambda s: "Scaling Randomizer" in s.get("creativeGrid", []), "last rows of public tab")
     assert "Ascender" in bottom["creativeGrid"]
     capture("creative-equipment")
-    select(normal, GEODES)
+    select(bottom, GEODES)
     capture("creative-geodes")
     point(normal, 90, 54, "click", "--repeat", "3", "--delay", "120", "5")
     process("xdotool", "mousemove", "--window", window, "5", "5")
@@ -86,5 +86,5 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     inventory(False)
     (qa / "result.json").write_text(json.dumps({
         "pass": True, "scope": "creative", "normal": len(normal["creativeContents"][MOD]),
-        "testing": len(testing["creativeContents"][TEST]), "operatorToggle": [False, True, False]
+        "geodes": len(normal["creativeContents"][GEODES]), "testing": len(testing["creativeContents"][TEST]), "operatorToggle": [False, True, False]
     }))

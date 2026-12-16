@@ -4,7 +4,44 @@
 
 ## Playtest
 
-Find **Layered Ancient Geode** in Creative. It shares the Banded inventory sprite. Place a fresh copy for a new mix. Look down from above, use an empty hand to read the clue, and watch the tool preview. Only the uppermost mineral layer responds. Try drilling the four Frostbound vents, hammering three rising Whispering notes and brushing away a Salt crust. This exposes the actual regional puzzle underneath. Sneak and use with empty hands to move the whole find. The next placement resumes the excavation.
+Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement still rolls a fresh pose and buried find. The small icon at the upper left shows the top layer and the large icon shows the base. The separate vault reward stays in **Ancient Discoveries Testing**.
+
+| Geode | Layers from top to bottom | Base |
+| --- | --- | --- |
+| Brine | Salt | Riverbed |
+| Halite | Salt | Shale |
+| Saltmarsh | Salt → Reeded | Bog |
+| Evaporite | Salt → Rippled → Tufa | Rippled |
+| Rime | Frostbound | Dripstone |
+| Iceberg | Frostbound | Coral |
+| Snowfield | Frostbound → Sandstone | Banded |
+| Permafrost | Frostbound → Mossy → Bog | Petrified |
+| Sunstone | Amber | Mica |
+| Copal | Amber | Honeycomb |
+| Rosin | Amber → Mycelial | Petrified |
+| Sundew | Amber → Coral → Reeded | Bog |
+| Obsidian | Cinder | Mirror |
+| Scoria | Cinder | Tufa |
+| Kiln | Cinder → Hardened | Basalt |
+| Caldera | Cinder → Basalt → Faulted | Spired |
+| Thunderhead | Fulgurite | Lodestone |
+| Stormglass | Fulgurite | Rippled |
+| Aftershock | Fulgurite → Spired | Faulted |
+| Tempest | Fulgurite → Frostbound → Riverbed | Whispering |
+| Moonstone | Starfall | Orbit |
+| Eclipse | Starfall | Void |
+| Meteorite | Starfall → Faulted | Cinder |
+| Aurora | Starfall → Mica → Lodestone | Frostbound |
+| Morel | Mycelial | Reeded |
+| Truffle | Mycelial | Bog |
+| Lichen | Mycelial → Mossy | Shale |
+| Fairyring | Mycelial → Honeycomb → Amber | Orbit |
+| Atoll | Coral | Salt |
+| Lagoon | Coral | Riverbed |
+| Nacre | Coral → Mica | Mirror |
+| Reef | Coral → Salt → Dripstone | Basalt |
+
+For a surprise, pick **Layered Ancient Geode**. It shares the Banded inventory sprite. Place a fresh copy for a new mix. Look down from above, use an empty hand to read the clue, and watch the tool preview. Only the uppermost mineral layer responds. Try drilling the four Frostbound vents, hammering three rising Whispering notes and brushing away a Salt crust. This exposes the actual regional puzzle underneath. Sneak and use with empty hands to move the whole find. The next placement resumes the excavation.
 
 To choose that stack over Basalt, use the following command in a cheats-enabled test world.
 

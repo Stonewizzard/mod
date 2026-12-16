@@ -12,6 +12,10 @@ Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a bo
 
 [Watch the Minecraft recording with sound](docs/visuals/cruncher-bites.mp4)
 
+## Creative geodes
+
+Open **Ancient Discoveries: Geodes** to browse all 64 placeable excavation geodes. The second half contains [32 named layer sequences](docs/workflows/layered-geodes.md). Try Brine for a single Salt cap over Riverbed or Reef for three layers over Basalt.
+
 ## Creative testing
 
 In a Creative world with commands enabled, switch on **Options → Controls → Operator Items Tab**. Open the inventory and look for **Ancient Discoveries Testing** on the tab with the pickaxe icon. On a server, you need operator permissions.
