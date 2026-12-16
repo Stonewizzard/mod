@@ -10,7 +10,7 @@
 - The Cold Vault Seal and seven one-piece parts move to Testing. These include the pickaxe, axe, shovel, hoe and mace heads, the sword blade and the spear tip. The five parts for the modular pickaxe, the Energized Ancient Crystal and the Forgemaster Seal stay visible.
 - The test samples include 15 Random Test parts, six Scaling Test Pickaxes and five Ancient Test parts.
 
-[Minecraft screenshots](https://github.com/Stonewizzard/mod/actions/runs/49712368700) · [First rows](../visuals/creative-cleanup/creative-public.png) · [Equipment](../visuals/creative-cleanup/creative-equipment.png) · [Testing](../visuals/creative-cleanup/creative-testing.png)
+[Minecraft screenshots](https://github.com/Stonewizzard/mod/actions/runs/49713586830) · [First rows](../visuals/creative-cleanup/creative-public.png) · [Equipment](../visuals/creative-cleanup/creative-equipment.png) · [Testing](../visuals/creative-cleanup/creative-testing.png) · [Testing after scrolling](../visuals/creative-cleanup/creative-testing-bottom.png)
 
 | Station in Testing | [Workshop with a related action](workshop-controls.md) |
 | --- | --- |
@@ -24,7 +24,6 @@
 
 ## Open proposals
 
-- **Ancient Pickaxe Head** could leave the mod and Ingredients tabs. New rolls use three separate head pieces. Keep the old crafting recipe for players with saved heads.
 - **Strength Vise and Casting Bench** are candidates if the Transfer Forge and Alloy Foundry should own their jobs. The smaller stations offer cheaper construction and different operating costs. Check early access to donor upgrades and Forged Connectors first. Retire each recipe and its unlock advancement together. [Costs](https://github.com/Stonewizzard/mod/blob/34dd7c7/docs/workflows/workshop-review.md)
 - **Restored Ancient Sword and Axe** have [plain crafting recipes](https://github.com/Stonewizzard/mod/tree/34dd7c7/src/main/resources/data/examplemod/recipe) that consume a recovered part without copying its quality or modifiers. Consider removing those shortcuts once Reconstruction Table access is assured.
 

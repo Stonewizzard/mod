@@ -16,7 +16,7 @@ Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a bo
 
 In a Creative world with commands enabled, switch on **Options → Controls → Operator Items Tab**. Open the inventory and look for **Ancient Discoveries Testing** on the tab with the pickaxe icon. On a server, you need operator permissions.
 
-This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the Reconstruction Table, the vault Ancient Geode, Cold Vault Seal, seven one-piece tool heads, blades and tips, the six Ancient Artifact rarities and 26 sample parts and pickaxes. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
+This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the Reconstruction Table, the vault Ancient Geode, Cold Vault Seal, seven one-piece tool heads, blades and tips, the six Ancient Artifact rarities and 26 samples. Scroll down one row to see all six Scaling Test Pickaxes, 15 Random Test parts and five Ancient Test parts. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
 
 ## Sniffer Head
 
