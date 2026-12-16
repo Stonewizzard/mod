@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import shutil
+import subprocess
 import time
 
 
@@ -47,6 +48,13 @@ def run(root, qa, process, native_chat_command, expect, capture, prepared=False)
             process("xdotool", "key", "F1")
             capture("workshop-distance-" + label, 2)
             process("xdotool", "key", "F1")
+        # In the fixed 1280x720 yard view the white crescent is over grass just
+        # right of center. A formed-block check alone passes even if nothing draws.
+        view = qa / "captures/workshop-distance-far.png"
+        patch = subprocess.check_output(["convert", str(view), "-crop", "84x64+642+350",
+                                         "+repage", "-depth", "8", "rgb:-"])
+        bright = sum(min(r, g, b) > 145 for r, g, b in zip(patch[::3], patch[1::3], patch[2::3]))
+        assert bright > 30, f"Moonfall vanished beyond 64 blocks ({bright} bright pixels)"
     log = (qa / "client.log").read_text(errors="replace")
     for marker in ("No room for spindle", "FIRST_EMPTY", "All 9 workshops formed.", "SUMMIT_OK", "SPINDLE_CLEAR"):
         assert marker in log, marker
