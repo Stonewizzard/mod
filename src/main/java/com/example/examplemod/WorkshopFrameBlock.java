@@ -37,7 +37,7 @@ final class WorkshopFrameBlock extends Block {
   private static final List<Part> PARTS = new ArrayList<>();
   static {
     // Persisted piece IDs. Keep the original group through Spindle Hollow,
-    // then its retrofit parts, then append any new plans after both groups.
+    // then the retrofits and realm buttons. Add new plans after all three groups.
     var plans = WorkshopPattern.ALL;
     var spindle = WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
     int boundary = plans.indexOf(spindle) + 1;
@@ -48,12 +48,12 @@ final class WorkshopFrameBlock extends Block {
     for (var plan : existing)
       for (var cell : plan.cells)
         if (plan.addedFrame(cell) && !plan.realmFitting(cell)) register(plan, cell);
-    for (var plan : plans.subList(boundary, plans.size()))
-      for (var cell : plan.cells)
-        if (cell.frame() || plan.addedFrame(cell)) register(plan, cell);
     for (var plan : existing)
       for (var cell : plan.cells)
         if (plan.realmFitting(cell)) register(plan, cell);
+    for (var plan : plans.subList(boundary, plans.size()))
+      for (var cell : plan.cells)
+        if (cell.frame() || plan.addedFrame(cell)) register(plan, cell);
   }
 
   private static void register(WorkshopPattern plan, WorkshopPattern.Cell cell) {
