@@ -94,7 +94,7 @@ final class WorkshopVisualQa {
       case "shop_ice" -> RegionalVisualQa.look(p, c.add(-.29,2.74,-1.13), c.add(-.75,2.23,-1.875));
       case "shop_basin" -> detail(p, c.add(1.84,1.64,2.35),
           c.add(29.5/16,17.5/16,2./16), at.offset(2,1,0));
-      case "shop_moon_back" -> RegionalVisualQa.look(p, c.add(2.18,2.48,-5.36), c.add(1.88,2.74,0));
+      case "shop_moon_back" -> RegionalVisualQa.look(p, c.add(2.13,2.42,-5.14), c.add(1.88,2.68,0));
       case "shop_moon_arc" -> RegionalVisualQa.look(p, c.add(-1.12,4.57,2.47), c.add(-1.02,4.62,0));
       case "shop_moon_lights" -> RegionalVisualQa.look(p, c.add(-.51,2.14,1.78), c.add(-.43,2.2,0));
       case "shop_moonfall" -> RegionalVisualQa.look(p, c.add(1.83,1.68,5.75), c.add(1.83,2.82,0));

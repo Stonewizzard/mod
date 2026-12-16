@@ -21,6 +21,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   int frame;
   boolean flow;
   boolean printedMap;
+  boolean litGlass;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -129,6 +130,9 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     var u = b.sub(a);
     var v = d.sub(a);
     var normal = u.cross(v).unit();
+    // The entity shader still shades full-bright vertices by direction. Light the
+    // front of the charged glass like its top, leaving the rim shaded for depth.
+    if (litGlass && normal.z < -.99F) normal = new Point(0, 1, 0);
     // Vary the starting texel between plates. Keep roughly one texture sample per model pixel.
     float s = Math.floorMod((int) (a.x * 5 + a.z * 3), 24) / 64F;
     float t = Math.floorMod((int) (a.y * 3 + a.x * 2), 24) / 64F;

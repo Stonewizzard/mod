@@ -277,6 +277,10 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     view('press_view', 'press-built')
     view('moon_arc', 'detail-moon-empty')
     view('moon_back', 'detail-moon-back')
+    # The studio wall is directly behind the rear camera. Reject an occluded view.
+    rear = qa / 'captures/workshop-detail-moon-back.png'
+    brightness = subprocess.check_output(['convert', str(rear), '-format', '%[fx:mean]', 'info:'])
+    assert float(brightness) > .15, 'Moonfall rear camera blocked'
     key(5)
     aim('press_donor')
     use()
