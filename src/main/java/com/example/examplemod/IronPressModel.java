@@ -10,7 +10,7 @@ import java.util.Map;
 public final class IronPressModel {
   private IronPressModel() {}
 
-  public enum Part { FIXED, PULL, HOOD, RATCHET, STAR, WINGS }
+  public enum Part { FIXED, PULL, HOOD, RATCHET, STAR, WINGS, SCOPE }
   public record Layer(Part part, String texture, List<Block> blocks) {
     public void draw(WorkshopGeometry g) {
       for (Block b : blocks) b.draw(g);
@@ -429,165 +429,224 @@ public final class IronPressModel {
     k.b(POLLEN, 77,48,-18, 83,54,-16);
   }
 
-  private static final String BLUE = "lapis_block", MIDNIGHT = "workshop/nightstone",
-      GOLD = "gold_block", PALE = "bone_block_side", STAR = "sea_lantern",
-      AZURE = "blue_wool", CRYSTAL = "amethyst_block";
+  private static final String PEARL = "workshop/moon_ivory", GILT = "workshop/moon_brass",
+      ENAMEL = "workshop/moon_enamel", VIOLET = "workshop/moon_amethyst",
+      PRISM = "workshop/moon_prism", INLAY = "block/ancient_crystal_side";
 
-  /** Moonfall. The crescent itself records the twelve measures. The telescope
-   * focuses the donor into a shooting star, then the pendant drops to infuse. */
+  /** Moonfall. The twelve sockets are set into the arc, with a suspended crystal
+   * between its tips and a clear path from the eyepiece to the crystal's heart. */
   private static void moonfall(Kit k) {
-    // Low plinth with a stepped lip. Its central recess is a small reflecting pool.
-    k.b("deepslate_tiles", -38,0,-15, 36,5,20);
-    k.b(MIDNIGHT, -34,5,-13, 30,10,17);
-    k.b(BLUE, -27,10,-14, 26,12,15);
-    k.b(BRASS, -12,12,-13, 12,14,11);
-    k.b(MIDNIGHT, -8,14,-10, 8,15,8);
-    k.b("water_still", -0x8d9fff, -7,15,-7, 7,16,7);
-    k.b(IVORY, -9,14,-13, 9,16,-10);
-    k.b(STAR, -3,13,-14, 3,17,-13);
-    k.b(BRASS, -1,11,-15, 1,16,-14);
-    for (int x : new int[]{-11,8}) k.b(IVORY, x,14,-10, x+3,16,10);
-    k.b(IVORY, -8,14,8, 8,16,11);
-    // The left reader and the hanging star at right run to the base of the moon.
-    k.b(MIDNIGHT, -33,10,0, -27,20,15);
-    k.b(BLUE, -29,12,-7, -27,21,0);
-    k.b(MIDNIGHT, -24,12,-10, -12,27,13);
-    k.b(BRASS, -24,22,-11, -12,29,-10);
-    k.b(IRON, -22,23,-12, -14,28,-11);
-    k.b(STAR, -20,20,-11, -16,22,-10);
-    k.b(GOLD, -22,27,-9, -13,30,11);
-    k.b(BLUE, -12,16,8, 12,26,15);
-    k.b(MIDNIGHT, 12,12,7, 20,30,14);
-    k.b(MIDNIGHT, 26,10,0, 30,22,14);
-    k.b(BRASS, 26,22,-2, 32,25,15);
-    k.b(MIDNIGHT, 27,25,1, 30,34,12);
-    k.b(IVORY, -4,25,-2, 4,26,8);
-    k.b(BRASS, -2,24,-2, 2,25,3);
-    k.b(BRASS, 16,32,-13, 21,34,-4);
-    k.part = Part.PULL;
-    k.b(BRASS, 18,27,-11, 19,32,-10);
-    k.b(GOLD, 17,25,-14, 20,27,-8);
-    k.b(BRASS, 14,21,-14, 23,25,-8);
-    k.b(STAR, 17,22,-15, 20,25,-14);
-    k.b(GOLD, 17,19,-14, 20,21,-8);
-    k.part = Part.FIXED;
-    // Outline the curve with a gold rim on the outside and pale, lit facets inside.
-    moon(k, -11,26, 12,30);
-    moon(k, -19,30, 21,34);
-    moon(k, -25,34, 28,38);
-    moon(k, -31,38,  -2,43);
-    moon(k, -35,43, -11,49);
-    moon(k, -38,49, -16,55);
-    moon(k, -39,55, -18,66);
-    moon(k, -37,66, -16,73);
-    moon(k, -34,73, -11,79);
-    moon(k, -29,79,  -3,84);
-    moon(k, -23,84,  26,89);
-    moon(k, -16,89,  19,93);
-    moon(k,  -7,93,  10,96);
-    // Slender tips curve towards the sight of the telescope.
-    k.b(PALE, 14,38,-4, 31,43,14);
-    k.b(IVORY, 23,43,-4, 26,46,13);
-    k.b(PALE, 14,79,-4, 31,84,14);
-    k.b(IVORY, 22,74,-4, 34,79,14);
-    k.b(GOLD, 22,75,-11, 24,79,-4);
-    k.b(GOLD, 29,71,-3, 35,74,12);
-    k.b(GOLD, 31,79,-3, 35,83,13);
-    // Recessed sockets follow the outside curve, leaving the silhouette clear.
-    for (var s : STARS) {
-      k.b(BRASS, s.x-3,s.y-3,s.front()+1, s.x+3,s.y+3,-4);
-      k.b(MIDNIGHT, s.x-2,s.y-2,s.front(), s.x+2,s.y+2,s.front()+1);
+    // A common chamfered foot ties the two work surfaces together.
+    k.b(ENAMEL, -39,0,-13, 87,4,18);
+    k.b(ENAMEL, -34,0,-17, 82,4,-13);
+    k.b(ENAMEL, -34,0,18, 82,4,22);
+    k.b(GILT, -38,4,-12, 86,5,17);
+    k.b(GILT, -33,4,-16, 81,5,-12);
+    k.b(GILT, -33,4,17, 81,5,21);
+    k.b(ENAMEL, -37,5,-11, 85,9,16);
+    k.b(ENAMEL, -32,5,-15, 80,9,-11);
+    k.b(ENAMEL, -32,5,16, 80,9,20);
+    for (int x : new int[]{-30, 25, 49, 75}) {
+      k.b(GILT, x,5,-16, x+3,9,-15);
+      k.b(PRISM, x+1,6,-17, x+2,8,-16);
     }
-    // Suspension chain telescopes as the star descends.
-    k.b(BRASS, 0,74,1, 2,80,3);
-    k.b(GOLD, -2,80,-1, 4,84,5);
-    k.part = Part.STAR;
-    k.b(STAR, -4,56,-11, 6,66,9);
-    k.b(CRYSTAL, -2,66,-8, 4,71,7);
-    k.b(CRYSTAL, -2,51,-8, 4,56,7);
-    k.b(CRYSTAL, -9,58,-8, -4,64,7);
-    k.b(CRYSTAL, 6,58,-8, 11,64,7);
-    k.b(IVORY, -1,71,-5, 3,74,5);
-    k.b(IVORY, -1,46,-5, 3,51,5);
-    k.b(IVORY, -15,59,-9, -9,63,8);
-    k.b(IVORY, 11,59,-9, 18,63,10);
-    k.b(GOLD, -1,57,-12, 3,65,-11);
-    k.b(GOLD, -3,59,-12, -1,63,-11);
-    k.b(GOLD, 3,59,-12, 5,63,-11);
-    k.b(STAR, 0,60,-13, 2,62,-12);
+    // Recessed reflecting basin, with the selection scale set into its left cheek.
+    k.b(PEARL, -26,9,-12, 24,11,15);
+    k.b(ENAMEL, -24,11,-11, 22,13,14);
+    k.b(GILT, -11,13,-13, 11,14,11);
+    k.b(INLAY, -8,14,-10, 8,15,8);
+    k.b("water_still", -0x98f7ff, -7,15,-7, 7,16,7);
+    for (int x : new int[]{-11, 8}) k.b(PEARL, x,14,-10, x+3,16,10);
+    k.b(PEARL, -9,14,-13, 9,16,-10);
+    k.b(PEARL, -8,14,8, 8,16,11);
+    k.b(GILT, -3,12,-14, 3,17,-13);
+    k.b(PRISM, -2,13,-15, 2,16,-14);
+    k.b(ENAMEL, -24,13,-9, -12,28,13);
+    k.b(INLAY, -22,15,-10, -14,21,-9);
+    k.b(GILT, -24,22,-11, -12,29,-9);
+    k.b(ENAMEL, -22,23,-12, -14,28,-11);
+    k.b(VIOLET, -23,28,-8, -13,30,10);
+    // The back of the well rises to meet the moon. Leave room for the target.
+    k.b(ENAMEL, -12,13,11, 12,26,14);
+    k.b(INLAY, -10,16,10, 10,26,11);
+    k.b(PEARL, -5,25,-3, 5,26,10);
+    k.b(GILT, -3,24,-3, 3,25,4);
+    k.b(ENAMEL, 12,13,5, 20,30,13);
+    for (int x : new int[]{-33,26}) {
+      k.b(ENAMEL, x,9,0, x+6,20,14);
+      k.b(GILT, x,20,-1, x+6,22,15);
+      k.b(VIOLET, x+1,22,1, x+5,25,13);
+      k.b(PEARL, x+2,25,3, x+4,x < 0 ? 39 : 36,11);
+    }
+    // Infusion pendant. The thin folded bail meets the moving cable at y=32.
+    k.b(GILT, 16,32,-13, 21,34,-4);
+    k.part = Part.PULL;
+    k.b(GILT, 18,27,-11, 19,32,-10);
+    k.b(GILT, 17,25,-14, 20,27,-8);
+    k.b(GILT, 15,21,-14, 22,25,-8);
+    k.b(GILT, 17,19,-14, 20,21,-8);
+    k.b(PRISM, 16,22,-15, 21,24,-14);
+    k.b(PRISM, 18,20,-15, 19,22,-14);
+    k.b(PRISM, 18,24,-15, 19,26,-14);
     k.part = Part.FIXED;
+    crescent(k);
+    pendant(k);
     telescope(k);
   }
 
-  public static final List<Seat> STARS = List.of(new Seat(11,34,-10), new Seat(2,32,-10), new Seat(-7,32,-10),
-      new Seat(-16,35,-10), new Seat(-23,40,-10), new Seat(-28,47,-10), new Seat(-30,56,-10), new Seat(-30,65,-10),
-      new Seat(-27,74,-10), new Seat(-21,77,-10), new Seat(-13,85,-6), new Seat(-4,89,-6));
+  public static final List<Seat> STARS = List.of(new Seat(11,34,-9), new Seat(2,32,-9), new Seat(-7,32,-9),
+      new Seat(-16,35,-9), new Seat(-23,40,-9), new Seat(-28,47,-9), new Seat(-30,56,-9), new Seat(-30,65,-9),
+      new Seat(-27,74,-9), new Seat(-21,77,-9), new Seat(-13,85,-6), new Seat(-4,89,-6));
 
-  private static void moon(Kit k, int x, int y, int X, int Y) {
-    k.b(GOLD, x,y,-4, x+4,Y,15);
-    k.b(PALE, x+4,y,-4, X-5,Y,16);
-    k.b(IVORY, X-5,y,-4, X,Y,15);
-    k.b(BRASS, x+2,y,16, X-3,Y,18);
+  private static void crescent(Kit k) {
+    // Each course has a thin gilt back, a broad porcelain face and a beveled inner edge.
+    for (int[] row : new int[][] {
+        {-11,26,12,29}, {-17,29,18,32}, {-22,32,23,35}, {-26,35,28,38},
+        {-30,38,-3,42}, {-33,42,-10,46}, {-36,46,-14,51}, {-38,51,-17,56},
+        {-39,56,-18,65}, {-38,65,-17,70}, {-36,70,-14,75}, {-33,75,-9,79},
+        {-30,79,-2,83}, {-26,83,27,86}, {-22,86,24,89}, {-17,89,20,92},
+        {-11,92,15,94}, {-5,94,9,96}}) {
+      int x = row[0], y = row[1], X = row[2], Y = row[3];
+      k.b(GILT, x,y,-3, x+2,Y,14);
+      k.b(PEARL, x+2,y,-4, X-4,Y,15);
+      k.b(VIOLET, X-4,y,-3, X-2,Y,14);
+      k.b(PEARL, X-2,y,-1, X,Y,12);
+      k.b(ENAMEL, x+3,y,15, X-4,Y,17);
+    }
+    // Sharpen the horns. The forward edge of the narrow central bay ends at z=-8.
+    k.b(PEARL, 12,38,-5, 27,41,14);
+    k.b(GILT, 18,41,-4, 27,43,13);
+    k.b(PRISM, 23,43,-2, 26,45,10);
+    k.b(PEARL, 12,79,-5, 31,83,14);
+    k.b(PEARL, 21,75,-4, 34,79,13);
+    k.b(GILT, 27,72,-3, 35,75,12);
+    k.b(PRISM, 31,69,-1, 34,72,10);
+    k.b(GILT, 21,75,-9, 24,79,-4);
+    // A narrow midnight rail frames the twelve measures. Keep each aperture clear.
+    for (var s : STARS) {
+      int x = s.x, y = s.y, z = s.front();
+      k.b(GILT, x-3,y-3,z+1, x+3,y+3,-4);
+      k.b(ENAMEL, x-2,y-2,z, x+2,y+2,z+1);
+    }
+  }
+
+  private static void pendant(Kit k) {
+    k.b(GILT, 0,74,1, 2,80,3);
+    k.b(GILT, -2,80,-1, 4,83,5);
+    k.b(GILT, -1,78,-9, 3,80,1);
+    k.part = Part.STAR;
+    // A four-point cut crystal, edged in amethyst and gold. The rear is also finished.
+    k.b(GILT, -5,55,-9, 7,67,8);
+    k.b(VIOLET, -3,51,-5, 5,55,6);
+    k.b(VIOLET, -3,67,-5, 5,71,6);
+    k.b(VIOLET, -10,57,-9, -5,65,9);
+    k.b(VIOLET, 7,57,-9, 12,65,9);
+    k.b(PEARL, -1,47,-3, 3,51,4);
+    k.b(PEARL, -1,71,-3, 3,74,4);
+    k.b(PEARL, -14,59,-3, -10,63,4);
+    k.b(PEARL, 12,59,-3, 16,63,4);
+    for (int i = 0; i < 4; i++) {
+      int r = 7 - 2*i, y = 60 + 2*i;
+      k.b(PRISM, 1-r,y,-10, 1+r,y+2,-9);
+      if (i > 0) k.b(PRISM, 1-r,120-y,-10, 1+r,122-y,-9);
+    }
+    k.b(GILT, 0,56,-11, 2,66,-10);
+    k.b(GILT, -2,60,-11, 0,62,-10);
+    k.b(GILT, 2,60,-11, 4,62,-10);
+    k.lit(0xfff8cb, 0,60,-12, 2,62,-11);
+    k.b(INLAY, -4,56,8, 6,66,9);
+    k.part = Part.FIXED;
+  }
+
+  // The pivot above the donor tray is shared by the mesh and the voxelized pick surface.
+  public static final int PIVOT_X = 63, PIVOT_Y = 60;
+  public static final float SIGHT_ANGLE = -20;
+
+  /** A beveled optical tube made of three courses. The eyepiece and objective
+   * share one sight line, even at the changes in diameter. */
+  private static void tube(Kit k, String material, int x, int X, int y, int radius) {
+    int bevel = Math.max(1, radius / 3);
+    int r = radius - bevel;
+    k.b(material, x,y-r,1-radius, X,y+r,1+radius);
+    k.b(material, x,y+r,1-r, X,y+radius,1+r);
+    k.b(material, x,y-radius,1-r, X,y-r,1+r);
   }
 
   private static void telescope(Kit k) {
-    // Azimuth stage. The split tripod leaves room to raise a donor through the fork.
-    k.b(MIDNIGHT, 36,0,-15, 87,6,20);
-    k.b(BLUE, 41,6,-13, 85,9,18);
-    k.b(BRASS, 49,9,-12, 77,11,15);
-    k.b(IRON, 49,11,-11, 77,14,14);
-    k.b(MIDNIGHT, 52,14,-9, 74,19,10);
-    k.b(CRYSTAL, 53,19,-8, 73,22,9);
-    k.b(BRASS, 51,22,-11, 75,23,11);
-    k.b(STAR, 56,23,-8, 70,24,8);
-    k.b(BRASS, 62,14,-10, 64,19,-9);
-    for (int x : new int[]{42,77}) {
-      k.b(WOOD, x,9,-7, x+7,32,13);
-      k.b(BRASS, x,15,-10, x+7,18,-7);
-      k.b(MIDNIGHT, x+1,18,-11, x+6,32,-7);
-      k.b(BRASS, x,30,-13, x+7,32,-11);
-      k.b(WOOD, x+1,32,-10, x+6,43,13);
-      k.b(BRASS, x+1,33,-11, x+6,36,-10);
+    // An open fork carries the trunnions. The donor rises between them.
+    k.b(PEARL, 42,9,-12, 84,11,16);
+    k.b(ENAMEL, 49,11,-10, 76,13,14);
+    k.b(GILT, 50,13,-11, 76,15,12);
+    k.b(ENAMEL, 52,15,-10, 74,19,11);
+    k.b(INLAY, 54,16,-11, 72,19,-10);
+    k.b(VIOLET, 53,19,-9, 73,21,10);
+    k.b(GILT, 51,21,-11, 75,22,11);
+    k.b(PEARL, 53,22,-9, 73,23,9);
+    k.b(PRISM, 56,23,-7, 70,24,7);
+    for (int x : new int[]{45, 80}) {
+      int top = x == 45 ? 49 : 57;
+      k.b(ENAMEL, x-4,11,-12, x+4,16,13);
+      k.b(GILT, x-4,16,-13, x+4,18,14);
+      k.b(PEARL, x-3,18,-11, x+3,25,12);
+      k.b(ENAMEL, x-3,25,-11, x+3,31,12);
+      k.b(GILT, x-3,31,-12, x+3,33,13);
+      // Split each arm around the barrel, with a crystal spine on the front.
+      for (int z : new int[]{-14, 10}) {
+        k.b(PEARL, x-2,33,z, x+2,top,z+5);
+        k.b(GILT, x-3,33,z, x-2,top,z+5);
+        k.b(GILT, x+2,33,z, x+3,top,z+5);
+      }
+      k.b(INLAY, x-2,18,-12, x+2,31,-11);
+      k.b(ENAMEL, x-4,top,-15, x+4,top+7,16);
+      k.b(GILT, x-3,top+1,-16, x+3,top+6,-15);
+      k.b(PRISM, x-2,top+2,-17, x+2,top+5,-16);
     }
-    // Stepped optical tube with a second barrel and a blue objective at the high end.
-    k.b(IRON, 28,43,-7, 34,53,10);
-    k.b(STAR, 26,45,-5, 28,51,8);
-    k.b(BRASS, 34,44,-8, 40,55,11);
-    k.b(BLUE, 40,43,-10, 46,57,12);
-    k.b(MIDNIGHT, 46,43,-9, 51,60,12);
-    k.b(BRASS, 51,44,-12, 56,63,14);
-    k.b(BLUE, 56,48,-12, 63,65,14);
-    k.b(MIDNIGHT, 63,50,-13, 70,68,15);
-    k.b(BRASS, 70,52,-14, 76,71,16);
-    k.b(MIDNIGHT, 76,55,-14, 84,74,16);
-    k.b(BRASS, 84,57,-15, 88,77,18);
-    k.b(BLUE, 88,64,-7, 94,79,17);
-    k.b(GOLD, 94,64,-8, 98,80,18);
-    k.b(IRON, 98,65,-7, 100,79,17);
-    k.b(STAR, 100,67,-5, 102,77,15);
-    k.b(CRYSTAL, 102,69,-3, 103,75,13);
-    // Shorter finder scope carried on top.
-    k.b(IRON, 52,63,-3, 56,67,7);
-    k.b(BRASS, 47,67,-10, 56,73,10);
-    k.b(MIDNIGHT, 56,69,-8, 63,75,8);
-    k.b(GOLD, 63,71,-9, 66,77,9);
-    k.b(STAR, 66,72,-7, 68,76,7);
-    // Finder chart and calibrated focus track.
-    k.b(GOLD, 59,55,-13, 61,61,-12);
-    k.b(GOLD, 57,57,-13, 59,59,-12);
-    k.b(GOLD, 61,57,-13, 63,59,-12);
-    k.b(BRASS, 77,64,-15, 84,66,-14);
-    k.b(STAR, 80,64,-16, 82,66,-15);
-    k.b(IRON, 57,45,-6, 69,48,7);
-    k.b(CRYSTAL, 59,43,-5, 67,45,6);
-    k.b(STAR, 61,42,-4, 65,43,4);
-    k.b(MIDNIGHT, 76,43,-14, 84,55,15);
-    k.b(BRASS, 77,48,-15, 83,54,-14);
+    // The draw wheel keeps its old axis, swept space and independent crank.
+    k.b(ENAMEL, 75,47,-15, 85,56,-14);
     k.part = Part.RATCHET;
-    k.b(WOOD, 74,49,-17, 86,53,-15);
-    k.b(BRASS, 78,47,-18, 82,55,-17);
-    k.b(CRYSTAL, 83,49,-20, 86,53,-17);
-    k.b(STAR, 79,50,-19, 81,52,-18);
+    k.b(GILT, 74,49,-17, 86,53,-15);
+    k.b(GILT, 78,45,-17, 82,49,-15);
+    k.b(GILT, 78,53,-17, 82,57,-15);
+    k.b(VIOLET, 77,48,-18, 83,54,-17);
+    k.b(PRISM, 79,50,-19, 81,52,-18);
+    k.b(PEARL, 83,49,-20, 86,53,-17);
+    // The optic below the tube converges to a point directly above the tray.
+    k.part = Part.FIXED;
+    k.b(ENAMEL, 56,49,-6, 70,55,8);
+    k.b(GILT, 57,47,-7, 69,49,8);
+    k.b(VIOLET, 59,45,-5, 67,47,7);
+    k.b(PRISM, 61,42,-3, 65,45,5);
+
+    k.part = Part.SCOPE;
+    tube(k, PRISM, 25,27,60,3);
+    tube(k, GILT, 27,29,60,5);
+    tube(k, ENAMEL, 29,35,60,4);
+    tube(k, GILT, 35,37,60,8);
+    tube(k, PEARL, 37,46,60,7);
+    tube(k, GILT, 46,48,60,8);
+    tube(k, VIOLET, 48,53,60,7);
+    tube(k, GILT, 53,55,60,8);
+    tube(k, ENAMEL, 55,73,60,9);
+    tube(k, GILT, 73,75,60,10);
+    tube(k, INLAY, 75,81,60,10);
+    tube(k, GILT, 81,85,60,11);
+    tube(k, ENAMEL, 85,91,60,4);
+    k.b(GILT, 91,57,-7, 94,63,9);
+    k.b(GILT, 91,55,-5, 94,57,7);
+    k.b(GILT, 91,63,-5, 94,65,7);
+    k.b(PRISM, 94,56,-4, 95,64,6);
+    // Graduations on the drawtube and a narrow finder on two brass shoes.
+    k.b(GILT, 55,56,-9, 73,57,-8);
+    // Forward saddle of the finder.
+    k.b(ENAMEL, 54,67,-10, 56,71,11);
+    for (int x = 56; x < 73; x += 2)
+      k.b(PEARL, x,57,-9, x+1,x%4 == 0 ? 60 : 59,-8);
+    for (int x : new int[]{56, 65}) k.b(GILT, x,69,-2, x+2,72,4);
+    tube(k, GILT, 50,52,74,3);
+    tube(k, ENAMEL, 52,68,74,2);
+    tube(k, GILT, 68,70,74,3);
+    tube(k, PRISM, 70,72,74,2);
+    k.part = Part.FIXED;
   }
 
   // Build only after the well and socket positions have been initialized.
@@ -610,8 +669,8 @@ public final class IronPressModel {
     // Extend the cable into the housing while pulling, including the last partial link.
     public void cable(WorkshopGeometry g, int design) {
       if (design == 2 && descent > 0) {
-        g.material("gold_block");
-        g.box(0xf2c18c, 0,74-6*descent,1, 2,74,3);
+        g.material(GILT);
+        g.box(0xffffff, 0,74-6*descent,1, 2,74,3);
       }
       if (pull <= 0) return;
       switch (design) {
@@ -624,8 +683,8 @@ public final class IronPressModel {
           g.box(0xffffff, 17,37-3*pull,-12, 20,37,-10);
         }
         case 2 -> {
-          g.material("gold_block");
-          g.box(0xf2c18c, 18,32-3*pull,-11, 19,32,-10);
+          g.material(GILT);
+          g.box(0xffffff, 18,32-3*pull,-11, 19,32,-10);
         }
       }
     }
@@ -653,6 +712,8 @@ public final class IronPressModel {
       for (Block b : layer.blocks) {
         if (layer.part == Part.RATCHET)
           GuardianFoundryModel.spin(g, 80, 51, pose.turn(), b.x,b.y,b.z, b.X,b.Y,b.Z);
+        else if (layer.part == Part.SCOPE)
+          GuardianFoundryModel.spin(g, PIVOT_X, PIVOT_Y, SIGHT_ANGLE, b.x,b.y,b.z, b.X,b.Y,b.Z);
         else
           g.box(0, b.x,b.y+dy,b.z, b.X,b.Y+dy,b.Z);
       }
