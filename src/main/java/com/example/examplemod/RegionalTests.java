@@ -25,7 +25,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -148,45 +150,73 @@ public final class RegionalTests extends GameTestInstance {
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
   }
 
-  // A bat supplies a real bounding box and server clock. No AI or reward is attached to it.
+  // A bat supplies a real bounding box and server clock. Neither bat has helper AI.
   private static void verifyLanding(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(1, 1, 1));
     var sample = RegionalStudies.layered(42, Deposit.AMBER, GeodeShell.MICA);
-    var exposed = removeLayers(h, sample, SpecimenBlockEntity.read(sample)).volume();
+    var route = removeLayers(h, sample, SpecimenBlockEntity.read(sample));
+    var exposed = route.volume();
     var prepared = exposed.work(cell(4, 15, 8), Direction.UP, Tool.BRUSH)
         .work(cell(11, 15, 8), Direction.UP, Tool.BRUSH);
     check(h, RegionalChallenge.AMBER.ready(prepared), "Peel the cap before preparing the landing");
-    SpecimenBlockEntity.write(sample, prepared);
+    GeodeItem.sized(sample, 3);
+    SpecimenBlockEntity.write(sample, prepared, route.strokes() + 2);
     level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState()
         .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(3)));
     GeodeFootprint.fill(level, pos, 3);
     var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
     be.place(sample);
     var saved = be.pickup();
+    check(h, GeodeItem.span(saved) == 3 && be.strokes() == route.strokes() + 2,
+        "Keep the massive footprint and cap plus brush wear");
+    var expected = saved.copy();
+    SpecimenBlockEntity.write(expected, RegionalChallenge.AMBER.release(prepared), route.strokes() + 2);
     var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
     bat.setNoAi(true);
     bat.setNoGravity(true);
-    var landing = new SpecimenBlockEntity.SapwingLanding(bat);
+    var other = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    other.setNoAi(true);
+    other.setNoGravity(true);
+    var caller = h.makeMockServerPlayerInLevel();
+    caller.setGameMode(GameType.SURVIVAL);
+    caller.setPos(Vec3.atCenterOf(pos.north()));
+    var offer = new ItemStack(Items.HONEYCOMB, 2);
+    caller.setItemInHand(MAIN_HAND, offer);
+    var landing = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
+    var rival = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
     var feet = new Vec3(pos.getX() + 1.15, pos.getY() + 42.0 / 17, pos.getZ() + 1.5);
     var obstruction = pos.offset(0, 3, 1);
     int hold = SpecimenBlockEntity.SapwingPull.HOLD;
-    for (int step = 1; step <= 3 * hold; step++) {
+    for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
       h.runAfterDelay(tick, () -> {
-        if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+        if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE_SLAB.defaultBlockState()
+            .setValue(SlabBlock.TYPE, SlabType.TOP));
         if (tick == hold + 1) level.removeBlock(obstruction, false);
-        bat.setPos(tick == 2 * hold ? feet.add(0, 42.0 / 16 - 42.0 / 17, 0) : feet);
+        bat.setPos(tick == 2 * hold ? feet.add(0, 1.0 / 128, 0) : feet);
         bat.setOnGround(true);
+        if (tick == hold) check(h, level.noCollision(bat, bat.getBoundingBox())
+            && !level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
+            "Only the approach clips the neighboring slab");
+        if (tick == 3 * hold) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+        if (tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
         boolean opened = landing.tick(be);
         check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
-        if (tick < 3 * hold) {
-          check(h, !opened && ItemStack.matches(saved, be.pickup()),
-              "A clipped wing or wrong surface resets the entire hold at tick " + tick);
+        if (tick > 3 * hold) {
+          other.setPos(feet.add(.70, 0, 0));
+          other.setOnGround(true);
+          check(h, !rival.tick(be), "A competing helper cannot take the same payment");
+        }
+        if (tick < 4 * hold) {
+          check(h, !opened && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup()),
+              "A clipped wing, wrong surface or withdrawn offer resets the entire hold at tick " + tick);
         } else {
-          check(h, opened && Arrays.equals(be.volume().cuts(), RegionalChallenge.AMBER.release(prepared).cuts()),
+          check(h, opened && offer.getCount() == 1
+              && ItemStack.matches(expected, be.pickup()),
               "Ten fresh server ticks on a layered massive landing must open exactly the crown");
           bat.discard();
+          other.discard();
           level.removeBlock(pos, false);
           h.succeed();
         }

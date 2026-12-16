@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** One physical study. The table's 28 by 12 records and its reward logic are independent. */
 public final class SpecimenBlockEntity extends BlockEntity {
@@ -124,13 +126,18 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
-  /** Held by one helper for its lifetime. Only a completed landing authorizes payment. */
+  /** One temporary invitation. The helper keeps this only until completion or cancellation. */
   static final class SapwingLanding {
     private final Mob helper;
     private final SapwingPull pull = new SapwingPull();
 
-    SapwingLanding(Mob helper) {
+    private final ServerPlayer caller;
+    private final InteractionHand hand;
+
+    SapwingLanding(Mob helper, ServerPlayer caller, InteractionHand hand) {
       this.helper = helper;
+      this.caller = caller;
+      this.hand = hand;
     }
 
     void cancel() {
@@ -138,18 +145,25 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
 
     boolean tick(SpecimenBlockEntity study) {
+      var offer = caller.getItemInHand(hand);
       if (!(helper.level() instanceof ServerLevel server) || study.level != server
-          || !helper.isAlive() || helper.isPassenger() || !helper.onGround()) {
+          || !helper.isAlive() || helper.isPassenger() || !helper.onGround()
+          || caller.level() != server || !caller.isAlive() || caller.isSpectator()
+          || !caller.getAbilities().mayBuild || !offer.is(Items.HONEYCOMB)
+          || caller.distanceToSqr(helper) > 64 || !EventHooks.canEntityGrief(server, helper)) {
         cancel();
         return false;
       }
       var body = helper.getBoundingBox();
       var feet = new Vec3((body.minX + body.maxX) / 2, body.minY, (body.minZ + body.maxZ) / 2);
-      if (!study.canPullAmber(feet) || !clearDescent(server, study, body)) {
+      if (!study.canPullAmber(feet) || !study.accessible(server, caller)
+          || !clearDescent(server, study, body)) {
         cancel();
         return false;
       }
-      return pull.advance(study, server.getGameTime());
+      if (!pull.advance(study, server.getGameTime())) return false;
+      if (!caller.getAbilities().instabuild) offer.shrink(1);
+      return true;
     }
 
     private boolean clearDescent(ServerLevel server, SpecimenBlockEntity study, AABB body) {
@@ -249,7 +263,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     write(stack, volume, 0);
   }
 
-  private static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
+  static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
     var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var data = new CompoundTag();
     data.putInt("Version", 1);
