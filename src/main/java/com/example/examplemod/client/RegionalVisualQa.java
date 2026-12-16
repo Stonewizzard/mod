@@ -125,6 +125,11 @@ final class RegionalVisualQa {
         });
         player.inventoryMenu.broadcastChanges();
       }
+      case "regional_amber_reset" -> {
+        // Keep the camera and pedestal identical. The player places the second sample.
+        current = origin.east(2);
+        player.level().removeBlock(current, false);
+      }
       case "regional_left" -> current = origin.east(2);
       case "regional_center" -> current = origin;
       case "regional_right" -> current = origin.west(2);
@@ -264,14 +269,14 @@ final class RegionalVisualQa {
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
-    boolean traceBog = v.deposit() == SpecimenVolume.Deposit.BOG;
-    if (traceBog) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
+    boolean traceCells = v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
+    if (traceCells) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);
     var stroke = v.preview(i, hit.getDirection(), SpecimenVolume.Tool.of(ArchaeologyContent.role(held)));
     state.addProperty("fieldHit", i);
     state.addProperty("fieldFace", hit.getDirection().name());
-    if (traceBog) state.add("fieldPreviewCells", cells(stroke.cells()));
+    if (traceCells) state.add("fieldPreviewCells", cells(stroke.cells()));
     state.addProperty("fieldPreview", stroke.cells().cardinality());
     state.addProperty("fieldRisk", stroke.damage());
   }

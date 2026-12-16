@@ -176,26 +176,53 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             clean('river-open')
         if group == 3:
             command('regional_left')
-            expect(fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
-            command('regional_top')
-            clean('amber-before')
-            amber = {}
-            for index, (side, hit) in enumerate([('w', 2035), ('e', 2043)]):
-                key(5)
-                command('regional_resin_' + side)
-                s = expect(fieldRole=2, fieldVariant='AMBER', fieldReady=True, fieldFace='UP',
-                           fieldHit=hit, fieldRisk=0, fieldCuts=index * 60, fieldPreview=60)
-                capture('regional-amber-' + side + '-aim', .4)
-                use()
-                after = expect(fieldCuts=(index + 1) * 60, fieldCondition=100)
-                amber[side] = [hit, s['fieldPreview'], after['fieldCuts']]
+            masks = {}
+
+            def brush_amber(order, prefix):
+                route = {}
                 key(9)
-                expect(fieldHeld='empty')
+                expect(fieldHeld='empty', fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
                 command('regional_top')
-                clean('amber-' + side + '-top')
+                clean(prefix + 'before')
                 command('regional_view')
-                clean('amber-' + side + '-view')
-            print('AMBER_ROUTE', amber, flush=True)
+                clean(prefix + 'before-view')
+                for index, side in enumerate(order):
+                    hit = 2035 if side == 'w' else 2043
+                    key(5)
+                    command('regional_resin_' + side)
+                    s = expect(fieldRole=2, fieldVariant='AMBER', fieldReady=True, fieldFace='UP',
+                               fieldHit=hit, fieldRisk=0, fieldCuts=index * 60, fieldPreview=60)
+                    capture('regional-' + prefix + side + '-aim', .4)
+                    before = set(s['fieldCutCells'])
+                    preview = set(s['fieldPreviewCells'])
+                    assert len(preview) == 60 and before.isdisjoint(preview), s
+                    assert all(((cell & 15) < 8) == (side == 'w') for cell in preview), s
+                    use()
+                    after = expect(fieldVariant='AMBER', fieldCuts=(index + 1) * 60, fieldCondition=100)
+                    assert set(after['fieldCutCells']) == before | preview, (s, after)
+                    if index == 0:
+                        capture('regional-' + prefix + side + '-hint', .12)
+                    if side in masks:
+                        assert masks[side] == preview, (side, order, preview)
+                    masks[side] = preview
+                    route[side] = [hit, s['fieldPreview'], after['fieldCuts']]
+                    key(9)
+                    expect(fieldHeld='empty')
+                    command('regional_top')
+                    clean(prefix + side + '-top')
+                    command('regional_view')
+                    clean(prefix + side + '-view')
+                print('AMBER_ORDER', order, route, flush=True)
+                return route
+
+            amber = brush_amber('we', 'amber-')
+            key(1)
+            command('regional_amber_reset')
+            expect(fieldHeld='find', fieldModel='examplemod:amber_geode', fieldFloor=True)
+            use()
+            expect(fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
+            amber_reverse = brush_amber('ew', 'amber-reverse-')
+            print('AMBER_ROUTE', amber, amber_reverse, flush=True)
             command('regional_right')
             expect(fieldVariant='CINDER', fieldCuts=0, fieldCondition=100)
             command('regional_view')
@@ -547,6 +574,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
+        'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
         'condition': 100, 'refusalFree': True,
