@@ -38,7 +38,7 @@ public final class RegionalTests extends GameTestInstance {
     var env = event.registerEnvironment(Identifier.parse("examplemod:regional_environment"));
     event.registerTest(Identifier.parse("examplemod:regional_excavation"), new RegionalTests(
         new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
-            150, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
+            180, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
   }
 
   private RegionalTests(TestData<Holder<TestEnvironmentDefinition<?>>> data) { super(data); }
@@ -210,9 +210,63 @@ public final class RegionalTests extends GameTestInstance {
         // Skip the owner's tick. The four rounds start on the next server tick.
       });
     }
+    var perch = pos.offset(3, 1, 0);
+    var wall = perch.west().above();
+    if (span == 2) {
+      var flight = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      level.setBlockAndUpdate(perch, Blocks.STONE.defaultBlockState());
+      check(h, !flight.approach(be, perch), "A stone ledge cannot replace a log perch");
+      level.setBlockAndUpdate(perch, Blocks.OAK_LOG.defaultBlockState());
+      level.setBlockAndUpdate(perch.above(), Blocks.STONE.defaultBlockState());
+      check(h, !flight.approach(be, perch), "A covered log cannot launch the helper");
+      level.removeBlock(perch.above(), false);
+      level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+      check(h, !flight.approach(be, perch), "A wall hides the approach point from the perch");
+      level.removeBlock(wall, false);
+      check(h, flight.approach(be, perch), "A clear log permits an invitation");
+      other.setPos(feet);
+      other.setOnGround(true);
+      check(h, !rival.tick(be) && rival.contactTicks() == 0, "Reserve before the first landing");
+      other.setPos(Vec3.atCenterOf(pos.above(4)));
+      h.runAfterDelay(1, () -> {
+        bat.setPos(feet.add(0, 1, 0));
+        bat.setOnGround(false);
+        check(h, flight.approach(be, perch) && flight.contactTicks() == 0,
+            "Airborne renewal must not advance the pull");
+      });
+      for (int contact = 1; contact <= hold; contact++) {
+        int elapsed = contact;
+        h.runAfterDelay(1 + elapsed, () -> {
+          bat.setPos(feet);
+          bat.setOnGround(true);
+          if (elapsed < hold) {
+            check(h, !flight.tick(be) && flight.contactTicks() == elapsed, "Count only actual contact");
+            return;
+          }
+          if (mode == GameType.SURVIVAL) level.removeBlock(perch, false);
+          else level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+          check(h, !flight.tick(be) && flight.contactTicks() == 0
+              && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup()),
+              "Losing perch or sight on the last tick preserves both threads and payment");
+          level.removeBlock(wall, false);
+          level.removeBlock(perch, false);
+          check(h, !flight.tick(be) && flight.contactTicks() == 0, "Return to a log before retrying");
+        });
+      }
+    }
+    int delay = span == 3 ? 2 : hold + 1;
+    if (span == 2) h.runAfterDelay(delay + 3 * hold + 1, () -> {
+      caller.setItemInHand(MAIN_HAND, offer);
+      level.setBlockAndUpdate(perch, Blocks.OAK_LOG.defaultBlockState());
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      check(h, landing.approach(be, perch), "Reinvite from a clear perch after interruption");
+    });
     for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
-      h.runAfterDelay(tick + (span == 3 ? 2 : 0), () -> {
+      h.runAfterDelay(tick + delay + (span == 2 && tick > 3 * hold ? 1 : 0), () -> {
         if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE_SLAB.defaultBlockState()
             .setValue(SlabBlock.TYPE, SlabType.TOP));
         if (tick == hold + 1) level.removeBlock(obstruction, false);
@@ -226,7 +280,7 @@ public final class RegionalTests extends GameTestInstance {
           check(h, level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
               "Only the shared landing patch should be obstructed");
         if (tick == 3 * hold) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
-        if (tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
+        if (span == 3 && tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
         boolean compete = span == 3 && (tick == 1 || tick >= 3 * hold);
         if (compete) {
           other.setPos(feet.add(.70, 0, 0));
@@ -269,6 +323,7 @@ public final class RegionalTests extends GameTestInstance {
           check(h, opened && ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, remaining))
               && ItemStack.matches(expected, be.pickup()),
               "Ten fresh server ticks on layered Amber must open exactly the crown in " + mode);
+          if (span == 2) level.removeBlock(perch, false);
           bat.discard();
           other.discard();
           level.removeBlock(pos, false);

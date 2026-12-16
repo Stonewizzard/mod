@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -43,7 +44,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private SpecimenVolume volume = new SpecimenVolume();
   private VoxelShape[] shapes;
   private int strokes;
-  // Transient contact only. The pull has no reference to the mob or its caller.
+  // Transient approach or contact only. The pull has no reference to the mob or its caller.
   private SapwingPull landingOwner;
 
   int strokes() {
@@ -131,6 +132,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   /** One temporary invitation. The helper keeps this only until completion or cancellation. */
   static final class SapwingLanding {
     private final Mob helper;
+    private boolean requiresPerch;
     private final SapwingPull pull = new SapwingPull();
 
     private final ServerPlayer caller;
@@ -151,25 +153,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
       pull.cancel();
     }
 
-    boolean tick(SpecimenBlockEntity study) {
-      var offer = caller.getItemInHand(hand);
-      if (!(helper.level() instanceof ServerLevel server) || study.level != server
-          || !helper.isAlive() || helper.isPassenger() || !helper.onGround()
-          || caller.level() != server || !caller.isAlive() || caller.isSpectator()
-          || !caller.getAbilities().mayBuild || !offer.is(Items.HONEYCOMB)
-          || caller.distanceToSqr(helper) > 64 || !EventHooks.canEntityGrief(server, helper)) {
-        cancel();
-        return false;
-      }
-      var body = helper.getBoundingBox();
-      var feet = new Vec3((body.minX + body.maxX) / 2, body.minY, (body.minZ + body.maxZ) / 2);
-      if (!study.canPullAmber(feet) || !study.accessible(server, caller)
-          || !clearDescent(server, study, body)) {
-        cancel();
-        return false;
-      }
+    private boolean invited(ServerLevel server, SpecimenBlockEntity study) {
+      return helper.level() == server && helper.isAlive() && !helper.isPassenger()
+          && caller.level() == server && caller.isAlive() && !caller.isSpectator()
+          && caller.getAbilities().mayBuild && caller.getItemInHand(hand).is(Items.HONEYCOMB)
+          && caller.distanceToSqr(helper) <= 64 && EventHooks.canEntityGrief(server, helper)
+          && study.accessible(server, caller);
+    }
+
+    private boolean claim(SpecimenBlockEntity study, long now) {
       if (pull.target != study) cancel();
-      long now = server.getGameTime();
       var owner = study.landingOwner;
       if (owner != null && owner != pull) {
         // Give the incumbent the whole next tick, even when a rival ticks first.
@@ -180,6 +173,74 @@ public final class SpecimenBlockEntity extends BlockEntity {
         owner.cancel();
       }
       study.landingOwner = pull;
+      return true;
+    }
+
+    // The helper supplies its actual perch on departure. Renew each airborne tick,
+    // without counting flight time toward either pull.
+    boolean approach(SpecimenBlockEntity study, BlockPos perch) {
+      requiresPerch = true;
+      if (!(study.level instanceof ServerLevel server) || !invited(server, study)
+          || !clearApproach(server, study, perch)) {
+        cancel();
+        return false;
+      }
+      long now = server.getGameTime();
+      if (pull.target == null) {
+        if (!helper.onGround() || !helper.blockPosition().below().equals(perch)
+            || Math.abs(helper.getBoundingBox().minY - perch.getY() - 1) > 1.0e-5
+            || !server.noCollision(helper, helper.getBoundingBox()) || !claim(study, now)) return false;
+        pull.target = study;
+        pull.prepared = study.volume;
+        pull.perch = perch.immutable();
+      } else if (pull.target != study || pull.prepared != study.volume || !perch.equals(pull.perch)
+          || pull.ticks != 0 || (now != pull.lastTick && now != pull.lastTick + 1)) {
+        cancel();
+        return false;
+      }
+      pull.lastTick = now;
+      return true;
+    }
+
+    private boolean clearApproach(ServerLevel server, SpecimenBlockEntity study, BlockPos perch) {
+      int n = study.span();
+      var origin = study.getBlockPos();
+      var patch = new Vec3(origin.getX() + n * .5, origin.getY() + 14.0 * n / study.volume.height(),
+          origin.getZ() + n * .5);
+      var start = Vec3.atBottomCenterOf(perch.above());
+      if (start.distanceToSqr(patch) > 36 || !study.canPullAmber(patch)
+          || !server.isInWorldBounds(perch) || !server.hasChunkAt(perch)
+          || !server.getWorldBorder().isWithinBounds(perch)
+          || !server.getBlockState(perch).is(BlockTags.LOGS)) return false;
+      var body = helper.getBoundingBox().move(start.subtract(helper.position()));
+      var hover = new Vec3(patch.x, origin.getY() + n + .125, patch.z);
+      // Check body clearance over the log and line of sight to the approach point.
+      if (!clearSpace(server, body)) return false;
+      var eye = start.add(0, helper.getEyeHeight(), 0);
+      for (var p : BlockPos.betweenClosed(BlockPos.containing(eye), BlockPos.containing(hover)))
+        if (!server.hasChunkAt(p)) return false;
+      return server.clip(new ClipContext(eye, hover, ClipContext.Block.COLLIDER,
+          ClipContext.Fluid.NONE, helper)).getType() == HitResult.Type.MISS;
+    }
+
+    boolean tick(SpecimenBlockEntity study) {
+      if (!(study.level instanceof ServerLevel server) || !invited(server, study) || !helper.onGround()
+          || (requiresPerch && (pull.perch == null || pull.target != study || pull.prepared != study.volume
+              || server.getGameTime() - pull.lastTick > 1
+              || !clearApproach(server, study, pull.perch)))) {
+        cancel();
+        return false;
+      }
+      var offer = caller.getItemInHand(hand);
+      var body = helper.getBoundingBox();
+      var feet = new Vec3((body.minX + body.maxX) / 2, body.minY, (body.minZ + body.maxZ) / 2);
+      if (!study.canPullAmber(feet)
+          || !clearDescent(server, study, body)) {
+        cancel();
+        return false;
+      }
+      long now = server.getGameTime();
+      if (!claim(study, now)) return false;
       boolean opened = pull.advance(study, now);
       if (pull.target == null && study.landingOwner == pull) study.landingOwner = null;
       if (!opened) return false;
@@ -191,11 +252,15 @@ public final class SpecimenBlockEntity extends BlockEntity {
       // Sweep from just above the footprint down to the exposed resin, including peeled caps.
       double rise = study.getBlockPos().getY() + study.span() - body.minY;
       var path = body.expandTowards(0, rise, 0);
+      return clearSpace(server, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
+    }
+
+    private boolean clearSpace(ServerLevel server, AABB path) {
       for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
           BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
         if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
             || !server.getWorldBorder().isWithinBounds(pos)) return false;
-      return server.noCollision(helper, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
+      return server.noCollision(helper, path);
     }
   }
 
@@ -204,12 +269,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
     static final int HOLD = 10;
     private SpecimenBlockEntity target;
     private SpecimenVolume prepared;
+    private BlockPos perch;
     private long lastTick;
     private int ticks;
 
     void cancel() {
       target = null;
       prepared = null;
+      perch = null;
       ticks = 0;
     }
 
