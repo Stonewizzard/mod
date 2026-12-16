@@ -196,7 +196,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                     before = set(s['fieldCutCells'])
                     preview = set(s['fieldPreviewCells'])
                     assert len(preview) == 60 and before.isdisjoint(preview), s
-                    assert all(((cell & 15) < 8) == (side == 'w') for cell in preview), s
+                    # The chamfer removes both end rows from the upper ridge only.
+                    columns = (3, 4) if side == 'w' else (11, 12)
+                    expected_band = {x + 16 * y + 256 * z for x in columns for y in (14, 15)
+                                     for z in (range(16) if y == 14 else range(1, 15))}
+                    assert preview == expected_band, (side, preview ^ expected_band)
                     use()
                     after = expect(fieldVariant='AMBER', fieldCuts=(index + 1) * 60, fieldCondition=100)
                     assert set(after['fieldCutCells']) == before | preview, (s, after)
