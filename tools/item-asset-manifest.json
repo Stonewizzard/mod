@@ -756,5 +756,236 @@
     "allowed_holes": [],
     "separate_fragments": false,
     "model": true
+  },
+  "layered_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "brine_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "halite_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "saltmarsh_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "evaporite_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "rime_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "iceberg_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "snowfield_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "permafrost_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "sunstone_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "copal_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "rosin_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "sundew_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "obsidian_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "scoria_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "kiln_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "caldera_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "thunderhead_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "stormglass_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "aftershock_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "tempest_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "moonstone_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "eclipse_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "meteorite_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "aurora_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "morel_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "truffle_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "lichen_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "fairyring_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "atoll_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "lagoon_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "nacre_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
+  },
+  "reef_geode": {
+    "min_longest": 28,
+    "max_longest": 28,
+    "allowed_holes": [],
+    "separate_fragments": false,
+    "model": true
   }
 }

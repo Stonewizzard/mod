@@ -43,7 +43,7 @@ public enum GeodeShell {
   FULGURITE("fulgurite_geode", "item.examplemod.fulgurite_geode"),
   LODESTONE("lodestone_geode", "item.examplemod.lodestone_geode"),
   MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode"),
-  LAYERED("banded_geode", "item.examplemod.layered_geode");
+  LAYERED("layered_geode", "item.examplemod.layered_geode");
 
   private static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;

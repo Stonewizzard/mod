@@ -4,6 +4,7 @@ import com.example.examplemod.ExampleMod;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -37,9 +38,17 @@ final class CreativeVisualQa {
             contents.add(tab.getDisplayName().getString(), names);
         }
         state.add("creativeContents", contents);
+        var models = new JsonArray();
+        for (var stack : ExampleMod.GEODES_TAB.get().getDisplayItems()) {
+            models.add(String.valueOf(stack.get(DataComponents.ITEM_MODEL)));
+        }
+        state.add("creativeGeodeModels", models);
         AbstractContainerMenu menu = screen.getMenu();
         var grid = new JsonArray();
         for (int i = 0; i < 45; i++) grid.add(label(menu.getSlot(i).getItem()));
         state.add("creativeGrid", grid);
+        var hotbar = new JsonArray();
+        for (int i = 45; i < 54; i++) hotbar.add(label(menu.getSlot(i).getItem()));
+        state.add("creativeHotbar", hotbar);
     }
 }

@@ -14,7 +14,7 @@ MOVED = STATIONS | ARTIFACTS | HEADS | {"Ancient Geode", "Reconstruction Table",
 SAMPLES = ("Random Test ", "Scaling Test Pickaxe ", "Ancient Test ")
 
 
-def run(qa, window, process, command, expect, capture, wait_for, physical):
+def run(qa, window, process, command, expect, capture, wait_for, physical, chat):
     def key(name):
         process("xdotool", "key", name)
 
@@ -43,6 +43,9 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
         assert "Forgemaster Seal" in contents[MOD]
         geodes = contents[GEODES]
         assert len(geodes) == len(set(geodes)) == 64
+        models = state["creativeGeodeModels"]
+        assert len(models) == len(set(models)) == 64 and "null" not in models, models
+        assert models[31] == "examplemod:layered_geode", models
         assert all(n.endswith(" Ancient Geode") for n in geodes)
         assert not set(geodes).intersection(contents[MOD])
         assert set(geodes).issubset(contents["Search Items"])
@@ -83,7 +86,33 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     process("xdotool", "mousemove", "--window", window, "5", "5")
     expect(creativeGrid=testing["creativeContents"][TEST][9:] + [""] * 3)
     capture("creative-testing-bottom")
-    inventory(False)
+    # Take the actual templates from Creative so the in-hand check exercises their components.
+    normal = inventory(False)
+    select(normal, GEODES)
+    for slot, model in enumerate(("layered_geode", "banded_geode", "brine_geode"), 1):
+        index = normal["creativeGeodeModels"].index("examplemod:" + model)
+        name = normal["creativeContents"][GEODES][index]
+        point(normal, 17 + 18 * (index % 9), 26 + 18 * (index // 9))
+        time.sleep(.25)
+        key(str(slot))
+        wait_for(lambda s: "creativeHotbar" in s and s["creativeHotbar"][slot - 1] == name, name + " in hotbar")
+    key("Escape")
+    expect(screen="InGame")
+    chat("item replace entity @s hotbar.3 with minecraft:iron_ingot")
+    chat("tp @s ~ ~ ~ 0 32")
+    process("xdotool", "keydown", "F3", "key", "d", "keyup", "F3")
+    key("1")
+    capture("creative-layered-held")
+    key("f")
+    time.sleep(.4)
+    key("4")
+    capture("creative-layered-iron")
+    key("2")
+    capture("creative-layered-banded")
+    key("3")
+    capture("creative-layered-brine")
+    key("q")
+    capture("creative-brine-dropped", 1.1)
     (qa / "result.json").write_text(json.dumps({
         "pass": True, "scope": "creative", "normal": len(normal["creativeContents"][MOD]),
         "geodes": len(normal["creativeContents"][GEODES]), "testing": len(testing["creativeContents"][TEST]), "operatorToggle": [False, True, False]
