@@ -51,7 +51,7 @@ public final class ClientVisualQa {
                         case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         }
-                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower","regional_batch","regional_trio","regional_left","regional_center","regional_right","regional_top","regional_stalk"->{
+                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower","regional_fork","regional_batch","regional_trio","regional_left","regional_center","regional_right","regional_top","regional_stalk"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

@@ -129,6 +129,8 @@ final class RegionalVisualQa {
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
       case "regional_tower" -> look(player, foot.add(-.28125, .59375, -2.23), foot.add(-.28125, .59375, 0));
+      // Center the cursor on the north lightning fork at cell (8, 10, 0).
+      case "regional_fork" -> look(player, foot.add(.03125, .65625, -2.23), foot.add(.03125, .65625, 0));
       case "regional_face" -> look(player, foot.add(.03125, .59375, -2.23), foot.add(.03125, .59375, 0));
       case "regional_view" -> look(player, foot.add(1.2, 1.97, -2.1), foot.add(0, .48, 0));
       default -> look(player, foot.add(.02, 2.14, -2.25), foot.add(0, -.1, 0));

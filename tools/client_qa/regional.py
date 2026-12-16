@@ -151,6 +151,20 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             counts['reeded'] = s['fieldPreview']
             expect(fieldCuts=counts['reeded'], fieldCondition=100)
             clean('reeded-open')
+        if 'fulgurite' in trio:
+            command('regional_center')
+            command('regional_fork')
+            key(6)
+            s = expect(fieldRole=3, fieldVariant='FULGURITE', fieldHit=8 + 10 * 16,
+                       fieldReady=True, fieldRisk=0, fieldCuts=0)
+            assert s['fieldPreview'] > 1, s
+            counts['fulgurite'] = s['fieldPreview']
+            capture('regional-fulgurite-aim', .4)
+            use()
+            expect(fieldCuts=counts['fulgurite'], fieldCondition=100)
+            key(9)
+            expect(fieldHeld='empty')
+            clean('fulgurite-open')
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'previewEqualsRemoval': counts,
