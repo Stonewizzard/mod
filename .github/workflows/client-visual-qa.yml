@@ -1,8 +1,6 @@
 name: Real Minecraft visual QA
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/geode-workflow]
   pull_request:
     paths:
       - '.github/workflows/client-visual-qa.yml'
@@ -279,18 +277,6 @@ jobs:
             build/client-qa/state.json
             build/client-qa/client.log
           retention-days: 14
-      - name: Inspect regional cursor captures
-        if: always() && env.CLIENT_QA_SCOPE == 'regional'
-        run: |
-          cd build/client-qa
-          cat result.json || true
-          for img in captures/regional-{fault,brood,fulgurite,dripstone}-*.png; do
-            if test -f "$img"; then
-              echo "VIEW $img"
-              base64 -w 4096 "$img"
-              echo "ENDVIEW"
-            fi
-          done
       - name: Upload close views of the foundry and temple cycles
         if: always() && env.CLIENT_QA_SCOPE == 'workshop_builder' && matrix.seed == 20261213
         uses: actions/upload-artifact@v4

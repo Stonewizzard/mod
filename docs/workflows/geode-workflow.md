@@ -6,10 +6,10 @@
 
 Use [the original review and its twelve acceptance tests](https://github.com/Stonewizzard/mod/blob/ff5acf3fce807b62aa7500636a0f8d04b49d6197/docs/workflows/original-geode-review.md#changes-to-try-in-order). The other 19 are regression controls. Check each box after the rule works, independent review findings are resolved, and the automated evidence is linked. Record any remaining human playtest separately.
 
-- [ ] Fulgurite — stop a discharge at a severed fork.
-- [ ] Dripstone — show how to reach each neck from ground level.
+- [x] Fulgurite — stop a discharge at a severed fork.
+- [x] Dripstone — show how to reach each neck from ground level.
 - [ ] Brood — distinguish the drill target and give the player a choice of airways.
-- [ ] Faulted — reward a precise seam strike without removing the slower route.
+- [x] Faulted — reward a precise seam strike without removing the slower route.
 - [ ] Riverbed — make flow direction change the best first move.
 - [ ] Cinder — let a vent cool the opposite rim.
 - [ ] Mycelial — follow connected runners and offer a fallback at a severed stump.
@@ -67,7 +67,7 @@ The independent sequence reviewer flagged missing cap wear in the test harness. 
 
 [cc5283a](https://github.com/Stonewizzard/mod/commit/cc5283ad99da7e87680fa28ab790443c320d311b) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49716952853/job/153153148896). The regional client logs confirm [162 before](https://github.com/Stonewizzard/mod/actions/runs/49716310219/job/153148770371) and [34 after](https://github.com/Stonewizzard/mod/actions/runs/49716955224/job/153150914342), matching preview and removal at 100 condition. The design judge accepted the fork rule and flagged the promise that every flash reaches the foot. The revised guide recommends starting high and warns about gaps.
 
-[Before captures](https://github.com/Stonewizzard/mod/actions/runs/49716310219/artifacts/16962655564) · [After captures](https://github.com/Stonewizzard/mod/actions/runs/49716955224/artifacts/16962651133). Pending visual inspection of regional-fulgurite-aim.png and regional-fulgurite-open.png and comparison of the two result files. This run could read job logs but had no shell for extracting the archives.
+[Before captures](https://github.com/Stonewizzard/mod/actions/runs/49716310219/artifacts/16962655564) · [After captures](https://github.com/Stonewizzard/mod/actions/runs/49716955224/artifacts/16962651133). See the later cursor review for the repeated aim and open views.
 
 ### Dripstone
 
@@ -110,3 +110,25 @@ The design judge accepted the choice and fallback but found the prompt ambiguous
 **Open** — inspect the revised PNGs against the baseline, including stripe refusal, center, mouth, wrong side, west lip and open. Check the cleared placement hints on Dripstone and Fulgurite. This session could inspect the baseline but could not unpack the revised artifact ZIPs. Human discovery and real animal behavior remain untested. The Creative action has no charge. Test interruption, contact, competing helpers and single payment with the actual animal after Sapwing.
 
 **Next** — Faulted, then retest Aftershock and compare the thin Faulted layers in Caldera and Meteorite. Test both seam pairs, disconnected plates and the four-key fallback. Keep Rime and Reef open for the comparison above.
+
+### Cursor review and Faulted
+
+[Before PNGs, per-view state and result](https://github.com/Stonewizzard/mod/actions/runs/49745712800/artifacts/16973619264) · [Regional baseline](https://github.com/Stonewizzard/mod/actions/runs/49745712800/job/153244745413)
+
+The first baseline run timed out after the client rejected an unregistered camera command. [Registering both views](https://github.com/Stonewizzard/mod/commit/f138201c64695ab83f90c51b260bfd1f23864b94) restored the route without changing play. Reviewers opened all 20 native PNGs from this rerun.
+
+- **Fulgurite** passes the revised cursor check. The bright path stands out against purple. The open view shows cut channels with a separate gold remnant above the strike. The client removed 34 cells.
+- **Dripstone** passes the revised cursor check. The refusal directs the player to the side. The ground and stand views highlight the same tooth and the open view loses only that tooth (142 cells). Keep the hint because the narrow neck can be hard to see. Compare Rime with Iceberg and bare Dripstone separately.
+- **Brood** passes the player cue check. Copper guides lead to a distinct gold square. The stripe response names that square. The opened west tunnel has one gold lip and the closed east mouth remains two rows high. The center-only and wrong-side frames repeat earlier prompts. Unchanged cuts support those refusals. The positive native route used the Creative stand-in on the west side. The real Cindercoil remains open.
+
+[Faulted implementation](https://github.com/Stonewizzard/mod/commit/cc9bc2015d784e02de25f3f6451c347129126ad5) · [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49746591756/job/153247607724)
+
+The judge found the original divider indistinguishable from the other dark lines. Both original hammer targets removed zero cells. The new blue lines follow the uneven roof between gold keys. A broken line loses its paired action. Each key still works alone. The code reviewer caught a preview threshold that could accept a single large plate. The client now requires the exact south count and one of the three pose counts in the north.
+
+The server tested both starting pairs, the four-key fallback, packing between pairs, a severed bridge and exact plate and crack masks on all three poses, including the exposed Aftershock base. The 32 named tool routes and the random Layered template remain in the suite. This tests the base after Aftershock's caps. Its Spired crossing still needs individual work.
+
+[Revised PNGs, per-view state and result](https://github.com/Stonewizzard/mod/actions/runs/49746591838/artifacts/16975135993) · [Regional client](https://github.com/Stonewizzard/mod/actions/runs/49746591838/job/153247607942)
+
+**Faulted passes.** Compare `regional-fault-north.png` and `regional-fault-south.png` in both runs, then `regional-fault-open.png`. The judge saw the cyan bridge on the far pair and a gold preview across both aimed plates. The near seam remains visible around the cursor. Only the remaining pair lights up after the first strike. No gold or cyan remains after the second. The Creative client matched both predictions at full condition, 514 north and 459 south. The temporary branch trigger and capture export were removed after review.
+
+**Next** — Compare Caldera and Meteorite's thin Faulted caps against the bare puzzle and test Aftershock's Spired crossing separately. Riverbed follows in the original queue. Keep Sapwing, Cindercoil and the Orbit ray separate from player puzzle commits. No human trials ran here. Dripstone's four-of-five discovery target at both heights is still open.
