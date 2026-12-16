@@ -255,3 +255,13 @@ The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807
 **Visual pass.** The judge compared all 19 full-resolution PNGs per build. Before, only the north view showed the low turquoise patch. Now `regional-truffle-south.png` points around either corner. The side arrows lead to the dotted drop on the north face. The higher rear view compresses the roof arrows, but the rear directions remain visible. The transition and roof refusal show the full hint. In both `drain-aim` and `drain_high-aim` the cursor lands inside the outlet and the gold preview tints it green. The last-spore and open-top images match the originals byte for byte. After drainage the arrows disappear and the mud hint returns. First-time human discovery is still untested.
 
 **Next.** Compare Saltmarsh with bare Bog and Truffle. Point from the last Reeded stalk toward the low outlet, check every last-stalk choice and verify that drilling the roof leaves the drain sealed. Keep Sundew’s paired reeds separate. Continue pending named comparisons and the original Riverbed and Cinder captures. The helper queue remains Sapwing, Cindercoil, then Orbit ray.
+
+### Saltmarsh
+
+**Baseline verified.** The design judge found that any of four strips can be last. Each offers sixteen legal drill hits. A clue attached to a single fixed stalk would miss most approaches. Keep every gold target, point from the remaining strip toward the outlet wall and carry the clue around both sides for players below the rim. Keep Sundew separate.
+
+[Regression test](https://github.com/Stonewizzard/mod/commit/91691baf5267a900a015557cf9180d474e7bafeb) · [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49844466114/job/153586558080)
+
+The log confirms regional_environment ran. Independent code review found no blocking issues. Across three poses the test checks 192 final hits and repeats each drill into the roof without opening the drain. Packing before the last strip and after one representative finish per strip preserves the cuts. Salt removes 252 cells, reeds another 252 and the separate low drill 56, for 560 at full condition. One route per pose continues through the reward check. Stroke and brush totals are solver counts. No human playtest.
+
+**Next.** Compare the last strip and exposed Bog against bare Bog and Truffle in the Minecraft window, including roof refusal and both drain cursor heights. Keep visual acceptance open.
