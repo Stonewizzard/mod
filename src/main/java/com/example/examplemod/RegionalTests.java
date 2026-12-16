@@ -237,7 +237,8 @@ public final class RegionalTests extends GameTestInstance {
           bat.discard();
           other.discard();
           level.removeBlock(pos, false);
-          if (span == 3) verifyLanding(h, 2, GameType.CREATIVE);
+          if (span == 3) verifyLanding(h, 2, GameType.SURVIVAL);
+          else if (mode == GameType.SURVIVAL) verifyLanding(h, 2, GameType.CREATIVE);
           else h.succeed();
         }
       });
