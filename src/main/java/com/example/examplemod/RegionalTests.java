@@ -363,6 +363,10 @@ public final class RegionalTests extends GameTestInstance {
   }
 
   private static void verifyLayers(GameTestHelper h) {
+    for (int seed = 0; seed < 3; seed++) {
+      verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
+      verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
+    }
     var recipes = new java.util.HashSet<String>();
     for (var geode : LayeredGeode.values()) {
       var source = geode.template();
@@ -421,10 +425,69 @@ public final class RegionalTests extends GameTestInstance {
     verifyLayerHit(h);
   }
 
+  private static int sheetTarget(SpecimenVolume v, int x, int z) {
+    for (int y = v.height() - 1; y >= 0; y--) {
+      int i = gridCell(x, y, z);
+      if (v.material(i) != Material.AIR) return i;
+    }
+    throw new AssertionError("Missing sheet column " + x + "," + z);
+  }
+
+  private static void verifyPairedSheet(GameTestHelper h, int seed, LayeredGeode name, int ordinary) {
+    var sample = RegionalStudies.layered(seed, name.recipe);
+    var opening = removeLayers(h, sample, SpecimenBlockEntity.read(sample), true);
+    var sheet = opening.volume();
+    check(h, sheet.activeShell() == GeodeShell.FAULTED && opening.strokes() == ordinary - 4,
+        "Reach the Faulted sheet of " + name);
+    for (int start : new int[] {3, 12}) {
+      var v = sheet;
+      var packed = sample.copy();
+      for (int row : new int[] {start, 15 - start}) {
+        int left = sheetTarget(v, 3, row);
+        int right = sheetTarget(v, 12, row);
+        var single = v.work(left, Direction.UP, Tool.HAMMER);
+        int broken = sheetTarget(single, 8, row);
+        check(h, single != v && single.layerColor(broken) != 0x57dcff
+            && !single.preview(broken, Direction.UP, Tool.HAMMER).changes(),
+            "A lone quarter must lose its paired action");
+        var both = single.work(right, Direction.UP, Tool.HAMMER);
+        check(h, both != single, "Keep both ordinary keys");
+        var expected = BitSet.valueOf(v.cuts());
+        expected.xor(BitSet.valueOf(both.cuts()));
+        for (int z : new int[] {row, row < 8 ? 4 : 11}) {
+          for (int x = 6; x <= 9; x++) {
+            int hit = sheetTarget(v, x, z);
+            var from = new net.minecraft.world.phys.Vec3((x + .5) / SIZE, 2, (z + .5) / SIZE);
+            var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+            check(h, pick != null && SpecimenShape.target(v, pick) == hit
+                && v.layerColor(hit) == 0x57dcff
+                && !v.preview(hit, Direction.UP, Tool.DRILL).changes()
+                && v.preview(hit, Direction.UP, Tool.HAMMER).cells().equals(expected),
+                "Only hammer the indicated pair on " + name);
+          }
+        }
+        var next = v.work(sheetTarget(v, 7, row), Direction.UP, Tool.HAMMER);
+        SpecimenBlockEntity.write(packed, next);
+        v = SpecimenBlockEntity.read(packed);
+        check(h, Arrays.equals(v.cuts(), both.cuts()) && v.condition() == 100,
+            "Packing a paired strike must preserve exactly the two single cuts");
+      }
+      check(h, !v.layerActive() && v.remaining() == SpecimenBlockEntity.read(
+          RegionalStudies.sample(seed, v.deposit())).remaining(), "Preserve the entire base of " + name);
+      finish(h, new Route(v, opening.strokes() + 2, opening.brushes()), packed);
+    }
+  }
+
   private static Route removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v) {
+    return removeLayers(h, sample, v, false);
+  }
+
+  private static Route removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v,
+      boolean stopAtFaults) {
     var base = v.deposit();
     int strokes = 0, brushes = 0;
     while (v.layerActive() && strokes < 20) {
+      if (stopAtFaults && v.activeShell() == GeodeShell.FAULTED) return new Route(v, strokes, brushes);
       int hit = OUTSIDE;
       var tool = Tool.NONE;
       search: for (int i = 0; i < v.limit(); i++) {

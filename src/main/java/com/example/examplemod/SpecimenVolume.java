@@ -296,13 +296,13 @@ public final class SpecimenVolume {
   }
 
   String layerHint() {
-    return layers.hint(active);
+    return layers.hint(this, active);
   }
 
   public int layerColor(int i) {
     if (!layerActive()) return -1;
     int n = layers.index(i);
-    return n < 0 ? -1 : layers.color(n, i, n == active ? sequence : -1);
+    return n < 0 ? -1 : layers.color(this, n, i, n == active ? sequence : -1);
   }
 
   public int height() {
