@@ -208,11 +208,16 @@ public final class RegionalTests extends GameTestInstance {
           other.setOnGround(true);
           check(h, !rival.tick(be), "A competing helper cannot take the same payment");
         }
+        if (tick == 4 * hold - 1)
+          check(h, landing.contactTicks() == hold - 1 && rival.contactTicks() == hold - 1,
+              "Both helpers must be one tick away from a successful pull");
         if (tick < 4 * hold) {
-          check(h, !opened && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup()),
+          check(h, !opened && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup())
+              && (tick == 3 * hold ? caller.getMainHandItem().isEmpty()
+                  : ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, 2))),
               "A clipped wing, wrong surface or withdrawn offer resets the entire hold at tick " + tick);
         } else {
-          check(h, opened && offer.getCount() == 1
+          check(h, opened && ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB))
               && ItemStack.matches(expected, be.pickup()),
               "Ten fresh server ticks on a layered massive landing must open exactly the crown");
           bat.discard();

@@ -140,6 +140,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
       this.hand = hand;
     }
 
+    int contactTicks() {
+      return pull.ticks;
+    }
+
     void cancel() {
       pull.cancel();
     }
