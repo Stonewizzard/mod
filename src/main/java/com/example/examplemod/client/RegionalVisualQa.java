@@ -133,6 +133,10 @@ final class RegionalVisualQa {
         double side = action.equals("regional_brood_east") ? 1.15 : -1.15;
         look(player, foot.add(side, height, .03125), foot.add(0, height, .03125));
       }
+      case "regional_fault_north", "regional_fault_south" -> {
+        double offset = action.endsWith("north") ? -.03125 : .03125;
+        look(player, foot.add(offset, 3.1, 7 * offset), foot.add(offset, 0, 7 * offset));
+      }
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));

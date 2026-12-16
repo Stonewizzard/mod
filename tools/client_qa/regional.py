@@ -122,6 +122,17 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldCuts=counts['frostbound'], fieldCondition=100)
             command('regional_view')
             clean('frost-vent')
+            time.sleep(3.4)
+            command('regional_left')
+            key(6)
+            for side, hit in [('north', 7 + 15 * 16 + 4 * 256), ('south', 8 + 15 * 16 + 11 * 256)]:
+                command('regional_fault_' + side)
+                expect(fieldRole=3, fieldVariant='FAULTED', fieldReady=True, fieldFace='UP',
+                       fieldHit=hit, fieldRisk=0, fieldPreview=0, fieldCuts=0)
+                capture('regional-fault-' + side, .4)
+                use()
+                expect(fieldCuts=0, fieldCondition=100)
+                time.sleep(3.4)
         if group in (4, 7, 8):
             time.sleep(3.4)  # Clear the third specimen's placement hint before the cursor view.
         if group == 4:
