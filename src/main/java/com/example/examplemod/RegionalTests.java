@@ -548,7 +548,7 @@ public final class RegionalTests extends GameTestInstance {
           for (int y = 14; y <= 15; y++)
             for (int z = 0; z < 16; z++)
               if (v.material(cell(a, y, z)) == Material.ROCK) mask.set(cell(a, y, z));
-        check(h, v.visibleFrom(hit, up) && v.work(hit, up, Tool.DRILL) == v
+        check(h, mask.cardinality() == 60 && v.visibleFrom(hit, up) && v.work(hit, up, Tool.DRILL) == v
             && v.preview(hit, up, Tool.BRUSH).cells().equals(mask), "Brush only the selected band");
         mask.or(BitSet.valueOf(v.cuts()));
         SpecimenBlockEntity.write(packed, v.work(hit, up, Tool.BRUSH));
@@ -562,7 +562,18 @@ public final class RegionalTests extends GameTestInstance {
             check(h, (amber.color(v, thread) == 0xfffad6) == lit
                 && (!lit || v.visibleFrom(thread, up)), "Only prepared resin shows a thread");
           }
+          for (int z = 7; z <= 8; z++) {
+            int bend = cell(a == 4 ? 5 : 10, 13, z);
+            check(h, (amber.color(v, bend) == 0xfffad6) == lit && v.visibleFrom(bend, up),
+                "Each thread bends toward the landing patch");
+          }
         }
+        for (int a = 6; a <= 9; a++)
+          for (int z = 6; z <= 9; z++) {
+            int landing = cell(a, 13, z);
+            check(h, v.visibleFrom(landing, up) && (amber.color(v, landing) == 0xffed81) == (x != first),
+                "All sixteen landing cells light together on the second stroke");
+          }
         check(h, v.work(cell(x, 13, 8), up, Tool.BRUSH) == v, "Threads are not a third brush target");
         if (x == first)
           check(h, amber.release(v) == v && amber.color(v, center) == dim

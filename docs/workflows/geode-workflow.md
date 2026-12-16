@@ -296,8 +296,16 @@ The original probes are misses, excluded from the eight productive cap strokes. 
 
 **Next.** Return to Amber. Test both thread preparation orders and preserve the tool routes for named layers. Keep the player puzzle separate from the Sapwing landing and one-shot release. Follow with Cindercoil and the Orbit ray. The earlier Riverbed and Cinder comparisons and pending named routes still need native evidence. The temporary paired workflow has been restored to its original configuration.
 
-## Amber preparation · paired client check pending
+## Amber preparation · visual pass for the west-first route
 
-The design judge recommended keeping the two raised gold targets and showing a separate pale thread along each brushed inner edge. A short bend points to a landing patch that lights after both strokes. The first brush names the remaining band. Saved cuts drive both cues. The named Amber layers still use their own tool rules.
+The design judge recommended keeping the two raised gold targets and showing a separate pale thread along each brushed inner edge. A short bend points to a landing patch that lights after both strokes. The first brush names the remaining band. Saved cuts drive both cues. Named Amber layers retain their tool rules.
 
-[Puzzle and tests](https://github.com/Stonewizzard/mod/commit/bdc25bea44bf1bbb7aa80ecb48094d783287a20e) cover both orders, packing after each brush, refusal on a single thread, the existing one-shot release and completion. The regional driver aims at 2035 and 2043 and expects 60 cells per stroke. Verify both jobs and inspect the cursor and cleared views before accepting. The Sapwing itself, blocked approaches, competition and human discovery remain open.
+[Puzzle and tests](https://github.com/Stonewizzard/mod/commit/bdc25bea44bf1bbb7aa80ecb48094d783287a20e) · [78 required GameTests passed including regional_environment](https://github.com/Stonewizzard/mod/actions/runs/49858689636/job/153637262269) · [Original PNGs](https://github.com/Stonewizzard/mod/actions/runs/49858689660/artifacts/17030266167) · [Revised PNGs](https://github.com/Stonewizzard/mod/actions/runs/49858689660/artifacts/17028662712)
+
+The [original client](https://github.com/Stonewizzard/mod/actions/runs/49858689660/job/153637265252) restored RegionalChallenge and RegionalTests from 05d5c16. The [revised client](https://github.com/Stonewizzard/mod/actions/runs/49858689660/job/153637265918) used the same driver. Both logged AMBER_ROUTE and REGIONAL_NATIVE_PASS. West hit 2035 and east hit 2043 each previewed and removed 60 cells for 120 total at 100 condition.
+
+The judge inspected all 14 reduced views. Compare regional-amber-before.png, -w-aim, -w-top, -e-aim, -e-top and both angled views. Both cursors select only their raised band. The first cream thread turns inward while the center stays dim. It survives aiming at the second band. The pair joins a smaller gold patch. The prompt was fading, so human readability and discovery remain open.
+
+The independent reviewer checked both orders across all three poses. The server tests include packing after each stroke, premature refusal, the existing one-shot simulated release and completion. The follow-up assertions check both bends, all 16 landing cells and the 60-cell masks. Confirm the follow-up Build. The standard visual workflow is restored.
+
+**Next.** Implement the Sapwing separately. Check a blocked landing and interruption preserve both threads, actual contact precedes the pull and competing animals cannot release twice. Then Cindercoil and the Orbit ray. The native Amber captures cover preparation only. Riverbed, Cinder and outstanding named comparisons still need evidence. No human playtest.

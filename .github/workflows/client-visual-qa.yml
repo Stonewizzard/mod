@@ -1,8 +1,5 @@
 name: Real Minecraft visual QA
 on:
-  push:
-    branches: [codex/geode-workflow]
-    paths: ['.github/workflows/client-visual-qa.yml', 'tools/client_qa/regional.py']
   workflow_dispatch:
   pull_request:
     paths:
@@ -116,7 +113,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON(github.ref == 'refs/heads/codex/geode-workflow' && '["original","revised"]' || '["revised"]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -124,9 +120,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Compare Amber before and after with identical inputs
-        if: matrix.variant == 'original'
-        run: git restore --source=05d5c16de4004e097d6753bd36446f66b8e91a52 -- src/main/java/com/example/examplemod/{RegionalTests,RegionalChallenge}.java
       - uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -250,30 +243,18 @@ jobs:
       - name: Export real screenshots for visual inspection
         if: always()
         run: python3 tools/client_qa/export_evidence.py
-      - name: Inspect Amber views
-        if: always() && github.ref == 'refs/heads/codex/geode-workflow'
-        run: |
-          cd build/client-qa/captures
-          if [[ -f ../result.json ]]; then cat ../result.json; echo; fi
-          for name in regional-amber-*.png; do
-            if [[ -f "$name" ]]; then
-              echo "VIEW_START $name"
-              convert "$name" -resize 800x -quality 92 jpeg:- | base64 -w 8192
-              echo "VIEW_END $name"
-            fi
-          done
       - name: Upload screenshots, video, live state and client log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa-${{ matrix.variant }}${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
+          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
         if: always() && matrix.seed == 20261213
         uses: actions/upload-artifact@v4
         with:
-          name: anvil-design-previews-${{ matrix.variant }}
+          name: anvil-design-previews
           path: |
             build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png
