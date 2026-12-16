@@ -174,6 +174,27 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             command('regional_view')
             clean('river-open')
         if group == 3:
+            command('regional_left')
+            expect(fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
+            command('regional_top')
+            clean('amber-before')
+            amber = {}
+            for index, (side, hit) in enumerate([('w', 2035), ('e', 2043)]):
+                key(5)
+                command('regional_resin_' + side)
+                s = expect(fieldRole=2, fieldVariant='AMBER', fieldReady=True, fieldFace='UP',
+                           fieldHit=hit, fieldRisk=0, fieldCuts=index * 60, fieldPreview=60)
+                capture('regional-amber-' + side + '-aim', .4)
+                use()
+                after = expect(fieldCuts=(index + 1) * 60, fieldCondition=100)
+                amber[side] = [hit, s['fieldPreview'], after['fieldCuts']]
+                key(9)
+                expect(fieldHeld='empty')
+                command('regional_top')
+                clean('amber-' + side + '-top')
+                command('regional_view')
+                clean('amber-' + side + '-view')
+            print('AMBER_ROUTE', amber, flush=True)
             command('regional_right')
             expect(fieldVariant='CINDER', fieldCuts=0, fieldCondition=100)
             command('regional_view')
@@ -524,7 +545,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             clean('fulgurite-open')
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
-        'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
+        'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
         'condition': 100, 'refusalFree': True,

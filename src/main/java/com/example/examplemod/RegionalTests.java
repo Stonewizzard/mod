@@ -532,8 +532,54 @@ public final class RegionalTests extends GameTestInstance {
   private record Route(SpecimenVolume volume, int strokes, int brushes) {}
 
   /** Choose only visible pixels, on the four walls or top. Never pass through the stand. */
+  private static void verifyAmber(GameTestHelper h, Route route, ItemStack sample) {
+    var amber = RegionalChallenge.AMBER;
+    var up = Direction.UP;
+    int center = cell(8, 13, 8);
+    for (int first : new int[] {4, 11}) {
+      var v = route.volume();
+      var packed = sample.copy();
+      int dim = amber.color(v, center);
+      check(h, v.work(center, up, Tool.BRUSH) == v && !amber.ready(v), "Amber starts sealed");
+      for (int x : new int[] {first, 15 - first}) {
+        int hit = cell(x, 15, 8);
+        var mask = new BitSet();
+        for (int a : new int[] {x, x == 4 ? 3 : 12})
+          for (int y = 14; y <= 15; y++)
+            for (int z = 0; z < 16; z++)
+              if (v.material(cell(a, y, z)) == Material.ROCK) mask.set(cell(a, y, z));
+        check(h, v.visibleFrom(hit, up) && v.work(hit, up, Tool.DRILL) == v
+            && v.preview(hit, up, Tool.BRUSH).cells().equals(mask), "Brush only the selected band");
+        mask.or(BitSet.valueOf(v.cuts()));
+        SpecimenBlockEntity.write(packed, v.work(hit, up, Tool.BRUSH));
+        v = SpecimenBlockEntity.read(packed);
+        check(h, BitSet.valueOf(v.cuts()).equals(mask) && v.condition() == 100,
+            "Amber brush preview must survive packing");
+        for (int a : new int[] {4, 11}) {
+          boolean lit = a == first || x != first;
+          for (int z = 2; z <= 13; z++) {
+            int thread = cell(a, 13, z);
+            check(h, (amber.color(v, thread) == 0xfffad6) == lit
+                && (!lit || v.visibleFrom(thread, up)), "Only prepared resin shows a thread");
+          }
+        }
+        check(h, v.work(cell(x, 13, 8), up, Tool.BRUSH) == v, "Threads are not a third brush target");
+        if (x == first)
+          check(h, amber.release(v) == v && amber.color(v, center) == dim
+              && amber.hint(v).contains(x == 4 ? "east" : "west"), "Point to the remaining band");
+      }
+      check(h, amber.ready(v) && amber.color(v, center) != dim && amber.hint(v).contains("Sapwing"),
+          "Both threads reveal the landing patch");
+      finishCuts(h, new Route(v, route.strokes() + 2, route.brushes() + 2), packed);
+    }
+  }
+
   private static void finish(GameTestHelper h, Route route, ItemStack sample) {
     var raw = route.volume();
+    if (raw.deposit() == Deposit.AMBER) {
+      verifyAmber(h, route, sample);
+      return;
+    }
     if (raw.deposit() == Deposit.MYCELIAL) verifyMycelial(h, route, sample);
     if (raw.deposit() == Deposit.FAULTED) verifyFaults(h, raw, sample);
     if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);

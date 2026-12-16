@@ -317,6 +317,21 @@ public enum RegionalChallenge {
     return x == 3 || x == 4 || x == 11 || x == 12;
   }
 
+  private static boolean brushed(SpecimenVolume v, int x) {
+    return !rock(v, x < 8 ? 4 : 11, 14, 8);
+  }
+
+  private int amberColor(SpecimenVolume v, int x, int y, int z, int base) {
+    if (y >= 14) return signal;
+    if (y == 13 && capped(v) && !v.layerActive() && !v.hardened()) {
+      int edge = Math.min(x, 15 - x);
+      if ((edge == 4 && radius(z) <= 5 || edge == 5 && radius(z) == 0) && brushed(v, x))
+        return 0xfffad6;
+      if (radius(x, z) <= 1 && ready(v)) return signal;
+    }
+    return band(x) ? ridge : base;
+  }
+
   private static boolean pipe(int x, int z) {
     return x >= 2 && x <= 13 && x % 4 != 1 && radius(z) <= 2;
   }
@@ -497,7 +512,7 @@ public enum RegionalChallenge {
   boolean ready(SpecimenVolume v) {
     if (v.layerActive() || v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
     return switch (this) {
-      case AMBER -> !rock(v, 4, 14, 8) && !rock(v, 11, 14, 8);
+      case AMBER -> brushed(v, 4) && brushed(v, 11);
       case BROOD -> nestOpen(v) && (airwayOpen(v, Direction.WEST) || airwayOpen(v, Direction.EAST));
       case STARFALL -> !rock(v, 8, 15, 4) && !rock(v, 4, 15, 11) && !rock(v, 11, 15, 11);
       default -> false;
@@ -549,6 +564,10 @@ public enum RegionalChallenge {
       if (!west && !east) return "Drill a gold airway from the east or west side";
       String lip = west && east ? "either gold lip" : west ? "the west gold lip" : "the east gold lip";
       return "Creative Cindercoil test • Empty hands on " + lip;
+    }
+    if (this == AMBER && capped(v) && !v.layerActive() && !v.hardened()) {
+      boolean west = brushed(v, 4), east = brushed(v, 11);
+      if (west != east) return "One thread exposed • Brush the " + (west ? "east" : "west") + " gold band";
     }
     if (ready(v)) {
       String helper = this == AMBER ? "Sapwing" : "Orbit ray";
@@ -608,7 +627,7 @@ public enum RegionalChallenge {
           : pillar(x, z) <= 1 ? signal : pillar(x, z) == 3 ? shadow : ridge;
       case FROSTBOUND -> bubble(i) ? signal : y > 10 ? ridge : base;
       case RIVERBED -> y < 12 ? base : riverColor(v, x, z);
-      case AMBER -> y >= 14 || ready(v) && y == 13 && r <= 2 ? signal : band(x) ? ridge : base;
+      case AMBER -> amberColor(v, x, y, z, base);
       case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? 0xe6f3ff : base;
       case CINDER -> cinderColor(v, x, y, z, base);
       case WHISPERING -> y <= 12 ? base : (x - 2) / 4 == note(v) ? signal : ridge;
