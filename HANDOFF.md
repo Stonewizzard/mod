@@ -8,7 +8,7 @@
 
 - The player chose **02C Moonfall** over the Still in the lineup photo. New builds also use **01A Basalt Wyrm**, **03A Bluefall Weir**, **04B Cartographer’s Archive**, **05A Cinderstamp**, **06A Far Kingdoms**, **08A Lanternheart** and **09B Spindle Hollow**. Leave the sculk pyramid for a separate review.
 - The [Workshop Builder](docs/playtest/README.md) shows one named design per workshop. Sneak-use cycles workshops. Plain use in air shows the size. Retain old design IDs for existing machines and append new frame pieces after the current groups.
-- Check both hoist chains and the gap next to the cup. The bath uses the blue water drop, the willow uses the gold-rimmed lantern and the spider uses the blue silk knot. The [controls](docs/workflows/workshop-controls.md) still use the same ingredients, costs and Linking Rod. Preserve the flowing water, beeswax candle and clear path to the spider.
+- Check both hoist chains and the gap next to the cup. The bath uses the ice rim to the right of the bowl, the willow uses the gold-rimmed lantern and the spider uses the blue silk knot. The [controls](docs/workflows/workshop-controls.md) still use the same ingredients, costs and Linking Rod. Preserve the flowing water, beeswax candle and clear path to the spider.
 - Finish texture and fit feedback before revisiting animation. The player wants to refine Moonfall’s motion and later have the spider lift a tool with its arms.
 
 ## Earlier reviews

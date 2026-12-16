@@ -38,7 +38,7 @@ Place a recovered component on the central work surface. Turn the dial where pre
 
 | Workshop | What to try |
 | --- | --- |
-| Restoration Bath | Place the piece in the lower bowl. Use the **blue drop on the bronze plate** just above the right rim to preview and confirm. Each cycle restores 10 quality points, up to 120%. |
+| Restoration Bath | Place the piece in the lower bowl. Use the **ice rim to the right of the bowl** to preview and confirm. Each cycle restores 10 quality points, up to 120%. |
 | Unveiling Table | Use the left selector to pick a saved ancient offer or permanently lock a revealed modifier. Each component can have one lock. Preview and confirm with the right pull. The candle on the ledgers is decorative. |
 | Transfer Forge with donor | Put a revealed, unlocked donor in the intake. Choose a stronger shared tier or extract a compatible roll into a free slot. A tier upgrade keeps the target’s grade. Extraction carries the donor roll and grade over at the target’s quality. Both destroy the donor. An empty hand on the intake retrieves it before confirmation. |
 | Transfer Forge without donor | **Random annulment.** Watch for a red mark on the pull. Confirming will permanently remove one unlocked roll, potentially including a hidden ancient choice. |

@@ -16,7 +16,7 @@ Load the [cup at floor level](../visuals/workshop-fittings/detail-cup.webp). [Tw
 
 ### 03A · Bluefall Weir
 
-Load the bowl and use the [blue drop](../visuals/workshop-fittings/detail-basin.webp) on the right with empty hands. Sneak and use it again to confirm. [The drop under the cursor](../visuals/workshop-fittings/detail-basin-hud.webp) shows where to click.
+Load the bowl and use the [ice rim to the right of the bowl](../visuals/workshop-fittings/detail-basin.webp) with empty hands. Sneak and use it again to confirm. [The ice under the cursor](../visuals/workshop-fittings/detail-basin-hud.webp) shows where to click.
 
 The [flowing sheet](../visuals/workshop-fittings/detail-waterfall.webp) uses Minecraft’s water texture and splash particles. Foam collects against the ice. Aim through the water to [select the ice behind it](../visuals/workshop-fittings/detail-waterfall-hud.webp).
 

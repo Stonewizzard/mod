@@ -211,6 +211,21 @@ public final class WorkshopTests extends GameTestInstance {
           player.setItemInHand(hand, stack);
         }
         var tag = be.getUpdateTag(level.registryAccess());
+        if (plan.kind == WorkshopKind.BATH) {
+          // The front and top of the right ice bank operate the same valve.
+          var rim = origin.relative(front.getCounterClockWise()).above();
+          player.setItemInHand(hand, StrengthViseTests.target());
+          be.use(level, player, hand, WorkshopPort.TARGET);
+          WorkshopBlock.interact(level, rim.relative(front), player, hand);
+          if (be.process().phase != WorkshopProcess.IDLE)
+            throw h.assertionException("Tapping the ice should only preview " + front);
+          player.setShiftKeyDown(true);
+          WorkshopBlock.interact(level, rim, player, hand);
+          player.setShiftKeyDown(false);
+          if (be.process().phase != WorkshopProcess.TREAT)
+            throw h.assertionException("Sneak-use on the ice should confirm " + front);
+          player.setItemInHand(hand, stack);
+        }
         be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         if (!be.refresh(level) || be.design() != style || be.layout() != plan.layout)
           throw h.assertionException("Lost layout or style on reload for " + design);

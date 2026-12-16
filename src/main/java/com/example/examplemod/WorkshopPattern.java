@@ -277,7 +277,10 @@ public final class WorkshopPattern {
   }
 
   boolean valveSupport(Cell cell) {
-    return hasFittedValve() && cell.x == 1 && cell.z == -1 && cell.y == 2;
+    if (!hasFittedValve() || cell.x != 1) return false;
+    // Bluefall's ice rim straddles the front edge of the basin.
+    if (kind == WorkshopKind.BATH && cell.z == 0) return cell.y == 1 || cell.y == 2;
+    return cell.z == -1 && cell.y == 2;
   }
 
   // A few reserved air cells contain real moving hardware. Give them clipped

@@ -72,7 +72,7 @@ Layer 3     Layer 4     Layer 5
 
 Use the **Rune of Cleansing**. Allow **5 × 5 blocks, five blocks tall**. Gather 36 Runestone, one Runic Valve, ten clear Runeglass, nine cyan Runeglass, three blue Runeglass and three water sources. Fill the channel after placing the walls. Leave air above the rune.
 
-Place the valve at `P` on layer 1. Once Bluefall Weir forms, the **blue drop on the right bank** operates the valve. Place a recovered component in the lower bowl and [tap the drop to preview restoration](workshop-controls.md#other-component-workshops).
+Place the valve at `P` on layer 1. Once Bluefall Weir forms, the **ice on the right bank** operates the valve. Place a recovered component in the lower bowl and [tap the ice rim to preview restoration](workshop-controls.md#other-component-workshops).
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3   Layer 4

@@ -228,28 +228,16 @@ final class RelicWorkshops {
     glow("white_concrete", 0x83edff, -2,8,-8, 2,10,-7);
     pour(24, fill(11,0x69d5ff));
 
-    // A frost-bound tap set into the right bank. The entire bronze face is
-    // in the valve cell, immediately above the rim of the trough.
+    // The right bank itself operates the valve. Step the ice back from the bowl.
     block(BLUE, 11,15,-7, 22,20,0);
     block(ICE, 13,17,-9, 21,20,-7);
-    block(RIME, 11,20,-8, 22,23,3);
-    block(ICE, 11,23,-8, 22,31,6);
-    block(RIME, 22,20,-10, 24,29,0);
-    block(ICE, 22,29,-10, 24,33,-3);
-    block(RIME, 12,31,-11, 22,34,4);
-    block(ICE, 15,34,-7, 22,37,4);
-    block(SNOW, 16,37,-7, 22,38,3);
-    block(SNOW, 12,34,-10, 17,35,-7);
-    block(COPPER, 11,20,-11, 22,31,-8);
-    block(IRON, 12,21,-12, 21,30,-11);
-    int drop = active ? 0xbcffff : 0x34badd;
-    glow("white_concrete", drop, 16,27,-13, 17,29,-12);
-    glow("white_concrete", drop, 15,26,-13, 18,27,-12);
-    glow("white_concrete", drop, 14,23,-13, 15,26,-12);
-    glow("white_concrete", 0xd9ffff, 15,24,-13, 16,26,-12);
-    glow("white_concrete", drop, 16,24,-13, 19,26,-12);
-    glow("white_concrete", drop, 15,23,-13, 19,24,-12);
-    glow("white_concrete", active ? 0x6bdcff : 0x1881ac, 15,22,-13, 18,23,-12);
+    block(RIME, 11,20,-10, 22,23,3);
+    block(ICE, 12,23,-10, 22,26,6);
+    block(SNOW, 12,26,-10, 16,27,-3);
+    block(RIME, 22,20,-8, 24,25,0);
+    block(RIME, 16,26,-9, 22,30,4);
+    block(ICE, 18,30,-9, 22,33,3);
+    block(SNOW, 18,33,-9, 22,34,2);
   }
 
   private void cliff(int x, int y, int z, int X, int Y, int Z) {
