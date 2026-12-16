@@ -53,7 +53,8 @@ public final class ClientVisualQa {
                         }
                         case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower","regional_fork","regional_lip","regional_ground","regional_stand","regional_batch","regional_trio","regional_left","regional_center","regional_right","regional_top","regional_brood_stripe","regional_brood_mouth","regional_brood_west","regional_brood_east","regional_fault_north","regional_fault_south",
                              "regional_river_west","regional_river_east","regional_river_next_west","regional_river_next_east",
-                             "regional_spores","regional_nick_north","regional_nick_east","regional_clipped","regional_stump","regional_cinder_rim","regional_cinder_floor","regional_cinder_cooled","regional_stalk"->{
+                             "regional_lichen_nw","regional_lichen_ne","regional_lichen_sw","regional_lichen_se",
+                             "regional_lichen_west","regional_lichen_east","regional_spores","regional_nick_north","regional_nick_east","regional_clipped","regional_stump","regional_cinder_rim","regional_cinder_floor","regional_cinder_cooled","regional_stalk"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

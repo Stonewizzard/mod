@@ -331,6 +331,36 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                 command('regional_view')
                 clean('mycelial-' + stage + '-after')
             print('MYCELIAL_ROUTE', mycelial, flush=True)
+            key(2)
+            command('regional_center')
+            expect(fieldHeld='find', fieldModel='examplemod:lichen_geode', fieldFloor=True)
+            use()
+            expect(fieldVariant='SHALE', fieldCuts=0, fieldCondition=100)
+            lichen = {}
+            total = 0
+            # Two layers on stepped shale. Rows 16 and 17 use the extended grid addresses.
+            for stage, hit, cells in [('nw', 4386, 63), ('ne', 762, 63),
+                                      ('sw', 4514, 63), ('se', 2810, 63),
+                                      ('west', 4227, 62), ('east', 2283, 64)]:
+                key(5)
+                command('regional_lichen_' + stage)
+                s = expect(fieldRole=2, fieldVariant='SHALE', fieldFace='UP', fieldHit=hit,
+                           fieldReady=True, fieldRisk=0, fieldCuts=total, fieldPreview=cells)
+                if stage in ('west', 'east'):
+                    capture('regional-lichen-' + stage + '-aim', .4)
+                use()
+                total += cells
+                after = expect(fieldCuts=total, fieldCondition=100)
+                lichen[stage] = {'hit': s['fieldHit'], 'preview': s['fieldPreview'],
+                                 'cuts': after['fieldCuts']}
+                counts['lichen-' + stage] = s['fieldPreview']
+                if stage in ('se', 'west', 'east'):
+                    key(9)
+                    expect(fieldHeld='empty')
+                    command('regional_top')
+                    clean('lichen-after-' + stage)
+                    time.sleep(3.4)
+            print('LICHEN_ROUTE', lichen, flush=True)
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
@@ -348,7 +378,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
-        'mycelial': mycelial, 'previewEqualsRemoval': counts,
+        'mycelial': mycelial, 'lichen': lichen, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)

@@ -39,6 +39,9 @@ final class RegionalVisualQa {
       if (batch * 3 + n < CHALLENGES.length)
         inv.setItem(n, GeodeShell.unopened(CHALLENGES[batch * 3 + n]));
     }
+    if (batch * 3 + 1 == CHALLENGES.length)
+      inv.setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.SHALE,
+          GeodeShell.MYCELIAL, GeodeShell.MOSSY));
     inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
     inv.setItem(4, new ItemStack(Items.BRUSH));
     inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
@@ -146,6 +149,13 @@ final class RegionalVisualQa {
       case "regional_fault_north", "regional_fault_south" -> {
         double offset = action.endsWith("north") ? -.03125 : .03125;
         look(player, foot.add(offset, 3.1, 7 * offset), foot.add(offset, 0, 7 * offset));
+      }
+      case "regional_lichen_nw", "regional_lichen_ne", "regional_lichen_sw", "regional_lichen_se",
+          "regional_lichen_west", "regional_lichen_east" -> {
+        int x = action.endsWith("west") ? 3 : action.endsWith("east") ? 11 : action.endsWith("w") ? 2 : 10;
+        int z = action.endsWith("st") ? 8 : action.contains("_n") ? 2 : 10;
+        var spot = foot.add((x - 7.5) / 16, 0, (z - 7.5) / 16);
+        look(player, spot.add(0, 3.1, 0), spot);
       }
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
