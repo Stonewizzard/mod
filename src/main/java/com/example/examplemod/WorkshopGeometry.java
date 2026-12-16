@@ -46,6 +46,45 @@ public interface WorkshopGeometry {
 
   default void limb(int rgb, Limb part) { part.bounds(this, rgb, 1); }
 
+  /** Rigid section reaching out of the XY plane. The endpoints are cap centers.
+   * W and V are the half-width and half-depth vectors shared by mesh and bounds. */
+  record Link(float x, float y, float z, float dx, float dy, float dz,
+              float wx, float wy, float vx, float vy, float vz) {
+    boolean contains(float px, float py, float pz, float margin) {
+      float a = px-x, b = py-y, c = pz-z;
+      float d = a*dx + b*dy + c*dz, dd = dx*dx + dy*dy + dz*dz;
+      float ww = wx*wx + wy*wy, vv = vx*vx + vy*vy + vz*vz;
+      return d >= -margin*Math.sqrt(dd) && d <= dd + margin*Math.sqrt(dd)
+          && Math.abs(a*wx + b*wy) <= ww + margin*Math.sqrt(ww)
+          && Math.abs(a*vx + b*vy + c*vz) <= vv + margin*Math.sqrt(vv);
+    }
+
+    void bounds(WorkshopGeometry model, int rgb, int slices) {
+      float rx = Math.abs(wx) + Math.abs(vx) + Math.abs(dx)/(2*slices);
+      float ry = Math.abs(wy) + Math.abs(vy) + Math.abs(dy)/(2*slices);
+      float rz = Math.abs(vz) + Math.abs(dz)/(2*slices);
+      for (int i = 0; i < slices; i++) {
+        float t = (i+.5F)/slices;
+        float cx = x + dx*t, cy = y + dy*t, cz = z + dz*t;
+        model.box(rgb, cx-rx, cy-ry, cz-rz, cx+rx, cy+ry, cz+rz);
+      }
+    }
+  }
+
+  default void link(int rgb, float x, float y, float z, float X, float Y, float Z,
+      float width, float depth) {
+    float dx = X-x, dy = Y-y, dz = Z-z;
+    float xy = (float)Math.hypot(dx,dy), length = (float)Math.hypot(xy,dz);
+    if (width <= 0 || depth <= 0 || length < .001F) return;
+    // Keep the width in the front plane as the arm swings through horizontal.
+    // For a pure depth axis either lateral orientation is valid. Choose +X.
+    float u = xy == 0 ? 1 : dy/xy, v = xy == 0 ? 0 : -dx/xy;
+    float k = depth/(2*length);
+    link(rgb, new Link(x,y,z,dx,dy,dz, u*width/2,v*width/2, v*dz*k,-u*dz*k,xy*k));
+  }
+
+  default void link(int rgb, Link part) { part.bounds(this, rgb, 1); }
+
   default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active) {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);

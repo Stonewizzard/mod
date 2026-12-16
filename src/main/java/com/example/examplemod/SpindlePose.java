@@ -4,6 +4,7 @@ package com.example.examplemod;
 public record SpindlePose(float tick, float reach, float grip, float lift, float stitch,
                           float wind, float pull) {
   public static final int DURATION = 120;
+  private static final int WRIST_START = SpindleWeave.FIRST - 2;
 
   public static boolean appliesTo(WorkshopKind kind, int layout, int design) {
     return kind == WorkshopKind.ARRAY && layout == WorkshopPattern.SPINDLE && design == 1;
@@ -17,7 +18,7 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
     float grip = ease(t, 4, 10) - ease(t, 106, 112);
     float raised = ease(t, 11, 22) - ease(t, 96, 104);
     float stitch = ease(t, 10, 17) - ease(t, 89, 95);
-    float wind = Math.clamp((t - 29) / 45, 0F, 1F);
+    float wind = Math.clamp((t - SpindleWeave.FIRST) / SpindleWeave.DURATION, 0F, 1F);
     float pull = ease(t, 78, 85) - ease(t, 85, 92);
     float lift = 7.25F*raised + .55F*stroke(wind) - 1.25F*pull;
     return new SpindlePose(t, reach, grip, lift, stitch, wind, pull);
@@ -30,7 +31,14 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
 
   // Give the wrists a two-tick lead on the tool's turn.
   float drive() {
-    return stroke(Math.clamp((tick-27)/45, 0F, 1F));
+    return stroke(Math.clamp((tick-WRIST_START)/SpindleWeave.DURATION, 0F, 1F));
+  }
+
+  // Center the two hooks on the pivot before the first stroke. Keep them
+  // there for every pull so the moving tips never lose the handle.
+  float winding() {
+    int end = WRIST_START + SpindleWeave.DURATION;
+    return ease(tick,WRIST_START-4,WRIST_START) - ease(tick,end,end+4);
   }
 
   float tug(int side) {
@@ -53,7 +61,9 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
 
   public float toolY() { return 17 + lift; }
   public float toolZ() {
-    return -.48F * lift - 1.3F*(ease(tick,80,91) - ease(tick,96,104));
+    // Hold the tool behind the weaving plane, then offer it forward as the
+    // web contracts. Leave the path of the two long arms clear.
+    return .1F*lift - 5.45F*(ease(tick,82,92) - ease(tick,96,104));
   }
   public boolean charged() { return tick >= 80 && tick < 119; }
   public float roll() {

@@ -32,6 +32,42 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   // Measure the emitted silk separately from the solid, pickable cuboids.
   private int threads;
   private float left, right, bottom, top, silkArea;
+  private SpindlePose pose;
+  private SpindleWeave weave;
+  private boolean strandAtKnot;
+  private final int[] tipsAtKnot = new int[2];
+
+  private boolean nearKnot(float x, float y, float z, float margin) {
+    if (weave == null || weave.knot() == null) return false;
+    var knot = weave.knot();
+    float dx = x-knot.x(), dy = y-knot.y(), dz = z-knot.z();
+    return dx*dx + dy*dy + dz*dz <= margin*margin;
+  }
+
+  private boolean atTool(float x, float y, float z) {
+    return Math.abs(x) <= .01F && Math.abs(y-pose.toolY()) <= .01F && Math.abs(z-pose.toolZ()) <= 1;
+  }
+
+  @Override public void link(int rgb, Link part) {
+    float rx = Math.abs(part.wx()) + Math.abs(part.vx());
+    float ry = Math.abs(part.wy()) + Math.abs(part.vy());
+    // Even the outermost bounds of each moving link should clear the bed.
+    if (part.x() + Math.min(0, part.dx()) - rx < 8 && part.x() + Math.max(0, part.dx()) + rx > -8) {
+      float low = part.y() + Math.min(0, part.dy()) - ry;
+      float front = part.z() + Math.min(0, part.dz()) - Math.abs(part.vz());
+      if (low < 32 && front < -8.001F)
+        throw new IllegalStateException("Spindle arm blocked the entrance at progress " + progress);
+      if (low < 15 && front < 8 && part.z() + Math.max(0, part.dz()) + Math.abs(part.vz()) > -8)
+        throw new IllegalStateException("Spindle arm hit the bed at progress " + progress);
+    }
+    // Each pincer is drawn from two narrow fingertips back to its wrist.
+    // The wrist identifies which hand reached across the workpiece.
+    if (part.wx()*part.wx() + part.wy()*part.wy() > .75F*.75F
+        || !nearKnot(part.x(), part.y(), part.z(), .9F)) return;
+    var knot = weave.knot();
+    if (part.contains(knot.x(), knot.y(), knot.z(), .6F))
+      tipsAtKnot[part.x() + part.dx() < 0 ? 0 : 1]++;
+  }
 
   @Override public void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
     float dx = X - x, dy = Y - y, dz = Z - z;
@@ -39,6 +75,9 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     // WorkshopMesh drops beams shorter than .001 model pixels.
     if (length < .001F || width <= 0 || !Float.isFinite(length * width))
       throw new IllegalStateException("Invalid Spindle thread at progress " + progress);
+    // Require the live strand from tool to claw, independent of the knot marker.
+    if (nearKnot(x,y,z,.01F) && atTool(X,Y,Z) || nearKnot(X,Y,Z,.01F) && atTool(x,y,z))
+      strandAtKnot = true;
     if (threads++ == 0) {
       left = right = x;
       bottom = top = y;
@@ -101,16 +140,20 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   // The bed opening is air. Check both moving tips against the tool in model space,
   // including the interpolated frames between server ticks.
   private void spindle(WorkshopPattern plan) {
-    // Save the complete idle boxes, so even a small slip at a planted foot is caught.
+    // Rear feet and lintel grips stay planted. The fronts lift to catch the silk.
     var anchors = new ArrayList<Box>();
     var knees = new ArrayList<Box>();
+    var feet = new ArrayList<Box>();
     for (int side : new int[]{-1, 1}) {
-      anchors.add(at(side * 14, 7, 2));
+      feet.add(at(side * 14, 7, 2));
       anchors.add(at(side * 19, 7, 16));
       anchors.add(at(side * 19, 61, 15.5F));
-      knees.add(at(side * 14, 29, 2));
       knees.add(at(side * 19, 31, 16));
     }
+    var frontKnees = List.of(at(-14, 29, 2), at(14, 29, 2));
+    float[] caughtAt = {Float.NaN, Float.NaN};
+    int pulls = 0, lastSide = 0;
+    boolean sharedGrip = false;
     var flexed = new HashSet<Box>();
     boolean lifted = false, boundOnRelease = false;
     if (threads != 0) throw new IllegalStateException("Spindle must be clear of temporary silk at rest");
@@ -122,12 +165,37 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       silkArea = 0;
       threads = 0;
       progress = tick / SpindlePose.DURATION;
+      pose = SpindlePose.sample(progress);
+      weave = SpindleWeave.at(pose);
+      strandAtKnot = false;
+      tipsAtKnot[0] = tipsAtKnot[1] = 0;
       model(plan.kind, plan.layout, false, false, tick, true);
-      var pose = SpindlePose.sample(progress);
       boolean resting = tick == 0 || tick >= SpindlePose.DURATION - 1;
       if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0
-          || threads != 0 || !boxes.containsAll(knees)))
+          || threads != 0 || !boxes.containsAll(knees) || !boxes.containsAll(frontKnees)
+          || !boxes.containsAll(feet)))
         throw new IllegalStateException("Spindle must start and end at rest");
+      if (weave.knot() == null) sharedGrip = false;
+      else if (weave.holding(-1) && weave.holding(1)) sharedGrip = true;
+      for (int i = 0; i < 2; i++) {
+        int side = i == 0 ? -1 : 1;
+        if (!weave.holding(side)) {
+          caughtAt[i] = Float.NaN;
+          continue;
+        }
+        if (!strandAtKnot || tipsAtKnot[i] != 2 || boxes.contains(feet.get(i)))
+          throw new IllegalStateException("Spindle arm " + side + " missed the silk at tick " + tick);
+        // Count an outward draw only while that hand keeps its grip.
+        float outward = side * weave.knot().x();
+        if (Float.isNaN(caughtAt[i])) caughtAt[i] = outward;
+        if (side != lastSide && outward >= 3 && outward - caughtAt[i] >= 3) {
+          if (lastSide != 0 && !sharedGrip)
+            throw new IllegalStateException("Spindle changed hands without a handoff at tick " + tick);
+          sharedGrip = false;
+          lastSide = side;
+          pulls++;
+        }
+      }
       // Measure changes by thread area so tiny segments can shrink away together.
       peakArea = Math.max(peakArea, silkArea);
       largestChange = Math.max(largestChange, Math.abs(silkArea - previous));
@@ -159,7 +227,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         if (boxes.stream().noneMatch(b -> (b.x > 0 || b.X < 0) && b.contains(x, pose.toolY(), pose.toolZ())))
           throw new IllegalStateException("Spindle lost contact at x=" + x + " tick " + tick);
     }
-    if (flexed.size() != knees.size()) throw new IllegalStateException("Both pairs of Spindle knees must flex");
+    if (pulls != 6) throw new IllegalStateException("Spindle arms must take turns pulling the silk");
+    if (flexed.size() != knees.size()) throw new IllegalStateException("Both rear Spindle knees must flex");
     if (!lifted) throw new IllegalStateException("Spindle must lift the tool clear of the bed");
     if (!boundOnRelease) throw new IllegalStateException("Keep the binding until the hooks open");
     if (longestRun < SpindlePose.DURATION / 6F || fullTicks < 3)

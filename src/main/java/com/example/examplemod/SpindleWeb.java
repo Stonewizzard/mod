@@ -1,68 +1,28 @@
 package com.example.examplemod;
 
+import com.example.examplemod.SpindleWeave.Point;
+import static com.example.examplemod.SpindleWeave.SPOKES;
 import static com.example.examplemod.SpindlePose.ease;
 
 /** The live end of one continuous strand travels from spoke to spoke.
  * Rebuild from the synchronized pose so joining halfway shows the same weave. */
 final class SpindleWeb {
   private static final int SILK = 0xfff6dd, ICE = 0x92eeff, GOLD = 0xffdc78;
-  private static final int SPOKES = 12, STITCHES = 3*SPOKES;
-
-  private record Point(float x, float y, float z) {
-    Point to(Point b, float t) {
-      return new Point(x + (b.x-x)*t, y + (b.y-y)*t, z + (b.z-z)*t);
-    }
-  }
 
   private static void line(WorkshopGeometry m, Point a, Point b, float width, int color) {
-    if (width < .025F || Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z) < .01F) return;
-    m.thread(color, a.x,a.y,a.z, b.x,b.y,b.z, width);
+    if (width < .025F || Math.abs(a.x()-b.x())+Math.abs(a.y()-b.y())+Math.abs(a.z()-b.z()) < .01F) return;
+    m.thread(color, a.x(),a.y(),a.z(), b.x(),b.y(),b.z(), width);
   }
 
   private static void knot(WorkshopGeometry m, Point a, float size, int color) {
-    line(m, new Point(a.x,a.y-size/2,a.z), new Point(a.x,a.y+size/2,a.z), size, color);
-  }
-
-  // Clockwise around the opening. Legs and mouth move with the load, while
-  // the silk hitched to the ankle guards and the edge of the bed stays put.
-  private static Point anchor(SpindlePose p, int i) {
-    int side = i <= SPOKES/2 ? 1 : -1;
-    float s = p.spread(side, false);
-    return switch (Math.min(i, SPOKES-i)) {
-      case 0 -> new Point(0,p.headY(),p.toolZ());
-      case 1 -> new Point(side*12,38,0);
-      case 2 -> new Point(side*(14+s),13+(float)Math.sqrt(256-s*s),0);
-      case 3 -> new Point(side*(14+s*.5F),21,1.2F);
-      case 4 -> new Point(side*13,13,-1);
-      case 5 -> new Point(side*6,15,-5);
-      default -> new Point(0,15,-6);
-    };
+    line(m, new Point(a.x(),a.y()-size/2,a.z()), new Point(a.x(),a.y()+size/2,a.z()), size, color);
   }
 
   static void spin(WorkshopGeometry m, SpindlePose p) {
     float tick = p.tick();
     float close = ease(tick, 80, 90);
-    // Keep the hub just behind the handle. The last turns wrap over it in 3D.
     Point hub = new Point(0,p.toolY(),p.toolZ()+1.2F*(1-close));
-    if (tick > 16 && close < 1) {
-      Point[] rim = new Point[SPOKES];
-      for (int i = 0; i < SPOKES; i++) {
-        int start = 16 + 2*(i % 6);
-        float cast = ease(tick,start,start+5);
-        Point tip = hub.to(anchor(p,i), cast*(1-close));
-        rim[i] = tip;
-        line(m, hub,tip, .35F*(1-close), tick < 84 ? SILK : ICE);
-        if (cast > 0 && cast < 1) knot(m, tip, .9F, ICE);
-        // A pulse runs back down the supports before the spider pulls them free.
-        float charge = ease(tick,73+i%3,84);
-        if (charge > 0 && charge < 1) {
-          Point lead = tip.to(hub,charge);
-          line(m, tip,lead, (.46F-.11F*charge)*(1-close), ICE);
-          knot(m, lead, .95F*(1-close), GOLD);
-        }
-      }
-      weave(m,p,hub,rim,close);
-    }
+    if (tick > 16 && close < 1) weave(m,p,SpindleWeave.at(p),hub,close);
     if (tick > 79 && tick < 116) bind(m,p);
     // Let the pincers part before the repair glints rise off the tool.
     if (tick > 109) {
@@ -71,28 +31,58 @@ final class SpindleWeb {
     }
   }
 
-  private static void weave(WorkshopGeometry m, SpindlePose p, Point hub, Point[] rim, float close) {
-    float laid = p.wind()*STITCHES;
-    Point a = hub.to(rim[0], .94F);
-    for (int i = 0; i < laid; i++) {
-      Point b = hub.to(rim[(i+1)%SPOKES], .94F - .59F*(i+1)/STITCHES);
-      // A slight inward bow between anchors gives each loop a scalloped edge.
-      Point bend = a.to(b,.5F).to(hub,.085F);
-      float u = Math.min(1, laid-i);
-      Point end = u < .5F ? a.to(bend,2*u) : bend.to(b,2*u-1);
-      int color = laid-i < 2 || close > 0 ? ICE : SILK;
-      float width = .39F*(1-close);
-      line(m,a,u < .5F ? end : bend,width,color);
-      if (u > .5F) line(m,bend,end,width,color);
-      if (i+1 >= laid && p.wind() < 1) {
-        // The free line pays out from the working wrist to the advancing knot.
-        int side = end.x < 0 ? -1 : 1;
-        float wristX = Math.clamp(end.x/5,-1F,1F)*(3.8F+2.25F*p.tug(side));
-        Point wrist = new Point(wristX,p.toolY(),p.toolZ());
-        line(m,wrist,end,.29F,ICE);
-        knot(m,end,1.35F,GOLD);
+  // Only the silk left behind the pincers settles back against the work.
+  // The live end stays out in front so a turning tool can clear both hands.
+  private static Point laidPoint(int index, float laid, Point hub, float close) {
+    Point contact = SpindleWeave.stitch(index);
+    float settle = Math.clamp(laid-index,0F,1F);
+    Point set = new Point(contact.x(),contact.y(),-1.5F);
+    return contact.to(set,settle).to(hub,close);
+  }
+
+  private static void weave(WorkshopGeometry m, SpindlePose p, SpindleWeave hands, Point hub, float close) {
+    float laid = hands.laid();
+    float width = .38F*(1-close);
+    Point a = laidPoint(0,laid,hub,close);
+    Point mouth = new Point(0,p.headY(),p.toolZ());
+    Point handle = new Point(0,p.toolY(),p.toolZ()-.6F);
+    // Deflect the existing mouth-to-tool thread into the waiting claws.
+    Point catchPoint = mouth.to(a,ease(p.tick(),16,SpindleWeave.FIRST));
+    line(m,mouth,catchPoint,width,SILK);
+    if (p.tick() < SpindleWeave.FIRST) {
+      line(m,handle,catchPoint,.55F,ICE);
+      return;
+    }
+
+    // A sweep pays out a spoke and a scalloped cross-thread together. Do
+    // not draw even a partial span beyond the point caught in the fingers.
+    for (int i = 0; i <= laid; i++) {
+      if (i < SPOKES && i < laid) {
+        float settle = Math.min(1,laid-i);
+        line(m,handle.to(hub,settle),a,width, p.tick() < 84 ? SILK : ICE);
+        if (i == 6) line(m,a,a.to(new Point(0,15,-5).to(hub,close),settle),width,SILK);
+        float charge = ease(p.tick(),76+i%3,85);
+        if (charge > 0 && charge < 1) {
+          Point lead = a.to(hub,charge);
+          line(m,a,lead,(.5F-.12F*charge)*(1-close),ICE);
+          knot(m,lead,.95F*(1-close),GOLD);
+        }
       }
+      if (i == laid) break;
+      boolean active = i+1 > laid;
+      Point b = active ? hands.knot() : laidPoint(i+1,laid,hub,close);
+      Point bend = a.to(b,.5F).to(hub,.08F*Math.min(1,laid-i));
+      int color = active || close > 0 ? ICE : SILK;
+      line(m,a,bend,width,color);
+      line(m,bend,b,width,color);
       a = b;
+    }
+
+    if (hands.knot() != null) {
+      // A taut strand runs from the tool through the leading claw. The same
+      // piece of silk stays between both sets of fingers at the transfer.
+      line(m,handle,hands.knot(),.55F,ICE);
+      knot(m,hands.knot(),1.55F,GOLD);
     }
   }
 

@@ -81,6 +81,13 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
         new Point(0, 0, part.depth()));
   }
 
+  @Override public void link(int rgb, Link part) {
+    var w = new Point(part.wx(),part.wy(),0);
+    var v = new Point(part.vx(),part.vy(),part.vz());
+    var start = new Point(part.x(),part.y(),part.z()).sub(w).sub(v);
+    prism(light, rgb, start, w.scale(2), new Point(part.dx(),part.dy(),part.dz()), v.scale(2));
+  }
+
   private void prism(int value, int rgb, Point a, Point i, Point j, Point k) {
     var b = a.add(i);
     var c = a.add(j);

@@ -1,5 +1,7 @@
 package com.example.examplemod;
 
+import com.example.examplemod.SpindleWeave.Point;
+
 /** Each spider spins the linked anvil's experience into threads around the tool. */
 final class SpiderWorkshops {
   private static final String TILE = "workshop/spider3_";
@@ -135,7 +137,7 @@ final class SpiderWorkshops {
     box(CAP, -36,17,8, -28,19,11);
     lit(0xffed97,-34,19,8,-30,23,9);
     for (int x : new int[]{-35,-30}) box(CAP,x,19,8,x+1,24,9);
-    // Three pairs of legs grip the stone, lintel and walls. The last pair weave.
+    // The rear feet and lintel grips take the load while the front legs lift.
     box(SHELL, -11,34,9, 11,43,21);
     box(SHELL, -12,43,10, 12,51,12);
     box(SHELL, -12,48,12, 12,57,22);
@@ -144,17 +146,23 @@ final class SpiderWorkshops {
     pair(SILK,3,51,9,7,54,10);
     lit(0x7ffbff,-1,51,8,1,54,9);
     var pose = !legacy && m.design() == 1 ? SpindlePose.sample(active ? m.progress() : 0) : null;
+    var weave = pose == null ? null : SpindleWeave.at(pose);
     for (int side = -1; side <= 1; side += 2) {
       brace(side, true, pose == null ? 0 : pose.spread(side, true));
-      brace(side, false, pose == null ? 0 : pose.spread(side, false));
+      var arm = weave == null ? null : weave.arm(pose,side);
+      if (arm == null || arm.lift() == 0) {
+        brace(side, false, pose == null ? 0 : pose.spread(side, false));
+        box(SHELL,14*side-3,11,-1,14*side+3,15,6);
+        box(SILK,14*side-2,5,0,14*side+2,11,4);
+      } else {
+        weaveArm(arm,side);
+      }
     }
     pair(SILK,18,6,15,20,14,17);
     pair(SHELL,16,48,13,22,60,18);
     pair(SILK,16,50,12,22,52,13);
     pair(SILK,17,60,14,21,62,17);
     pair(SHELL,12,54,14,16,58,18);
-    pair(SHELL,11,11,-1,17,15,6);
-    pair(SILK,12,5,0,16,11,4);
     pair(SHELL,11,38,8,13,42,13);
     // Wrapped ore at the cut end of the lintel.
     box(PLANK, 29,40,-4, 35,44,8);
@@ -222,6 +230,43 @@ final class SpiderWorkshops {
         z + Math.abs(sin)*.5F, sin*span, cos*span, depth, cos*halfWidth, -sin*halfWidth));
   }
 
+  private void link(String tile, Point a, Point b, float width, float depth) {
+    m.material(tile);
+    m.link(0xffffff,a.x(),a.y(),a.z(),b.x(),b.y(),b.z(),width,depth);
+  }
+
+  private void weaveArm(SpindleWeave.Arm arm, int side) {
+    var shoulder = arm.shoulder();
+    var elbow = arm.elbow();
+    var wrist = arm.wrist();
+    float y = shoulder.y();
+    box(SHELL,14*side-3,y-3,0,14*side+3,y+3,8);
+    box(SHELL,9.5F*side-1.5F,y-2,3,9.5F*side+1.5F,y+2,8);
+
+    // The bent links end inside the cuffs, even when the arm reaches forward.
+    link(SHELL,elbow.to(shoulder,.05F),shoulder.to(elbow,.17F),6,5);
+    link(SILK,new Point(elbow.x(),elbow.y()-1,elbow.z()),
+        new Point(elbow.x(),elbow.y()+1,elbow.z()),6,5.25F);
+    link(SHELL,wrist.to(elbow,.075F),elbow.to(wrist,.035F),4,4);
+    link(SHELL,new Point(wrist.x(),wrist.y()-2,wrist.z()),
+        new Point(wrist.x(),wrist.y()+2,wrist.z()),6,7);
+
+    // Split the ivory end into two opposed digits. They shut on the strand
+    // before the pull, then spread to let the other hand take the weight.
+    Point tip = arm.tip();
+    float dx = (wrist.x()-tip.x())/7.85F, dy = (wrist.y()-tip.y())/7.85F;
+    float width = 2 - .9F*arm.lift();
+    for (int finger = -1; finger <= 1; finger += 2) {
+      float base = finger*(width/2 + .07F*arm.lift());
+      float gap = base + finger*arm.open()*1.05F*arm.lift();
+      // Approach opposite faces of the knot without crossing the other claw.
+      float inset = (dx*.22F - dy*gap)*(1-arm.lift()) + side*.42F*arm.lift();
+      Point end = new Point(tip.x() + inset,tip.y() + dy*.22F + dx*gap,tip.z());
+      Point root = new Point(wrist.x() - dy*base,wrist.y() + dx*base,wrist.z());
+      link(SILK,end,root,width,2*width);
+    }
+  }
+
   private void mend(SpindlePose p) {
     float head = p.headY(), y = p.jawY(), z = p.toolZ(), grip = p.grip();
     box(SHELL,-8,head,-4,8,head+14,9);
@@ -234,8 +279,7 @@ final class SpiderWorkshops {
       float elbow = 6 - 1.4F*grip + 1.9F*tug;
       float wrist = 6 - 2.2F*grip + 2.25F*tug;
       float joint = head - 4 - 1.65F*tug;
-      float winding = SpindlePose.ease(p.tick(),23,27) - SpindlePose.ease(p.tick(),72,76);
-      float knuckle = y + .5F - side*(.42F*grip - .38F*winding + .4F*p.drive());
+      float knuckle = y + .5F - side*(.42F*grip - .38F*p.winding() + .4F*p.drive());
       float depth = z + (-3 + (side < 0 ? 2.875F : 1.25F)*grip);
       float shaft = depth + grip;
       box(SHELL,side*elbow-2,joint,-3+z,side*elbow+2,head,2+z);

@@ -120,6 +120,13 @@ final class WorkshopBounds implements WorkshopGeometry {
     part.bounds(this, rgb, Math.max(1, (int)Math.ceil(Math.abs(part.dx()) * 2)));
   }
 
+  @Override public void link(int rgb, Link part) {
+    // Limit transverse travel to one pixel per slice in any orientation.
+    float x = Math.abs(part.dx()), y = Math.abs(part.dy()), z = Math.abs(part.dz());
+    float across = x+y+z - Math.max(x, Math.max(y,z));
+    part.bounds(this, rgb, Math.max(1, (int)Math.ceil(across)));
+  }
+
   @Override
   public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
     box(rgb, x, y, z, X, Y, Z);

@@ -60,7 +60,7 @@ The two straight chains lift the crucible from opposite sides. The open space be
 
 ## 09B · Spindle Hollow
 
-Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The spider closes its hooks around the handle and lifts the tool. It stretches silk between the side legs and the bed, winds a spiral around the turning tool, then pulls the web tight. Once the tool is back on the bed and the blue light fades, you can take it or repair it again.
+Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The small hooks lift the tool while the long side arms draw silk across it. Once the tool is back on the bed and the blue light fades, you can take it or repair it again.
 
 | Entrance and tool bed | Cocoon under the cursor |
 | --- | --- |
@@ -70,13 +70,17 @@ Walk up to the bed and place a worn excavation tool. Use the linked rod on the r
 
 ### Repair in motion
 
-Watch the six-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). Follow the gold knot around the spokes. Three turns of silk draw in around the tool, leaving cyan bands until the hooks open.
+Watch the six-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). Follow the gold knot in the [front view at half speed](../visuals/spindle-repair/drill-front.mp4?raw=1). Both pincers close on it briefly. One opens while the other pulls the taut blue strand across the drill, leaving a pale trail. They trade places above and below the tool. Six pulls make three turns of silk. The web draws in around the handle and the coils stay on until the hooks open.
+
+| Passing the knot | Pulling the silk taut |
+| --- | --- |
+| ![Both sets of fingertips on the same knot](../visuals/spindle-repair/handoff.png) | ![One claw draws the strand while the other opens](../visuals/spindle-repair/pull.png) |
 
 | Winding the web | Setting the drill down |
 | --- | --- |
 | ![The spider and its finished spiral](../visuals/spindle-repair/web.png) | ![The drill still wrapped in cyan silk on the bed](../visuals/spindle-repair/landing.png) |
 
-Compare the [original pulse](../visuals/workshop-details/9B.mp4?raw=1) and the [earlier lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1).
+Compare the [original pulse](../visuals/workshop-details/9B.mp4?raw=1), [early lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1) and [first spiral with the feet planted](https://github.com/Stonewizzard/mod/blob/440802afaa767ba8de35e0ea6fb925d85599bcf3/docs/visuals/spindle-repair/repair.mp4?raw=1).
 
 #### Contact checks
 
@@ -98,6 +102,9 @@ Each round started with a fresh reviewer seeing the entrance clip without a desc
 
 * The first web was recognizable, but it vanished on the way down. The spider now lowers the tool with the coils still on it. The wrists also start each turn two ticks before the tool follows.
 * In the next take the web snapping into bands stood out. The last glint blended into the hooks. The bands now hold until the hooks part, then two gold glints rise above the tool.
-* **Final judgement — pass for motion.** The reviewer could follow the pickup, turn, widening web, binding and release from the entrance. The exact durability gain still comes from the gameplay message. The larger glint briefly crosses the tool, and one cyan loop overlaps the near hook in the slowed side view.
+* The first spiral was readable, but the side legs stayed planted. The player wanted the spider to grab and pull the silk itself.
+* In the first take with moving arms, a viewer recognized alternating pulls from the entrance. The clearance check caught a foot cutting across the corner of the bed. The foot now swings outward first and the two sets of fingertips grip opposite sides of the knot.
+* Starting the first sweep earlier briefly pulled the small hooks off the handle. They now settle onto the pivot before the arms take the silk. The geometry test checks both hooks, all six pulls, the strand from the tool to the fingers and the shared grip at each transfer.
+* **Final judgement — pass for motion.** A fresh viewer recognized the spider passing silk around the tool from the entrance. The low handoff stood out. In the side view the near arm briefly hides the upper transfer. The weakest moment is the release. Once the bands fade, the item looks much as it did before the repair. The gameplay message reports the durability gain.
 
 [All operating instructions](workshop-controls.md) · [Previous review](workshop-fittings.md)
