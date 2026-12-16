@@ -18,9 +18,15 @@ Settings cycle between 0 and 3. At 1, melting takes five seconds and quenching t
 
 ## Scaling Still
 
-At the [Moonfall still](workshop-plans.md#iron-press-layout), the donor goes into the distiller on the far right. Each lit star around the crescent represents one measure of Runic Distillate. Tap the crescent for an exact count.
+At the [Moonfall still](workshop-plans.md#iron-press-layout), the donor goes into the distiller on the far right. Each glowing amethyst on the front of the crescent represents one measure of Runic Distillate. Tap the crescent for an exact count. The brass stars and moon phases on the [back](../visuals/moonfall-lights/back.webp) are decorative.
 
-**Distill a donor.** Put one recovered piece in the distiller. The piece must be uncorrupted, have at least one known modifier and have no locks or hidden rolls. With both hands empty, tap the distiller to check the yield. Tap it again standing to retrieve the donor intact. **Sneak and tap to destroy the whole donor.** After four seconds the new stars light up. The tank holds twelve measures. It refuses a batch that would overflow.
+| [Three measures](../visuals/moonfall-lights/three.webp) | [Twelve measures](../visuals/moonfall-lights/charged.webp) |
+| --- | --- |
+| ![Three amethysts lit above the pool](../visuals/moonfall-lights/front.webp) | ![Full crescent at midnight](../visuals/moonfall-lights/night.webp) |
+
+Upper sockets in daylight · [Empty](../visuals/moonfall-lights/empty.webp) · [Full](../visuals/moonfall-lights/full.webp)
+
+**Distill a donor.** Put one recovered piece in the distiller. The piece must be uncorrupted, have at least one known modifier and have no locks or hidden rolls. With both hands empty, tap the distiller to check the yield. Tap it again standing to retrieve the donor intact. **Sneak and tap to destroy the whole donor.** After four seconds the next sockets light up. The tank holds twelve measures. It refuses a batch that would overflow.
 
 **Raise one growth grade.** Put a recovered component in the reflecting pool under the crescent. With both hands empty, turn the dial on the left to choose a revealed, unlocked modifier. Tap the small hanging star on the right to preview. Sneak and tap the star again to infuse the piece. Wait three seconds, then lift the piece with an empty hand. The selected letter advances one step along F → D → C → B → A → S. The raw roll and strength tier stay unchanged.
 
