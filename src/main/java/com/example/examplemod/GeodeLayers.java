@@ -106,7 +106,8 @@ final class GeodeLayers {
   // column or a quarter already lifted by a single strike breaks that row.
   private boolean bridge(SpecimenVolume v, int n, int x, int z) {
     if (x < 6 || x > 9 || (z % 8 != 3 && z % 8 != 4)
-        || shells.get(n) != GeodeShell.FAULTED || !pairedSheet(v)) return false;
+        || shells.get(n) != GeodeShell.FAULTED || v.activeShell() != GeodeShell.FAULTED
+        || !pairedSheet(v)) return false;
     for (int col = 5; col <= 10; col++) {
       int y = first[col + SIZE * z];
       if (y == 0 || v.material(gridCell(col, y, z)) == Material.AIR) return false;
@@ -118,6 +119,8 @@ final class GeodeLayers {
     if (bridge(v, n, 7, 3) || bridge(v, n, 7, 4)
         || bridge(v, n, 7, 11) || bridge(v, n, 7, 12))
       return "Hammer blue seams for pairs or gold keys for singles";
+    if (shells.get(n) == GeodeShell.FAULTED && pairedSheet(v))
+      return "Hammer the remaining gold keys";
     return "Layer " + (n + 1) + "/" + bands.length + " • " + pattern(shells.get(n)).hint();
   }
 

@@ -439,6 +439,37 @@ public final class RegionalTests extends GameTestInstance {
     var sheet = opening.volume();
     check(h, sheet.activeShell() == GeodeShell.FAULTED && opening.strokes() == ordinary - 4,
         "Reach the Faulted sheet of " + name);
+    // Leave the southern half of the preceding sheet in place. The exposed
+    // northern seam should only light up when it becomes playable.
+    var partial = BitSet.valueOf(sheet.cuts());
+    for (int z = 8; z < SIZE; z++)
+      for (int x = 0; x < SIZE; x++)
+        partial.clear(gridCell(x, y(sheetTarget(sheet, x, z)) + 1, z));
+    var covered = sheet.withCuts(partial, 0, true);
+    int north = sheetTarget(covered, 7, 3);
+    check(h, covered.activeShell() != GeodeShell.FAULTED && covered.layerColor(north) != 0x57dcff
+        && !covered.preview(north, Direction.UP, Tool.HAMMER).changes(),
+        "Keep exposed seams dim until the previous sheet is gone");
+
+    var singles = sheet;
+    for (int x : new int[] {3, 12}) {
+      for (int row : new int[] {3, 12}) {
+        var next = singles.work(sheetTarget(singles, x, row), Direction.UP, Tool.HAMMER);
+        check(h, next != singles, "Keep the four-key fallback on " + name);
+        singles = next;
+      }
+      if (x == 3) check(h, singles.layerHint().contains("remaining gold"),
+          "Only recommend keys after breaking both pairs");
+    }
+    check(h, !singles.layerActive() && singles.condition() == 100, "Four singles expose the base");
+    // The same caps on a different base must still play as four independent keys.
+    var other = RegionalStudies.layered(seed, Deposit.SALT, sheet.shells().toArray(GeodeShell[]::new));
+    var control = removeLayers(h, other, SpecimenBlockEntity.read(other), true).volume();
+    int plain = sheetTarget(control, 7, 3);
+    check(h, control.layerColor(plain) != 0x57dcff
+        && !control.preview(plain, Direction.UP, Tool.HAMMER).changes()
+        && removeLayers(h, other, control).strokes() == 4, "Do not change custom Faulted stacks");
+
     for (int start : new int[] {3, 12}) {
       var v = sheet;
       var packed = sample.copy();
@@ -452,6 +483,14 @@ public final class RegionalTests extends GameTestInstance {
             "A lone quarter must lose its paired action");
         var both = single.work(right, Direction.UP, Tool.HAMMER);
         check(h, both != single, "Keep both ordinary keys");
+        var gap = BitSet.valueOf(v.cuts());
+        gap.set(sheetTarget(v, 6, row));
+        var split = v.withCuts(gap, 0, true);
+        int end = sheetTarget(split, 9, row);
+        int parallel = sheetTarget(split, 9, row < 8 ? 4 : 11);
+        check(h, split.layerColor(end) != 0x57dcff && split.work(end, Direction.UP, Tool.HAMMER) == split
+            && Arrays.equals(split.work(parallel, Direction.UP, Tool.HAMMER).cuts(), both.cuts()),
+            "A missing bridge cell must disable only its own row");
         var expected = BitSet.valueOf(v.cuts());
         expected.xor(BitSet.valueOf(both.cuts()));
         for (int z : new int[] {row, row < 8 ? 4 : 11}) {
@@ -472,7 +511,8 @@ public final class RegionalTests extends GameTestInstance {
         check(h, Arrays.equals(v.cuts(), both.cuts()) && v.condition() == 100,
             "Packing a paired strike must preserve exactly the two single cuts");
       }
-      check(h, !v.layerActive() && v.remaining() == SpecimenBlockEntity.read(
+      check(h, Arrays.equals(v.cuts(), singles.cuts()) && !v.layerActive()
+          && v.remaining() == SpecimenBlockEntity.read(
           RegionalStudies.sample(seed, v.deposit())).remaining(), "Preserve the entire base of " + name);
       finish(h, new Route(v, opening.strokes() + 2, opening.brushes()), packed);
     }
