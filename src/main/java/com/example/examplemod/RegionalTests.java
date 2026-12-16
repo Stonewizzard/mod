@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static com.example.examplemod.SpecimenVolume.*;
 import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
+import static net.minecraft.world.InteractionHand.OFF_HAND;
 
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
@@ -499,6 +500,7 @@ public final class RegionalTests extends GameTestInstance {
       var restored = SpecimenBlockEntity.read(packed);
       check(h, Arrays.equals(restored.cuts(), prepared.cuts()) && restored.pose() == raw.pose()
           && nest.ready(restored, side) && !nest.ready(restored, other)
+          && nest.hint(restored).contains(side.getSerializedName())
           && nest.color(restored, lip) == target && nest.color(open, lip) != target
           && BitSet.valueOf(nest.release(restored).cuts()).equals(released),
           "Only the selected side is prepared after packing, with the original release footprint");
@@ -508,7 +510,7 @@ public final class RegionalTests extends GameTestInstance {
       check(h, !nest.ready(partial) && nest.release(partial) == partial,
           "A single rock left inside the airway blocks release");
       var both = restored.work(cell(15 - x, 12, 8), other, Tool.DRILL);
-      check(h, nest.ready(both, side) && nest.ready(both, other),
+      check(h, nest.ready(both, side) && nest.ready(both, other) && nest.hint(both).contains("either"),
           "Keep the opposite airway available as a fallback");
       finish(h, new Route(restored, 2, 0), packed);
     }
@@ -570,6 +572,12 @@ public final class RegionalTests extends GameTestInstance {
       player.setGameMode(GameType.CREATIVE);
       useNest(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
       check(h, be.volume() == prepared, "A shut side cannot release the nest");
+      useNest(h, player, be, cell(x, 10, 8), side);
+      check(h, be.volume() == prepared, "Contact below the open lip cannot release the nest");
+      player.setItemInHand(OFF_HAND, new ItemStack(Items.IRON_INGOT));
+      useNest(h, player, be, lip, side);
+      check(h, be.volume() == prepared, "The Creative stand-in needs an empty offhand");
+      player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
       // Block the approach above the eye ray so the lip remains clickable.
       var obstruction = pos.relative(side).above();
       level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());

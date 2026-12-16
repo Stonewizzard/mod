@@ -359,8 +359,10 @@ public enum RegionalChallenge {
 
   String hint(SpecimenVolume v) {
     if (this == BROOD && capped(v) && nestOpen(v)) {
-      return ready(v) ? "Creative Cindercoil test • Use the gold lip below the opening with empty hands"
-          : "Drill a gold airway from the east or west side";
+      boolean west = airwayOpen(v, Direction.WEST), east = airwayOpen(v, Direction.EAST);
+      if (!west && !east) return "Drill a gold airway from the east or west side";
+      String lip = west && east ? "either gold lip" : west ? "the west gold lip" : "the east gold lip";
+      return "Creative Cindercoil test • Empty hands on " + lip;
     }
     if (ready(v)) {
       String helper = this == AMBER ? "Sapwing" : "Orbit ray";
