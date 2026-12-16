@@ -1,10 +1,53 @@
 # Layered Ancient Geodes
 
-[Draft #118](https://github.com/Stonewizzard/mod/pull/118) builds on [the regional field trials](regional-geodes.md) at `5a76ceff49ad127e221e647e2e79a2c0146695a7`.
+[The 64-geode catalog](https://github.com/Stonewizzard/mod/pull/128) builds on [the layered excavation trial](https://github.com/Stonewizzard/mod/pull/118) and [the regional field trials](regional-geodes.md).
+
+[First rows](../visuals/geodes-64/creative-geodes.png) · [Layered and all 32 named geodes](../visuals/geodes-64/creative-geodes-bottom.png) · [Main tab](../visuals/geodes-64/creative-public.png) · [Minecraft capture run](https://github.com/Stonewizzard/mod/actions/runs/49722876122)
 
 ## Playtest
 
-Find **Layered Ancient Geode** in Creative. It shares the Banded inventory sprite. Place a fresh copy for a new mix. Look down from above, use an empty hand to read the clue, and watch the tool preview. Only the uppermost mineral layer responds. Try drilling the four Frostbound vents, hammering three rising Whispering notes and brushing away a Salt crust. This exposes the actual regional puzzle underneath. Sneak and use with empty hands to move the whole find. The next placement resumes the excavation.
+Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement rolls a fresh pose and modifiers for a buried left pickaxe tip. Each of the 64 geodes has its own icon. Use the table below to check the exact layers and base. The separate vault reward stays in **Ancient Discoveries Testing**.
+
+Layered sits in the fifth slot of row four. Its gold and violet bands cross a teal core. [Compare Layered in the offhand with Banded](../visuals/geodes-64/creative-layered-banded.png) or [with Brine](../visuals/geodes-64/creative-layered-brine.png). [Dropped Brine](../visuals/geodes-64/creative-brine-dropped.png) uses the same sprite. Take a fresh Layered template from Creative if a saved stack still has the old Banded model.
+
+All 32 named sequences can be solved with tools alone. Brush the two resin bands on Amber layers and hammer the three gold stars on Starfall layers. None uses Amber, Brood, Starfall or Wooded as the full base.
+
+| Geode | Layers from top to bottom | Base |
+| --- | --- | --- |
+| Brine | Salt | Riverbed |
+| Halite | Salt | Shale |
+| Saltmarsh | Salt → Reeded | Bog |
+| Evaporite | Salt → Rippled → Tufa | Rippled |
+| Rime | Frostbound | Dripstone |
+| Iceberg | Frostbound | Coral |
+| Snowfield | Frostbound → Sandstone | Banded |
+| Permafrost | Frostbound → Mossy → Bog | Petrified |
+| Sunstone | Amber | Mica |
+| Copal | Amber | Honeycomb |
+| Rosin | Amber → Mycelial | Petrified |
+| Sundew | Amber → Coral → Reeded | Bog |
+| Obsidian | Cinder | Mirror |
+| Scoria | Cinder | Tufa |
+| Kiln | Cinder → Hardened | Basalt |
+| Caldera | Cinder → Basalt → Faulted | Spired |
+| Thunderhead | Fulgurite | Lodestone |
+| Stormglass | Fulgurite | Rippled |
+| Aftershock | Fulgurite → Spired | Faulted |
+| Tempest | Fulgurite → Frostbound → Riverbed | Whispering |
+| Moonstone | Starfall | Orbit |
+| Eclipse | Starfall | Void |
+| Meteorite | Starfall → Faulted | Cinder |
+| Aurora | Starfall → Mica → Lodestone | Frostbound |
+| Morel | Mycelial | Reeded |
+| Truffle | Mycelial | Bog |
+| Lichen | Mycelial → Mossy | Shale |
+| Fairyring | Mycelial → Honeycomb → Amber | Orbit |
+| Atoll | Coral | Salt |
+| Lagoon | Coral | Riverbed |
+| Nacre | Coral → Mica | Mirror |
+| Reef | Coral → Salt → Dripstone | Basalt |
+
+For a surprise, pick **Layered Ancient Geode**. It shares the Banded inventory sprite. Place a fresh copy for a new mix. Look down from above, use an empty hand to read the clue, and watch the tool preview. Only the uppermost mineral layer responds. Try drilling the four Frostbound vents, hammering three rising Whispering notes and brushing away a Salt crust. This exposes the actual regional puzzle underneath. Sneak and use with empty hands to move the whole find. The next placement resumes the excavation.
 
 To choose that stack over Basalt, use the following command in a cheats-enabled test world.
 
@@ -24,4 +67,4 @@ The original 16³ grid and first 4096 cut bits keep their addresses. A layer add
 
 This trial adds no Survival sources, reward bonuses or changes to regular geodes. It covers single-block geodes. The separate [large-geode branch](https://github.com/Stonewizzard/mod/pull/106) also changes picking and rendering. Reconcile the vertical row count with its footprint transform before combining the two.
 
-The field group includes `RegionalTests.verifyLayers`. It exercises every source shell, visible top access, native hit positions, partial cuts, reloads, the exposed base, a Survival drill stroke and recovery with unchanged rolls. During playtesting check whether the brightest points read clearly on steep terrain and how long stacked brush trials take relative to a regular find.
+The field group includes `RegionalTests.verifyLayers`. It solves all 32 named sequences through recovery, checking the icon and name after the last cap comes off. It exercises every source shell, visible top access, native hit positions, partial cuts, reloads, the exposed base, a Survival drill stroke and recovery with unchanged rolls. During playtesting check whether the brightest points read clearly on steep terrain and how long stacked brush trials take relative to a regular find.

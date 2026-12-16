@@ -1,0 +1,335 @@
+# Excavation redesign work log
+
+[PR #130](https://github.com/Stonewizzard/mod/pull/130) merged the first set of improvements to the [64-geode inventory](https://github.com/Stonewizzard/mod/pull/128). Continue on `codex/geode-continuation` from current `main`. Open a draft PR with the first new batch and continue on that PR. Keep workshop animations, the vault reward and the random Layered entry separate. Wait for the player to request a merge.
+
+## Original geodes
+
+Use [the original review and its twelve acceptance tests](https://github.com/Stonewizzard/mod/blob/ff5acf3fce807b62aa7500636a0f8d04b49d6197/docs/workflows/original-geode-review.md#changes-to-try-in-order). The other 19 are regression controls. Check each box after the rule works, independent review findings are resolved, and the automated evidence is linked. Record any remaining human playtest separately.
+
+- [x] Fulgurite — stop a discharge at a severed fork.
+- [x] Dripstone — show how to reach each neck from ground level.
+- [ ] Brood — distinguish the drill target and give the player a choice of airways.
+- [x] Faulted — reward a precise seam strike without removing the slower route.
+- [ ] Riverbed — make flow direction change the best first move.
+- [ ] Cinder — let a vent cool the opposite rim.
+- [x] Mycelial — follow connected runners and offer a fallback at a severed stump.
+- [ ] Starfall — let the player choose and redirect the arrival path.
+- [ ] Amber — prepare two visible threads and test a Sapwing pulling the crown.
+- [ ] Mirror — give local feedback only for a successful far-side bore.
+- [ ] Coral — direct a low brush stroke toward the working tip.
+- [ ] Lodestone — teach the difference between drilling from an end and from above.
+
+Separate the player puzzle from creature integration in commits. Try Sapwing first, then Cindercoil and the Orbit ray. Check visible contact, obstructed approaches, interrupted actions, concurrent helpers and single reward delivery. Preserve the buried find. An empty-hand Creative release can test a prepared puzzle but cannot demonstrate animal behavior. Keep additional creature candidates in the review until selected.
+
+## Named sequences
+
+[Sequence review](sequence-review.md) covers all 32 named combinations. A thin cap uses `GeodeLayers` and the exposed base uses `RegionalChallenge`. Retest each affected combination after base changes. Compare with a bare base and a sibling with the same opening. If a base fix resolves a finding, show the evidence before deciding whether a separate cap change would improve play. Preserve tool-only completion.
+
+The 18 follow-ups below use the tests in the sequence review. Keep the other 14 as controls.
+
+- [ ] Fairyring
+- [ ] Caldera
+- [ ] Meteorite
+- [x] Saltmarsh
+- [ ] Evaporite
+- [ ] Rime
+- [ ] Snowfield
+- [ ] Permafrost
+- [x] Rosin
+- [x] Sundew
+- [ ] Kiln
+- [ ] Thunderhead
+- [ ] Aftershock
+- [ ] Moonstone
+- [ ] Aurora
+- [x] Truffle
+- [x] Lichen
+- [ ] Reef
+
+## How to run a batch
+
+1. Pick the next unchecked design or a small group sharing a rule. Identify a concrete mistake to reproduce and the choices a player should see. Capture the old behavior when a visual comparison will help.
+2. Add a focused regression case, implement the interaction and test the original review's pass condition. Use GPT-6.3 Astra with Ultra reasoning for every agent working on textures, including reviewers. Read the repository's Minecraft assets skill for artwork.
+3. Have an independent design judge examine the cue, cost of a mistake, distinctiveness and recovery path. Have a separate reviewer trace the implementation and tests for counterexamples. Record findings and fix or explain any disagreement.
+4. Check accessible top and side routes, all three tip poses, total wear including caps, preview versus actual cut cells, condition, packing mid-puzzle and reward integrity. Record the automated route and any gaps. Keep human first-attempt targets open until someone actually tests them.
+5. Run the relevant Minecraft GameTests and native client checks. For regional interactions extend `tools/client_qa/regional.py` so the visual workflow runs the regional route. Inspect the run's scope, captured grid or hit, result JSON and unedited PNGs. Include the cursor for targeting changes. A successful unrelated route does not verify a geode.
+6. Push the batch and link the tested commit, runs, screenshots, verdict and next work here. Continue from this log after a break. Recheck all 64 inventory entries and run the full suite at the end.
+
+## Evidence
+
+### Fulgurite
+
+The [baseline client run](https://github.com/Stonewizzard/mod/actions/runs/49716310219) targets the north fork at (8, 10, 0). Repeat that strike after the change. The gameplay test also drills through one side of a fork and checks the exact eight junction cells plus three connected cells. The code reviewer found no route uphill, across a gap or through another plane. A partial cut through the double-width center vein can still conduct along the intact parallel side.
+
+In a standalone simulation of the Java rules, the same front-face strike cleared 162, 149 and 163 cells for flat, upright and diagonal poses before the fix. It reached six different depth planes. The revised strike cleared exactly 34 marked cells on the near wall in all three poses. All three Fulgurite routes ended at full condition. Replaying the 96 named routes produced identical stroke counts to the original run.
+
+The independent sequence reviewer flagged missing cap wear in the test harness. The updated GameTest carries cap strokes and brush uses into the base solver and checks all three poses of every named sequence. The [route table](sequence-review.md#simulated-routes-before-redesign) records totals from the standalone simulation.
+
+[cc5283a](https://github.com/Stonewizzard/mod/commit/cc5283ad99da7e87680fa28ab790443c320d311b) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49716952853/job/153153148896). The regional client logs confirm [162 before](https://github.com/Stonewizzard/mod/actions/runs/49716310219/job/153148770371) and [34 after](https://github.com/Stonewizzard/mod/actions/runs/49716955224/job/153150914342), matching preview and removal at 100 condition. The design judge accepted the fork rule and flagged the promise that every flash reaches the foot. The revised guide recommends starting high and warns about gaps.
+
+[Before captures](https://github.com/Stonewizzard/mod/actions/runs/49716310219/artifacts/16962655564) · [After captures](https://github.com/Stonewizzard/mod/actions/runs/49716955224/artifacts/16962651133). See the later cursor review for the repeated aim and open views.
+
+### Dripstone
+
+Baseline route in regional.py targets the top of the northwest tooth, then its north neck at (3, 13, 3). Test the same preview at both eye heights before striking from ground height. These are Creative camera positions over the fixture floor. Human discovery remains untested (four of five within 30 seconds at each height). Next compare the lip, refusal, stand, ground and open views with the seam and side clue, then revisit Rime and Reef.
+
+[Baseline client](https://github.com/Stonewizzard/mod/actions/runs/49726438645) · [Before PNGs and result](https://github.com/Stonewizzard/mod/actions/runs/49726438645/artifacts/16966037715) · [Revised client](https://github.com/Stonewizzard/mod/actions/runs/49727110585) · [After PNGs and result](https://github.com/Stonewizzard/mod/actions/runs/49727110585/artifacts/16967046339)
+
+[Dripstone change](https://github.com/Stonewizzard/mod/commit/12bfacd42743bfdae41cb61a6f705a5f19145965) carries a lighter bend over two outward lips of each tooth. An overhead hammer refusal now tells the player to step back and strike sideways. The design judge accepted placement and recovery. The independent reviewer confirmed the active layer gets its own hint first. Reef still uses its original shallow layer. The reviewer found a stale camera sample could pass both views. The client now checks eye height and face as well as cell identity.
+
+Both native runs reported regional scope, 47 PNGs, 142 cells previewed and removed on Dripstone and 34 on Fulgurite at 100 condition. The Dripstone driver requires an empty overhead preview, unchanged cuts after the click, then NORTH at (3, 13, 3) at relative eye heights 1.62 and 0.62. It strikes at 0.62. These are simulated viewpoints. The regional-only route does not run the Creative catalog or generate creative-result.json.
+
+[Baseline build](https://github.com/Stonewizzard/mod/actions/runs/49726438636) and [6211733 build](https://github.com/Stonewizzard/mod/actions/runs/49727110635/job/153185373846) passed all 78 required tests. The latter passed on retry after an unrelated Cruncher walk failure. No fixes outside geodes. The revised GameTest ray-picks four necks at both heights on bare Dripstone and exposed Rime across three poses, including the taller Rime grid. It checks both horizontal approaches, exact quadrant masks, overhead safety and seam continuity.
+
+**Verdict** — automated mechanics pass. Keep visual acceptance open. The reviewer noted that recess shading can darken the neck. Inspect the lip, refusal, stand, ground and open PNGs, including the action bar after the click. Unchanged cuts alone cannot distinguish refusal from a missed click. This session had no execution workspace to open the ZIPs. The temporary branch-only visual trigger was removed after both runs. GitHub had started only push builds on this draft. Use the existing visual workflow dispatch on codex/geode-workflow if PR checks still do not start.
+
+**Next** — review the captures and compare Rime’s last vent with Iceberg and bare Dripstone before deciding on a cap change. Keep the human discovery trial separate. Brood is next in the original queue. Test both airway choices and the blocked center-only case before integrating a real Cindercoil.
+
+### Brood
+
+[Baseline driver](https://github.com/Stonewizzard/mod/commit/36c927de345092cf8c11d87c79873404b7c32ca5) · [Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/49734459217) · [GameTests](https://github.com/Stonewizzard/mod/actions/runs/49734459362)
+
+The design judge called out the north approach stripe. A player following the gold can land on the wrong square. The independent reviewer checked the straight-down rays to (9, 12, 3) and (8, 12, 8). The driver requires a drill in hand, UP on those exact cells, zero risk and previews of zero and 16 respectively. It records the response to the stripe click and checks the real center cut count. The existing Creative stand-in accepts the center alone. That is the behavior to reverse.
+
+The first build failed in anvil_tier6 and forge_rune_integration. Retried without changing either system. [All 78 required tests passed on retry](https://github.com/Stonewizzard/mod/actions/runs/49734459362/job/153209251383). The regional run logged 16 center cuts followed by 1,408 total cuts with neither side prepared. [Cursor PNGs, hit records and result](https://github.com/Stonewizzard/mod/actions/runs/49734459217/artifacts/16970110487). The Creative click simulates a release. No live animal, charge or human playtest was involved.
+
+The visual judge inspected 13 native PNGs from the baseline. The stripe and square look continuous and the refusal did not distinguish the center. The Dripstone action bar confirmed the overhead refusal and both horizontal views showed the intended quadrant. Its dark neck still needs a human discovery trial. Fulgurite's lower branches cleared with upper stubs intact. Placement messages from the adjacent specimens obscured the initial views, so the next driver waits for them to clear.
+
+**Player puzzle** — drill the center, then enter one of two lateral passages from its outer face. Check that the blocked side and the untouched side refuse release, then try the prepared lip with both hands empty. Keep Cindercoil integration separate. Review the side cues and compare the old and new cursor views before acceptance.
+
+[Airway implementation](https://github.com/Stonewizzard/mod/commit/02886db81967abbcb8e0d74030e2a3f271904415) · [78 required tests passed](https://github.com/Stonewizzard/mod/actions/runs/49735305691/job/153210867690) · [Regional client](https://github.com/Stonewizzard/mod/actions/runs/49735305689/job/153210867286) · [Revised cursor PNGs, hit records and result](https://github.com/Stonewizzard/mod/actions/runs/49735305689/artifacts/16970750539)
+
+Center-only use left 16 cuts. The west drill preview matched 48 more. The untouched east side left 64 cuts and the west lip released the nest at 1,406 total and full condition. The difference from the baseline total depends on tip pose. GameTests cover both sides and all poses, a missing airway cell, packing, a blocked approach, wear, condition and the sealed reward. The native client used the west airway only.
+
+The design judge accepted the choice and fallback but found the prompt ambiguous on the closed side. Name the open side, or either lip once both are drilled. The code reviewer flagged the old center-only route, replaced above, and requested negative checks for touching the wrong cell and carrying an offhand item. The follow-up checks these changes.
+
+[Side-specific prompt](https://github.com/Stonewizzard/mod/commit/6c9a21ccab8ae4c40dea1b0acd07200ba8291358) · [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49736178091/job/153213678640) · [Regional native pass](https://github.com/Stonewizzard/mod/actions/runs/49736178267/job/153213678609) · [Final cursor PNGs and result](https://github.com/Stonewizzard/mod/actions/runs/49736178267/artifacts/16970683792)
+
+**Verdict** — automated player puzzle passes. The second west route recorded 16 center cuts, 48 more from the side and 1,408 after release at full condition. The same route repeated 142 on Dripstone and 34 on Fulgurite. The revised tests reject offhand items and contact one row below the lip. The draft-only push trigger was removed. Keep full captures in artifacts.
+
+**Open** — inspect the revised PNGs against the baseline, including stripe refusal, center, mouth, wrong side, west lip and open. Check the cleared placement hints on Dripstone and Fulgurite. This session could inspect the baseline but could not unpack the revised artifact ZIPs. Human discovery and real animal behavior remain untested. The Creative action has no charge. Test interruption, contact, competing helpers and single payment with the actual animal after Sapwing.
+
+**Next** — Faulted, then retest Aftershock and compare the thin Faulted layers in Caldera and Meteorite. Test both seam pairs, disconnected plates and the four-key fallback. Keep Rime and Reef open for the comparison above.
+
+### Cursor review and Faulted
+
+[Before PNGs, per-view state and result](https://github.com/Stonewizzard/mod/actions/runs/49745712800/artifacts/16973619264) · [Regional baseline](https://github.com/Stonewizzard/mod/actions/runs/49745712800/job/153244745413)
+
+The first baseline run timed out after the client rejected an unregistered camera command. [Registering both views](https://github.com/Stonewizzard/mod/commit/f138201c64695ab83f90c51b260bfd1f23864b94) restored the route without changing play. Reviewers opened all 20 native PNGs from this rerun.
+
+- **Fulgurite** passes the revised cursor check. The bright path stands out against purple. The open view shows cut channels with a separate gold remnant above the strike. The client removed 34 cells.
+- **Dripstone** passes the revised cursor check. The refusal directs the player to the side. The ground and stand views highlight the same tooth and the open view loses only that tooth (142 cells). Keep the hint because the narrow neck can be hard to see. Compare Rime with Iceberg and bare Dripstone separately.
+- **Brood** passes the player cue check. Copper guides lead to a distinct gold square. The stripe response names that square. The opened west tunnel has one gold lip and the closed east mouth remains two rows high. The center-only and wrong-side frames repeat earlier prompts. Unchanged cuts support those refusals. The positive native route used the Creative stand-in on the west side. The real Cindercoil remains open.
+
+[Faulted implementation](https://github.com/Stonewizzard/mod/commit/cc9bc2015d784e02de25f3f6451c347129126ad5) · [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49746591756/job/153247607724)
+
+The judge found the original divider indistinguishable from the other dark lines. Both original hammer targets removed zero cells. The new blue lines follow the uneven roof between gold keys. A broken line loses its paired action. Each key still works alone. The code reviewer caught a preview threshold that could accept a single large plate. The client now requires the exact south count and one of the three pose counts in the north.
+
+The server tested both starting pairs, the four-key fallback, packing between pairs, a severed bridge and exact plate and crack masks on all three poses, including the exposed Aftershock base. The 32 named tool routes and the random Layered template remain in the suite. This tests the base after Aftershock's caps. Its Spired crossing still needs individual work.
+
+[Revised PNGs, per-view state and result](https://github.com/Stonewizzard/mod/actions/runs/49746591838/artifacts/16975135993) · [Regional client](https://github.com/Stonewizzard/mod/actions/runs/49746591838/job/153247607942)
+
+**Faulted passes.** Compare `regional-fault-north.png` and `regional-fault-south.png` in both runs, then `regional-fault-open.png`. The judge saw the cyan bridge on the far pair and a gold preview across both aimed plates. The near seam remains visible around the cursor. Only the remaining pair lights up after the first strike. No gold or cyan remains after the second. The Creative client matched both predictions at full condition, 514 north and 459 south. The temporary branch trigger and capture export were removed after review.
+
+**Next** — Compare Caldera and Meteorite's thin Faulted caps against the bare puzzle and test Aftershock's Spired crossing separately. Riverbed follows in the original queue. Keep Sapwing, Cindercoil and the Orbit ray separate from player puzzle commits. No human trials ran here. Dripstone's four-of-five discovery target at both heights is still open.
+
+### Caldera and Meteorite
+
+[Paired sheets](https://github.com/Stonewizzard/mod/commit/24ececadc6bcf82d6cccb7b2abd704a235bc5030) · [Cue and fallback corrections](https://github.com/Stonewizzard/mod/commit/39e0eff269d30d7dc881ed747ab3334d8bbe143d) · [Final tests](https://github.com/Stonewizzard/mod/commit/61245ddd9a7e0e0336ae4ab3501ba16414417f49)
+
+Caldera repeats the Basalt quadrants immediately on Faulted. Meteorite asks for seven hammer blows before either Cinder rim. On these two exact recipes, the final sheet now offers two blue seams alongside the four gold keys. Each intact row connects the inner edges of two keys. A missing cell breaks that row. Either pair can go first.
+
+| Sequence | Opening | With pairs | With singles | Base to inspect |
+| --- | --- | ---: | ---: | --- |
+| Caldera | Two rim hits and four core drills | 8 | 10 | Spired soft lanes |
+| Meteorite | Three star hits | 5 | 7 | Both Cinder rims |
+
+The design judge flagged the raised rim in front of Meteorite’s recessed targets. The second row extends each seam onto the rim, matching bare Faulted. The code reviewer caught cyan appearing before the preceding sheet was gone, a stale four-key hint and a missing continuous fallback test. The revised cue waits for the active sheet and recommends the remaining keys once both links break.
+
+The reviewer also spotted a bad assumption in the test setup. The [failed run](https://github.com/Stonewizzard/mod/actions/runs/49762976856/job/153302423672) confirmed an empty corner at (0,15). The corrected fixture exposes the northern seam by actually striking the rim and drilling the two northern cores on Caldera, or striking the northern star on Meteorite.
+
+**Server verdict** — [61245dd passed all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49763452273/job/153303845816), including regional_environment. Flat, upright and diagonal poses pass either pair first, four consecutive singles, exact preview masks, a severed row with its parallel row intact, overhead picking, reload between pairs, unchanged exposed bases and tool completion with the sealed reward. Both recipes on a Salt base still require four keys. The suite includes all 32 named routes and the random Layered control.
+
+**Client evidence pending** — automatic approval review rejected a combined change to the shared client dispatcher and visual workflow. Neither file changed. The push build’s rendering job does not drive the regional route. No new screenshots or human playtests. Leave both boxes open.
+
+**Next** — capture the original four-key routes at [8adfbfb](https://github.com/Stonewizzard/mod/commit/8adfbfb13e3ef3121d18125ba6cb770c91b9d8ef) and the paired routes at 61245dd. Aim at x 6–9 on z 3–4 and 11–12. Check the cursor before activation, after the first pair and on the first exposed base decision. Compare ground and one-block stand approaches from both ends. Check whether reaching the raised rim requires stepping up. Then review Aftershock’s Spired crossing separately and resume Riverbed. Keep the helper sequence Sapwing, Cindercoil, Orbit ray.
+
+### Aftershock
+
+**Design approved for testing.** The Spired arms overlap at x and z 6–9. A drill there clears both middle strips. Drilling an outside strip first preserves the choice. Drilling either middle arm away from the crossing spends the shortcut and leaves the other arm available for a single. The design judge favored this recovery rule and a hint spelling out both choices. The independent code reviewer found no blocking issue and suggested a damaged junction control. This follow-up tests one missing cell inside and just outside the crossing.
+
+**Server evidence.** [e2f73a4](https://github.com/Stonewizzard/mod/commit/e2f73a40fca09f8960c05faceccd7b2ac2354391) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49775035819/job/153343308635). The log confirms regional_environment ran. The three poses cover overhead picking at all 16 targets, exact preview and cut masks, wrong tool, an off-arm miss, packing, either middle single first, four singles, two outside drills after a double bore, intact Faulted and tool completion. The Salt control retains four singles.
+
+**Visual verdict pending.** The push client job checks sculk. No regional screenshots or human trials came from this run. The GitHub connector has no workflow dispatch action and this session has no local execution environment. Leave Aftershock, Caldera and Meteorite unchecked. Compare Aftershock before at [1244d0f](https://github.com/Stonewizzard/mod/commit/1244d0fa6acaf7b4446202987bf75d72c8404101) and after at e2f73a4. Capture cursor views of an arm and the center, the surviving arm after a single, and the exposed Faulted keys. Check both ground and stand height. Resume the paired cap captures above, then Riverbed with Brine and Lagoon controls. Helper order remains Sapwing, Cindercoil, Orbit ray.
+
+### Riverbed
+
+**Approved for testing.** [566e0f8](https://github.com/Stonewizzard/mod/commit/566e0f88e473627e29e2051d994988da0067e913) keeps the original four gravel bars. Brush the wide turquoise end to follow an intact bend across two bars. The point lifts one. Flat and diagonal start on the west, upright on the east. A single changes banks and a double returns to the same bank. A gap or the last bar gives two equal ends. No animal is needed.
+
+**Server evidence.** The [build log](https://github.com/Stonewizzard/mod/actions/runs/49784261772/job/153375123391) shows regional_environment ran and all 78 required GameTests passed. Bare Riverbed, Brine and Lagoon exercise both ends in all three poses. Two sweeps, three with recovery and four singles expose identical beds. Both extreme routes finish with accumulated wear, full condition and the sealed reward. Tests include overhead targeting, side previews, packing between doubles and a synthetic gap in the turn. The independent reviewer found the endpoint assertions could miss a reversed or missing taper. This follow-up tests the interior width along both layouts and a cut in the second bar.
+
+**Client evidence pending.** Compare [the previous version](https://github.com/Stonewizzard/mod/commit/a496ec52b93dbacb8c0b3f755754bb51edc42fd8) with the new regional route. Inspect regional-river-before, point, wide, next and open PNGs and the river targets in result.json. Expect 62 versus 190 cells, then 418. These are predicted counts. The push client checks sculk. No regional client dispatch or human playtest yet. Keep the box open.
+
+The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807) was canceled during GameTests. Its taper and broken second bar checks ran in the Cinder suite below.
+
+### Cinder
+
+**Design approved for testing.** [e3bc0d8](https://github.com/Stonewizzard/mod/commit/e3bc0d85b28eaf867280655b388accebf5cb7fa7) links the two rims with a hot channel. Hammer one rim, drill the gold floor, then hammer the pale opposite rim to shed its floor too. The judge requested a visible outer lip and a packed control after hammer, hammer, drill. The remaining bare floor stays gold and accepts only a drill. The independent reviewer found a gap in the hot channel checks. This follow-up samples both rows across the floor and up each rim, plus the neighboring color.
+
+**Server evidence.** The [first combined run](https://github.com/Stonewizzard/mod/actions/runs/49785039530/job/153377947696) ran regional_environment. Its only reported failure was anvil_tier6. The [full rerun on 46f1f97](https://github.com/Stonewizzard/mod/actions/runs/49785505394/job/153379368270) ran regional_environment and passed all 78 required GameTests without anvil changes. This includes the Riverbed taper, both broken links, the Cinder heat channel and the six expected preview counts used by the native driver. The tests cover both starts on Cinder and after Meteorite in three poses, including both paired cap orders, side and overhead previews, exact cuts, reloading both branches, full condition and tool completion with the original reward.
+
+**Client evidence pending.** Compare [the earlier Cinder](https://github.com/Stonewizzard/mod/commit/c7b5ff40dcb3b9a7cf1e63011dedef195510dde7) and this checkpoint. The regional driver saves the opening, cursor and after views for the rim, floor and cooled rim. Check hits and counts in result.json against 120, 126 and 246. No human playtests. The available GitHub connector cannot dispatch the [visual workflow](https://github.com/Stonewizzard/mod/actions/workflows/client-visual-qa.yml). A push build runs sculk rendering only.
+
+**Next** — inspect regional captures for Riverbed, Brine, Lagoon, Cinder, both paired caps and Aftershock. Continue with Mycelial and the spore sequences. Keep Sapwing, Cindercoil and Orbit ray in that order for the separate helper work.
+
+### Mycelial
+
+**Design approved for testing.** [Live runner cuts](https://github.com/Stonewizzard/mod/commit/f25449405d8a4fb4e693c5a142d9e8fb8fc54000) replace quadrant-wide activation with a search along touching spores, runners and stems. The judge asked for a visible path up each step and a reachable stump when both feeds break. Either wall still works in one brush stroke. Only a drill aimed into the outward face of the pale riser can sever that feed while sealed. Brushing the clipped side stops at the gap. Lose both feeds and the white crown becomes a brush target from above.
+
+**Review and GameTests.** The reviewer caught that the first test injected damage and that the northeast stem length varies by pose. Real drill strokes now reproduce both breaks. The remaining spores dim when the seal opens. The [first run](https://github.com/Stonewizzard/mod/actions/runs/49795955447/job/153415344659) reported only forge_rune_integration. The [live route](https://github.com/Stonewizzard/mod/actions/runs/49796492736/job/153417209349) ran regional_environment and passed all 78 required tests without changes to the forge. Across three poses the tests cover both walls of every cap, refusal, a 12-cell partial pull, a packed double break, exact preview masks, intact neighbors, wear, condition and the sealed reward. The native replay expects 207 on the intact northwest cap and 175, 183 or 179 on the northeast stump for flat, upright or diagonal.
+
+**Native client.** The [first regional run](https://github.com/Stonewizzard/mod/actions/runs/49796492645/job/153417208320) drove the actual window in Creative and saved [82 PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49796492645/artifacts/16998858009). On DIAGONAL the north brush at hit 148 removed 207 cells. The next cap took one cut at 475, a clipped pull of 12 at 155 and one cut at 1246. The top brush at 1275 removed 179, bringing the total to 400 at 100 condition. These are automated clicks. Human discovery remains untested.
+
+| Minecraft window | Captures and result.json | North pull |
+| --- | --- | --- |
+| [Original rules](https://github.com/Stonewizzard/mod/actions/runs/49797629135/job/153421159322) | [74 PNGs](https://github.com/Stonewizzard/mod/actions/runs/49797629135/artifacts/16999151594) | 205 |
+| [Revised rules](https://github.com/Stonewizzard/mod/actions/runs/49798935862/job/153426610367) | [82 PNGs](https://github.com/Stonewizzard/mod/actions/runs/49798935862/artifacts/17000376593) | 207 |
+
+**Visual pass.** The design judge inspected all three original and eleven revised Mycelial PNGs. Compare regional-mycelial-before, aim and open. Peach runners now connect the white wall patches over the steps. The clipped preview stops at the notch and the cap survives. After the second nick only the stranded crown turns white. The stump cursor shows the recovery instruction. The final stroke leaves both rear caps intact. Read the hit records for counts because the action bar can still show the previous stroke. The temporary draft trigger and screenshot export were removed after review.
+
+### Riverbed and Cinder client checkpoint
+
+**Riverbed and Cinder follow-up.** The same regional result recorded the upright Riverbed point at 450 (62 preview only), wide end at 461 (190 removed) and next bend at 2541 (418 removed). Cinder hits 2290, 2246 and 2301 removed 120, 126 and 246. These are bare bases. The named cap routes still need separate client evidence.
+
+**Visual review of the bare bases.** [Cursor views and clean captures](https://github.com/Stonewizzard/mod/actions/runs/49797629135/artifacts/16999151594) from [the comparison job](https://github.com/Stonewizzard/mod/actions/runs/49797629135/job/153421159322) use the current Riverbed and Cinder rules. Only Mycelial used the original rules in that job. The reviewer inspected all 12 PNGs. Riverbed’s point lights one bar, its wide end lights two and the next sweep clears the rear pair. The turquoise ends look similar before hovering. Test first choices with people. Cinder exposes a gold floor, then the remaining rim turns icy blue with a white notch. Compare regional-cinder-after-floor.png with regional-cinder-cooled.png because the hammer preview tints that rim yellow-green. The final view shows level burgundy stone. Earlier versions and named routes still need visual comparisons.
+
+**Next.** The design judge proposes two blue knots on Lichen’s Mossy layer only, at x 3–4 and 11–12 across z 7–8. Pair the strips within each half. A single root should disable only its own pair. Compare six, seven and eight strokes, packing and the first full Shale sheet with bare Shale. Keep Morel and other recipes as controls. Rosin and Truffle need their own cues. Return to the pending named captures and prior Riverbed and Cinder versions. Keep helper work separate in Sapwing, Cindercoil and Orbit ray order.
+
+### Lichen
+
+**Decision.** Keep the four spore sweeps. On Lichen’s Mossy layer, brush a blue knot to lift the two adjoining strips. A green root still lifts one. That choice costs one extra stroke on its half and leaves the opposite knot available. The design judge approved this recovery rule. No animal is required. Morel, bare Mossy and other layer combinations keep their old targets.
+
+**Server.** [3368f99](https://github.com/Stonewizzard/mod/commit/3368f99c22f07e85ceb33432d2ca93f25e10732e) passed [all 78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49809404368/job/153462118312), including regional_environment. All three poses cover six, seven and eight brushes, both opening halves, top picking, wrong tools, packed singles, exact preview and removal masks, wear and sealed rewards. The first hammer cut matches the same seed’s bare Shale sheet. The independent reviewer suggested checking isolated damage and hint changes. A chip at z 7 breaks the west knot while a chip at z 6 leaves it usable. The paired hint retires when both knots are gone.
+
+**Native comparison.** A fixed flat Lichen sample in Creative took four 63-cell spore sweeps. Both runs used the same brush hits on the roots at 100 condition.
+
+| Minecraft window | PNGs and result.json | West hit 4227 | East hit 2283 | Total cleared |
+| --- | --- | ---: | ---: | ---: |
+| [Original](https://github.com/Stonewizzard/mod/actions/runs/49807969647/job/153457115108) | [Before](https://github.com/Stonewizzard/mod/actions/runs/49807969647/artifacts/17004868747) | 62 | 64 | 378 |
+| [Paired](https://github.com/Stonewizzard/mod/actions/runs/49809404482/job/153462118456) | [After](https://github.com/Stonewizzard/mod/actions/runs/49809404482/artifacts/17005569937) | 126 | 126 | 504 |
+
+**Visual pass for paired sweeps.** The design judge compared all five original and five revised PNGs. In `regional-lichen-after-se.png` two cyan knots interrupt the olive grid. Debris partly covers one, visible again in `regional-lichen-west-aim.png`. Compare both aim views. Each preview grows from a quarter to half the layer. After the west pull the opposite knot stays bright. In `regional-lichen-after-east.png` the original has two strips left and the revision shows only striped Shale. The temporary branch trigger and PNG log export were removed. Single recovery, the hint and the first hammer mask have server coverage only. Human discovery remains untested.
+
+**Next.** Test Rosin after its two Amber and four spore sweeps. The judge recommends marking the east and west ends at y 12–14 and the north and south ends at y 9–11, following the existing grain rule. Compare the drill masks with bare Petrified and preserve Permafrost. For Truffle, try a spore trail over the rim to the low turquoise outlet and retire it on drainage. Return to the outstanding named comparisons and original Riverbed and Cinder views. Keep the separate helper order of Sapwing, Cindercoil and Orbit ray.
+
+### Rosin
+
+**Decision.** After the last spore, show the ends of two real drill bundles. The high patch faces east and west at rows 12–14. Drop three rows and turn a corner to reach the north and south patch. The judge recommended avoiding the corners and row 15, where the grain turns again. Only Amber over Mycelial over Petrified gets the marks and the three-row hint. A cross-grain stroke still costs an ordinary drill. Neither the drill nor the sealed tip changed.
+
+**Server.** [2f37b03](https://github.com/Stonewizzard/mod/commit/2f37b034a4470dcc35371b6b2dc15fb2d1f75d1b) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49819792087/job/153498950740), including regional_environment. In all three poses the six brushes survive repacking. Four side previews and cuts match bare Petrified and Permafrost. A west drill followed by a lower north drill still permits full-condition recovery with one brush and the original modifiers.
+
+**Independent review.** A minimum count could also accept an ordinary bore. The follow-up checks the entire patch and independently traces each of twelve lines up to the first obstruction. The upright tip's dust shortens the lower cut. The client now checks each of the six brush addresses as well as the two drills.
+
+**Native comparison.** The [first attempt](https://github.com/Stonewizzard/mod/actions/runs/49819454478/job/153497541012) stopped after Lichen because the client bridge did not recognize Rosin. The corrected driver registers all six commands.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49823481806/artifacts/17011069241) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49823481806/artifacts/17012153199)
+
+[Original client](https://github.com/Stonewizzard/mod/actions/runs/49823481806/job/153512014808) and [revised client](https://github.com/Stonewizzard/mod/actions/runs/49823481806/job/153512014081) used the same driver and Creative flat sample, seed 123. Only the original job restored RegionalChallenge from 24e437f. Both logs show ROSIN_ROUTE and REGIONAL_NATIVE_PASS. The two Amber strokes removed 126 each and the four spore strokes 63 each. West hit 1488 and north hit 165 each previewed and removed 192. Total 888 at 100 condition. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49823481646/job/153513780784) with the stronger masks after retrying an unrelated exposed_debris failure. No debris code changed.
+
+**Visual pass.** The design judge compared six reduced screenshot previews per build. The last spore preview stays cyan. In `regional-rosin-after-lichen_se.png` a cream rectangle on the right sits one band above the one around the left corner. Both drill cursors land on the marks. The upper mark disappears after the first drill and the lower one stays visible. The final notches match the original. The shaded upper patch is subtler and the cursor tints the marks gold. These stand views do not establish action-bar readability or human discovery. The temporary comparison workflow edits are removed.
+
+**Next.** Test Truffle’s trail to the low turquoise Bog outlet from all four sides and retire it on drainage. Continue pending named comparisons and earlier Riverbed and Cinder captures. Keep Sapwing, Cindercoil and Orbit ray in that order.
+
+### Truffle
+
+**Decision.** After the fourth brush stroke, pale spores lead from the beveled roof to the low turquoise outlet. From behind, two arrows lead around either side. The design judge flagged the missing outer roof row and the low approach where the whole roof disappears. The side arrows address both approaches. Drilling the outlet retires the trail. The bare Bog, Saltmarsh and other stacks retain their own cues.
+
+**Review.** [Implementation and GameTests](https://github.com/Stonewizzard/mod/commit/69bb6bb8025f318383ca0bcf6e39771b3c1c3f5b) cover partial packing, three tip poses, both eye heights, misses, drainage and recovery. Independent review found that checking only the white centers would miss reversed roof arrows. The follow-up checks the wings, all 66 changed cells and the 12 untouched turquoise cells against bare Bog. The [native driver](https://github.com/Stonewizzard/mod/commit/ebaa32941df02c07ba51358bcdedd6da3beed901) checks the actual brush and drill masks. Both clients use a flat Creative sample with seed 123 and simulated eye heights of 0.62 and 1.62 above the same pedestal. An unchanged cut count alone cannot establish that a roof click registered.
+
+**Server.** [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49832683208/job/153547810300) on [212efc6](https://github.com/Stonewizzard/mod/commit/212efc6226b0695c9ff5cf4205aea2f8fdc1ee34) after retrying the unrelated [exposed_debris failure](https://github.com/Stonewizzard/mod/actions/runs/49832683208/job/153544834939). The log confirms regional_environment ran. No debris changes.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49832516780/artifacts/17016298206) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49832516780/artifacts/17017261410)
+
+**Native comparison.** The [original client](https://github.com/Stonewizzard/mod/actions/runs/49832516780/job/153544035981) restored RegionalChallenge and RegionalTests from 630708f. The [revised client](https://github.com/Stonewizzard/mod/actions/runs/49832516780/job/153544036627) used the new rules. Both reported TRUFFLE_ROUTE, REGIONAL_NATIVE_PASS and regional scope. The Truffle results match exactly. Each brush removed 63 cells. A roof drill at 504 changed nothing. Both drain previews at 40 showed the same 56 cells. The lower view supplied the click, bringing the total to 308 at full condition. The temporary comparison workflow changes are removed.
+
+**Visual pass.** The judge compared all 19 full-resolution PNGs per build. Before, only the north view showed the low turquoise patch. Now `regional-truffle-south.png` points around either corner. The side arrows lead to the dotted drop on the north face. The higher rear view compresses the roof arrows, but the rear directions remain visible. The transition and roof refusal show the full hint. In both `drain-aim` and `drain_high-aim` the cursor lands inside the outlet and the gold preview tints it green. The last-spore and open-top images match the originals byte for byte. After drainage the arrows disappear and the mud hint returns. First-time human discovery is still untested.
+
+**Next.** Compare Saltmarsh with bare Bog and Truffle. Point from the last Reeded stalk toward the low outlet, check every last-stalk choice and verify that drilling the roof leaves the drain sealed. Keep Sundew’s paired reeds separate. Continue pending named comparisons and the original Riverbed and Cinder captures. The helper queue remains Sapwing, Cindercoil, then Orbit ray.
+
+### Saltmarsh
+
+**Baseline verified.** The design judge found that any of four strips can be last. Each offers sixteen legal drill hits. A clue attached to a single fixed stalk would miss most approaches. Keep every gold target, point from the remaining strip toward the outlet wall and carry the clue around both sides for players below the rim. Keep Sundew separate.
+
+[Regression test](https://github.com/Stonewizzard/mod/commit/91691baf5267a900a015557cf9180d474e7bafeb) · [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49844466114/job/153586558080)
+
+The log confirms regional_environment ran. Independent code review found no blocking issues. Across three poses the test checks 192 final hits and repeats each drill into the roof without opening the drain. Packing before the last strip and after one representative finish per strip preserves the cuts. Salt removes 252 cells, reeds another 252 and the separate low drill 56, for 560 at full condition. One route per pose continues through the reward check. Stroke and brush totals are solver counts. No human playtest.
+
+**Implementation and review.** [Native comparison driver](https://github.com/Stonewizzard/mod/commit/eae30eff6adc455e18b960ffe84d8a2884d76ab2) · [Leaf trail and cue tests](https://github.com/Stonewizzard/mod/commit/f512ef4f45c6ca89e5b0580961e6f156e4cf8e54) · [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49845535890/job/153592067169) after retrying unrelated anvil_tier6 and pickaxe_fittings failures. The independent reviewer confirmed 146 changed Bog cells, no lost gold targets and the three camera heights for the different grids. The review flagged a missed roof click as a possible false pass, so the refusal prompt matters.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49845535786/artifacts/17024080415) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49845535786/artifacts/17021644814)
+
+**Native comparison.** The [original](https://github.com/Stonewizzard/mod/actions/runs/49845535786/job/153590372567) restored the three rule and test files from eae30ef. The [revision](https://github.com/Stonewizzard/mod/actions/runs/49845535786/job/153597879724) ran after a package mirror retry. Both logged SALTMARSH_ROUTE, BOG_ROUTE, TRUFFLE_ROUTE and REGIONAL_NATIVE_PASS with regional scope. The final drill at 2557 took 62, the roof attempt at 2541 took zero, and the low drill at 40 took 56. Both JSON records end at 560 cuts and 100 condition. Bare Bog and Truffle ended at 56 and 308. The clients used Creative input, seed 123, flat pose and two simulated heights on the same pedestal.
+
+**Visual pass.** The judge inspected 28 reduced frames from each job. Compare `regional-saltmarsh-last-strip.png`, `-last-stalk.png`, `-top.png`, `-south.png` and `-refusal.png`. The old roof was blank. Two green leaf pairs now point along the stem. From behind, either direction leads around to the front. The sides are dimmer against the earth bands. The refusal restores the leaf hint. Both drain aim views show the crosshair inside the outlet. The high cursor almost fills the target vertically. Only the low aim supplies the click. All six open views lose the trail. Human first attempts remain open.
+
+### Sundew
+
+**Decision.** The design judge chose two blue Y forks on the Reeded sheet, one per half. Each joins two strips without replacing a gold key. Taking a single extinguishes only its own fork. The independent reviewer checked the 16 new targets and advised confirming old misses in post-click views. The driver captures both refusal prompts and retries the roof in the east fork column.
+
+**Server pass.** [Paired reeds, tests and native driver](https://github.com/Stonewizzard/mod/commit/1877ff8604b6f5235a3fb86924c041e16699c806) · [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49849903294/job/153606011252). The log confirms regional_environment ran. Both orders and every combination of single and paired cuts were tested across three poses. The tests compare the ordinary targets with a reordered stack, chip each of the sixteen fork cells, check a chip outside the fork, repack between drills and finish a six, seven and eight stroke opening per pose through the reward check.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49849903305/artifacts/17024966361) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49849903305/artifacts/17024244830)
+
+**Native comparison.** The [original client](https://github.com/Stonewizzard/mod/actions/runs/49849903305/job/153606011781) restored GeodeLayers and RegionalTests from 704dbf8. The [revised client](https://github.com/Stonewizzard/mod/actions/runs/49849903305/job/153606012630) used the new rules. Both logged SUNDEW_ROUTE and REGIONAL_NATIVE_PASS. Both regional JSON files show four 126-cell brush strokes, then these drill results on a flat Creative specimen with seed 123.
+
+| Target | Original | Revised |
+| --- | ---: | ---: |
+| West fork 2291 | 0 | 126 |
+| East fork 2283 | 0 | 126 |
+| Gold singles | 62, 64, 64, 62 | Skipped |
+| Roof 2267 | 0 | 0 |
+| Outlet 40 | 56 | 56 |
+
+The original probes are misses, excluded from the eight productive cap strokes. The revised route needs six. Both finish the comparison at 812 cuts and 100 condition. Every drill preview matched the actual change. The mixed and all-single routes under the new rules have server coverage.
+
+**Visual pass for paired cuts.** The judge checked all 57 reduced views including Saltmarsh controls. Compare `regional-sundew-reeds.png`, `-fork_w-aim.png`, `-after-west.png` and `-fork_e-aim.png`. The original probes bring back the golden stalk instruction. Overhead, the new junctions look like small blue ties. They flatten into dashes from high behind and disappear behind the rim at level height. The gold preview covers only the selected half. The opposite blue mark survives the west cut. The separate roof click restores the low outlet prompt. Both aim heights land inside the outlet. Only the low click opens it. The bare Bog layout still shows the outlet only from the front. Saltmarsh retains its green route and 560 cuts. The two runs differ in lighting. Human discovery, including recognition of the fork shape, remains open.
+
+**Next.** Return to Amber. Test both thread preparation orders and preserve the tool routes for named layers. Keep the player puzzle separate from the Sapwing landing and one-shot release. Follow with Cindercoil and the Orbit ray. The earlier Riverbed and Cinder comparisons and pending named routes still need native evidence. The temporary paired workflow has been restored to its original configuration.
+
+## Amber preparation · visual pass for the west-first route
+
+The design judge recommended keeping the two raised gold targets and showing a separate pale thread along each brushed inner edge. A short bend points to a landing patch that lights after both strokes. The first brush names the remaining band. Saved cuts drive both cues. Named Amber layers retain their tool rules.
+
+[Puzzle and tests](https://github.com/Stonewizzard/mod/commit/bdc25bea44bf1bbb7aa80ecb48094d783287a20e) · [78 required GameTests passed including regional_environment](https://github.com/Stonewizzard/mod/actions/runs/49858689636/job/153637262269) · [Original PNGs](https://github.com/Stonewizzard/mod/actions/runs/49858689660/artifacts/17030266167) · [Revised PNGs](https://github.com/Stonewizzard/mod/actions/runs/49858689660/artifacts/17028662712)
+
+The [original client](https://github.com/Stonewizzard/mod/actions/runs/49858689660/job/153637265252) restored RegionalChallenge and RegionalTests from 05d5c16. The [revised client](https://github.com/Stonewizzard/mod/actions/runs/49858689660/job/153637265918) used the same driver. Both logged AMBER_ROUTE and REGIONAL_NATIVE_PASS. West hit 2035 and east hit 2043 each previewed and removed 60 cells for 120 total at 100 condition.
+
+The judge inspected all 14 reduced views. Compare regional-amber-before.png, -w-aim, -w-top, -e-aim, -e-top and both angled views. Both cursors select only their raised band. The first cream thread turns inward while the center stays dim. It survives aiming at the second band. The pair joins a smaller gold patch. The prompt was fading, so human readability and discovery remain open.
+
+The independent reviewer checked both orders across all three poses. The server tests include packing after each stroke, premature refusal, the existing one-shot simulated release and completion. The follow-up assertions check both bends, all 16 landing cells and the 60-cell masks. The follow-up Build passed as recorded below. The standard visual workflow is restored.
+
+**Next.** Implement the Sapwing separately. Check a blocked landing and interruption preserve both threads, actual contact precedes the pull and competing animals cannot release twice. Then Cindercoil and the Orbit ray. The native Amber captures cover preparation only. Riverbed, Cinder and outstanding named comparisons still need evidence. No human playtest.
+
+## Sapwing contact and release · server contract
+
+[Amber follow-up](https://github.com/Stonewizzard/mod/actions/runs/49861094240/job/153645786114) confirmed the bend and landing assertions. [Contact checks](https://github.com/Stonewizzard/mod/commit/fd886952d6e029a0fe32a5c9915169c81513463e) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49870822752/job/153680249461).
+
+The design judge recommended continuous contact on the lit four-by-four patch. Each helper owns a temporary pull attempt. Ten consecutive ticks is a provisional half-second wind-up. Losing contact, missing a tick, blocking the landing or replacing the study interrupts it. The first successful pull opens the crown immediately. A second attempt cannot claim that opening. Only a successful return may authorize payment when the animal is connected.
+
+The independent reviewer found that the packed fixture started at zero strokes, so a reset to zero could pass. [Revised GameTest](https://github.com/Stonewizzard/mod/commit/a4b8c61f69e07523ddbe5c205ce58e5dac905f95) uses a mock Survival player to brush both bands in either order on all three poses. It checks 120 cuts, rejection after just one band, hovering, the patch boundary, a roof appearing mid-pull, takeoff, missed and duplicate ticks, replacement, competing attempts and preservation of two strokes, condition and sealed reward data.
+
+**Server verdict.** [Build](https://github.com/Stonewizzard/mod/actions/runs/49871181163/job/153681502499) ran regional_environment and passed all 78 required tests. Foot positions and ticks are simulated on single-block Amber. No animal spawned. The push client checks sculk. The earlier Amber cursor views cover preparation only. No human playtest.
+
+**Next.** Connect one attempt per live Sapwing to server time and actual feet. Check approach clearance for its body, interruption, payment once, larger footprints and a layered base. Capture the landing, taut threads, pull and recovery in the regional client before accepting Amber. Then continue Cindercoil and the Orbit ray. Riverbed, Cinder and named comparisons remain open.
+
+## Sapwing landing and honeycomb · server fixture
+
+[First collision test](https://github.com/Stonewizzard/mod/commit/d01443f9a74de7e11523989ad445fc059afcef6f) ran the regional environment. The [only failure](https://github.com/Stonewizzard/mod/actions/runs/49884277528/job/153727871808) was rune_audit_rituals. No rune code changed. [Landing and payment](https://github.com/Stonewizzard/mod/commit/882704889810bdf8487bb909e84d57e9721b126b) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49884798282/job/153729741055), including regional_environment.
+
+The design judge accepted checking the whole descent and keeping the honeycomb until the pull succeeds. The adapter reads a living mob's bounds and the server clock. The caller must keep offering honeycomb in the selected hand within eight blocks of the helper. This provisional distance follows the existing Rootsnout range. Building permission and mob griefing must allow the pull. Success consumes one honeycomb in Survival. Creative payment exemption still needs a test.
+
+The reviewer found that a stone above the neighboring column also hit the resting body. The revised test uses an upper slab and verifies that only the descending body hits it. A hover of 1/128 block tests support inside the existing height tolerance. The peeled Mica over Amber fixture now packs as a three-block specimen with cap and brush strokes recorded. Withdrawal at tick 30 preserves the entire packed item. The next ten ticks allow one release, with the packed result compared against the expected crown cut. The follow-up assertions in this checkpoint require both helpers to reach nine ticks and inspect the caller's hand directly.
+
+**Verdict.** Automated server coverage only. Two bats with AI disabled supply real bounding boxes. The fixture sets their positions and grounded flags. No normal mob has access to this action. The push client checks sculk. The [earlier Amber cursor views](https://github.com/Stonewizzard/mod/actions/runs/49858689660/artifacts/17028662712) cover preparation only. No human trial or live Sapwing footage.
+
+**Next.** Bind the invitation to one adult Sapwing and one reserved study. Check sight, perch, flight, cancellation, rest and two pulls against [the creature plan](regional-geodes.md). Test the two-block footprint and Creative exemption. Capture the actual approach, thread tension, release and interrupted recovery in the regional client before accepting Amber. Continue Brood, Starfall and the outstanding original and named comparisons. Leave Survival distribution unchanged.

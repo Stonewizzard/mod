@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static com.example.examplemod.SpecimenVolume.*;
 import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
+import static net.minecraft.world.InteractionHand.OFF_HAND;
 
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
@@ -15,13 +16,19 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class RegionalTests extends GameTestInstance {
@@ -60,17 +67,17 @@ public final class RegionalTests extends GameTestInstance {
             && ItemStack.matches(sample, RegionalStudies.sample(seed, deposit, 2)),
             "Seed must seal the same pose and offers every time");
         if (deposit.challenge == null) verifyOpening(h, raw);
-        else verifyChallenge(h, raw);
-        finish(h, raw, sample);
+        else verifyChallenge(h, raw, sample);
+        finish(h, new Route(raw, 0, 0), sample);
       }
     }
     verifyLayers(h);
     verifyPreparedNest(h);
     verifyTreatment(h);
-    h.succeed();
+    verifyLanding(h);
   }
 
-  private static void verifyChallenge(GameTestHelper h, SpecimenVolume v) {
+  private static void verifyChallenge(GameTestHelper h, SpecimenVolume v, ItemStack sample) {
     var up = Direction.UP;
     var drill = Tool.DRILL;
     var hammer = Tool.HAMMER;
@@ -82,7 +89,7 @@ public final class RegionalTests extends GameTestInstance {
           && v.preview(cell(8, 14, 3), Direction.SOUTH, brush).cells().get(cell(8, 14, 3));
       case SHALE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(2, 12, 5)) == Material.AIR;
       case MICA -> v.work(center, up, brush) == v && v.work(cell(14, 12, 8), up, brush).cleared() > 50;
-      case FAULTED -> v.work(center, up, hammer) == v && v.work(cell(4, 15, 4), up, hammer).cleared() > 100;
+      case FAULTED -> v.work(center, up, hammer) == v;
       case FROSTBOUND -> v.work(center, up, drill) == v && v.work(FRONT, NORTH, drill).cleared() > 50;
       case RIVERBED -> v.work(center, up, brush) == v && v.work(cell(2, 12, 1), up, brush).cleared() > 40;
       case AMBER -> v.work(center, up, brush) == v && v.work(cell(4, 15, 8), up, brush).cleared() > 25;
@@ -95,7 +102,10 @@ public final class RegionalTests extends GameTestInstance {
           && v.work(cell(12, 15, 8), up, hammer).work(center, up, drill).cleared() > 180;
       case WHISPERING -> v.work(cell(11, 15, 8), up, hammer) == v
           && v.work(cell(3, 13, 8), up, hammer).cleared() > 0;
-      case BROOD -> v.work(center, up, hammer) == v && v.deposit().challenge.ready(v.work(center, up, drill));
+      case BROOD -> {
+        verifyBrood(h, v, sample);
+        yield v.work(center, up, hammer) == v && v.work(center, up, brush) == v;
+      }
       case MIRROR -> v.work(FRONT, NORTH, drill).material(cell(8, 9, 15)) == Material.AIR;
       case ORBIT -> v.work(cell(1, 15, 8), up, hammer).material(cell(14, 15, 7)) == Material.AIR;
       case VOID -> {
@@ -117,7 +127,10 @@ public final class RegionalTests extends GameTestInstance {
       case BOG -> v.work(FRONT, NORTH, drill) == v
           && v.work(cell(8, 2, 0), NORTH, drill).work(center, up, brush).cleared() > 80;
       case PETRIFIED -> v.work(cell(1, 11, 0), NORTH, drill).material(cell(1, 11, 15)) == Material.AIR;
-      case FULGURITE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(11, 0, 0)) == Material.AIR;
+      case FULGURITE -> {
+        verifyDischarge(h, v);
+        yield v.work(cell(8, 10, 0), NORTH, hammer).material(cell(11, 0, 0)) == Material.AIR;
+      }
       case LODESTONE -> {
         var turned = v.work(FRONT, NORTH, drill);
         yield turned.material(cell(15, 9, 2)) == Material.AIR
@@ -135,6 +148,421 @@ public final class RegionalTests extends GameTestInstance {
           "A remote shock at risk turns the entire Orbit hammer preview red");
     }
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
+  }
+
+  // A bat supplies a real bounding box and server clock. Neither bat has helper AI.
+  private static void verifyLanding(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(1, 1, 1));
+    var sample = RegionalStudies.layered(42, Deposit.AMBER, GeodeShell.MICA);
+    var route = removeLayers(h, sample, SpecimenBlockEntity.read(sample));
+    var exposed = route.volume();
+    var prepared = exposed.work(cell(4, 15, 8), Direction.UP, Tool.BRUSH)
+        .work(cell(11, 15, 8), Direction.UP, Tool.BRUSH);
+    check(h, RegionalChallenge.AMBER.ready(prepared), "Peel the cap before preparing the landing");
+    GeodeItem.sized(sample, 3);
+    SpecimenBlockEntity.write(sample, prepared, route.strokes() + 2);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState()
+        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(3)));
+    GeodeFootprint.fill(level, pos, 3);
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var saved = be.pickup();
+    check(h, GeodeItem.span(saved) == 3 && be.strokes() == route.strokes() + 2,
+        "Keep the massive footprint and cap plus brush wear");
+    var expected = saved.copy();
+    SpecimenBlockEntity.write(expected, RegionalChallenge.AMBER.release(prepared), route.strokes() + 2);
+    var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    bat.setNoAi(true);
+    bat.setNoGravity(true);
+    var other = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    other.setNoAi(true);
+    other.setNoGravity(true);
+    var caller = h.makeMockServerPlayerInLevel();
+    caller.setGameMode(GameType.SURVIVAL);
+    caller.setPos(Vec3.atCenterOf(pos.north()));
+    var offer = new ItemStack(Items.HONEYCOMB, 2);
+    caller.setItemInHand(MAIN_HAND, offer);
+    var landing = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
+    var rival = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
+    var feet = new Vec3(pos.getX() + 1.15, pos.getY() + 42.0 / 17, pos.getZ() + 1.5);
+    var obstruction = pos.offset(0, 3, 1);
+    int hold = SpecimenBlockEntity.SapwingPull.HOLD;
+    for (int step = 1; step <= 4 * hold; step++) {
+      int tick = step;
+      h.runAfterDelay(tick, () -> {
+        if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE_SLAB.defaultBlockState()
+            .setValue(SlabBlock.TYPE, SlabType.TOP));
+        if (tick == hold + 1) level.removeBlock(obstruction, false);
+        bat.setPos(tick == 2 * hold ? feet.add(0, 1.0 / 128, 0) : feet);
+        bat.setOnGround(true);
+        if (tick == hold) check(h, level.noCollision(bat, bat.getBoundingBox())
+            && !level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
+            "Only the approach clips the neighboring slab");
+        if (tick == 3 * hold) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+        if (tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
+        boolean opened = landing.tick(be);
+        check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
+        if (tick > 3 * hold) {
+          other.setPos(feet.add(.70, 0, 0));
+          other.setOnGround(true);
+          check(h, !rival.tick(be), "A competing helper cannot take the same payment");
+        }
+        if (tick == 4 * hold - 1)
+          check(h, landing.contactTicks() == hold - 1 && rival.contactTicks() == hold - 1,
+              "Both helpers must be one tick away from a successful pull");
+        if (tick < 4 * hold) {
+          check(h, !opened && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup())
+              && (tick == 3 * hold ? caller.getMainHandItem().isEmpty()
+                  : ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, 2))),
+              "A clipped wing, wrong surface or withdrawn offer resets the entire hold at tick " + tick);
+        } else {
+          check(h, opened && ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB))
+              && ItemStack.matches(expected, be.pickup()),
+              "Ten fresh server ticks on a layered massive landing must open exactly the crown");
+          bat.discard();
+          other.discard();
+          level.removeBlock(pos, false);
+          h.succeed();
+        }
+      });
+    }
+  }
+
+  // Exercise the bare puzzle and the intact base exposed under Rime in every pose.
+  private static void verifyDripstone(GameTestHelper h, SpecimenVolume v) {
+    var shape = new SpecimenShape(v);
+    for (int x : new int[] {3, 12}) for (int z : new int[] {3, 12}) {
+      int top = cell(x, 15, z), neck = cell(x, 13, z);
+      var tooth = RegionalChallenge.DRIPSTONE;
+      int dx = x == 3 ? -1 : 1, dz = z == 3 ? -1 : 1;
+      int seam = tooth.color(v, top);
+      check(h, seam != tooth.color(v, neck) && seam != tooth.color(v, cell(x - dx, 15, z - dz)),
+          "Distinguish the guide from the neck and plain ridge");
+      for (int y = 14; y <= 15; y++) for (int n = 0; n <= 2; n++) {
+        int a = cell(x + n * dx, y, z), b = cell(x, y, z + n * dz);
+        check(h, v.material(a) == Material.ROCK && v.material(b) == Material.ROCK
+            && tooth.color(v, a) == seam && tooth.color(v, b) == seam,
+            "Carry the guide over both lips");
+      }
+      var face = z == 3 ? NORTH : Direction.SOUTH;
+      // Rime keeps its taller grid even after the cap is gone. Aim through
+      // the recess from both player heights used in the regional client route.
+      for (double eye : new double[] {.62, 1.62}) {
+        double across = (x + .5) / SIZE;
+        var from = new net.minecraft.world.phys.Vec3(across, eye, z == 3 ? -3.5 : 4.5);
+        var aim = new net.minecraft.world.phys.Vec3(across, 13.344 / v.height(), (z == 3 ? 3 : 13) / 16.0);
+        var hit = shape.clip(from, aim.add(aim.subtract(from).scale(.05)), BlockPos.ZERO);
+        check(h, hit != null && hit.getDirection() == face && SpecimenShape.target(v, hit) == neck,
+            "Sight the recessed neck at eye height " + eye + " on grid " + v.height());
+      }
+      check(h, v.visibleFrom(top, Direction.UP) && !v.preview(top, Direction.UP, Tool.HAMMER).changes()
+          && v.work(top, Direction.UP, Tool.HAMMER) == v, "An overhead strike must leave the tooth intact");
+      var expected = new BitSet();
+      for (int i = 0; i < CELLS; i++)
+        if (y(i) >= 12 && x(i) / 8 == x / 8 && z(i) / 8 == z / 8 && v.material(i) == Material.ROCK)
+          expected.set(i);
+      int end = cell(x == 3 ? 2 : 13, 13, z);
+      var side = x == 3 ? Direction.WEST : Direction.EAST;
+      check(h, v.visibleFrom(end, side) && v.preview(end, side, Tool.HAMMER).cells().equals(expected),
+          "Approach the same neck from the shorter side");
+      var after = v.work(neck, face, Tool.HAMMER);
+      var changed = BitSet.valueOf(after.cuts());
+      changed.xor(BitSet.valueOf(v.cuts()));
+      check(h, expected.cardinality() == 142 && v.visibleFrom(neck, face)
+          && v.preview(neck, face, Tool.HAMMER).cells().equals(expected)
+          && changed.equals(expected) && after.condition() == v.condition(), "Topple exactly one tooth");
+    }
+  }
+
+  private static void verifyFaults(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+    var up = Direction.UP;
+    var hammer = Tool.HAMMER;
+    var fault = raw.deposit().challenge;
+    var singles = raw;
+    for (int key : new int[] {cell(4, 15, 4), cell(11, 14, 4), cell(4, 13, 11), cell(11, 15, 11)}) {
+      var next = singles.work(key, up, hammer);
+      check(h, next.cleared() > singles.cleared() + 100, "Each gold key still lifts its own plate");
+      singles = next;
+    }
+    for (int row : new int[] {4, 11}) {
+      int west = cell(4, fault.height(4, row), row), east = cell(11, fault.height(11, row), row);
+      var left = raw.work(west, up, hammer);
+      var expected = BitSet.valueOf(left.work(east, up, hammer).cuts());
+      int hit = cell(8, fault.height(8, row), row);
+      int other = cell(7, fault.height(7, 15 - row), 15 - row);
+      check(h, left.work(hit, up, hammer) == left && fault.color(left, hit) != fault.color(raw, hit)
+          && raw.work(hit, up, Tool.DRILL) == raw, "A lone plate loses its shortcut");
+      var preview = (BitSet) expected.clone();
+      preview.andNot(BitSet.valueOf(raw.cuts()));
+      for (int x = 6; x <= 9; x++) {
+        int target = cell(x, fault.height(x, row), row);
+        check(h, raw.preview(target, up, hammer).cells().equals(preview),
+            "Both heights preview exactly the paired plates and side cracks");
+      }
+      var pair = raw.work(hit, up, hammer);
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, pair);
+      var restored = SpecimenBlockEntity.read(packed);
+      var done = restored.work(other, up, hammer);
+      check(h, BitSet.valueOf(restored.cuts()).equals(expected) && done.condition() == 100
+          && Arrays.equals(done.cuts(), singles.cuts()), "Either pair first, pack, then finish in two blows");
+
+      var gap = BitSet.valueOf(raw.cuts());
+      int start = row < 8 ? 3 : 11;
+      for (int z = start; z <= start + 1; z++)
+        gap.set(cell(6, fault.height(6, z), z));
+      var broken = raw.withCuts(gap, 0, true);
+      check(h, broken.work(hit, up, hammer) == broken && fault.color(broken, hit) != fault.color(raw, hit)
+          && Arrays.equals(broken.work(other, up, hammer).work(west, up, hammer).work(east, up, hammer).cuts(),
+              singles.cuts()), "A severed bridge leaves the other seam and both single keys usable");
+    }
+  }
+
+  private static SpecimenVolume sweep(GameTestHelper h, SpecimenVolume v, int n,
+      boolean wide, int bars) {
+    boolean west = (n % 2 == 0) == wide;
+    if (v.pose() == Pose.UPRIGHT) west = !west;
+    int z = n * 4 + 1;
+    int hit = cell(west ? 2 : 13, 12 + n, z);
+    int side = cell(west ? 0 : 15, 12, z);
+    var face = west ? Direction.WEST : Direction.EAST;
+    var expected = new BitSet();
+    for (int i = 0; i < CELLS; i++)
+      if (y(i) >= 12 && z(i) / 4 >= n && z(i) / 4 < n + bars && v.material(i) == Material.ROCK)
+        expected.set(i);
+    if (n == 2 && bars == 2) check(h, expected.cardinality() == 418, "Second Riverbed pair");
+    var from = new Vec3((x(hit) + .5) / SIZE, 2, (z + .5) / SIZE);
+    var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+    check(h, pick != null && SpecimenShape.target(v, pick) == hit && v.visibleFrom(side, face)
+        && v.preview(side, face, Tool.BRUSH).cells().equals(expected)
+        && v.preview(hit, Direction.UP, Tool.BRUSH).cells().equals(expected)
+        && v.work(hit, Direction.UP, Tool.DRILL) == v,
+        "Riverbed wall and overhead targets must agree at bar " + n);
+    var next = wide ? v.work(hit, Direction.UP, Tool.BRUSH) : v.work(side, face, Tool.BRUSH);
+    var delta = BitSet.valueOf(next.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, delta.equals(expected) && next.condition() == 100, "Lift only the advertised gravel");
+    return next;
+  }
+
+  private static void verifyRiver(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
+    var river = RegionalChallenge.RIVERBED;
+    boolean west = raw.pose() != Pose.UPRIGHT;
+    int inlet = cell(west ? 2 : 13, 12, 2), point = cell(west ? 13 : 2, 12, 2);
+    check(h, river.color(raw, inlet) == 0x9be8da && river.color(raw, point) != river.color(raw, inlet)
+        && raw.work(cell(8, 12, 1), Direction.UP, Tool.BRUSH) == raw
+        && raw.work(cell(2, 13, 5), Direction.UP, Tool.BRUSH) == raw,
+        "Only the active ends accept a brush and the wide end follows the flow");
+    check(h, raw.preview(inlet, Direction.UP, Tool.BRUSH).cells().cardinality() == 190
+        && raw.preview(point, Direction.UP, Tool.BRUSH).cells().cardinality() == 62,
+        "Check both opening cursor counts");
+    for (int d = 3; d <= 12; d++) {
+      int x = west ? d : 15 - d;
+      for (int z = 0; z < 4; z++) {
+        boolean ripple = river.color(raw, cell(x, 12, z)) == 0x397e82;
+        check(h, ripple == (z == 1 || z == 2 && d < 10),
+            "The turquoise ripple must narrow toward the single-bar end");
+      }
+    }
+    var packed = sample.copy();
+    SpecimenBlockEntity.write(packed, sweep(h, raw, 0, true, 2));
+    var fast = sweep(h, SpecimenBlockEntity.read(packed), 2, true, 2);
+    var first = sweep(h, raw, 0, false, 1);
+    var recovery = sweep(h, sweep(h, first, 1, true, 2), 3, true, 1);
+    var slow = first;
+    for (int n = 1; n <= 3; n++) slow = sweep(h, slow, n, false, 1);
+    check(h, Arrays.equals(fast.cuts(), slow.cuts()) && Arrays.equals(recovery.cuts(), slow.cuts()),
+        "Two, three and four sweeps expose the same riverbed");
+    var gap = BitSet.valueOf(raw.cuts());
+    gap.set(cell(west ? 13 : 2, 12, 3));
+    var broken = raw.withCuts(gap, 0, true);
+    check(h, river.color(broken, point) == river.color(broken, inlet)
+        && river.hint(broken).contains("Broken bend"), "A severed turn offers only singles");
+    sweep(h, broken, 0, true, 1);
+    var split = BitSet.valueOf(raw.cuts());
+    split.set(cell(7, 12, 5));
+    sweep(h, raw.withCuts(split, 0, true), 0, true, 1);
+    finishCuts(h, new Route(fast, route.strokes() + 2, route.brushes() + 2), sample);
+    finishCuts(h, new Route(slow, route.strokes() + 4, route.brushes() + 4), sample);
+  }
+
+  private static SpecimenVolume cinderStroke(GameTestHelper h, SpecimenVolume v, int x,
+      Tool tool, int bottom) {
+    int y = tool == Tool.HAMMER ? 15 : 12;
+    int hit = cell(x, y, 8);
+    var expected = new BitSet();
+    for (int i = 0; i < CELLS; i++)
+      if (x(i) / 8 == x / 8 && y(i) >= bottom && v.material(i) == Material.ROCK) expected.set(i);
+    int count = tool == Tool.DRILL ? 126 : bottom == 13 ? 120 : 246;
+    check(h, expected.cardinality() == count, "Cinder cursor count for " + tool);
+    var from = new Vec3((x + .5) / SIZE, 2, 8.5 / SIZE);
+    var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+    check(h, pick != null && SpecimenShape.target(v, pick) == hit
+        && v.preview(hit, Direction.UP, tool).cells().equals(expected)
+        && v.work(hit, Direction.UP, tool == Tool.HAMMER ? Tool.DRILL : Tool.HAMMER) == v,
+        "Only the indicated tool may lift this Cinder half");
+    if (tool == Tool.HAMMER) {
+      var side = x < 8 ? Direction.WEST : Direction.EAST;
+      int lip = cell(x, 13, 8);
+      check(h, v.visibleFrom(lip, side) && v.preview(lip, side, tool).cells().equals(expected),
+          "The outer lip and top must show the same hammer cut");
+    }
+    var next = v.work(hit, Direction.UP, tool);
+    var delta = BitSet.valueOf(next.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, !expected.isEmpty() && delta.equals(expected) && next.condition() == 100,
+        "Cinder cuts must match the preview and preserve condition");
+    return next;
+  }
+
+  private static void verifyCinder(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
+    var cinder = RegionalChallenge.CINDER;
+    for (int x = 2; x <= 13; x++) {
+      int top = x <= 3 || x >= 12 ? 15 : 12;
+      for (int z : new int[] {7, 8})
+        for (int y = 12; y <= top; y++)
+          check(h, cinder.color(raw, cell(x, y, z)) == 0xe64a1c
+              && cinder.color(raw, cell(x, y, 6)) != 0xe64a1c,
+              "A two-row heat channel must cross the floor and climb both rims");
+    }
+    for (int start : new int[] {2, 13}) {
+      int other = 15 - start, floor = start == 2 ? 6 : 9;
+      int lip = cell(other, 13, 8);
+      var opened = cinderStroke(h, raw, start, Tool.HAMMER, 13);
+      check(h, cinder.color(opened, lip) == cinder.color(raw, lip)
+          && cinder.color(opened, cell(floor, 12, 8)) == 0xffcc42
+          && opened.work(cell(15 - floor, 12, 8), Direction.UP, Tool.DRILL) == opened,
+          "Opening one rim must leave the far floor locked");
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, cinderStroke(h, opened, floor, Tool.DRILL, 12));
+      var cooled = SpecimenBlockEntity.read(packed);
+      check(h, cinder.hint(cooled).contains("pale") && cinder.color(cooled, lip) == 0xe5ffff
+          && cooled.work(cell(15 - floor, 12, 8), Direction.UP, Tool.HAMMER) == cooled,
+          "The cooled rim, not the floor, accepts the last hammer");
+      var fast = cinderStroke(h, cooled, other, Tool.HAMMER, 12);
+
+      var both = cinderStroke(h, opened, other, Tool.HAMMER, 13);
+      SpecimenBlockEntity.write(packed, cinderStroke(h, both, floor, Tool.DRILL, 12));
+      var last = SpecimenBlockEntity.read(packed);
+      check(h, cinder.color(last, cell(15 - floor, 12, 8)) == 0xffcc42
+          && !cinder.hint(last).contains("pale"), "No rim remains to cool");
+      var slow = cinderStroke(h, last, 15 - floor, Tool.DRILL, 12);
+      check(h, Arrays.equals(fast.cuts(), slow.cuts()), "Both Cinder routes expose the same stone");
+      finishCuts(h, new Route(fast, route.strokes() + 3, route.brushes()), sample);
+      finishCuts(h, new Route(slow, route.strokes() + 4, route.brushes()), sample);
+    }
+  }
+
+  private static SpecimenVolume pullCap(GameTestHelper h, SpecimenVolume v, int hit, Direction face) {
+    var preview = v.preview(hit, face, Tool.BRUSH);
+    var after = v.work(hit, face, Tool.BRUSH);
+    var delta = BitSet.valueOf(after.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, v.visibleFrom(hit, face) && delta.get(hit) && delta.equals(preview.cells())
+        && preview.damage() == 0 && after.condition() == 100, "Reachable, exact Mycelial pull");
+    for (int i = delta.nextSetBit(0); i >= 0; i = delta.nextSetBit(i + 1))
+      check(h, x(i) / 8 == x(hit) / 8 && z(i) / 8 == z(hit) / 8
+          && v.material(i) == Material.ROCK, "Leave other networks and protected cells intact");
+    return after;
+  }
+
+  private static SpecimenVolume nick(GameTestHelper h, SpecimenVolume v, int hit, Direction face) {
+    var expected = new BitSet();
+    expected.set(hit);
+    var preview = v.preview(hit, face, Tool.DRILL);
+    var after = v.work(hit, face, Tool.DRILL);
+    var delta = BitSet.valueOf(after.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, v.visibleFrom(hit, face) && preview.cells().equals(expected) && delta.equals(expected)
+        && preview.damage() == 0 && after.condition() == 100, "Nick only the exposed Mycelial riser");
+    return after;
+  }
+
+  private static void verifyMycelial(GameTestHelper h, Route route, ItemStack sample) {
+    var v = route.volume();
+    var fungus = RegionalChallenge.MYCELIAL;
+    int north = cell(4, 9, 0), west = cell(0, 9, 4), top = cell(4, 15, 4);
+    check(h, v.work(top, Direction.UP, Tool.BRUSH) == v && v.work(north, NORTH, Tool.DRILL) == v
+        && v.work(north, NORTH, Tool.HAMMER) == v, "Start on the spores, never the intact crown");
+    for (int[] step : new int[][] {{11,0}, {12,0}, {12,1}, {13,1}, {14,1}, {14,2}, {15,2}, {15,3}})
+      check(h, fungus.color(v, cell(4, step[0], step[1])) == 0xeac2ae
+          && fungus.color(v, cell(step[1], step[0], 4)) == 0xeac2ae,
+          "Both pale runners climb the exposed risers");
+    check(h, v.preview(north, NORTH, Tool.BRUSH).cells().cardinality() == 207,
+        "Check the intact native cursor count");
+    var normal = v;
+    for (int x : new int[] {4, 11}) {
+      for (int z : new int[] {4, 11}) {
+        var a = pullCap(h, normal, cell(x, 9, z == 4 ? 0 : 15), z == 4 ? NORTH : Direction.SOUTH);
+        var b = pullCap(h, normal, cell(x == 4 ? 0 : 15, 9, z), x == 4 ? Direction.WEST : Direction.EAST);
+        check(h, Arrays.equals(a.cuts(), b.cuts()) && a.material(cell(x, 15, z)) == Material.AIR,
+            "Either wall pulls the same intact cap");
+        normal = a;
+      }
+    }
+    finishCuts(h, new Route(normal, route.strokes() + 4, route.brushes() + 4), sample);
+
+    check(h, v.work(cell(4, 14, 1), Direction.UP, Tool.DRILL) == v
+        && v.work(cell(5, 13, 1), NORTH, Tool.DRILL) == v
+        && v.work(cell(4, 13, 1), NORTH, Tool.HAMMER) == v,
+        "Keep the rest of the seal closed");
+    var one = nick(h, v, cell(4, 13, 1), NORTH);
+    var near = pullCap(h, one, north, NORTH);
+    check(h, near.cleared() - one.cleared() == 12 && near.material(cell(4, 14, 1)) == Material.ROCK
+        && near.material(top) == Material.ROCK && near.work(top, Direction.UP, Tool.BRUSH) == near
+        && pullCap(h, near, west, Direction.WEST).material(top) == Material.AIR,
+        "Nine spores and three runner cells stop at the gap, leaving the other feed usable");
+    var broken = nick(h, near, cell(1, 13, 4), Direction.WEST);
+    var packed = sample.copy();
+    SpecimenBlockEntity.write(packed, broken);
+    var restored = SpecimenBlockEntity.read(packed);
+    check(h, Arrays.equals(restored.cuts(), broken.cuts()) && fungus.hint(restored).contains("stump")
+        && fungus.color(restored, top) == fungus.color(v, north)
+        && fungus.color(restored, top) != fungus.color(v, top)
+        && restored.work(cell(11, 15, 4), Direction.UP, Tool.BRUSH) == restored,
+        "Only a stranded stump lights up after packing");
+    var recovered = pullCap(h, restored, top, Direction.UP);
+    check(h, recovered.cleared() - restored.cleared() == 183
+        && recovered.material(cell(3, 12, 3)) == Material.AIR
+        && recovered.material(west) == Material.ROCK, "Recover the cap without crossing the west gap");
+    var open = pullCap(h, recovered, cell(11, 9, 0), NORTH);
+    open = pullCap(h, open, cell(4, 9, 15), Direction.SOUTH);
+    open = pullCap(h, open, cell(11, 9, 15), Direction.SOUTH);
+    check(h, fungus.color(open, west) != fungus.color(v, west)
+        && open.work(west, Direction.WEST, Tool.BRUSH) == open,
+        "A leftover patch stops advertising a brush once the seal is gone");
+    finishCuts(h, new Route(open, route.strokes() + 7, route.brushes() + 5), sample);
+
+    // Replay the client on the northeast cap, where sand interrupts the lower stem.
+    var east = pullCap(h, v, north, NORTH);
+    east = nick(h, east, cell(11, 13, 1), NORTH);
+    east = pullCap(h, east, cell(11, 9, 0), NORTH);
+    east = nick(h, east, cell(14, 13, 4), Direction.EAST);
+    int size = v.pose() == Pose.FLAT ? 175 : v.pose() == Pose.UPRIGHT ? 183 : 179;
+    check(h, east.cleared() - v.cleared() == 221
+        && pullCap(h, east, cell(11, 15, 4), Direction.UP).cleared() - east.cleared() == size,
+        "Check the pose-specific native stump count");
+  }
+
+  private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
+    // Sever the left fork below the crossbar. The isolated foot remains exposed.
+    var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
+    int hit = cell(4, 3, 0), foot = cell(4, 0, 0);
+    check(h, split.material(cell(5, 1, 0)) == Material.AIR && split.material(foot) == Material.ROCK,
+        "Drill a gap above the left foot");
+    var flash = split.preview(hit, NORTH, Tool.HAMMER);
+    var after = split.work(hit, NORTH, Tool.HAMMER);
+    var changed = BitSet.valueOf(after.cuts());
+    changed.xor(BitSet.valueOf(split.cuts()));
+    var expected = new BitSet();
+    for (int x = 4; x <= 11; x++) expected.set(cell(x, 3, 0));
+    for (int y = 2; y >= 0; y--) expected.set(cell(11 - y, y, 0));
+    check(h, flash.cells().equals(expected), "Preview only the crossbar and intact diagonal fork");
+    check(h, changed.equals(expected) && after.condition() == split.condition(),
+        "A flash cannot cross a gap, climb, jump to the far wall or cut unmarked stone");
   }
 
   private static void verifyOpening(GameTestHelper h, SpecimenVolume raw) {
@@ -182,10 +610,89 @@ public final class RegionalTests extends GameTestInstance {
         "Even cutting all the way around the lock cannot replace the north opening");
   }
 
+  // Carry wear and reward stroke counts across the boundary between caps and base.
+  private record Route(SpecimenVolume volume, int strokes, int brushes) {}
+
   /** Choose only visible pixels, on the four walls or top. Never pass through the stand. */
-  private static void finish(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+  private static void verifyAmber(GameTestHelper h, Route route, ItemStack sample) {
+    var amber = RegionalChallenge.AMBER;
+    var up = Direction.UP;
+    int center = cell(8, 13, 8);
+    for (int first : new int[] {4, 11}) {
+      var v = route.volume();
+      var packed = sample.copy();
+      int dim = amber.color(v, center);
+      check(h, v.work(center, up, Tool.BRUSH) == v && !amber.ready(v), "Amber starts sealed");
+      for (int x : new int[] {first, 15 - first}) {
+        int hit = cell(x, 15, 8);
+        var mask = new BitSet();
+        for (int a : new int[] {x, x == 4 ? 3 : 12})
+          for (int y = 14; y <= 15; y++)
+            for (int z = 0; z < 16; z++)
+              if (v.material(cell(a, y, z)) == Material.ROCK) mask.set(cell(a, y, z));
+        check(h, mask.cardinality() == 60 && v.visibleFrom(hit, up) && v.work(hit, up, Tool.DRILL) == v
+            && v.preview(hit, up, Tool.BRUSH).cells().equals(mask), "Brush only the selected band");
+        mask.or(BitSet.valueOf(v.cuts()));
+        SpecimenBlockEntity.write(packed, v.work(hit, up, Tool.BRUSH));
+        v = SpecimenBlockEntity.read(packed);
+        check(h, BitSet.valueOf(v.cuts()).equals(mask) && v.condition() == 100,
+            "Amber brush preview must survive packing");
+        for (int a : new int[] {4, 11}) {
+          boolean lit = a == first || x != first;
+          for (int z = 2; z <= 13; z++) {
+            int thread = cell(a, 13, z);
+            check(h, (amber.color(v, thread) == 0xfffad6) == lit
+                && (!lit || v.visibleFrom(thread, up)), "Only prepared resin shows a thread");
+          }
+          for (int z = 7; z <= 8; z++) {
+            int bend = cell(a == 4 ? 5 : 10, 13, z);
+            check(h, (amber.color(v, bend) == 0xfffad6) == lit && v.visibleFrom(bend, up),
+                "Each thread bends toward the landing patch");
+          }
+        }
+        for (int a = 6; a <= 9; a++)
+          for (int z = 6; z <= 9; z++) {
+            int landing = cell(a, 13, z);
+            check(h, v.visibleFrom(landing, up) && (amber.color(v, landing) == 0xffed81) == (x != first),
+                "All sixteen landing cells light together on the second stroke");
+          }
+        check(h, v.work(cell(x, 13, 8), up, Tool.BRUSH) == v, "Threads are not a third brush target");
+        if (x == first)
+          check(h, amber.release(v) == v && amber.color(v, center) == dim
+              && amber.hint(v).contains(x == 4 ? "east" : "west"), "Point to the remaining band");
+      }
+      check(h, amber.ready(v) && amber.color(v, center) != dim && amber.hint(v).contains("Sapwing"),
+          "Both threads reveal the landing patch");
+      if (v.shells().isEmpty()) verifySapwingPull(h, sample, first);
+      finishCuts(h, new Route(v, route.strokes() + 2, route.brushes() + 2), packed);
+    }
+  }
+
+  private static void finish(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
+    if (raw.deposit() == Deposit.AMBER) {
+      verifyAmber(h, route, sample);
+      return;
+    }
+    if (raw.deposit() == Deposit.MYCELIAL) verifyMycelial(h, route, sample);
+    if (raw.deposit() == Deposit.FAULTED) verifyFaults(h, raw, sample);
+    if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);
+    if (raw.deposit() == Deposit.CINDER) {
+      verifyCinder(h, route, sample);
+      return;
+    }
+    if (raw.deposit() == Deposit.RIVERBED) {
+      verifyRiver(h, route, sample);
+      return;
+    }
+    finishCuts(h, route, sample);
+  }
+
+  private static void finishCuts(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
     var v = raw.braided() ? raw.work(FRONT, NORTH, Tool.BRUSH).loosen() : raw;
-    int strokes = raw.braided() ? 1 : 0, brushes = strokes, cursor = FRONT;
+    int braid = raw.braided() ? 1 : 0;
+    int strokes = route.strokes() + braid, brushes = route.brushes() + braid, cursor = FRONT;
     while (!v.complete() && strokes < 400) {
       var challenge = v.deposit().challenge;
       if (challenge != null && challenge.ready(v)) {
@@ -238,6 +745,42 @@ public final class RegionalTests extends GameTestInstance {
   }
 
   private static void verifyLayers(GameTestHelper h) {
+    for (int seed = 0; seed < 3; seed++) {
+      verifyAftershock(h, seed);
+      verifyLichen(h, seed);
+      verifyRosin(h, seed);
+      verifyTruffle(h, seed);
+      verifySaltmarsh(h, seed);
+      verifySundew(h, seed);
+      verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
+      verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
+    }
+    var recipes = new java.util.HashSet<String>();
+    for (var geode : LayeredGeode.values()) {
+      var source = geode.template();
+      var placed = GeodeShell.placed(source, net.minecraft.util.RandomSource.create(42L));
+      var volume = SpecimenBlockEntity.read(placed);
+      check(h, recipes.add(geode.recipe) && volume.layerActive()
+          && geode.recipe.equals(String.join("/", volume.shells().stream().map(Enum::name).toList())
+              + "/" + volume.deposit().name()), "Check layers and base of " + geode);
+      SpecimenBlockEntity.write(placed, volume);
+      check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
+          && ItemStack.matches(source, geode.template()), "Retain packed model and fresh template " + geode);
+      check(h, switch (volume.deposit()) {
+        case AMBER, BROOD, STARFALL, WOODED -> false;
+        default -> true;
+      }, "Named sequences must support unaided excavation " + geode);
+      var exposed = removeLayers(h, placed, volume);
+      check(h, source.get(DataComponents.ITEM_MODEL).equals(placed.get(DataComponents.ITEM_MODEL))
+          && source.getHoverName().equals(placed.getHoverName()), "Keep the name and icon after opening " + geode);
+      finish(h, exposed, placed);
+      // The Creative template above rolls one pose. Cover the other two with fixed seeds.
+      for (int seed = 0; seed < 3; seed++) {
+        var sample = RegionalStudies.layered(seed, geode.recipe);
+        var other = SpecimenBlockEntity.read(sample);
+        if (other.pose() != volume.pose()) finish(h, removeLayers(h, sample, other), sample);
+      }
+    }
     var template = GeodeShell.unopenedLayered();
     var stack = GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L));
     check(h, ItemStack.matches(stack, GeodeShell.placed(template, net.minecraft.util.RandomSource.create(712L)))
@@ -258,45 +801,724 @@ public final class RegionalTests extends GameTestInstance {
       check(h, v.remaining() > original.remaining() + 700 && v.activeShell() == shell
           && v.work(FRONT, NORTH, Tool.DRILL) == v && !v.pullReady(),
           "Three real caps must guard the original geode " + shell);
-      int strokes = 0;
-      while (v.layerActive() && strokes < 20) {
-        int hit = OUTSIDE;
-        var tool = Tool.NONE;
-        search: for (int i = 0; i < v.limit(); i++) {
-          if (v.layerColor(i) < 0 || !v.visibleFrom(i, Direction.UP)) continue;
-          for (var t : new Tool[] {Tool.BRUSH, Tool.HAMMER, Tool.DRILL}) {
-            if (!v.preview(i, Direction.UP, t).changes()) continue;
-            hit = i;
-            tool = t;
-            break search;
-          }
-        }
-        check(h, hit != OUTSIDE, "Needs an accessible key for " + v.activeShell() + " above " + base);
-        var from = new net.minecraft.world.phys.Vec3((x(hit) + .5) / SIZE, 2, (z(hit) + .5) / SIZE);
-        var picked = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
-        check(h, picked != null && SpecimenShape.target(v, picked) == hit,
-            "Native shape and renderer disagree at layer " + v.activeShell());
-        var preview = v.preview(hit, Direction.UP, tool);
-        var next = v.work(hit, Direction.UP, tool);
-        var changed = BitSet.valueOf(v.cuts());
-        changed.xor(BitSet.valueOf(next.cuts()));
-        check(h, changed.get(hit) && changed.equals(preview.cells()) && next.condition() == 100,
-            "One band stroke must affect only its indicated pixels");
-        SpecimenBlockEntity.write(sample, next);
-        v = SpecimenBlockEntity.read(sample);
-        check(h, v.shells().equals(next.shells()) && Arrays.equals(v.cuts(), next.cuts())
-            && ItemStack.matches(sample, GeodeShell.placed(sample, h.getLevel().getRandom())),
-            "Packing must preserve the layer order and every partial cut");
-        strokes++;
-      }
+      var route = removeLayers(h, sample, v);
+      v = route.volume();
       check(h, !v.layerActive() && original.remaining() == v.remaining() && v.pose() == original.pose()
           && v.deposit() == original.deposit(), "Reveal the intact regional puzzle");
       for (int i = 0; i < CELLS; i++)
         check(h, original.material(i) == v.material(i), "Protect every witness, root, grain and relic");
       if (base == Deposit.BROOD || base == Deposit.WOODED || base == Deposit.BASALT)
-        finish(h, v, sample);
+        finish(h, route, sample);
     }
     verifyLayerHit(h);
+  }
+
+  private static int sheetTarget(SpecimenVolume v, int x, int z) {
+    for (int y = v.height() - 1; y >= 0; y--) {
+      int i = gridCell(x, y, z);
+      if (v.material(i) != Material.AIR) return i;
+    }
+    throw new AssertionError("Missing sheet column " + x + "," + z);
+  }
+
+  private static void sightSpore(GameTestHelper h, SpecimenVolume v, SpecimenShape shape,
+      int i, Direction face) {
+    check(h, v.visibleFrom(i, face) && RegionalChallenge.BOG.color(v, i) == 0xf3f7e2
+        && v.work(i, face, Tool.DRILL) == v && v.work(i, face, Tool.BRUSH) == v,
+        "White spores guide the player without releasing the bog");
+    if (face == Direction.UP) return;
+    if (face != NORTH) {
+      int dx = face == Direction.SOUTH ? (x(i) < 8 ? 1 : -1) : 0;
+      int dz = face == Direction.SOUTH ? 0 : 1;
+      for (int delta : new int[] {-2, -1, 1, 2}) {
+        int wing = cell(x(i) + dx * Math.abs(delta), y(i) + delta, z(i) + dz * Math.abs(delta));
+        check(h, v.visibleFrom(wing, face) && RegionalChallenge.BOG.color(v, wing) == 0xeac2ae,
+            "Both rear arrows lead around the sides toward the drain");
+      }
+    }
+    for (double eye : new double[] {.62, 1.62}) {
+      var from = new Vec3(.5 + 2 * face.getStepX(), eye, .5 + 2 * face.getStepZ());
+      var aim = new Vec3((x(i) + .5 + .5 * face.getStepX()) / SIZE,
+          (y(i) + .5) / v.height(), (z(i) + .5 + .5 * face.getStepZ()) / SIZE);
+      var pick = shape.clip(from, aim.add(aim.subtract(from).scale(.05)), BlockPos.ZERO);
+      check(h, pick != null && pick.getDirection() == face && SpecimenShape.target(v, pick) == i,
+          "See the spore at " + i + " from " + face + " at eye height " + eye);
+    }
+  }
+
+  private static void verifySundew(GameTestHelper h, int seed) {
+    var up = Direction.UP;
+    var drill = Tool.DRILL;
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.BOG));
+    var sample = RegionalStudies.layered(seed, LayeredGeode.SUNDEW.recipe);
+    var sheet = SpecimenBlockEntity.read(sample);
+    // Amber halves, Coral fans and reed strips on the original Bog skyline.
+    var masks = new BitSet[8];
+    for (int n = 0; n < masks.length; n++) masks[n] = new BitSet();
+    var halves = new BitSet[] {new BitSet(), new BitSet()};
+    var forks = new BitSet();
+    for (int i = 0; i < CELLS; i++) {
+      if (!bare.exposed(i, up)) continue;
+      int x = x(i), y = y(i), z = z(i), u = x % 8;
+      masks[x / 8].set(gridCell(x, y + 3, z));
+      masks[2 + z / 8].set(gridCell(x, y + 2, z));
+      int reed = gridCell(x, y + 1, z);
+      masks[4 + x / 4].set(reed);
+      halves[x / 8].set(reed);
+      if (z == 7 && (u == 2 || u == 5) || z == 8 && u >= 2 && u <= 5
+          || z == 9 && (u == 3 || u == 4)) forks.set(reed);
+    }
+    int outlet = cell(8, 2, 0);
+    var covered = new BitSet();
+    for (int n = 0; n < 4; n++) {
+      int hit = sheetTarget(sheet, n % 2 == 0 ? 3 : 11, n < 2 ? 7 : n == 2 ? 1 : 14);
+      check(h, sheet.layerColor(forks.nextSetBit(0)) != 0x57dcff && !sheet.layerHint().contains("fork")
+          && sheet.preview(hit, up, Tool.BRUSH).cells().equals(masks[n]),
+          "Finish both resin bands and both coral fans before lighting the forks");
+      sheet = sheet.work(hit, up, Tool.BRUSH);
+      covered.or(masks[n]);
+      check(h, BitSet.valueOf(sheet.cuts()).equals(covered), "Brush one intact cap half");
+    }
+    var other = SpecimenBlockEntity.read(RegionalStudies.layered(seed, "CORAL/AMBER/REEDED/BOG"))
+        .withCuts(covered, 0, true);
+    check(h, forks.cardinality() == 16 && sheet.activeShell() == GeodeShell.REEDED
+        && other.activeShell() == GeodeShell.REEDED && sheet.layerHint().contains("fork")
+        && !other.layerHint().contains("fork"), "Only Sundew offers paired reeds");
+    var packed = sample.copy();
+    for (int i = 0; i < sheet.limit(); i++) {
+      if (sheet.material(i) == Material.AIR || sheet.layerColor(i) < 0) continue;
+      check(h, sheet.layerColor(i) == (forks.get(i) ? 0x57dcff : other.layerColor(i)),
+          "Keep the ordinary stalks and mark exactly two Y forks");
+      int side = x(i) / 8;
+      if (!forks.get(i)) {
+        check(h, sheet.preview(i, up, drill).cells().equals(other.preview(i, up, drill).cells()),
+            "Keep each ordinary drill target and miss");
+        continue;
+      }
+      check(h, sheet.visibleFrom(i, up) && sheet.preview(i, up, drill).cells().equals(halves[side])
+          && sheet.work(i, up, Tool.BRUSH) == sheet && sheet.work(i, up, Tool.HAMMER) == sheet
+          && other.layerColor(i) != 0x57dcff && other.work(i, up, drill) == other,
+          "Every cyan point drills only its half, in Sundew alone");
+      var gap = (BitSet) covered.clone();
+      gap.set(i);
+      SpecimenBlockEntity.write(packed, sheet.withCuts(gap, 0, true));
+      var chipped = SpecimenBlockEntity.read(packed);
+      int near = sheetTarget(sheet, 8 * side + (x(i) % 8 == 3 ? 4 : 3), 8);
+      int far = sheetTarget(sheet, 8 * (1 - side) + 3, 8);
+      check(h, chipped.layerColor(near) == other.layerColor(near) && chipped.work(near, up, drill) == chipped
+          && chipped.layerColor(far) == 0x57dcff && chipped.preview(far, up, drill).cells().equals(halves[1 - side]),
+          "Losing any fork cell cancels just that pair after packing");
+    }
+    var gap = (BitSet) covered.clone();
+    gap.set(sheetTarget(sheet, 1, 6));
+    var chipped = sheet.withCuts(gap, 0, true);
+    var west = (BitSet) halves[0].clone();
+    west.andNot(gap);
+    check(h, chipped.preview(sheetTarget(sheet, 3, 8), up, drill).cells().equals(west),
+        "A chip outside the fork leaves the rest of the pair available");
+    var drain = BitSet.valueOf(bare.work(outlet, NORTH, drill).cuts());
+    for (int first = 0; first < 2; first++)
+      for (int singles = 0; singles < 4; singles++) {
+        var v = sheet;
+        var expected = (BitSet) covered.clone();
+        int strokes = 4;
+        for (int n = 0; n < 2; n++) {
+          int side = first ^ n;
+          boolean split = (singles & (1 << side)) != 0;
+          for (int k = 0; k <= (split ? 1 : 0); k++) {
+            int strip = side * 2 + (first ^ k);
+            int fork = sheetTarget(v, side * 8 + (strip % 2 == 0 ? 3 : 4), 8);
+            int hit = split ? sheetTarget(v, strip * 4 + 1, 5) : fork;
+            var mask = split ? masks[4 + strip] : halves[side];
+            check(h, (v.layerColor(fork) == 0x57dcff) == (k == 0)
+                && (k == 0 || v.work(fork, up, drill) == v)
+                && v.layerHint().contains("fork") == (n == 0 || k == 0)
+                && v.work(outlet, NORTH, drill) == v && v.preview(hit, up, drill).cells().equals(mask),
+                "Offer only intact pairs and keep single gold stalks usable");
+            SpecimenBlockEntity.write(packed, v.work(hit, up, drill));
+            v = SpecimenBlockEntity.read(packed);
+            expected.or(mask);
+            strokes++;
+            check(h, BitSet.valueOf(v.cuts()).equals(expected) && v.condition() == 100,
+                "Packing must preserve exactly the previewed reed cuts");
+          }
+        }
+        int roof = sheetTarget(v, 3, 8);
+        check(h, strokes == 6 + Integer.bitCount(singles) && !v.layerActive() && v.remaining() == bare.remaining()
+            && v.work(roof, up, drill) == v && v.visibleFrom(outlet, NORTH)
+            && v.preview(outlet, NORTH, drill).cells().equals(drain),
+            "Six to eight strokes must expose the untouched Bog");
+        SpecimenBlockEntity.write(packed, v.work(outlet, NORTH, drill));
+        var drained = SpecimenBlockEntity.read(packed);
+        expected.or(drain);
+        check(h, BitSet.valueOf(drained.cuts()).equals(expected) && drained.cleared() == 812
+            && drained.condition() == 100 && ArtifactModifiers.read(packed).equals(ArtifactModifiers.read(sample)),
+            "Drill the original outlet separately and keep the find");
+        // Finish one route of each length.
+        if (first == 0 && singles != 2) finishCuts(h, new Route(drained, strokes + 1, 4), packed);
+      }
+  }
+
+  private static void verifySaltmarsh(GameTestHelper h, int seed) {
+    var up = Direction.UP;
+    var drill = Tool.DRILL;
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.BOG));
+    var sample = RegionalStudies.layered(seed, LayeredGeode.SALTMARSH.recipe);
+    var raw = SpecimenBlockEntity.read(sample);
+    var salt = new BitSet();
+    var strips = new BitSet[] {new BitSet(), new BitSet(), new BitSet(), new BitSet()};
+    // Build masks from the bare skyline, independent of the layer solver.
+    for (int i = 0; i < CELLS; i++) {
+      if (!bare.exposed(i, up)) continue;
+      salt.set(gridCell(x(i), y(i) + 2, z(i)));
+      strips[x(i) / 4].set(gridCell(x(i), y(i) + 1, z(i)));
+    }
+    int top = sheetTarget(raw, 8, 8);
+    var reeds = raw.work(top, up, Tool.BRUSH);
+    check(h, salt.cardinality() == 252 && raw.preview(top, up, Tool.BRUSH).cells().equals(salt)
+        && BitSet.valueOf(reeds.cuts()).equals(salt) && reeds.activeShell() == GeodeShell.REEDED,
+        "One salt sweep must expose four intact reed strips");
+
+    int outlet = cell(8, 2, 0);
+    var drain = new BitSet();
+    for (int x = 6; x <= 9; x++)
+      for (int y = 1; y <= 14; y++) drain.set(cell(x, y, 0));
+    for (int last = 0; last < 4; last++) {
+      var packed = sample.copy();
+      var v = reeds;
+      var expected = (BitSet) salt.clone();
+      for (int n = 1; n <= 3; n++) {
+        int strip = (last + n) % 4;
+        int hit = sheetTarget(v, 4 * strip + 1, 5);
+        check(h, v.preview(hit, up, drill).cells().equals(strips[strip]), "Preview one reed strip");
+        v = v.work(hit, up, drill);
+        expected.or(strips[strip]);
+        check(h, BitSet.valueOf(v.cuts()).equals(expected), "Drill only the selected strip");
+      }
+      SpecimenBlockEntity.write(packed, v);
+      v = SpecimenBlockEntity.read(packed);
+      check(h, v.activeShell() == GeodeShell.REEDED && BitSet.valueOf(v.cuts()).equals(expected)
+          && v.pose() == raw.pose() && v.shells().equals(raw.shells()) && v.deposit() == Deposit.BOG
+          && v.work(outlet, NORTH, drill) == v, "The last strip still locks the drain after packing");
+      check(h, v.layerHint().contains("leaves") && !reeds.layerHint().contains("leaves"),
+          "Only the last strip points toward the drain");
+      for (int i = strips[last].nextSetBit(0); i >= 0; i = strips[last].nextSetBit(i + 1)) {
+        boolean center = x(i) % 4 == 1 || x(i) % 4 == 2;
+        boolean leaf = z(i) % 4 == (center ? 0 : 1);
+        check(h, v.layerColor(i) == (leaf ? GeodeLayers.REED_LEAF : reeds.layerColor(i)),
+            "Point above the stalks without repainting a gold drill target");
+      }
+      expected.or(strips[last]);
+      // Each of four clusters in this strip offers four legal last hits.
+      for (int x = last * 4 + 1; x <= last * 4 + 2; x++)
+        for (int z : new int[] {1, 2, 5, 6, 9, 10, 13, 14}) {
+          int hit = sheetTarget(v, x, z);
+          var open = v.work(hit, up, drill);
+          int roof = sheetTarget(bare, x, z);
+          check(h, v.visibleFrom(hit, up) && v.preview(hit, up, drill).cells().equals(strips[last])
+              && BitSet.valueOf(open.cuts()).equals(expected) && !open.layerActive()
+              && open.remaining() == bare.remaining() && open.condition() == 100
+              && open.visibleFrom(roof, up) && open.material(roof) == Material.ROCK
+              && !open.preview(roof, up, drill).changes() && open.work(roof, up, drill) == open,
+              "Drilling again below stalk " + hit + " must leave the Bog sealed");
+        }
+      var open = v.work(sheetTarget(v, last * 4 + 1, 1), up, drill);
+      SpecimenBlockEntity.write(packed, open);
+      open = SpecimenBlockEntity.read(packed);
+      check(h, BitSet.valueOf(open.cuts()).equals(expected) && open.visibleFrom(outlet, NORTH)
+          && open.pose() == raw.pose() && open.shells().equals(raw.shells()) && open.condition() == 100
+          && open.preview(outlet, NORTH, drill).cells().equals(drain),
+          "The exposed outlet needs its own drill stroke after packing");
+      var drained = open.work(outlet, NORTH, drill);
+      expected.or(drain);
+      SpecimenBlockEntity.write(packed, drained);
+      drained = SpecimenBlockEntity.read(packed);
+      check(h, BitSet.valueOf(drained.cuts()).equals(expected) && drained.cleared() == 560
+          && drained.condition() == 100 && ArtifactProfile.read(packed).equals(ArtifactProfile.read(sample))
+          && ArtifactModifiers.read(packed).equals(ArtifactModifiers.read(sample)),
+          "Preserve the find and cut exactly the 56 outlet cells");
+      var bog = RegionalChallenge.BOG;
+      var plain = bare.work(outlet, NORTH, drill);
+      check(h, bog.hint(open).contains("leaves") && bog.hint(drained).equals(bog.hint(plain)),
+          "Retire the leaf hint on drainage");
+      int marks = 0;
+      for (int i = 0; i < CELLS; i++) {
+        if (bog.color(open, i) != bog.color(bare, i)) marks++;
+        check(h, open.material(i) == bare.material(i) && bog.color(drained, i) == bog.color(plain, i)
+            && (bog.color(open, i) == 0x5ff2db) == (bog.color(bare, i) == 0x5ff2db),
+            "Preserve the Bog and its outlet, then retire the entire trail");
+      }
+      check(h, marks == 146 && bog.color(open, cell(8, 4, 0)) == 0xabc338
+          && bog.color(open, cell(4, 12, 15)) == GeodeLayers.REED_LEAF
+          && bog.color(open, cell(0, 12, 4)) == GeodeLayers.REED_LEAF
+          && bog.color(open, cell(15, 12, 4)) == GeodeLayers.REED_LEAF
+          && bog.color(open, sheetTarget(open, 1, 7)) == GeodeLayers.REED_LEAF
+          && bog.color(open, sheetTarget(open, 14, 7)) == GeodeLayers.REED_LEAF,
+          "Point around both sides and over the roof toward the turquoise outlet");
+      if (last == 0) finishCuts(h, new Route(drained, 6, 1), packed);
+    }
+  }
+
+  private static void verifyTruffle(GameTestHelper h, int seed) {
+    var bog = RegionalChallenge.BOG;
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.BOG));
+    var sample = RegionalStudies.layered(seed, LayeredGeode.TRUFFLE.recipe);
+    var original = sample.copy();
+    var v = SpecimenBlockEntity.read(sample);
+    int outlet = cell(8, 2, 0);
+    // Rotate the last quadrant and reverse the upright route.
+    for (int n = 0; n < 4; n++) {
+      int q = seed == 1 ? 3 - n : (n + seed) % 4;
+      int hit = sheetTarget(v, 2 + 8 * (q % 2), 2 + 8 * (q / 2));
+      check(h, v.activeShell() == GeodeShell.MYCELIAL && bog.hint(v).equals(bog.hint(bare))
+          && bog.color(v, cell(8, 13, 0)) == bog.color(bare, cell(8, 13, 0))
+          && v.work(outlet, NORTH, Tool.DRILL) == v, "No spore trail or drainage under a cap");
+      var preview = v.preview(hit, Direction.UP, Tool.BRUSH);
+      var before = BitSet.valueOf(v.cuts());
+      SpecimenBlockEntity.write(sample, v.work(hit, Direction.UP, Tool.BRUSH));
+      v = SpecimenBlockEntity.read(sample);
+      before.xor(BitSet.valueOf(v.cuts()));
+      check(h, before.cardinality() == 63 && before.equals(preview.cells()) && v.condition() == 100,
+          "Packing preserves each Truffle sweep");
+    }
+    check(h, !v.layerActive() && v.remaining() == bare.remaining() && bog.hint(v).contains("spores")
+        && ArtifactModifiers.read(sample).equals(ArtifactModifiers.read(original)),
+        "Four brushes must reveal the trail and preserve the sealed find");
+
+    var shape = new SpecimenShape(v);
+    for (int x : new int[] {2, 13}) sightSpore(h, v, shape, cell(x, 11, 15), Direction.SOUTH);
+    for (int z : new int[] {3, 10}) {
+      sightSpore(h, v, shape, cell(0, 11, z), Direction.WEST);
+      sightSpore(h, v, shape, cell(15, 11, z), Direction.EAST);
+    }
+    for (int x : new int[] {7, 8}) {
+      sightSpore(h, v, shape, sheetTarget(v, x, 15), Direction.UP);
+      for (int z : new int[] {11, 6, 1}) {
+        sightSpore(h, v, shape, sheetTarget(v, x, z), Direction.UP);
+        for (int d = 1; d <= 2; d++) {
+          int wing = sheetTarget(v, x == 7 ? x - d : x + d, z + d);
+          check(h, bog.color(v, wing) == 0xeac2ae, "Roof spores point toward the outlet wall");
+        }
+      }
+      for (int y = 13; y >= 4; y -= 3) sightSpore(h, v, shape, cell(x, y, 0), NORTH);
+      check(h, bog.color(v, sheetTarget(v, x, 0)) == 0xeac2ae, "Cross the beveled outlet lip");
+    }
+
+    int marks = 0;
+    for (int i = 0; i < CELLS; i++) {
+      int color = bog.color(v, i);
+      boolean turquoise = z(i) == 0 && x(i) >= 6 && x(i) <= 9 && y(i) >= 1 && y(i) <= 3;
+      check(h, v.material(i) == bare.material(i) && (color == 0x5ff2db) == turquoise,
+          "Preserve the intact base and all twelve turquoise cells");
+      if (color != bog.color(bare, i)) marks++;
+    }
+    check(h, marks == 66, "Mark only the roof, the two routes around the sides and the drop");
+
+    var expected = new BitSet();
+    for (int x = 6; x <= 9; x++)
+      for (int y = 1; y <= 14; y++) expected.set(cell(x, y, 0));
+    for (var stack : new ItemStack[] {RegionalStudies.layered(seed, LayeredGeode.SUNDEW.recipe),
+        RegionalStudies.layered(seed, "SALT/MYCELIAL/BOG")}) {
+      var control = removeLayers(h, stack, SpecimenBlockEntity.read(stack)).volume();
+      check(h, bog.hint(control).equals(bog.hint(bare))
+          && control.preview(outlet, NORTH, Tool.DRILL).cells().equals(expected),
+          "The other Bog stacks retain the original drain");
+      for (int i = 0; i < CELLS; i++)
+        check(h, bog.color(control, i) == bog.color(bare, i), "Keep spores exclusive to Truffle");
+    }
+    check(h, v.visibleFrom(outlet, NORTH) && bog.color(v, outlet) == 0x5ff2db
+        && v.work(outlet, NORTH, Tool.BRUSH) == v && v.work(outlet, NORTH, Tool.HAMMER) == v
+        && v.preview(outlet, NORTH, Tool.DRILL).cells().equals(expected),
+        "Only the low turquoise outlet accepts a drill");
+    var plain = bare.work(outlet, NORTH, Tool.DRILL);
+    SpecimenBlockEntity.write(sample, v.work(outlet, NORTH, Tool.DRILL));
+    var drained = SpecimenBlockEntity.read(sample);
+    var cuts = BitSet.valueOf(drained.cuts());
+    cuts.xor(BitSet.valueOf(v.cuts()));
+    check(h, cuts.equals(expected) && cuts.equals(BitSet.valueOf(plain.cuts()))
+        && drained.condition() == 100 && bog.hint(drained).equals(bog.hint(plain)),
+        "Drain exactly the ordinary Bog column and retire the hint");
+    for (int i = 0; i < CELLS; i++)
+      check(h, bog.color(drained, i) == bog.color(plain, i), "Retire the whole spore trail");
+    finishCuts(h, new Route(drained, 5, 4), sample);
+  }
+
+  private static void verifyRosin(GameTestHelper h, int seed) {
+    var grain = RegionalChallenge.PETRIFIED;
+    var sample = RegionalStudies.layered(seed, LayeredGeode.ROSIN.recipe);
+    var covered = SpecimenBlockEntity.read(sample);
+    var opening = removeLayers(h, sample, covered);
+    var v = opening.volume();
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.PETRIFIED));
+    var frost = RegionalStudies.layered(seed, LayeredGeode.PERMAFROST.recipe);
+    var sibling = removeLayers(h, frost, SpecimenBlockEntity.read(frost)).volume();
+    check(h, opening.strokes() == 6 && opening.brushes() == 6
+        && grain.hint(v).contains("three rows") && grain.hint(sibling).equals(grain.hint(bare)),
+        "Only Rosin should explain the turn after six brushes");
+
+    for (var face : new Direction[] {Direction.WEST, Direction.EAST, NORTH, Direction.SOUTH}) {
+      boolean alongX = face.getAxis() == Direction.Axis.X;
+      int end = face == Direction.WEST || face == NORTH ? 0 : 15;
+      for (int y = 9; y <= 15; y++) {
+        int hit = alongX ? cell(end, y, 5) : cell(5, y, end);
+        boolean marked = y < 15 && alongX == (y >= 12);
+        for (int b = 0; b < SIZE; b++) {
+          int at = alongX ? cell(end, y, b) : cell(b, y, end);
+          check(h, (grain.color(v, at) == 0xffefc0) == (marked && b >= 4 && b <= 7)
+              && grain.color(covered, at) == grain.color(bare, at)
+              && grain.color(sibling, at) == grain.color(bare, at),
+              "End marks must follow Rosin's two bands only");
+        }
+        if (y != 10 && y != 13) continue;
+        var expected = new BitSet();
+        if (marked) {
+          for (int row = y - 1; row <= y + 1; row++)
+            for (int b = 4; b <= 7; b++)
+              for (int depth = 0; depth < SIZE; depth++) {
+                int a = end == 0 ? depth : 15 - depth;
+                int at = alongX ? cell(a, row, b) : cell(b, row, a);
+                if (bare.material(at) != Material.ROCK) break;
+                expected.set(at);
+              }
+        } else {
+          expected = v.ordinary(hit, face, Tool.DRILL).cells();
+        }
+        var mask = v.preview(hit, face, Tool.DRILL).cells();
+        var next = v.work(hit, face, Tool.DRILL);
+        var delta = BitSet.valueOf(next.cuts());
+        delta.xor(BitSet.valueOf(v.cuts()));
+        check(h, v.visibleFrom(hit, face) && mask.equals(delta) && next.condition() == 100
+            && mask.equals(bare.preview(hit, face, Tool.DRILL).cells())
+            && mask.equals(sibling.preview(hit, face, Tool.DRILL).cells())
+            && mask.equals(expected),
+            "A marked end gives the bare bundle and a cross-grain hit stays ordinary");
+      }
+    }
+    var high = v.work(cell(0, 13, 5), Direction.WEST, Tool.DRILL);
+    var low = high.work(cell(5, 10, 0), NORTH, Tool.DRILL);
+    finishCuts(h, new Route(low, 8, 6), sample);
+  }
+
+  private static void verifyLichen(GameTestHelper h, int seed) {
+    var up = Direction.UP;
+    var brush = Tool.BRUSH;
+    var sample = RegionalStudies.layered(seed, LayeredGeode.LICHEN.recipe);
+    var sheet = SpecimenBlockEntity.read(sample);
+    var control = SpecimenBlockEntity.read(RegionalStudies.layered(seed, "MYCELIAL/MOSSY/SALT"));
+    for (int x : new int[] {2, 10})
+      for (int z : new int[] {2, 10}) {
+        int covered = sheetTarget(sheet, 3, 7);
+        check(h, sheet.activeShell() == GeodeShell.MYCELIAL && sheet.layerColor(covered) != 0x57dcff
+            && sheet.work(covered, up, brush) == sheet, "Keep knots dormant until all four spores lift");
+        sheet = sheet.work(sheetTarget(sheet, x, z), up, brush);
+        control = control.work(sheetTarget(control, x, z), up, brush);
+      }
+    var morel = RegionalStudies.layered(seed, LayeredGeode.MOREL.recipe);
+    check(h, sheet.activeShell() == GeodeShell.MOSSY && control.activeShell() == GeodeShell.MOSSY
+        && removeLayers(h, morel, SpecimenBlockEntity.read(morel)).strokes() == 4,
+        "Preserve Morel's four spore caps");
+    var plain = SpecimenBlockEntity.read(RegionalStudies.layered(seed, "MOSSY/SHALE"));
+    for (var v : new SpecimenVolume[] {control, plain}) {
+      int hit = sheetTarget(v, 3, 7);
+      check(h, v.layerColor(hit) != 0x57dcff && v.work(hit, up, brush) == v,
+          "Only the exact Lichen stack should have knots");
+    }
+
+    var strips = new BitSet[] {new BitSet(), new BitSet(), new BitSet(), new BitSet()};
+    for (int i = 0; i < sheet.limit(); i++) {
+      if (sheet.material(i) == Material.AIR || sheet.layerColor(i) < 0) continue;
+      strips[x(i) / 4].set(i);
+      boolean knot = (x(i) % 8 == 3 || x(i) % 8 == 4) && (z(i) == 7 || z(i) == 8);
+      check(h, (sheet.layerColor(i) == 0x57dcff) == knot, "Mark exactly two 2x2 knots");
+    }
+    // A packed chip elsewhere in the strip must not sever the junction.
+    for (int z : new int[] {6, 7}) {
+      var gap = BitSet.valueOf(sheet.cuts());
+      gap.set(sheetTarget(sheet, 3, z));
+      var chipped = sheet.withCuts(gap, 0, true);
+      int target = sheetTarget(chipped, 4, 8);
+      var mask = (BitSet) strips[1].clone();
+      if (z == 6) mask.or(strips[0]);
+      mask.andNot(gap);
+      check(h, (chipped.layerColor(target) == 0x57dcff) == (z == 6)
+          && chipped.preview(target, up, brush).cells().equals(mask)
+          && chipped.layerHint().contains("blue knot"),
+          "Only damage inside the west knot breaks it and the east knot stays available");
+    }
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.SHALE));
+    int seam = sheetTarget(bare, 2, 8);
+    var shale = bare.preview(seam, up, Tool.HAMMER).cells();
+    for (int first : new int[] {0, 8}) {
+      var pair = (BitSet) strips[first / 4].clone();
+      pair.or(strips[first / 4 + 1]);
+      for (int x = first + 3; x <= first + 4; x++)
+        for (int z = 7; z <= 8; z++) {
+          int hit = sheetTarget(sheet, x, z);
+          var from = new Vec3((x + .5) / SIZE, 2, (z + .5) / SIZE);
+          var pick = new SpecimenShape(sheet).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+          check(h, pick != null && SpecimenShape.target(sheet, pick) == hit
+              && sheet.work(hit, up, Tool.DRILL) == sheet && sheet.work(hit, up, Tool.HAMMER) == sheet
+              && sheet.preview(hit, up, brush).cells().equals(pair), "Brush only the indicated half");
+        }
+      for (int singles = 0; singles <= 2; singles++) {
+        var packed = sample.copy();
+        var v = sheet;
+        int strokes = 4;
+        for (int n = 0; n < 2; n++) {
+          int side = n == 0 ? first : 8 - first;
+          int x = side + (first == 0 ? 4 : 3);
+          if (n < singles) {
+            int root = side + (first == 0 ? 1 : 6);
+            int hit = sheetTarget(v, root, 8);
+            var next = v.work(hit, up, brush);
+            SpecimenBlockEntity.write(packed, next);
+            var split = SpecimenBlockEntity.read(packed);
+            var changed = BitSet.valueOf(split.cuts());
+            changed.xor(BitSet.valueOf(v.cuts()));
+            int miss = sheetTarget(split, x, 7), green = sheetTarget(split, x, 8);
+            check(h, changed.equals(strips[root / 4]) && changed.equals(v.preview(hit, up, brush).cells())
+                && split.layerHint().contains("blue knot") == (n == 0)
+                && split.layerColor(miss) != 0x57dcff && split.work(miss, up, brush) == split
+                && split.layerColor(green) == GeodeShell.MOSSY.bandColor(x % 4 == 0 ? 2 : 3)
+                && split.preview(green, up, brush).cells().equals(strips[x / 4])
+                && (n != 0 || split.layerColor(sheetTarget(split, 8 - side + 3, 7)) == 0x57dcff),
+                "Packing a single retires only its knot and restores the green root");
+            v = split;
+            strokes++;
+          }
+          int hit = sheetTarget(v, x, n < singles ? 8 : 7);
+          var expected = (BitSet) strips[x / 4].clone();
+          if (n >= singles) expected.or(strips[(x / 4) ^ 1]);
+          var next = v.work(hit, up, brush);
+          SpecimenBlockEntity.write(packed, next);
+          var restored = SpecimenBlockEntity.read(packed);
+          var changed = BitSet.valueOf(restored.cuts());
+          changed.xor(BitSet.valueOf(v.cuts()));
+          check(h, changed.equals(expected) && changed.equals(v.preview(hit, up, brush).cells())
+              && restored.condition() == 100, "Preserve the exact root cuts across packing");
+          v = restored;
+          strokes++;
+        }
+        var opened = v.work(seam, up, Tool.HAMMER);
+        var changed = BitSet.valueOf(opened.cuts());
+        changed.xor(BitSet.valueOf(v.cuts()));
+        check(h, strokes == 6 + singles && !v.layerActive() && v.remaining() == bare.remaining()
+            && shale.cardinality() > 100 && v.preview(seam, up, Tool.HAMMER).cells().equals(shale)
+            && changed.equals(shale) && opened.condition() == 100,
+            "Six, seven or eight brushes must expose the full first Shale sheet");
+        SpecimenBlockEntity.write(packed, opened);
+        finish(h, new Route(opened, strokes + 1, strokes), packed);
+      }
+    }
+  }
+
+  private static void verifyAftershock(GameTestHelper h, int seed) {
+    var sample = RegionalStudies.layered(seed, LayeredGeode.AFTERSHOCK.recipe);
+    var start = SpecimenBlockEntity.read(sample);
+    var sheet = start.work(sheetTarget(start, 7, 3), Direction.UP, Tool.HAMMER);
+    check(h, sheet.activeShell() == GeodeShell.SPIRED && sheet.layerHint().contains("two strips"),
+        "Expose the Spired crossing with one lightning strike");
+    var expected = new BitSet();
+    for (int i = 0; i < sheet.limit(); i++)
+      if (sheet.material(i) != Material.AIR && sheet.layerColor(i) >= 0 && x(i) >= 4 && x(i) < 12) expected.set(i);
+    for (int x = 6; x <= 9; x++)
+      for (int z = 6; z <= 9; z++) {
+        int hit = sheetTarget(sheet, x, z);
+        var from = new net.minecraft.world.phys.Vec3((x + .5) / SIZE, 2, (z + .5) / SIZE);
+        var pick = new SpecimenShape(sheet).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+        check(h, pick != null && SpecimenShape.target(sheet, pick) == hit
+            && sheet.layerColor(hit) == 0x57dcff
+            && !sheet.preview(hit, Direction.UP, Tool.HAMMER).changes()
+            && sheet.preview(hit, Direction.UP, Tool.DRILL).cells().equals(expected),
+            "Only the drill should bore both center strips at the crossing");
+      }
+    check(h, !sheet.preview(sheetTarget(sheet, 5, 5), Direction.UP, Tool.DRILL).changes(),
+        "A miss outside the arms is harmless");
+    // Packed cuts can contain individual gaps. Only a missing junction cell breaks the bore.
+    for (int z : new int[] {5, 6}) {
+      var gap = BitSet.valueOf(sheet.cuts());
+      gap.set(sheetTarget(sheet, 6, z));
+      var chipped = sheet.withCuts(gap, 0, true);
+      int target = sheetTarget(chipped, 9, 9);
+      var mask = (BitSet) expected.clone();
+      mask.andNot(gap);
+      if (z == 6) {
+        for (int i = mask.nextSetBit(0); i >= 0; i = mask.nextSetBit(i + 1))
+          if (x(i) < 8) mask.clear(i);
+      }
+      check(h, (chipped.layerColor(target) == 0x57dcff) == (z == 5)
+          && chipped.preview(target, Direction.UP, Tool.DRILL).cells().equals(mask),
+          "Only a gap in the crossing should disable the double bore");
+    }
+    var pair = sheet.work(sheetTarget(sheet, 7, 7), Direction.UP, Tool.DRILL);
+    var changed = BitSet.valueOf(pair.cuts());
+    changed.xor(BitSet.valueOf(sheet.cuts()));
+    check(h, changed.equals(expected) && pair.condition() == 100, "Remove exactly the center strips");
+    SpecimenBlockEntity.write(sample, pair);
+    var restored = SpecimenBlockEntity.read(sample);
+    check(h, Arrays.equals(restored.cuts(), pair.cuts()), "Keep both strips open when packed");
+    for (int x : new int[] {2, 13})
+      restored = restored.work(sheetTarget(restored, x, 7), Direction.UP, Tool.DRILL);
+    check(h, !restored.layerActive() && restored.condition() == 100 && restored.remaining()
+        == SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.FAULTED)).remaining(),
+        "Two outside bores must expose untouched Faulted");
+    for (int x : new int[] {5, 10}) {
+      var one = sheet.work(sheetTarget(sheet, x, 7), Direction.UP, Tool.DRILL);
+      int other = sheetTarget(one, x == 5 ? 8 : 7, 7);
+      check(h, one != sheet && one.layerColor(other) != 0x57dcff
+          && !one.layerHint().contains("two strips"), "Retire the bonus after either middle single");
+      var two = one.work(other, Direction.UP, Tool.DRILL);
+      check(h, Arrays.equals(two.cuts(), pair.cuts()), "The remaining arm is still drillable");
+      var rest = removeLayers(h, sample.copy(), two);
+      check(h, rest.strokes() == 2 && Arrays.equals(rest.volume().cuts(), restored.cuts()),
+          "Four ordinary strokes must leave the same base");
+    }
+    var outer = sheet.work(sheetTarget(sheet, 2, 7), Direction.UP, Tool.DRILL);
+    check(h, outer != sheet && outer.preview(sheetTarget(outer, 6, 7), Direction.UP, Tool.DRILL)
+        .cells().equals(expected), "An outer stroke preserves the crossing");
+    var control = RegionalStudies.layered(seed, Deposit.SALT, GeodeShell.FULGURITE, GeodeShell.SPIRED);
+    var raw = SpecimenBlockEntity.read(control);
+    var plain = raw.work(sheetTarget(raw, 7, 3), Direction.UP, Tool.HAMMER);
+    int center = sheetTarget(plain, 7, 7);
+    var single = plain.work(center, Direction.UP, Tool.DRILL);
+    check(h, single != plain && plain.layerColor(center) != 0x57dcff
+        && removeLayers(h, control, single).strokes() == 3, "Keep unrelated Spired stacks unchanged");
+    SpecimenBlockEntity.write(sample, restored);
+    finish(h, new Route(restored, 4, 0), sample);
+  }
+
+  private static void verifyPairedSheet(GameTestHelper h, int seed, LayeredGeode name, int ordinary) {
+    var sample = RegionalStudies.layered(seed, name.recipe);
+    var opening = removeLayers(h, sample, SpecimenBlockEntity.read(sample), true);
+    var sheet = opening.volume();
+    check(h, sheet.activeShell() == GeodeShell.FAULTED && opening.strokes() == ordinary - 4,
+        "Reach the Faulted sheet of " + name);
+    // Leave the southern half of the preceding sheet in place. The exposed
+    // northern seam should only light up when it becomes playable.
+    var covered = SpecimenBlockEntity.read(RegionalStudies.layered(seed, name.recipe));
+    if (name == LayeredGeode.METEORITE) {
+      covered = covered.work(sheetTarget(covered, 7, 3), Direction.UP, Tool.HAMMER);
+    } else {
+      for (int x : new int[] {2, 13})
+        covered = covered.work(sheetTarget(covered, x, 7), Direction.UP, Tool.HAMMER);
+      for (int x : new int[] {3, 12})
+        covered = covered.work(sheetTarget(covered, x, 3), Direction.UP, Tool.DRILL);
+    }
+    int north = sheetTarget(covered, 7, 3);
+    check(h, north == sheetTarget(sheet, 7, 3) && covered.activeShell() != GeodeShell.FAULTED
+        && covered.layerColor(north) != 0x57dcff
+        && !covered.preview(north, Direction.UP, Tool.HAMMER).changes(),
+        "Keep exposed seams dim until the previous sheet is gone");
+
+    var singles = sheet;
+    for (int x : new int[] {3, 12}) {
+      for (int row : new int[] {3, 12}) {
+        var next = singles.work(sheetTarget(singles, x, row), Direction.UP, Tool.HAMMER);
+        check(h, next != singles, "Keep the four-key fallback on " + name);
+        singles = next;
+      }
+      if (x == 3) check(h, singles.layerHint().contains("remaining gold"),
+          "Only recommend keys after breaking both pairs");
+    }
+    check(h, !singles.layerActive() && singles.condition() == 100, "Four singles expose the base");
+    // The same caps on a different base must still play as four independent keys.
+    var other = RegionalStudies.layered(seed, Deposit.SALT, sheet.shells().toArray(GeodeShell[]::new));
+    var control = removeLayers(h, other, SpecimenBlockEntity.read(other), true).volume();
+    int plain = sheetTarget(control, 7, 3);
+    check(h, control.layerColor(plain) != 0x57dcff
+        && !control.preview(plain, Direction.UP, Tool.HAMMER).changes()
+        && removeLayers(h, other, control).strokes() == 4, "Do not change custom Faulted stacks");
+
+    for (int start : new int[] {3, 12}) {
+      var v = sheet;
+      var packed = sample.copy();
+      for (int row : new int[] {start, 15 - start}) {
+        int left = sheetTarget(v, 3, row);
+        int right = sheetTarget(v, 12, row);
+        var single = v.work(left, Direction.UP, Tool.HAMMER);
+        int broken = sheetTarget(single, 8, row);
+        check(h, single != v && single.layerColor(broken) != 0x57dcff
+            && !single.preview(broken, Direction.UP, Tool.HAMMER).changes(),
+            "A lone quarter must lose its paired action");
+        var both = single.work(right, Direction.UP, Tool.HAMMER);
+        check(h, both != single, "Keep both ordinary keys");
+        var gap = BitSet.valueOf(v.cuts());
+        gap.set(sheetTarget(v, 6, row));
+        var split = v.withCuts(gap, 0, true);
+        int end = sheetTarget(split, 9, row);
+        int parallel = sheetTarget(split, 9, row < 8 ? 4 : 11);
+        check(h, split.layerColor(end) != 0x57dcff && split.work(end, Direction.UP, Tool.HAMMER) == split
+            && Arrays.equals(split.work(parallel, Direction.UP, Tool.HAMMER).cuts(), both.cuts()),
+            "A missing bridge cell must disable only its own row");
+        var expected = BitSet.valueOf(v.cuts());
+        expected.xor(BitSet.valueOf(both.cuts()));
+        for (int z : new int[] {row, row < 8 ? 4 : 11}) {
+          for (int x = 6; x <= 9; x++) {
+            int hit = sheetTarget(v, x, z);
+            var from = new net.minecraft.world.phys.Vec3((x + .5) / SIZE, 2, (z + .5) / SIZE);
+            var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+            check(h, pick != null && SpecimenShape.target(v, pick) == hit
+                && v.layerColor(hit) == 0x57dcff
+                && !v.preview(hit, Direction.UP, Tool.DRILL).changes()
+                && v.preview(hit, Direction.UP, Tool.HAMMER).cells().equals(expected),
+                "Only hammer the indicated pair on " + name);
+          }
+        }
+        var next = v.work(sheetTarget(v, 7, row), Direction.UP, Tool.HAMMER);
+        SpecimenBlockEntity.write(packed, next);
+        v = SpecimenBlockEntity.read(packed);
+        check(h, Arrays.equals(v.cuts(), both.cuts()) && v.condition() == 100,
+            "Packing a paired strike must preserve exactly the two single cuts");
+      }
+      check(h, Arrays.equals(v.cuts(), singles.cuts()) && !v.layerActive()
+          && v.remaining() == SpecimenBlockEntity.read(
+          RegionalStudies.sample(seed, v.deposit())).remaining(), "Preserve the entire base of " + name);
+      finish(h, new Route(v, opening.strokes() + 2, opening.brushes()), packed);
+    }
+  }
+
+  private static Route removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v) {
+    return removeLayers(h, sample, v, false);
+  }
+
+  private static Route removeLayers(GameTestHelper h, ItemStack sample, SpecimenVolume v,
+      boolean stopAtFaults) {
+    var base = v.deposit();
+    int strokes = 0, brushes = 0;
+    while (v.layerActive() && strokes < 20) {
+      if (stopAtFaults && v.activeShell() == GeodeShell.FAULTED) return new Route(v, strokes, brushes);
+      int hit = OUTSIDE;
+      var tool = Tool.NONE;
+      search: for (int i = 0; i < v.limit(); i++) {
+        if (v.layerColor(i) < 0 || !v.visibleFrom(i, Direction.UP)) continue;
+        for (var t : new Tool[] {Tool.BRUSH, Tool.HAMMER, Tool.DRILL}) {
+          if (!v.preview(i, Direction.UP, t).changes()) continue;
+          hit = i;
+          tool = t;
+          break search;
+        }
+      }
+      check(h, hit != OUTSIDE, "Needs an accessible key for " + v.activeShell() + " above " + base);
+      var from = new net.minecraft.world.phys.Vec3((x(hit) + .5) / SIZE, 2, (z(hit) + .5) / SIZE);
+      var picked = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+      check(h, picked != null && SpecimenShape.target(v, picked) == hit,
+          "Native shape and renderer disagree at layer " + v.activeShell());
+      var preview = v.preview(hit, Direction.UP, tool);
+      var next = v.work(hit, Direction.UP, tool);
+      var changed = BitSet.valueOf(v.cuts());
+      changed.xor(BitSet.valueOf(next.cuts()));
+      check(h, changed.get(hit) && changed.equals(preview.cells()) && next.condition() == 100,
+          "One band stroke must affect only its indicated pixels");
+      SpecimenBlockEntity.write(sample, next);
+      v = SpecimenBlockEntity.read(sample);
+      check(h, v.shells().equals(next.shells()) && Arrays.equals(v.cuts(), next.cuts())
+          && ItemStack.matches(sample, GeodeShell.placed(sample, h.getLevel().getRandom())),
+          "Packing must preserve the layer order and every partial cut");
+      if (tool == Tool.BRUSH) brushes++;
+      strokes++;
+    }
+    check(h, !v.layerActive(), "Every layer must open from above using tools alone");
+    return new Route(v, strokes, brushes);
   }
 
   private static void verifyLayerHit(GameTestHelper h) {
@@ -322,32 +1544,228 @@ public final class RegionalTests extends GameTestInstance {
         && ItemStack.matches(be.pickup(), saved.pickup())
         && ArtifactModifiers.read(saved.pickup()).equals(ArtifactModifiers.read(sample)),
         "An actual Survival drill stroke and its seal survive reload");
+    var packed = be.pickup();
+    level.removeBlock(pos, false);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var reopened = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    reopened.place(packed);
+    check(h, reopened.strokes() == 1 && ItemStack.matches(packed, reopened.pickup()),
+        "Packing and replacing a partially opened layer preserves the stroke count and cuts");
+    level.removeBlock(pos, false);
+  }
+
+  private static SpecimenVolume drillNest(GameTestHelper h, SpecimenVolume v, int hit,
+      Direction face, BitSet expected) {
+    var preview = v.preview(hit, face, Tool.DRILL);
+    var next = v.work(hit, face, Tool.DRILL);
+    var changed = BitSet.valueOf(next.cuts());
+    changed.xor(BitSet.valueOf(v.cuts()));
+    check(h, v.visibleFrom(hit, face) && expected.get(hit) && preview.damage() == 0
+        && preview.cells().equals(expected) && changed.equals(expected) && next.condition() == 100,
+        "Match the complete Brood drill preview and cut from " + face + " in " + v.pose());
+    return next;
+  }
+
+  private static void verifyBrood(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+    var nest = RegionalChallenge.BROOD;
+    int center = cell(8, 12, 8);
+    int target = nest.color(raw, center);
+    var square = new BitSet();
+    for (int x = 6; x <= 9; x++) for (int z = 6; z <= 9; z++)
+      square.set(cell(x, 12, z));
+    var open = drillNest(h, raw, center, Direction.UP, square);
+    for (int x : new int[] {6, 9}) for (int z = 0; z < 6; z++) {
+      int stripe = cell(x, 12, z);
+      check(h, raw.visibleFrom(stripe, Direction.UP) && nest.color(raw, stripe) != target
+          && !raw.preview(stripe, Direction.UP, Tool.DRILL).changes()
+          && raw.work(stripe, Direction.UP, Tool.DRILL) == raw
+          && open.work(stripe, Direction.UP, Tool.DRILL) == open,
+          "The approach stripe guides the drill without accepting a cut");
+    }
+    check(h, !nest.ready(open) && nest.release(open) == open, "The center alone cannot vent the nest");
+
+    var released = new BitSet();
+    for (int i = 0; i < CELLS; i++) {
+      boolean rim = x(i) < 2 || x(i) > 13 || z(i) < 2 || z(i) > 13;
+      if (raw.material(i) == Material.ROCK && (y(i) >= 12 || rim && y(i) >= 4)) released.set(i);
+    }
+    for (var side : new Direction[] {Direction.WEST, Direction.EAST}) {
+      int x = side == Direction.WEST ? 0 : 15;
+      int mouth = cell(x, 12, 8), lip = cell(x, 11, 8);
+      var other = side.getOpposite();
+      check(h, raw.work(mouth, side, Tool.DRILL) == raw && nest.color(raw, mouth) != target
+          && nest.color(open, mouth) == target && open.work(mouth, side, Tool.HAMMER) == open
+          && open.work(cell(x, 13, 8), Direction.UP, Tool.DRILL) == open,
+          "Drilling the center reveals a lateral drill target on " + side);
+      var airway = new BitSet();
+      for (int depth = 0; depth < 6; depth++)
+        for (int y = 12; y <= 13; y++) for (int z = 6; z <= 9; z++)
+          airway.set(cell(x - depth * side.getStepX(), y, z));
+      var prepared = drillNest(h, open, mouth, side, airway);
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, prepared);
+      var restored = SpecimenBlockEntity.read(packed);
+      check(h, Arrays.equals(restored.cuts(), prepared.cuts()) && restored.pose() == raw.pose()
+          && nest.ready(restored, side) && !nest.ready(restored, other)
+          && nest.hint(restored).contains(side.getSerializedName())
+          && nest.color(restored, lip) == target && nest.color(open, lip) != target
+          && BitSet.valueOf(nest.release(restored).cuts()).equals(released),
+          "Only the selected side is prepared after packing, with the original release footprint");
+      var blocked = BitSet.valueOf(restored.cuts());
+      blocked.clear(cell(x - 3 * side.getStepX(), 12, 8));
+      var partial = restored.withCuts(blocked, 0, false);
+      check(h, !nest.ready(partial) && nest.release(partial) == partial,
+          "A single rock left inside the airway blocks release");
+      var both = restored.work(cell(15 - x, 12, 8), other, Tool.DRILL);
+      check(h, nest.ready(both, side) && nest.ready(both, other) && nest.hint(both).contains("either"),
+          "Keep the opposite airway available as a fallback");
+      finish(h, new Route(restored, 2, 0), packed);
+    }
+  }
+
+  private static void useRegionalTarget(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
+      int cell, Direction face) {
+    var aim = Vec3.atLowerCornerOf(be.getBlockPos()).add(
+        (x(cell) + .5) / SIZE, (y(cell) + .5) / be.volume().height(), (z(cell) + .5) / SIZE);
+    var from = aim.add(2.5 * face.getStepX(), 2.5 * face.getStepY(), 2.5 * face.getStepZ());
+    player.snapTo(from.x, from.y - player.getEyeHeight(), from.z);
+    var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), aim,
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the regional target from " + face);
+    be.interact(player, MAIN_HAND, hit);
+  }
+
+  // Exercise the server contract with simulated foot positions and ticks, without spawning a mob.
+  private static void verifySapwingPull(GameTestHelper h, ItemStack sample, int first) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 3, 4));
+    var feet = new Vec3(pos.getX() + .5, pos.getY() + 14.0 / 16, pos.getZ() + .5);
+    var pull = new SpecimenBlockEntity.SapwingPull();
+    var rival = new SpecimenBlockEntity.SapwingPull();
+    int hold = SpecimenBlockEntity.SapwingPull.HOLD;
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(sample);
+    var player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+    var brush = new ItemStack(Items.BRUSH);
+    player.setItemInHand(MAIN_HAND, brush);
+    long t = 0;
+    useRegionalTarget(h, player, be, cell(first, 15, 8), Direction.UP);
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "One thread cannot support the pull");
+    for (int i = 0; i < 40 && player.getCooldowns().isOnCooldown(brush); i++)
+      player.getCooldowns().tick();
+    useRegionalTarget(h, player, be, cell(15 - first, 15, 8), Direction.UP);
+    check(h, be.strokes() == 2 && be.volume().cleared() == 120
+        && RegionalChallenge.AMBER.ready(be.volume()), "Two Survival strokes prepare Amber");
+    var saved = be.pickup();
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet.add(0, .0625, 0), t++), "Hovering cannot pull resin");
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet.add(.125, 0, 0), t++), "The outer edge misses the landing");
+    for (int i = 1; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "Contact must precede the pull");
+    level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+    for (int i = 0; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "A roof interrupts contact and prevents another landing");
+    level.removeBlock(pos.above(), false);
+    for (int i = 1; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "Removing a roof requires fresh contact");
+    check(h, !pull.tick(be, feet.add(0, .125, 0), t++), "Taking off breaks contact");
+    for (int i = 1; i < hold; i++)
+      check(h, !pull.tick(be, feet, t++), "Landing again starts a fresh pull");
+    t++;
+    check(h, !pull.tick(be, feet, t) && !pull.tick(be, feet, t++), "Missed ticks reset the pull");
+    check(h, ItemStack.matches(saved, be.pickup()), "Interrupted pulls preserve both threads and find");
+    var stale = new SpecimenBlockEntity.SapwingPull();
+    for (int i = 1; i < hold; i++)
+      check(h, !stale.tick(be, feet, t - hold + i), "Prime a second attempt before packing");
+    level.removeBlock(pos, false);
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+    var replacement = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    replacement.place(saved);
+    var prepared = replacement.volume();
+    check(h, !stale.tick(be, feet, t), "A packed study cannot release");
+    for (int i = 1; i < hold; i++, t++) {
+      check(h, !pull.tick(replacement, feet, t) && !pull.tick(replacement, feet, t)
+          && !rival.tick(replacement, feet, t), "Replacement and duplicate ticks cannot shorten contact");
+    }
+    check(h, pull.tick(replacement, feet, t)
+        && !rival.tick(replacement, feet, t) && !pull.tick(replacement, feet, t + 1),
+        "Only one helper may claim the release");
+    check(h, Arrays.equals(replacement.volume().cuts(), RegionalChallenge.AMBER.release(prepared).cuts())
+        && replacement.volume().condition() == 100 && replacement.strokes() == 2
+        && ArtifactProfile.read(replacement.pickup()).equals(ArtifactProfile.read(saved))
+        && ArtifactModifiers.read(replacement.pickup()).equals(ArtifactModifiers.read(saved)),
+        "Pull only the crown and preserve the sealed find");
     level.removeBlock(pos, false);
   }
 
   private static void verifyPreparedNest(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
-    var player = h.makeMockServerPlayerInLevel();
-    player.setGameMode(GameType.SURVIVAL);
-    player.snapTo(pos.getX() + 8.5 / 16, pos.getY() + 9.5 / 16 - player.getEyeHeight(), pos.getZ() - 2);
-    var sample = RegionalStudies.sample(42, Deposit.BROOD);
-    var open = SpecimenBlockEntity.read(sample).work(cell(8, 12, 8), Direction.UP, Tool.DRILL);
-    SpecimenBlockEntity.write(sample, open);
-    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
-    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
-    be.place(sample);
-    var eye = player.getEyePosition();
-    var hit = level.clip(new ClipContext(eye, eye.add(0, 0, 4), ClipContext.Block.OUTLINE,
-        ClipContext.Fluid.NONE, player));
-    be.interact(player, MAIN_HAND, hit);
-    check(h, be.volume().cleared() == open.cleared() && RegionalChallenge.BROOD.ready(be.volume()),
-        "Survival cannot stand in for the missing creature");
-    player.setGameMode(GameType.CREATIVE);
-    be.interact(player, MAIN_HAND, hit);
-    check(h, be.volume().cleared() == RegionalChallenge.BROOD.release(open).cleared()
-        && !RegionalChallenge.BROOD.ready(be.volume()), "Creative can test the prepared interaction");
-    level.removeBlock(pos, false);
+    var nest = RegionalChallenge.BROOD;
+    for (var side : new Direction[] {Direction.WEST, Direction.EAST}) {
+      int x = side == Direction.WEST ? 0 : 15;
+      int lip = cell(x, 11, 8);
+      var sample = RegionalStudies.sample(42, Deposit.BROOD);
+      level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+      var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      be.place(sample);
+      var player = h.makeMockServerPlayerInLevel();
+      player.setGameMode(GameType.SURVIVAL);
+      var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      player.setItemInHand(MAIN_HAND, drill);
+      useRegionalTarget(h, player, be, cell(6, 12, 3), Direction.UP);
+      check(h, be.strokes() == 0 && be.volume().cleared() == 0 && drill.getDamageValue() == 0
+          && !player.getCooldowns().isOnCooldown(drill), "The dim stripe costs no work, wear or cooldown");
+      useRegionalTarget(h, player, be, cell(8, 12, 8), Direction.UP);
+      var packed = be.pickup();
+      level.removeBlock(pos, false);
+      level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState());
+      be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      be.place(packed);
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      player.setGameMode(GameType.CREATIVE);
+      useRegionalTarget(h, player, be, lip, side);
+      check(h, ItemStack.matches(packed, be.pickup()) && be.volume().cleared() == 16
+          && be.strokes() == 1 && drill.getDamageValue() == 1 && !nest.ready(be.volume()),
+          "A packed center hole needs a side even in Creative");
+
+      player.setGameMode(GameType.SURVIVAL);
+      player.setItemInHand(MAIN_HAND, drill);
+      for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
+      useRegionalTarget(h, player, be, cell(x, 12, 8), side);
+      var prepared = be.volume();
+      check(h, be.strokes() == 2 && drill.getDamageValue() == 2 && prepared.cleared() == 64
+          && nest.ready(prepared, side), "A second drill stroke opens the " + side + " airway");
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      useRegionalTarget(h, player, be, lip, side);
+      check(h, be.volume() == prepared, "Survival cannot stand in for the missing creature");
+      player.setGameMode(GameType.CREATIVE);
+      useRegionalTarget(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
+      check(h, be.volume() == prepared, "A shut side cannot release the nest");
+      useRegionalTarget(h, player, be, cell(x, 10, 8), side);
+      check(h, be.volume() == prepared, "Contact below the open lip cannot release the nest");
+      player.setItemInHand(OFF_HAND, new ItemStack(Items.IRON_INGOT));
+      useRegionalTarget(h, player, be, lip, side);
+      check(h, be.volume() == prepared, "The Creative stand-in needs an empty offhand");
+      player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+      // Block the approach above the eye ray so the lip remains clickable.
+      var obstruction = pos.relative(side).above();
+      level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+      useRegionalTarget(h, player, be, lip, side);
+      check(h, be.volume() == prepared && be.strokes() == 2, "A blocked approach preserves preparation");
+      level.removeBlock(obstruction, false);
+      useRegionalTarget(h, player, be, lip, side);
+      check(h, Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
+          && !nest.ready(be.volume()) && be.strokes() == 2 && be.volume().condition() == 100
+          && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(sample))
+          && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(sample)),
+          "Creative release from " + side + " preserves work, condition and the sealed find");
+      level.removeBlock(pos, false);
+    }
   }
 
   private static void verifyTreatment(GameTestHelper h) {

@@ -17,6 +17,11 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   private final VertexConsumer vertices;
   private final int light;
   boolean tile;
+  float frameHeight = 1;
+  int frame;
+  boolean flow;
+  boolean printedMap;
+  boolean litGlass;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -52,6 +57,15 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   @Override
+  public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    // Start at the rear corner. The top face's V axis now follows -Z along
+    // the channel while each vertical face still animates toward the floor.
+    if (x >= X || y >= Y || z >= Z) return;
+    prism(light, rgb, new Point(x, y, Z), new Point(0, 0, z-Z),
+        new Point(0, Y-y, 0), new Point(X-x, 0, 0));
+  }
+
+  @Override
   public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
     var d = new Point(X-x, Y-y, Z-z);
     if (width <= 0 || d.length() < .001F) return;
@@ -69,10 +83,11 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     var f = b.add(k);
     var g = c.add(k);
     var h = e.add(k);
-    face(value, rgb, a, c, e, b);
-    face(value, rgb, d, f, h, g);
-    face(value, rgb, a, d, g, c);
-    face(value, rgb, b, e, h, f);
+    // Horizontal U and downward V keep the courses of bricks level on all four sides.
+    face(value, rgb, c, e, b, a);
+    face(value, rgb, h, g, d, f);
+    face(value, rgb, g, c, a, d);
+    face(value, rgb, e, h, f, b);
     face(value, rgb, a, b, f, d);
     face(value, rgb, c, g, h, e);
   }
@@ -115,6 +130,9 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     var u = b.sub(a);
     var v = d.sub(a);
     var normal = u.cross(v).unit();
+    // The entity shader still shades full-bright vertices by direction. Light the
+    // front of the charged glass like its top, leaving the rim shaded for depth.
+    if (litGlass && normal.z < -.99F) normal = new Point(0, 1, 0);
     // Vary the starting texel between plates. Keep roughly one texture sample per model pixel.
     float s = Math.floorMod((int) (a.x * 5 + a.z * 3), 24) / 64F;
     float t = Math.floorMod((int) (a.y * 3 + a.x * 2), 24) / 64F;
@@ -132,6 +150,10 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
       for (float x = 0; x < w; x += 16) for (float y = 0; y < h; y += 16) {
         float width = Math.min(w-x,16), height = Math.min(h-y,16);
         float u0 = (float)Math.floor((16-width)/2)/16, v0 = (float)Math.floor((16-height)/2)/16;
+        // Thin map edges show the blank paper margin. Sampling the middle
+        // of the sheet wraps the trail and destination around its sides.
+        if (printedMap && w < 1) u0 = 0;
+        if (printedMap && h < 1) v0 = 0;
         var start = a.add(ux.scale(x)).add(vy.scale(y));
         var end = start.add(vy.scale(height));
         vertex(start.add(bend.scale(x*y/(w*h))),normal,value,tint,u0,v0);
@@ -152,7 +174,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private void vertex(Point p, Point n, int value, int tint, float u, float v) {
-    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(u, v)
+    vertices.addVertex(pose, -p.x, p.y, p.z).setColor(tint).setUv(flow ? .25F + u*.5F : u, (frame + (flow ? .25F + v*.5F : v)) * frameHeight)
         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(value).setNormal(pose, -n.x, n.y, n.z);
   }
 }

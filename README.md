@@ -4,13 +4,23 @@
 
 Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a book with one paper for the [Workshop Manual](docs/FIELD_GUIDE.md), or follow the [setup guide](START_HERE.md) to run the mod from source.
 
-- **Playtest** the [placeable excavation prototype](docs/EXCAVATION_PROTOTYPE.md) in Creative. Search for `Excavation Prototype` in the Ancient Discoveries tab. Existing artifacts still use the [Archaeology Table](#archaeology-table).
+- **Playtest** the [placeable excavation prototype](docs/EXCAVATION_PROTOTYPE.md) in Creative. Start with **Sandstone Ancient Geode** in **Ancient Discoveries: Geodes**. Existing artifacts still use the [Archaeology Table](#archaeology-table).
 - **Build** the [Ruined Ancient Forge](docs/RUINED_ANCIENT_FORGE.md) and [Ancient Anvil](docs/ANCIENT_ANVIL.md), then explore [forge runes](docs/FORGE_RUNES_IMPLEMENTATION.md).
 - **Continue development** with the [project handoff](HANDOFF.md) and [repository workflow](AGENTS.md). The [roadmap](docs/MOD_DIRECTION.md) and [detailed design notes](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md) cover future options.
 
 [![A Cruncher opening a Hardened Artifact on a pedestal and on the ground](docs/visuals/cruncher-bites.gif)](docs/visuals/cruncher-bites.mp4)
 
 [Watch the Minecraft recording with sound](docs/visuals/cruncher-bites.mp4)
+
+## Creative geodes
+
+Open **Ancient Discoveries: Geodes** to browse all 64 placeable excavation geodes. The second half contains [32 named layer sequences](docs/workflows/layered-geodes.md). Try Brine for a single Salt cap over Riverbed or Reef for three layers over Basalt.
+
+## Creative testing
+
+In a Creative world with commands enabled, switch on **Options → Controls → Operator Items Tab**. Open the inventory and look for **Ancient Discoveries Testing** on the tab with the pickaxe icon. On a server, you need operator permissions.
+
+This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the Reconstruction Table, the vault Ancient Geode, Cold Vault Seal, Sculk Collection Collar, seven one-piece tool heads, blades and tips, the six Ancient Artifact rarities and 26 samples. Scroll down one row to see all six Scaling Test Pickaxes, 15 Random Test parts and five Ancient Test parts. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
 
 ## Sniffer Head
 
@@ -32,7 +42,7 @@ seeds or an ancient debris block. Buried debris is untouched. Mob griefing must
 be enabled. Normal sniffer restrictions and digging cooldowns still apply.
 
 Artifacts have their own rock icons and sealed contents. Sniffers find common (70%),
-uncommon (25%) and rare (5%) specimens. Find them in Ingredients or Example Mod Tab,
+uncommon (25%) and rare (5%) specimens. Find them in [Ancient Discoveries Testing](#creative-testing),
 or use `/give @s examplemod:ancient_artifact`.
 
 ## Cruncher progression
@@ -55,11 +65,11 @@ The geode has a stepped dragon-egg shape with a dark shell and purple crystal.
 Feed Crunchers **Wither Roses** to breed them; they lay a hatchable Cruncher Egg.
 Wither Roses also speed up baby growth, and Crunchers follow players holding them.
 
-Cruncher Egg and Ancient Geode are in Natural Blocks and Example Mod Tab.
-**Cruncher Spawn Egg** is in Spawn Eggs and Example Mod Tab; using it immediately
+Cruncher Egg appears in Natural Blocks and Ancient Discoveries. Find the vault Ancient Geode in [Ancient Discoveries Testing](#creative-testing).
+**Cruncher Spawn Egg** is in Spawn Eggs and Ancient Discoveries; using it immediately
 spawns an adult Cruncher. Its Nether-colored icon uses the vanilla magma-cube
 spawn-egg texture. Give it with `/give @s examplemod:cruncher_spawn_egg`.
-Rare Ancient Artifact is in Ingredients and Example Mod Tab. These items can be
+Rare Ancient Artifact is in [Ancient Discoveries Testing](#creative-testing). These items can be
 obtained with `/give`; the mob can be spawned with `/summon examplemod:cruncher`.
 Artifacts can be excavated into usable ancient components at the archaeology table. Crunchers do not
 spawn naturally yet; eggs are their survival acquisition route.
@@ -76,7 +86,7 @@ Stick         Stick
 
 It occupies **two blocks across and one block deep**. Both spaces must be clear
 when placing it. Face a different direction to rotate the table; click either
-half to open the same inventory. Find it in Functional Blocks or Example Mod Tab.
+half to open the same inventory. Find it in Functional Blocks or Ancient Discoveries.
 
 The parchment-and-green-felt screen has a specimen input and recovery output on the
 left, four tool slots across the top, and a large excavation board. The Inventory

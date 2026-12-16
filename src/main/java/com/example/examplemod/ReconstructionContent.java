@@ -20,6 +20,9 @@ public final class ReconstructionContent {
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<ReconstructionTableBlockEntity>> ENTITY=ExampleMod.BLOCK_ENTITIES.register("reconstruction_table",()->new BlockEntityType<>(ReconstructionTableBlockEntity::new,TABLE.get(),AncientForgeContent.CORE.get()));
     public static final DeferredHolder<MenuType<?>,MenuType<ReconstructionTableMenu>> MENU=ExampleMod.MENUS.register("reconstruction_table",()->new MenuType<>(ReconstructionTableMenu::new,FeatureFlags.DEFAULT_FLAGS));
     private static DeferredItem<Item> part(String id){return ExampleMod.ITEMS.registerItem(id,AncientComponentItem::new,p->p.stacksTo(1).rarity(Rarity.UNCOMMON));}
+    public static List<Item> pickaxeParts() {
+        return List.of(LEFT.get(), BRIDGE.get(), RIGHT.get(), CONNECTOR.get(), HANDLE.get());
+    }
     public static List<Item> pieces(){return List.of(LEFT.get(),BRIDGE.get(),RIGHT.get(),CONNECTOR.get(),HANDLE.get(),SHOVEL_HEAD.get(),HOE_HEAD.get(),MACE_HEAD.get(),SPEAR_TIP.get());}
     public static Item reward(ArtifactProfile.Find find){return switch(find){case PICKAXE_LEFT->LEFT.get();case PICKAXE_BRIDGE->BRIDGE.get();case PICKAXE_RIGHT->RIGHT.get();case TOOL_CONNECTOR->CONNECTOR.get();case TOOL_HANDLE->HANDLE.get();case SHOVEL_HEAD->SHOVEL_HEAD.get();case HOE_HEAD->HOE_HEAD.get();case MACE_HEAD->MACE_HEAD.get();case SPEAR_TIP->SPEAR_TIP.get();default->throw new IllegalArgumentException("Not a reconstruction piece");};}
     public static void register(){}

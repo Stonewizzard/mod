@@ -94,7 +94,119 @@ final class GeodeLayers {
     };
   }
 
-  String hint(int n) {
+  private static boolean pairedSheet(SpecimenVolume v) {
+    var stack = v.shells();
+    return v.deposit() == Deposit.ERODED
+        && stack.equals(List.of(GeodeShell.CINDER, GeodeShell.BASALT, GeodeShell.FAULTED))
+        || v.deposit() == Deposit.CINDER
+        && stack.equals(List.of(GeodeShell.STARFALL, GeodeShell.FAULTED));
+  }
+
+  // Follow the original skyline from one key's inner edge to the other. A missing
+  // column or a quarter already lifted by a single strike breaks that row.
+  private boolean bridge(SpecimenVolume v, int n, int x, int z) {
+    if (x < 6 || x > 9 || (z % 8 != 3 && z % 8 != 4)
+        || shells.get(n) != GeodeShell.FAULTED || v.activeShell() != GeodeShell.FAULTED
+        || !pairedSheet(v)) return false;
+    for (int col = 5; col <= 10; col++) {
+      int y = first[col + SIZE * z];
+      if (y == 0 || v.material(gridCell(col, y, z)) == Material.AIR) return false;
+    }
+    return true;
+  }
+
+  private boolean aftershock(SpecimenVolume v, int n) {
+    return n == 1 && v.deposit() == Deposit.FAULTED && v.activeShell() == GeodeShell.SPIRED
+        && shells.equals(List.of(GeodeShell.FULGURITE, GeodeShell.SPIRED));
+  }
+
+  // A normal arm bore removes a whole strip, including its half of the junction.
+  private boolean crossing(SpecimenVolume v, int n, int x, int z) {
+    if (radius(x) >= 2 || radius(z) >= 2 || !aftershock(v, n)) return false;
+    for (int row = 6; row <= 9; row++)
+      for (int col = 6; col <= 9; col++) {
+        int y = first[col + SIZE * row];
+        if (y == 0 || v.material(gridCell(col, y, row)) == Material.AIR) return false;
+      }
+    return true;
+  }
+
+  static final int REED_LEAF = 0xb4ef73;
+
+  static boolean saltmarsh(SpecimenVolume v) {
+    var stack = v.shells();
+    return v.deposit() == Deposit.BOG && stack.size() == 2
+        && stack.get(0) == GeodeShell.SALT && stack.get(1) == GeodeShell.REEDED;
+  }
+
+  private boolean lastReed(SpecimenVolume v, int n) {
+    if (n != 1 || v.activeShell() != GeodeShell.REEDED || !saltmarsh(v)) return false;
+    // Strips lift as a unit. Read one stalk per strip from the original skyline.
+    int left = 0;
+    for (int x = 1; x < SIZE; x += 4)
+      if (v.material(gridCell(x, first[x + SIZE], 1)) == Material.ROCK) left++;
+    return left == 1;
+  }
+
+  private boolean sundew(SpecimenVolume v, int n) {
+    return n == 2 && v.deposit() == Deposit.BOG && v.activeShell() == GeodeShell.REEDED
+        && shells.equals(List.of(GeodeShell.AMBER, GeodeShell.CORAL, GeodeShell.REEDED));
+  }
+
+  private static boolean forkCell(int x, int z) {
+    int u = x % 8;
+    return z == 7 && (u == 2 || u == 5) || z == 8 && u >= 2 && u <= 5
+        || z == 9 && (u == 3 || u == 4);
+  }
+
+  // A single strip takes half the fork. Check all eight cells on the original skyline.
+  private boolean reedFork(SpecimenVolume v, int n, int x, int z) {
+    if (!forkCell(x, z) || !sundew(v, n)) return false;
+    int left = x / 8 * 8 + 2;
+    for (int row = 7; row <= 9; row++)
+      for (int col = left; col < left + 4; col++) {
+        if (!forkCell(col, row)) continue;
+        int y = first[col + SIZE * row];
+        if (y == 0 || v.material(gridCell(col, y, row)) != Material.ROCK) return false;
+      }
+    return true;
+  }
+
+  private boolean lichen(SpecimenVolume v, int n) {
+    return n == 1 && v.deposit() == Deposit.SHALE && v.activeShell() == GeodeShell.MOSSY
+        && shells.equals(List.of(GeodeShell.MYCELIAL, GeodeShell.MOSSY));
+  }
+
+  // Each knot straddles two strips. A single pull takes half that knot with it.
+  private boolean rootKnot(SpecimenVolume v, int n, int x, int z) {
+    if (radius(z) != 0 || (x % 8 != 3 && x % 8 != 4) || !lichen(v, n)) return false;
+    int left = x / 8 * 8 + 3;
+    for (int row = 7; row <= 8; row++)
+      for (int col = left; col <= left + 1; col++) {
+        int y = first[col + SIZE * row];
+        if (y == 0 || v.material(gridCell(col, y, row)) == Material.AIR) return false;
+      }
+    return true;
+  }
+
+  String hint(SpecimenVolume v, int n) {
+    if (lastReed(v, n)) return "Drill the last gold stalk • Follow the green leaves";
+    if (sundew(v, n))
+      return reedFork(v, n, 3, 8) || reedFork(v, n, 11, 8)
+          ? "Drill a blue fork for two strips or a gold stalk for one"
+          : "Drill the remaining gold stalks";
+    if (lichen(v, n))
+      return rootKnot(v, n, 3, 7) || rootKnot(v, n, 11, 7)
+          ? "Brush a blue knot for two strips or a green root for one"
+          : "Brush the remaining green roots";
+    if (aftershock(v, n))
+      return crossing(v, n, 7, 7) ? "Drill the blue center for two strips or a pale arm for one"
+          : "Drill the pale arms one strip at a time";
+    if (bridge(v, n, 7, 3) || bridge(v, n, 7, 4)
+        || bridge(v, n, 7, 11) || bridge(v, n, 7, 12))
+      return "Hammer blue seams for pairs or gold keys for singles";
+    if (shells.get(n) == GeodeShell.FAULTED && pairedSheet(v))
+      return "Hammer the remaining gold keys";
     return "Layer " + (n + 1) + "/" + bands.length + " • " + pattern(shells.get(n)).hint();
   }
 
@@ -169,9 +281,16 @@ final class GeodeLayers {
     return next;
   }
 
-  int color(int n, int i, int sequence) {
+  int color(SpecimenVolume volume, int n, int i, int sequence) {
     var s = shells.get(n);
     int x = x(i), z = z(i);
+    if (lastReed(volume, n) && volume.material(i) == Material.ROCK) {
+      // Frame each gold cluster with a leaf pointing toward the outlet wall.
+      boolean middle = x % 4 == 1 || x % 4 == 2;
+      if (z % 4 == (middle ? 0 : 1)) return REED_LEAF;
+    }
+    if (bridge(volume, n, x, z) || crossing(volume, n, x, z)
+        || rootKnot(volume, n, x, z) || reedFork(volume, n, x, z)) return 0x57dcff;
     boolean lit = key(s, x, z) && (sequence < 0 || group(s, x, z) == sequence);
     int tone = lit ? ((x + 2 * z) % 4 == 0 ? 2 : 3)
         : (x / 3 + z / 3 + group(s, x, z)) % 3 == 0 ? 0 : 1;
@@ -182,11 +301,18 @@ final class GeodeLayers {
     var cuts = new BitSet();
     var s = shells.get(n);
     int group = group(s, x(hit), z(hit));
-    if (index(hit) == n && tool == pattern(s).tool() && key(s, x(hit), z(hit))
+    boolean bore = crossing(v, n, x(hit), z(hit));
+    boolean pair = bridge(v, n, x(hit), z(hit));
+    boolean half = rootKnot(v, n, x(hit), z(hit)) || reedFork(v, n, x(hit), z(hit));
+    if (index(hit) == n && tool == pattern(s).tool()
+        && (pair || half || key(s, x(hit), z(hit)))
         && (sequence < 0 || group == sequence)) {
       for (int i = bands[n].nextSetBit(0); i >= 0; i = bands[n].nextSetBit(i + 1)) {
         if (v.material(i) == Material.AIR) continue;
-        if (group == group(s, x(i), z(i)) || s == GeodeShell.TUFA
+        if (group == group(s, x(i), z(i)) || bore && x(i) >= 4 && x(i) < 12
+            || pair && z(i) / 8 == z(hit) / 8
+            || half && x(i) / 8 == x(hit) / 8
+            || s == GeodeShell.TUFA
             && (x(i) / 8 == x(hit) / 8 || z(i) / 8 == z(hit) / 8)) cuts.set(i);
       }
     }

@@ -41,6 +41,7 @@ public final class ClientVisualQa {
                 if(id!=commandId){
                     commandId=id;
                     switch(command.get("action").getAsString()){
+                        case "operator_items" -> minecraft.options.operatorItemsTab().set(command.get("enabled").getAsBoolean());
                         case "survey_fixture","survey_top","survey_north","survey_east","survey_drill","survey_pickup","survey_overview","survey_shade"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -50,7 +51,16 @@ public final class ClientVisualQa {
                         case "specimen_fixture","specimen_face","specimen_next","specimen_detail","specimen_pickup","specimen_floor","specimen_cruncher","specimen_ground"->{
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         }
-                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower","regional_batch","regional_trio","regional_left","regional_center","regional_right","regional_top","regional_stalk"->{
+                        case "regional_fixture","regional_desert","regional_eroded","regional_wooded","regional_place","regional_face","regional_view","regional_gallery","regional_tower","regional_fork","regional_lip","regional_ground","regional_stand","regional_batch","regional_trio","regional_left","regional_center","regional_right","regional_top","regional_brood_stripe","regional_brood_mouth","regional_brood_west","regional_brood_east","regional_fault_north","regional_fault_south",
+                             "regional_river_west","regional_river_east","regional_river_next_west","regional_river_next_east",
+                             "regional_rosin","regional_resin_w","regional_resin_e","regional_rosin_high","regional_rosin_low","regional_rosin_view",
+                             "regional_bog","regional_saltmarsh","regional_sundew",
+                             "regional_fan_n","regional_fan_s",
+                             "regional_truffle","regional_truffle_roof","regional_truffle_north","regional_truffle_south",
+                             "regional_truffle_east","regional_truffle_west","regional_truffle_rear_high",
+                             "regional_truffle_drain","regional_truffle_drain_high",
+                             "regional_lichen_nw","regional_lichen_ne","regional_lichen_sw","regional_lichen_se",
+                             "regional_lichen_west","regional_lichen_east","regional_spores","regional_nick_north","regional_nick_east","regional_clipped","regional_stump","regional_cinder_rim","regional_cinder_floor","regional_cinder_cooled","regional_stalk"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
@@ -329,9 +339,21 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "shop_gallery" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            int index=command.get("index").getAsInt();
+                            boolean second=command.get("second").getAsBoolean();
+                            server.execute(()->WorkshopVisualQa.gallery(server.getPlayerList().getPlayer(uuid),index,second));
+                        }
                         case "shop_press","shop_press_view","shop_press_gap","shop_press_donor","shop_press_target","shop_press_dial","shop_guardian","shop_casting","shop_crucible","shop_result","shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
                              "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
-                             "shop_transfer","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
+                             "shop_moon_back","shop_moon_arc","shop_moon_lights","shop_moonfall","shop_crescent","shop_optics","shop_lens_top",
+                             "shop_yoke","shop_quench","shop_trough","shop_ice","shop_atlas","shop_lens","shop_stamp","shop_key","shop_nether","shop_end",
+                             "shop_suspension","shop_clearance","shop_basin","shop_waterfall","shop_candle","shop_lantern","shop_spindle",
+                             "shop_sanctuary","shop_gallery_cycle","shop_spindle_walk","shop_roof","shop_axle","shop_realms","shop_river","shop_reference","shop_temple","shop_temple_side","shop_stairs",
+                             "shop_temple_scream","shop_temple_fault","shop_temple_sun",
+                             "shop_temple_target","shop_temple_pull","shop_temple_view","shop_temple_pulse","shop_transfer_pull","shop_transfer","shop_brassworks","shop_wraith","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
@@ -511,6 +533,8 @@ public final class ClientVisualQa {
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
             WorkshopVisualQa.observe(minecraft,state);
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen creative)
+                CreativeVisualQa.observe(creative, state);
             ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
             VaultVisualQa.observe(minecraft,state);

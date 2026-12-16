@@ -23,7 +23,7 @@ Pickaxe heads, sword blades and axe heads can be recovered at any rarity. Rare f
 
 Components retain quality, original rarity, matrix and excavation provenance for future equipment systems. At 90% condition they are Pristine; 75–89% Fine; 60–74% Worn. These labels do not currently change combat stats. Restored equipment uses fixed, diamond-level attributes and 1,800 durability, and repairs with iron.
 
-Legendary and Unique specimens are available in Creative (Ingredients and Example Mod Tab) and with `/give @s examplemod:legendary_ancient_artifact` or `/give @s examplemod:unique_ancient_artifact`. They keep their own rarity in saved profiles and recovered components and currently use the epic rock/find pool. They have no Sniffer or Cruncher drop chances; acquisition will be designed later.
+All six specimen rarities appear in [Ancient Discoveries Testing](../README.md#creative-testing). You can also get Legendary and Unique specimens with `/give @s examplemod:legendary_ancient_artifact` or `/give @s examplemod:unique_ancient_artifact`. They keep their own rarity in saved profiles and recovered components and currently use the epic rock/find pool. They have no Sniffer or Cruncher drop chances; acquisition will be designed later.
 
 ## Tool progression
 

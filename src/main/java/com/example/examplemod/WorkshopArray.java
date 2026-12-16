@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** One set of blocks, two patterns. The pulled chain reads the bank on the user's rod.
+/** XP collection and tool repair. The control reads the bank on the user's rod.
  * The controller rechecks the physical layout immediately before dispatching each use. */
 public final class WorkshopArray {
   private static final int MEND_LIMIT = 16;
@@ -37,30 +37,32 @@ public final class WorkshopArray {
       player.setItemInHand(hand, tool);
       return "Tool retrieved";
     }
-    if (be.layout() == 1 && port == WorkshopPort.TARGET && worn(held)) {
+    if (be.layout() % 2 == 1 && port == WorkshopPort.TARGET && worn(held)) {
       if (!p.target.isEmpty()) return "Take the current tool with an empty hand first";
       p.target = held.split(1);
-      return quote(p.target);
+      return quote(be, p.target);
     }
-    if (be.layout() == 0 && !p.target.isEmpty())
+    if (be.layout() % 2 == 0 && !p.target.isEmpty())
       return "Clear the center with an empty hand before collecting XP";
-    if (be.layout() == 1 && !worn(p.target))
-      return p.target.isEmpty() ? "Whetstone Cross • Place a worn drill, hammer or brush on the center"
+    if (be.layout() % 2 == 1 && !worn(p.target))
+      return p.target.isEmpty() ? WorkshopPattern.arrayName(be.layout()) + " • Place a worn drill, hammer or brush on the center"
           : "Tool fully repaired • Take it from the center with an empty hand";
-    String hint = be.layout() == 0 ? "Gleaning Circle • Pull with a linked rod to bank the nearest XP orb"
-        : quote(p.target);
+    String hint = be.layout() % 2 == 0 ? WorkshopPattern.arrayName(be.layout())
+        + (be.layout() == 2 && be.design() == 0 ? " • Use the linked rod on the gold-rimmed lantern to bank XP"
+            : " • Pull with a linked rod to bank the nearest XP orb")
+        : quote(be, p.target);
     if (port != WorkshopPort.PULL) return hint;
     if (!held.is(RunicContent.ROD.get()) || held.getCount() != 1) return hint;
     var link = RunicLink.read(held);
     if (!link.bound()) return "Use the Linking Rod on an Ancient Anvil first";
     if (!link.canBind(player, be.getBlockPos()))
       return "Select a loaded Ancient Anvil within 64 blocks";
-    return be.layout() == 0 ? gather(be, player, link) : mend(be, player, link);
+    return be.layout() % 2 == 0 ? gather(be, player, link) : mend(be, player, link);
   }
 
   private static boolean live(WorkshopBlockEntity be, ServerPlayer player) {
     return be.getLevel() == player.level() && !be.isRemoved() && be.kind() == WorkshopKind.ARRAY
-        && be.formed() && (be.layout() == 0 || be.layout() == 1)
+        && be.formed()
         && RunicLink.canTouch(player, be.getBlockPos())
         && player.level().getBlockEntity(be.getBlockPos()) == be;
   }
@@ -74,9 +76,11 @@ public final class WorkshopArray {
     return (wear + WEAR_PER_XP - 1) / WEAR_PER_XP;
   }
 
-  private static String quote(ItemStack tool) {
+  private static String quote(WorkshopBlockEntity be, ItemStack tool) {
     int wear = Math.min(tool.getDamageValue(), MEND_LIMIT);
-    return "Whetstone Cross • Pull with a linked rod • +" + wear + " durability for " + cost(wear) + " XP";
+    String instruction = be.layout() == WorkshopPattern.SPINDLE
+        ? "Use the linked rod on the cocoon’s blue button" : "Pull with a linked rod";
+    return WorkshopPattern.arrayName(be.layout()) + " • " + instruction + " • +" + wear + " durability for " + cost(wear) + " XP";
   }
 
   private static String mend(WorkshopBlockEntity be, ServerPlayer player, RunicLink link) {
@@ -88,13 +92,15 @@ public final class WorkshopArray {
     var result = tool.copy();
     result.setDamageValue(before - wear);
     if (result.getDamageValue() != before - wear) return "This tool cannot be repaired";
-    if (!link.debit(player, price, tx -> live(be, player) && be.layout() == 1
+    if (!link.debit(player, price, tx -> live(be, player) && be.layout() % 2 == 1
         && p.target == tool && worn(tool) && tool.getDamageValue() == before && p.ticks == 0))
       return "Need " + price + " XP • " + link.status(player);
     p.target = result;
     pulse(be, player.level());
     return "Restored " + wear + " durability • Spent " + price + " XP"
-        + (result.getDamageValue() == 0 ? " • Fully repaired" : " • Pull again or take the tool");
+        + (result.getDamageValue() == 0 ? " • Fully repaired"
+            : be.layout() == WorkshopPattern.SPINDLE ? " • Tap the cocoon again or take the tool"
+            : " • Pull again or take the tool");
   }
 
   // Native orbs can merge. getValue() names one member. Reject an unreadable count
@@ -121,10 +127,10 @@ public final class WorkshopArray {
     var field = new AABB(be.getBlockPos()).inflate(2, 0, 2).expandTowards(0, 1, 0);
     var orb = level.getEntitiesOfClass(ExperienceOrb.class, field, e -> eligible(player, e, field))
         .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(center))).orElse(null);
-    if (orb == null) return "Gleaning Circle • Bring loose XP orbs over the array";
+    if (orb == null) return WorkshopPattern.arrayName(be.layout()) + " • Bring loose XP orbs over the array";
     int amount = worth(orb);
     if (amount == 0) return "Leave this orb for normal pickup";
-    if (!link.credit(player, amount, tx -> live(be, player) && be.layout() == 0
+    if (!link.credit(player, amount, tx -> live(be, player) && be.layout() % 2 == 0
         && be.process().ticks == 0 && eligible(player, orb, field) && worth(orb) == amount))
       return "Cannot bank all " + amount + " XP • " + link.status(player);
     // The transfer and disposal share one server call. No queued action can replay this orb.
@@ -140,10 +146,10 @@ public final class WorkshopArray {
 
   private static void pulse(WorkshopBlockEntity be, ServerLevel level) {
     var p = be.process();
-    p.phase = be.layout() + 1;
+    p.phase = be.layout() % 2 + 1;
     p.duration = p.ticks = PULSE;
     level.playSound(null, be.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME,
-        SoundSource.BLOCKS, .8F, be.layout() == 0 ? .8F : 1.4F);
+        SoundSource.BLOCKS, .8F, be.layout() % 2 == 0 ? .8F : 1.4F);
   }
 
   /** Payment and effect already settled at activation. Only the pulse and cooldown remain. */

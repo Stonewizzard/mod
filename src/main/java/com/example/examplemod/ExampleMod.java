@@ -150,7 +150,7 @@ public class ExampleMod {
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
             .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
 
-    // Creates a creative tab with the id "examplemod:example_tab" for the example item, that is placed after the combat tab
+    // Keep the public tab ID stable for existing worlds and modpack integrations.
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.examplemod")) //The language key for the title of your CreativeModeTab
             .withTabsBefore(CreativeModeTabs.COMBAT)
@@ -158,31 +158,20 @@ public class ExampleMod {
             .displayItems((parameters, output) -> {
                 FieldGuideContent.finalists().forEach(book->output.accept(book.get()));
                 output.accept(SNIFFER_SKULL_ITEM.get()); // Our placeable block also appears in this mod tab.
-                ArchaeologyContent.artifacts().forEach(output::accept);
                 output.accept(SurveyContent.CHART.get());
-                output.accept(SPECIMEN_ITEM.get());
-                output.accept(SpecimenBlockEntity.hardenedSample());
-                for (var deposit : SpecimenVolume.Deposit.values())
-                    output.accept(GeodeShell.unopened(deposit));
-                output.accept(GeodeShell.unopenedLayered());
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(RootsnoutContent.FOSSIL.get());
                 output.accept(RootsnoutContent.EGG.get());
                 output.accept(CRUNCHER_SPAWN_EGG.get());
-                output.accept(SculkCollarContent.ITEM.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
-                output.accept(VaultContent.SEAL.get());
-                output.accept(ANCIENT_GEODE_ITEM.get());
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
                 output.accept(ARCHAEOLOGY_HAMMER.get());
                 output.accept(MAGNIFYING_GLASS.get());
                 output.accept(SURVEY_ITEM.get());
-                output.accept(ReconstructionContent.TABLE_ITEM.get());
                 for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
-                output.accept(CastingBenchContent.ITEM.get());
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
                 output.accept(AncientAnvilContent.IRON_FORGE_HAMMER.get());
                 output.accept(AncientAnvilContent.RUNESTONE_ITEM.get());
@@ -205,15 +194,52 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
                 WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
-                output.accept(StrengthViseContent.ITEM.get());
                 output.accept(AscenderContent.ITEM.get());
-                ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
-                ReconstructionContent.pieces().forEach(output::accept);
+                ComponentStationContent.addPublicStations(output);
+                ReconstructionContent.pickaxeParts().forEach(output::accept);
                 ArchaeologyContent.materials().forEach(output::accept);
                 ArchaeologyContent.tools().forEach(output::accept);
                 output.accept(ArchaeologyContent.SWORD.get());
                 output.accept(ArchaeologyContent.MACE.get());
                 output.accept(ArchaeologyContent.SPEAR.get());
+            }).build());
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GEODES_TAB = CREATIVE_MODE_TABS.register("geodes", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.examplemod.geodes"))
+            .withTabsBefore(EXAMPLE_TAB.getKey())
+            .icon(() -> GeodeShell.unopened(SpecimenVolume.Deposit.MICA))
+            .displayItems((parameters, output) -> {
+                output.accept(SPECIMEN_ITEM.get());
+                output.accept(SpecimenBlockEntity.hardenedSample());
+                for (var deposit : SpecimenVolume.Deposit.values())
+                    output.accept(GeodeShell.unopened(deposit));
+                output.accept(GeodeShell.unopenedLayered());
+                for (var geode : LayeredGeode.values()) output.accept(geode.template());
+            }).build());
+
+    // Minecraft rebuilds the tabs when the operator items setting or permissions change.
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TESTING_TAB = CREATIVE_MODE_TABS.register("testing", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.examplemod.testing"))
+            .withTabsBefore(GEODES_TAB.getKey())
+            .icon(() -> ArchaeologyContent.PICKAXE.get().getDefaultInstance())
+            .displayItems((parameters, output) -> {
+                if (!parameters.hasPermissions()) return;
+                ComponentStationContent.STATIONS.stream().filter(entry -> entry.kind().hasWorkshopReplacement())
+                        .forEach(entry -> output.accept(entry.item().get()));
+                output.accept(StrengthViseContent.ITEM.get());
+                output.accept(CastingBenchContent.ITEM.get());
+                output.accept(ReconstructionContent.TABLE_ITEM.get());
+                output.accept(ANCIENT_GEODE_ITEM.get());
+                output.accept(VaultContent.SEAL.get());
+                output.accept(SculkCollarContent.ITEM.get());
+                ArchaeologyContent.artifacts().forEach(output::accept);
+                output.accept(ArchaeologyContent.PICKAXE_HEAD.get());
+                output.accept(ArchaeologyContent.AXE_HEAD.get());
+                output.accept(ReconstructionContent.SHOVEL_HEAD.get());
+                output.accept(ReconstructionContent.HOE_HEAD.get());
+                output.accept(ArchaeologyContent.SWORD_BLADE.get());
+                output.accept(ReconstructionContent.MACE_HEAD.get());
+                output.accept(ReconstructionContent.SPEAR_TIP.get());
                 CreativePickaxeParts.variants().forEach(output::accept);
                 CreativeGrowthTools.variants().forEach(output::accept);
                 CreativeAncientParts.variants().forEach(output::accept);
@@ -331,24 +357,21 @@ public class ExampleMod {
             event.accept(AncientAnvilContent.INGOT);
             event.accept(AncientAnvilContent.CRYSTAL);
             event.accept(AncientAnvilContent.ENERGIZED_CRYSTAL);
-            ArchaeologyContent.artifacts().forEach(event::accept);
             ArchaeologyContent.materials().forEach(event::accept);
-            ReconstructionContent.pieces().forEach(event::accept);
+            ReconstructionContent.pickaxeParts().forEach(event::accept);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CRUNCHER_SPAWN_EGG);
             event.accept(SKULK_PARASITE_SPAWN_EGG);
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(CRUNCHER_EGG_ITEM);
-            event.accept(ANCIENT_GEODE_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ARCHAEOLOGY_TABLE_ITEM);
-            event.accept(ReconstructionContent.TABLE_ITEM);
             event.accept(AncientForgeContent.CORE_ITEM);
             event.accept(AncientAnvilContent.ANVIL_ITEM);
             event.accept(AncientAnvilContent.RUNESTONE_ITEM);
             event.accept(AncientAnvilContent.CANOPY_KEYSTONE_ITEM);
             event.accept(AscenderContent.ITEM);
-            ComponentStationContent.STATIONS.forEach(station->event.accept(station.item()));
+            ComponentStationContent.addPublicStations(event);
             FieldGuideContent.finalists().forEach(event::accept);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ARCHAEOLOGY_DRILL);

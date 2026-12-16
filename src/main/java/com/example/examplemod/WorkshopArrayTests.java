@@ -12,10 +12,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Rearrange a real structure and spend precisely what the first layout gathered. */
@@ -24,17 +26,31 @@ public final class WorkshopArrayTests {
 
   public static void run(GameTestHelper h) {
     var level = h.getLevel();
-    var at = h.absolutePos(new BlockPos(3, 2, 3));
-    var core = at.above(4);
-    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 0);
-    check(h, ring.formed() && ring.layout() == 0, "Form Gleaning Circle");
+    // A five-layer canopy plus the expanded anvil above it exceeds the test room.
+    // Keep both entirely in one loaded chunk, clear of the enclosing ceiling.
+    var room = h.absolutePos(new BlockPos(3, 24, 3));
+    var at = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
+    for (int style = 0; style < 3; style++) {
+      testPair(h, at, style);
+      for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 7, 3)))
+        if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
+    }
+  }
+
+  private static void testPair(GameTestHelper h, BlockPos at, int style) {
+    var level = h.getLevel();
+    var core = at.above(6);
+    var ring = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 2);
+    ring.setDesign(style);
+    check(h, ring.refresh(level) && ring.layout() == 2 && ring.design() == style, "Form Soul Willow");
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 2.5);
     player.giveExperiencePoints(30);
     var bank = bank(level, core);
     var link = RunicLink.select(player, core);
-    check(h, link.bound(), "Array test requires a live anvil");
+    check(h, link.bound(), "Array style " + style + " requires expanded anvil at " + core
+        + ", got " + bank.getBlockState());
     var rod = new ItemStack(RunicContent.ROD.get());
     player.setItemInHand(MAIN_HAND, rod);
     var pair = stackedOrb(level, at);
@@ -46,7 +62,7 @@ public final class WorkshopArrayTests {
     level.removeBlock(gate, false);
     pull(ring, player);
     check(h, pair.isAlive() && bank.storedExperience() == 0,
-        "A missing pane invalidates the valve before the next structure tick");
+        "A missing frame block invalidates the valve before the next structure tick");
     level.setBlockAndUpdate(gate, glass);
     bank.insertExperience(bank.experienceCapacity() - 5, false);
     pull(ring, player);
@@ -60,12 +76,13 @@ public final class WorkshopArrayTests {
     check(h, bank.storedExperience() == 6 && ring.process().ticks == 0,
         "An empty ring cannot replay a deposit");
 
-    // Leave the bank overhead, clear the floor and rebuild the same parts in the second pattern.
-    for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 3, 3)))
+    // Leave the bank overhead, clear the floor and build the matching repair array.
+    for (var pos : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 5, 3)))
       if (!level.getBlockState(pos).isAir()) level.removeBlock(pos.immutable(), false);
-    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, 1);
-    check(h, cross.formed() && cross.layout() == 1, "Form Whetstone Cross");
-    pull(cross, player);
+    var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
+    check(h, cross.refresh(level) && cross.layout() == WorkshopPattern.SPINDLE && cross.design() == 1,
+        "Form Spindle Hollow directly without a rail");
+    tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
     var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
     drill.set(DataComponents.CUSTOM_NAME, Component.literal("Flint"));
@@ -76,29 +93,54 @@ public final class WorkshopArrayTests {
     check(h, player.getMainHandItem().isEmpty() && cross.process().target.getDamageValue() == 21,
         "Center holds exactly one worn field tool");
     player.setItemInHand(MAIN_HAND, rod);
-    pull(cross, player);
-    pull(cross, player);
+    var oldValve = at.north().west().above();
+    var oldHit = new BlockHitResult(Vec3.atBottomCenterOf(oldValve).add(0, 14.0 / 16, -6.0 / 16),
+        Direction.NORTH, oldValve, false);
+    player.gameMode.useItemOn(player, level, rod, MAIN_HAND, oldHit);
+    check(h, cross.process().ticks == 0 && bank.storedExperience() == 6
+        && cross.process().target.getDamageValue() == 21, "The removed hanging knot cannot start a repair");
+    tapCocoon(h, cross, player);
+    tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
         "One pulse repairs sixteen for four XP, including on a repeated click");
     finish(cross, level);
     bank.extractExperience(1, false);
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 1 && cross.process().target.getDamageValue() == 5
         && AnvilExperience.available(player) == 30, "Never fall back to player XP for a short bank");
     bank.insertExperience(1, false);
     level.removeBlock(core, false);
     var replacement = bank(level, core);
     replacement.insertExperience(2, false);
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     check(h, replacement.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
         "A new anvil at the same coordinates cannot inherit a binding");
     RunicLink.select(player, core).write(rod);
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     finish(cross, level);
     player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     WorkshopArray.use(cross, player, MAIN_HAND, WorkshopPort.TARGET);
     check(h, ItemStack.matches(expected, player.getMainHandItem()) && replacement.storedExperience() == 0
         && cross.process().target.isEmpty(), "Final five durability cost two XP, preserving the name");
+
+    // Reuse the rune in place. Spindle's B must not carry over to the Willow.
+    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE).cells)
+      if (cell.symbol() != '@') level.removeBlock(cell.at(at, Direction.NORTH), false);
+    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, 2).cells)
+      if (cell.symbol() != '@') level.setBlockAndUpdate(cell.at(at, Direction.NORTH),
+          cell.state(WorkshopKind.ARRAY, Direction.NORTH));
+    check(h, cross.refresh(level) && cross.layout() == 2 && cross.design() == 0,
+        "Rebuilding a spider as Soul Willow should select Lanternheart");
+  }
+
+  private static void tapCocoon(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player) {
+    var cell = be.getBlockPos().west(2).above();
+    var button = Vec3.atCenterOf(cell).add(0, 0, -0.5);
+    var hit = player.level().clip(new ClipContext(player.getEyePosition(), button.add(0, 0, 0.02),
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(cell)
+        && hit.getLocation().distanceToSqr(button) < 0.001, "Reach the blue cocoon button from the front");
+    player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
   }
 
   private static void pull(WorkshopBlockEntity be, ServerPlayer player) {
@@ -111,7 +153,7 @@ public final class WorkshopArrayTests {
     for (int i = 0; i < 24; i++) WorkshopArray.tick(be, level);
   }
 
-  private static AncientAnvilBlockEntity bank(ServerLevel level, BlockPos pos) {
+  static AncientAnvilBlockEntity bank(ServerLevel level, BlockPos pos) {
     level.setBlockAndUpdate(pos, AncientAnvilContent.ANVIL.get().defaultBlockState());
     AncientAnvilBlockEntity.refresh(level, pos, level.getBlockState(pos));
     return (AncientAnvilBlockEntity) level.getBlockEntity(pos);

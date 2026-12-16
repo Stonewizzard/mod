@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import com.example.examplemod.RegionalStudies;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -39,6 +40,9 @@ final class RegionalVisualQa {
       if (batch * 3 + n < CHALLENGES.length)
         inv.setItem(n, GeodeShell.unopened(CHALLENGES[batch * 3 + n]));
     }
+    if (batch * 3 + 1 == CHALLENGES.length)
+      inv.setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.SHALE,
+          GeodeShell.MYCELIAL, GeodeShell.MOSSY));
     inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
     inv.setItem(4, new ItemStack(Items.BRUSH));
     inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
@@ -99,6 +103,28 @@ final class RegionalVisualQa {
         nextBatch(player);
         return;
       }
+      case "regional_rosin" -> {
+        current = origin;
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.PETRIFIED,
+            GeodeShell.AMBER, GeodeShell.MYCELIAL));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_bog", "regional_truffle", "regional_saltmarsh", "regional_sundew" -> {
+        // Use the same isolated pedestal for all Bog approaches.
+        current = origin.north(4);
+        player.level().removeBlock(current, false);
+        player.level().setBlock(current.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
+        var bog = SpecimenVolume.Deposit.BOG;
+        player.getInventory().setItem(1, switch (action) {
+          case "regional_bog" -> RegionalStudies.sample(123, bog);
+          case "regional_truffle" -> RegionalStudies.layered(123, bog, GeodeShell.MYCELIAL);
+          case "regional_sundew" -> RegionalStudies.layered(123, bog,
+              GeodeShell.AMBER, GeodeShell.CORAL, GeodeShell.REEDED);
+          default -> RegionalStudies.layered(123, bog, GeodeShell.SALT, GeodeShell.REEDED);
+        });
+        player.inventoryMenu.broadcastChanges();
+      }
       case "regional_left" -> current = origin.east(2);
       case "regional_center" -> current = origin;
       case "regional_right" -> current = origin.west(2);
@@ -121,18 +147,100 @@ final class RegionalVisualQa {
       return;
     }
     var foot = Vec3.atBottomCenterOf(current);
+    int rows = player.level().getBlockEntity(current) instanceof SpecimenBlockEntity be
+        ? be.volume().height() : SpecimenVolume.SIZE;
     switch (action) {
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
       case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
+      // Look straight down at the gold approach stripe (9, 12, 3), outside the nest.
+      case "regional_brood_stripe" -> look(player, foot.add(.09375, 3.1, -.28125), foot.add(.09375, 0, -.28125));
+      // Stay in the gap between samples. Sight the west channel or the lip below either exit.
+      case "regional_brood_mouth", "regional_brood_west", "regional_brood_east" -> {
+        double height = action.equals("regional_brood_mouth") ? .78125 : .71875;
+        double side = action.equals("regional_brood_east") ? 1.15 : -1.15;
+        look(player, foot.add(side, height, .03125), foot.add(0, height, .03125));
+      }
+      case "regional_river_west", "regional_river_east", "regional_river_next_west", "regional_river_next_east" -> {
+        boolean next = action.startsWith("regional_river_next_");
+        double x = action.endsWith("east") ? .34375 : -.34375;
+        double z = next ? .09375 : -.40625;
+        look(player, foot.add(x, 3.1, z), foot.add(x, 0, z));
+      }
+      case "regional_cinder_rim", "regional_cinder_floor", "regional_cinder_cooled" -> {
+        double x = action.endsWith("rim") ? -.34375 : action.endsWith("floor") ? -.09375 : .34375;
+        look(player, foot.add(x, 3.1, .03125), foot.add(x, 0, .03125));
+      }
+      case "regional_fault_north", "regional_fault_south" -> {
+        double offset = action.endsWith("north") ? -.03125 : .03125;
+        look(player, foot.add(offset, 3.1, 7 * offset), foot.add(offset, 0, 7 * offset));
+      }
+      case "regional_lichen_nw", "regional_lichen_ne", "regional_lichen_sw", "regional_lichen_se",
+          "regional_lichen_west", "regional_lichen_east" -> {
+        int x = action.endsWith("west") ? 3 : action.endsWith("east") ? 11 : action.endsWith("w") ? 2 : 10;
+        int z = action.endsWith("st") ? 8 : action.contains("_n") ? 2 : 10;
+        var spot = foot.add((x - 7.5) / 16, 0, (z - 7.5) / 16);
+        look(player, spot.add(0, 3.1, 0), spot);
+      }
+      case "regional_fan_n", "regional_fan_s" -> {
+        boolean north = action.endsWith("_n");
+        var spot = foot.add(north ? -.28125 : .21875, 0, north ? -.40625 : .40625);
+        look(player, spot.add(0, 3.1, 0), spot);
+      }
+      case "regional_resin_w", "regional_resin_e" -> {
+        var spot = foot.add(action.endsWith("_w") ? -.28125 : .21875, 0, -.03125);
+        look(player, spot.add(0, 3.1, 0), spot);
+      }
+      case "regional_rosin_high" -> look(player, foot.add(-1.4, 13.5 / 18, -.15625),
+          foot.add(0, 13.5 / 18, -.15625));
+      case "regional_rosin_low" -> look(player, foot.add(-.15625, 10.5 / 18, -2.23),
+          foot.add(-.15625, 10.5 / 18, 0));
+      case "regional_rosin_view" -> look(player, foot.add(-1.4, 1.25, -1.85), foot.add(0, .53, 0));
+      case "regional_truffle_roof" -> look(player, foot.add(.03125, 3.1, -.40625),
+          foot.add(.03125, 0, -.40625));
+      case "regional_truffle_west", "regional_truffle_east" -> {
+        int side = action.endsWith("west") ? -1 : 1;
+        look(player, foot.add(side * 1.8, player.getEyeHeight() - 1, .03125),
+            foot.add(side * .5, 8.5 / rows, .03125));
+      }
+      case "regional_truffle_north", "regional_truffle_south", "regional_truffle_rear_high",
+          "regional_truffle_drain", "regional_truffle_drain_high" -> {
+        boolean drain = action.startsWith("regional_truffle_drain");
+        int side = drain || action.endsWith("north") ? -1 : 1;
+        double height = player.getEyeHeight() - (action.endsWith("high") ? 0 : 1);
+        // The removed cap still counts towards the grid height. Aim at row 2 on the wall.
+        look(player, foot.add(.03125, height, side * 1.8),
+            foot.add(.03125, (drain ? 2.5 : 8.5) / rows, side * .5));
+      }
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
           Vec3.atCenterOf(origin).add(0, -.25, 0));
       case "regional_tower" -> look(player, foot.add(-.28125, .59375, -2.23), foot.add(-.28125, .59375, 0));
+      // Center the cursor on the north lightning fork at cell (8, 10, 0).
+      case "regional_fork" -> look(player, foot.add(.03125, .65625, -2.23), foot.add(.03125, .65625, 0));
+      case "regional_lip" -> look(player, foot.add(-.28125, 3.1, -.28125), foot.add(-.28125, 0, -.28125));
+      // Floor is one block below the specimen. Sight the north face of (3, 13, 3)
+      // through the two-cell recess, allowing clearance under the lip from the stand.
+      case "regional_ground", "regional_stand" -> {
+        double height = player.getEyeHeight() - (action.equals("regional_ground") ? 1 : 0);
+        look(player, foot.add(-.28125, height, -4), foot.add(-.28125, .834, -.3125));
+      }
+      // Northeast cap, opposite the intact pull. Aim through the air above the low lip.
+      case "regional_nick_north" -> look(player, foot.add(.21875, .84375, -2.23), foot.add(.21875, .84375, 0));
+      case "regional_nick_east" -> look(player, foot.add(1.15, .84375, -.21875), foot.add(0, .84375, -.21875));
+      case "regional_clipped" -> look(player, foot.add(.21875, .59375, -2.23), foot.add(.21875, .59375, 0));
+      case "regional_stump" -> look(player, foot.add(.21875, 3.1, -.21875), foot.add(.21875, 0, -.21875));
+      case "regional_spores" -> look(player, foot.add(-.21875, .59375, -2.23), foot.add(-.21875, .59375, 0));
       case "regional_face" -> look(player, foot.add(.03125, .59375, -2.23), foot.add(.03125, .59375, 0));
       case "regional_view" -> look(player, foot.add(1.2, 1.97, -2.1), foot.add(0, .48, 0));
       default -> look(player, foot.add(.02, 2.14, -2.25), foot.add(0, -.1, 0));
     }
+  }
+
+  private static JsonArray cells(java.util.BitSet mask) {
+    var indices = new JsonArray();
+    mask.stream().forEach(indices::add);
+    return indices;
   }
 
   static void observe(Minecraft mc, JsonObject state) {
@@ -150,14 +258,20 @@ final class RegionalVisualQa {
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
     state.addProperty("fieldVariant", v.deposit().name());
+    state.addProperty("fieldPose", v.pose().name());
+    state.addProperty("fieldEyeY", Math.round((mc.player.getEyePosition().y - at.getY()) * 100));
     state.addProperty("fieldCuts", v.cleared());
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
+    boolean traceBog = v.deposit() == SpecimenVolume.Deposit.BOG;
+    if (traceBog) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);
     var stroke = v.preview(i, hit.getDirection(), SpecimenVolume.Tool.of(ArchaeologyContent.role(held)));
     state.addProperty("fieldHit", i);
+    state.addProperty("fieldFace", hit.getDirection().name());
+    if (traceBog) state.add("fieldPreviewCells", cells(stroke.cells()));
     state.addProperty("fieldPreview", stroke.cells().cardinality());
     state.addProperty("fieldRisk", stroke.damage());
   }

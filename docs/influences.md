@@ -1,12 +1,12 @@
 # Component influences
 
-Influence is a permanent property assigned **only by the Influencer**. Every excavated piece, existing saved piece, and Creative test piece starts uninfluenced. A modifier's thematic tag is separate: an uninfluenced piece may roll an ordinary tagged modifier without acquiring its influence.
+Use the [Influence Altar](workflows/workshop-controls.md#other-component-workshops) or an existing Influencer to assign a permanent influence. Every excavated piece, existing saved piece, and Creative test piece starts uninfluenced. A modifier's thematic tag is separate: an uninfluenced piece may roll an ordinary tagged modifier without acquiring its influence.
 
 Most modifiers remain neutral. The initial influences are **Nether** and **End**.
 
 ## Prototype workflow
 
-The Influencer is a recipe-free Creative/Functional Blocks workstation using a plain vanilla block texture. It accepts the same recovered components as the other stations; only components with active modifier pools can be influenced. Unexcavated artifacts and finished equipment are rejected.
+The Influencer is a recipe-free prototype in [Ancient Discoveries Testing](../README.md#creative-testing). It accepts the same recovered components as the other stations; only components with active modifier pools can be influenced. Unexcavated artifacts and finished equipment are rejected.
 
 1. Put a recovered component in the input.
 2. Choose Nether or End. This permanently assigns that influence and rerolls unlocked modifiers.

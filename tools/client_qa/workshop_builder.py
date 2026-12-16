@@ -3,6 +3,19 @@ import json
 import time
 
 
+# Close views for the current Builder designs. Legacy variants have separate process tests.
+DETAILS = {
+    1: ('suspension', 'clearance', 'yoke', 'quench'),
+    2: ('moonfall', 'crescent', 'optics'),
+    3: ('waterfall', 'trough', 'ice', 'basin'),
+    4: ('candle', 'atlas', 'lens_top', 'lens', 'stamp'),
+    5: ('key',),
+    6: ('realms', 'nether', 'end'),
+    8: ('lantern',),
+    9: ('spindle',),
+}
+
+
 def run(qa, process, chat, expect, capture):
     def key(k):
         process("xdotool", "key", k)
@@ -17,6 +30,7 @@ def run(qa, process, chat, expect, capture):
 
     key("Escape")
     expect(screen="InGame")
+    chat("difficulty peaceful")
     chat("time set noon")
     chat("give @s examplemod:workshop_builder")
     chat("give @s iron_ingot")
@@ -42,6 +56,8 @@ def run(qa, process, chat, expect, capture):
     key("F1")
     capture("workshop-builder-pair", 1)
     key("F1")
+    # Start the matched gallery on fresh grass, out of sight of the two builds.
+    chat("tp @s 60.5 ~ 8 180 14")
     log = (qa / "client.log").read_text(errors="replace")
     for marker in ("GUARDIAN_OK", "PRESS_OK"):
         assert "[Dev] " + marker in log, marker

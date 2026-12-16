@@ -12,17 +12,15 @@ PACK = ROOT / "docs/playtest/workshops.zip"
 
 # Command, X at the center of the build, distance north to the front row in /function ad:all.
 COURT = {
-    ("FOUNDRY", 1): ("guardian", -6, 3),
-    ("STILL", 1): ("press", 6, 3),
-    ("FOUNDRY", 0): ("foundry", -7, 11),
-    ("STILL", 0): ("still", 6, 11),
-    ("BATH", 0): ("bath", -11, 17),
-    ("UNVEILER", 0): ("unveil", -3, 17),
-    ("TRANSFER", 0): ("transfer", 6, 17),
-    ("INFLUENCE", 0): ("influence", -12, 25),
-    ("SCULK", 0): ("sculk", -4, 25),
-    ("ARRAY", 0): ("circle", 4, 25),
-    ("ARRAY", 1): ("cross", 12, 25),
+    ("FOUNDRY", 1): ("foundry", -6, 3),
+    ("STILL", 1): ("still", 6, 3),
+    ("BATH", 1): ("bath", -11, 9),
+    ("UNVEILER", 1): ("unveil", -11, 15),
+    ("TRANSFER", 1): ("transfer", 11, 7),
+    ("INFLUENCE", 0): ("influence", -11, 19),
+    ("SCULK", 1): ("temple", 0, 10),
+    ("ARRAY", 2): ("willow", -11, 26),
+    ("ARRAY", 11): ("spindle", 11, 26),
 }
 BLOCKS = {
     "#": "runestone", "g": "runeglass", "r": "red_runeglass", "b": "blue_runeglass",
@@ -43,9 +41,15 @@ def plans():
         numbers = [int(n) for n in re.findall(r'\d+', args.split('"')[0])]
         layout, left, front = ([0] + numbers if len(numbers) == 2 else numbers)
         layers = [s.split("/") for s in re.findall(r'"([^"]+)"', args)]
-        assert layers[0][front][left] == "@"
+        # The temple controller sits five blocks above the foot of its staircase.
+        # Keep the pack anchored at ground level even when the rune is elevated.
+        assert any(rows[front][left] == "@" for rows in layers)
         assert len({len(rows) for rows in layers}) == len({len(row) for rows in layers for row in rows}) == 1
         assert sum(row.count("@") for rows in layers for row in rows) == 1
+        # The retired plans only serve previously saved controllers.
+        if (layout == 0 and kind in ("FOUNDRY", "STILL", "BATH", "UNVEILER", "TRANSFER", "SCULK")
+                or kind == "ARRAY" and layout not in (2, 11)):
+            continue
         result[kind, layout] = (layers, kinds[kind] + "_rune")
     assert result.keys() == COURT.keys()
     return result
@@ -103,7 +107,13 @@ def build():
         s.split(" ")[4] for name, content in files.items() if name.endswith(".mcfunction")
         for s in content.splitlines() if s.startswith("setblock "))
     function("all", all_lines)
-    function("check", verify + ['tellraw @s "All 11 workshops formed."'])
+    function("check", verify + [f'tellraw @s "All {len(COURT)} workshops formed."'])
+    # Old shortcut names still place the supported frames.
+    function("guardian", ["function ad:foundry"])
+    function("press", ["function ad:still"])
+    function("sculk", ["function ad:temple"])
+    function("circle", ["function ad:willow"])
+    function("cross", ["function ad:spindle"])
     data = BytesIO()
     with ZipFile(data, "w") as z:
         for name, content in files.items():

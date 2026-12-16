@@ -158,6 +158,9 @@ jobs:
 
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if 'tools/client_qa/creative.py' in paths or any(p.endswith('/CreativeVisualQa.java') for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=creative\n')
+              raise SystemExit(0)
           if any(p.endswith(('/WorkshopBuilderItem.java', '/workshop_builder.py')) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshop_builder\n')
               raise SystemExit(0)
@@ -229,7 +232,7 @@ jobs:
         if: github.head_ref == 'codex/vault-trial'
         run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"
       - name: Drive the actual Minecraft window
-        timeout-minutes: 12
+        timeout-minutes: 16
         env:
           CLIENT_QA_SCOPE: ${{ github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -256,8 +259,11 @@ jobs:
             build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png
             build/client-qa/captures/casting-*.png
+            build/client-qa/captures/creative-*.png
             build/client-qa/captures/runeglass-*.png
             build/client-qa/captures/workshop-*.png
+            build/client-qa/captures/workshop-temple*.mp4
+            build/client-qa/captures/workshop-realms.mp4
             build/client-qa/captures/vise-*.png
             build/client-qa/captures/rune-standing-*.png
             build/client-qa/captures/anvil-smithing-*.png
@@ -270,4 +276,12 @@ jobs:
             build/client-qa/result.json
             build/client-qa/state.json
             build/client-qa/client.log
+          retention-days: 14
+      - name: Upload close views of the foundry and temple cycles
+        if: always() && env.CLIENT_QA_SCOPE == 'workshop_builder' && matrix.seed == 20261213
+        uses: actions/upload-artifact@v4
+        with:
+          name: workshop-motions
+          path: build/client-qa/captures/workshop-live-*.mp4
+          if-no-files-found: ignore
           retention-days: 14

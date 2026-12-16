@@ -8,6 +8,8 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -56,28 +58,107 @@ public final class WorkshopTests extends GameTestInstance {
     h.succeed();
   }
 
+  /** Drive the gallery from its fixed camera in the disposable client QA world.
+   * Use actual operations and payments so the motion comes from server ticks. */
+  public static void galleryCycle(ServerPlayer player, BlockPos at) {
+    var level = player.level();
+    if (!(level.getBlockEntity(at) instanceof WorkshopBlockEntity be) || !be.formed()) return;
+    var hand = InteractionHand.MAIN_HAND;
+    var held = player.getItemInHand(hand);
+    var mode = player.gameMode.getGameModeForPlayer();
+    try {
+      player.setGameMode(GameType.CREATIVE);
+      if (!be.process().target.isEmpty()) {
+        // Retrieve the finished piece before changing exhibits to avoid drops in the next shot.
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        be.use(level, player, hand, WorkshopPort.TARGET);
+      } else if (be.kind() == WorkshopKind.ARRAY) {
+        var core = at.south(10).above(4);
+        var bank = WorkshopArrayTests.bank(level, core);
+        var rod = new ItemStack(RunicContent.ROD.get());
+        RunicLink.select(player, core).write(rod);
+        if (be.layout() == 2) {
+          level.addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(level,
+              at.getX() + .5, at.getY() + 1.2, at.getZ() + .5, 3));
+        } else {
+          bank.insertExperience(4, false);
+          var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          tool.setDamageValue(21);
+          player.setItemInHand(hand, tool);
+          be.use(level, player, hand, WorkshopPort.TARGET);
+        }
+        player.setItemInHand(hand, rod);
+        be.use(level, player, hand, WorkshopPort.PULL);
+        bank.extractExperience(bank.storedExperience(), false);
+        level.removeBlock(core, false);
+      } else if (be.kind() == WorkshopKind.BATH || be.kind() == WorkshopKind.UNVEILER) {
+        player.setItemInHand(hand, be.kind() == WorkshopKind.BATH ? StrengthViseTests.target()
+            : ComponentWorkTests.ancient(ArtifactProfile.Find.PICKAXE_LEFT, 4));
+        be.use(level, player, hand, WorkshopPort.TARGET);
+        be.use(level, player, hand, WorkshopPort.PULL);
+        player.setShiftKeyDown(true);
+        be.use(level, player, hand, WorkshopPort.PULL);
+      }
+    } finally {
+      player.setShiftKeyDown(false);
+      player.setItemInHand(hand, held);
+      player.setGameMode(mode);
+    }
+  }
+
+  // The 13-wide temple doesn't fit inside empty_drop_test. Reserve one empty
+  // volume in its chunk before testing any of the obstructed placements.
+  // Reuse it for every rotation so leftovers from earlier attempts still fail.
+  private static BlockPos builderSpace(GameTestHelper h) {
+    var room = h.absolutePos(new BlockPos(3, 48, 3));
+    var center = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
+    var level = h.getLevel();
+    for (; level.isInWorldBounds(center.above(7)); center = center.above(9)) {
+      boolean clear = true;
+      for (var at : BlockPos.betweenClosed(center.offset(-6, -1, -6), center.offset(6, 7, 6))) {
+        if (!level.isEmptyBlock(at)) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) return center;
+    }
+    throw h.assertionException("No empty space for the workshop placement tests");
+  }
+
   private void builder(GameTestHelper h) {
     var level = h.getLevel();
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
-    // The test room is only eight blocks wide. Place above its barrier walls.
-    var center = h.absolutePos(new BlockPos(3, 12, 3));
-    level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
-    var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
+    var middle = builderSpace(h);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
-    var context = new UseOnContext(player, hand, hit);
-    if (WorkshopBuilderItem.Design.values().length != WorkshopPattern.ALL.size())
-      throw h.assertionException("Every workshop layout needs a Creative selection");
+    if (WorkshopBuilderItem.Design.values().length != 9)
+      throw h.assertionException("Missing Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
+      int style = new int[]{0, 2, 0, 1, 0, 0, 1, 0, 1}[design.ordinal()];
+      if (WorkshopBuilderItem.style(stack) != style) throw h.assertionException("Cannot choose style " + style);
+      var footprint = design.footprint();
+      var plan = footprint.pattern;
+      WorkshopSurfaceTests.check(plan);
       for (var front : Direction.Plane.HORIZONTAL) {
+        // Work within a single loaded chunk, above neighboring fixtures and their mock players.
+        var center = middle.relative(front, (footprint.maxZ - footprint.minZ) / 2);
+        level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
+        var context = new UseOnContext(player, hand, hit);
         var eye = Vec3.atBottomCenterOf(center.relative(front, 3));
         player.snapTo(eye.x, eye.y, eye.z, front.getOpposite().toYRot(), 28);
-        var origin = design.origin(center, front);
-        var plan = design.pattern;
+        var origin = footprint.origin(center, front);
         var obstacle = plan.cells.getLast().at(origin, front);
+        for (var cell : plan.cells) {
+          var at = cell.at(origin, front);
+          if (!level.isEmptyBlock(at))
+            throw h.assertionException("Before " + design + " " + style + " " + front
+                + " found " + level.getBlockState(at) + " at " + at);
+        }
         level.setBlock(obstacle, Blocks.BARREL.defaultBlockState(), 2);
         var barrel = level.getBlockEntity(obstacle);
         if (stack.getItem().useOn(context) != InteractionResult.FAIL || level.getBlockEntity(obstacle) != barrel)
@@ -85,34 +166,166 @@ public final class WorkshopTests extends GameTestInstance {
         for (var cell : plan.cells) {
           var at = cell.at(origin, front);
           if (!at.equals(obstacle) && !level.isEmptyBlock(at))
-            throw h.assertionException("Partial build at " + at);
+            throw h.assertionException("Partial " + design + " " + style + " " + front
+                + " left " + level.getBlockState(at) + " at " + at);
         }
         level.removeBlock(obstacle, false);
-        stack.getItem().useOn(context);
+        var placed = stack.getItem().useOn(context);
         if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
             || !be.refresh(level) || be.kind() != plan.kind || be.layout() != plan.layout
             || be.front() != front || stack.getCount() != 1)
-          throw h.assertionException("Builder failed for " + design + " facing " + front);
+          throw h.assertionException("Builder failed for " + design + " facing " + front
+              + " at " + origin + " result " + placed + " missing " + plan.missing(level, origin, front, player));
+        if (!be.refresh(level) || be.design() != style)
+          throw h.assertionException("Failed design change " + design + " " + style);
+        var state = level.getBlockState(origin);
+        var socket = state.getShape(level, origin);
+        if (!state.getValue(WorkshopBlock.INSET) || socket.isEmpty())
+          throw h.assertionException("Missing work surface on " + design + " " + style);
+        if (plan.guardian() && (socket.bounds().minY != 0 || socket.toAabbs().stream()
+            .anyMatch(box -> box.maxX > .125 && box.minX < .875 && box.maxZ > .125 && box.minZ < .875 && box.maxY > 13 / 16.0)))
+          throw h.assertionException("Crucible must rest at floor level");
+        for (var cell : plan.cells) {
+          if (!cell.frame() && !plan.realmFitting(cell) && !(plan.hasFittedValve() && cell.symbol() == 'P')) continue;
+          var at = cell.at(origin, front);
+          var actual = level.getBlockState(at);
+          if (actual != WorkshopFrameBlock.formed(plan, cell, front, style)
+              || actual.getShape(level, at).isEmpty() != openAtRest(plan, cell)
+              || actual.getCollisionShape(level, at).isEmpty() != openAtRest(plan, cell))
+            throw h.assertionException("Missing " + design + " " + style + " " + front + " " + cell);
+        }
+        if (plan.spindle()) {
+          for (int distance : new int[] {1, 2}) {
+            var at = origin.relative(front, distance);
+            if (!level.isEmptyBlock(at) || !level.isEmptyBlock(at.above()))
+              throw h.assertionException("Spindle entrance must remain open in " + front);
+          }
+        }
+        if (plan.temple()) {
+          level.setBlockAndUpdate(origin.above(), Blocks.STONE.defaultBlockState());
+          if (be.refresh(level)) throw h.assertionException("Temple operated through a blocked offering");
+          level.removeBlock(origin.above(), false);
+          if (!be.refresh(level)) throw h.assertionException("Clearing the altar should restore the temple");
+          player.setItemInHand(hand, StrengthViseTests.target());
+          be.use(level, player, hand, WorkshopPort.TARGET);
+          if (!be.process().target.isEmpty()) throw h.assertionException("Temple usable from below");
+          player.setItemInHand(hand, stack);
+        }
+        var tag = be.getUpdateTag(level.registryAccess());
+        if (plan.kind == WorkshopKind.BATH || plan.kind == WorkshopKind.INFLUENCE
+            || plan.kind == WorkshopKind.TRANSFER || plan.kind == WorkshopKind.UNVEILER) {
+          player.setItemInHand(hand, StrengthViseTests.target());
+          be.use(level, player, hand, WorkshopPort.TARGET);
+          if (plan.kind == WorkshopKind.BATH) {
+            tapFrame(level, origin, front, player, 16,25,-13);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 29,18,-2);
+            if (be.process().phase != WorkshopProcess.IDLE)
+              throw h.assertionException("Old ice must not arm the copper button " + front);
+            player.setShiftKeyDown(false);
+            tapFrame(level, origin, front, player, 29,18,-2);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 29,18,-2);
+          } else if (plan.kind == WorkshopKind.TRANSFER || plan.kind == WorkshopKind.UNVEILER) {
+            boolean forge = plan.fittedForge();
+            var before = be.process().target.copy();
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+            if (forge) tapFrame(level, origin, front, player, 11,28,-6);
+            else tapFrame(level, origin, front, player, -18,17,-4);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+            if (be.process().phase != WorkshopProcess.IDLE || !ItemStack.matches(before, be.process().target))
+              throw h.assertionException("Selection must disarm the previous preview " + design + " " + front);
+            player.setShiftKeyDown(false);
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+          } else {
+            tapFrame(level, origin, front, player, 15,9,-7);
+            if (be.process().choice != 1 || be.process().phase != WorkshopProcess.IDLE)
+              throw h.assertionException("Right button must preview End " + front);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, -15,9,-7);
+            if (be.process().phase != WorkshopProcess.IDLE)
+              throw h.assertionException("Nether must not confirm End " + front);
+            player.setShiftKeyDown(false);
+            tapFrame(level, origin, front, player, -15,9,-7);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, -15,9,-7);
+            if (ComponentInfluences.current(be.process().target) != ModifierInfluence.NETHER)
+              throw h.assertionException("Left button must apply Nether " + front);
+          }
+          player.setShiftKeyDown(false);
+          if (be.process().phase != WorkshopProcess.TREAT)
+            throw h.assertionException("Confirm the reviewed treatment on " + design + " " + front);
+          player.setItemInHand(hand, stack);
+        }
+        be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        if (!be.refresh(level) || be.design() != style || be.layout() != plan.layout)
+          throw h.assertionException("Lost layout or style on reload for " + design);
         level.removeBlock(origin, false);
         for (var cell : plan.cells) level.setBlock(cell.at(origin, front), Blocks.AIR.defaultBlockState(), 2);
+        level.removeBlock(center.below(), false);
       }
+      stack.getItem().use(level, player, hand);
+      if (WorkshopBuilderItem.style(stack) != style)
+        throw h.assertionException("Use in air changed the selected design for " + design);
       player.setShiftKeyDown(true);
-      stack.getItem().useOn(context);
+      stack.getItem().use(level, player, hand);
       player.setShiftKeyDown(false);
     }
-    level.removeBlock(center.below(), false);
     if (WorkshopBuilderItem.selected(stack) != WorkshopBuilderItem.Design.GUARDIAN)
       throw h.assertionException("Builder must wrap to the guardian");
   }
 
   private void shapes(GameTestHelper h) {
     var level = h.getLevel();
-    var pos = h.absolutePos(new BlockPos(3, 2, 3));
     for (var pattern : WorkshopPattern.ALL) {
+      var pos = h.absolutePos(new BlockPos(3, 2, 3));
+      if (pattern.temple()) pos = new BlockPos((pos.getX() & ~15)+8, 38, (pos.getZ() & ~15)+8);
+      if (pattern.retired()) {
+        var retired = WorkshopPattern.build(level, pos, Direction.NORTH, pattern.kind, pattern.layout);
+        if (pattern.kind == WorkshopKind.ARRAY && pattern.layout == 7) {
+          // An old railway can also satisfy the smaller layout. Recreate the saved
+          // assembly, including the two front frame states and its loaded drill.
+          if (!retired.formed() || retired.layout() != WorkshopPattern.SPINDLE)
+            throw h.assertionException("Fresh loom must form the compact layout");
+          retired.process().target = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          for (int original : new int[]{0, 2, 1}) {
+            WorkshopPattern.of(WorkshopKind.ARRAY, retired.layout()).assemble(level, pos, Direction.NORTH, false);
+            var data = retired.getUpdateTag(level.registryAccess());
+            data.putInt("Layout", 7);
+            data.putInt("Design", original);
+            retired.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+            pattern.assemble(level, pos, Direction.NORTH, true);
+            if (!retired.refresh(level) || retired.layout() != (original == 1 ? WorkshopPattern.SPINDLE : 7)
+                || retired.design() != original || !retired.process().target.is(ExampleMod.ARCHAEOLOGY_DRILL.get()))
+              throw h.assertionException("Lost saved loom, drill or repair choice " + original);
+          }
+          if (!level.getBlockState(pos.north()).is(AncientAnvilContent.RUNESTONE.get())
+              || !level.getBlockState(pos.north(2)).is(RuneglassContent.get("clear")))
+            throw h.assertionException("Return surplus rail cells to their original materials");
+          retired.process().target = ItemStack.EMPTY;
+          level.removeBlock(pos, false);
+          for (var c : pattern.cells) level.setBlock(c.at(pos, Direction.NORTH), Blocks.AIR.defaultBlockState(), 2);
+          continue;
+        }
+        if (retired.formed()) throw h.assertionException("Retired layout still forms " + pattern.kind + pattern.layout);
+        var old = retired.getUpdateTag(level.registryAccess());
+        old.putInt("Layout", pattern.layout);
+        old.remove("LegacyFrame");
+        retired.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), old));
+        if (!retired.refresh(level) || retired.getBlockState().getValue(WorkshopBlock.INSET) != pattern.hasInset())
+          throw h.assertionException("Existing frame needs a working legacy controller " + pattern.kind + pattern.layout);
+        level.removeBlock(pos, false);
+        for (var c : pattern.cells) level.setBlock(c.at(pos, Direction.NORTH), Blocks.AIR.defaultBlockState(), 2);
+        continue;
+      }
       for (var front : Direction.Plane.HORIZONTAL) {
         var be = WorkshopPattern.build(level, pos, front, pattern.kind, pattern.layout);
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
+        if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
         if (pattern.guardian()) guardian(h, be, pattern);
         if (pattern.press()) press(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
@@ -121,7 +334,7 @@ public final class WorkshopTests extends GameTestInstance {
           throw h.assertionException("Frame must replace the raw stone " + label);
         level.removeBlock(gap, false);
         if (be.refresh(level) || be.formed()) throw h.assertionException("Missing stone " + label);
-        for (var c : pattern.cells) if (c.frame() && !c.equals(cell)
+        for (var c : pattern.cells) if ((c.frame() || pattern.addedFrame(c)) && !c.equals(cell)
             && level.getBlockState(c.at(pos, front)) != c.state(pattern.kind, front))
           throw h.assertionException("Dismantle restores " + c + " in " + label);
         level.setBlockAndUpdate(gap, cell.state(pattern.kind, front));
@@ -130,17 +343,30 @@ public final class WorkshopTests extends GameTestInstance {
           level.setBlock(c.at(pos, front), Blocks.AIR.defaultBlockState(), 2);
       }
     }
+    var pos = h.absolutePos(new BlockPos(3, 2, 3));
     var ring = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.ARRAY, 0);
-    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, 1).cells) {
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE).cells) {
       var at = c.at(pos, Direction.NORTH);
-      if (c.symbol() == '#' && level.getBlockState(at).isAir())
-        level.setBlockAndUpdate(at, AncientAnvilContent.RUNESTONE.get().defaultBlockState());
+      if (c.symbol() != '_' && c.symbol() != '@')
+        level.setBlockAndUpdate(at, c.state(WorkshopKind.ARRAY, Direction.NORTH));
     }
-    if (ring.refresh(level)) throw h.assertionException("Never activate two overlapping circuits");
-    for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 2, 2)))
+    if (!ring.refresh(level) || ring.layout() != WorkshopPattern.SPINDLE) throw h.assertionException("Retired floor must not mask a current pattern");
+    for (var at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 3, 2)))
       level.removeBlock(at.immutable(), false);
     // Remove a channel mid-infusion, save/load the paused operation, then mine the rune.
     var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.STILL, 0);
+    var saved = be.getUpdateTag(level.registryAccess());
+    saved.putInt("Layout", 0);
+    saved.remove("LegacyFrame");
+    saved.putInt("Distillate", 2);
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+    if (be.layout() != 0 || be.process().fluid != 2)
+      throw h.assertionException("Lost old unformed still with a banked balance");
+    saved.putInt("Ticks", 60);
+    saved.putInt("Duration", 60);
+    saved.putInt("Phase", WorkshopProcess.INFUSE);
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+    if (!be.refresh(level)) throw h.assertionException("Existing Still should resume");
     var p = be.process();
     p.fluid = 3;
     p.target = StrengthViseTests.target();
@@ -208,6 +434,31 @@ public final class WorkshopTests extends GameTestInstance {
       throw h.assertionException("Repair must distill one donor exactly once");
   }
 
+  /** Resolve an actual client crosshair hit with the same coordinates as a server click. */
+  public static WorkshopPort aimedControl(WorkshopBlockEntity be, BlockHitResult hit) {
+    var plan = WorkshopPattern.of(be.kind(), be.layout());
+    return WorkshopControls.pick(plan, be.getBlockPos(), be.front(), hit.getLocation());
+  }
+
+  private static void tapFrame(ServerLevel level, BlockPos origin, Direction front,
+      ServerPlayer player, int x, int y, int z) {
+    var right = front.getCounterClockWise();
+    var aim = Vec3.atBottomCenterOf(origin).add((x*right.getStepX()-z*front.getStepX())/16.0,
+        y/16.0, (x*right.getStepZ()-z*front.getStepZ())/16.0);
+    var pos = BlockPos.containing(aim);
+    var hit = new BlockHitResult(aim, front, pos, false);
+    WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND, hit);
+  }
+
+  private static boolean openAtRest(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    if (plan.realmFitting(cell)) return true;
+    if ((plan.spindle() || plan.fittedForge()) && cell.x() == 1 && cell.z() == -1
+        && (cell.y() == 1 || cell.y() == 2)) return true;
+    return plan.guardian() && (cell.y() == 1 && Math.abs(cell.x()) == 1 && cell.z() == 0
+        || cell.y() == 2 && (cell.x() == 3 || cell.x() == 5) && cell.z() == -1
+        || cell.y() == 3 && cell.x() == 4 && cell.z() == -1);
+  }
+
   private void guardian(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {
     var level = h.getLevel();
     var pos = be.getBlockPos();
@@ -217,18 +468,25 @@ public final class WorkshopTests extends GameTestInstance {
       var at = cell.at(pos, front);
       var state = level.getBlockState(at);
       if (!WorkshopFrameBlock.matches(state, pattern, cell, front)
-          || state.getShape(level, at).isEmpty())
+          || state.getShape(level, at).isEmpty() != openAtRest(pattern, cell))
         throw h.assertionException("Unreachable guardian part " + cell + " facing " + front);
     }
     var batch = be.process();
+    var shaft = pos.above(2);
+    var chain = level.getBlockState(shaft);
+    if (chain.getShape(level, shaft).toAabbs().size() < 2)
+      throw h.assertionException("Missing suspension in the open shaft " + front);
     batch.hot = new ItemStack(Items.LAVA_BUCKET);
     batch.cold = new ItemStack(Items.WATER_BUCKET);
     batch.target = new ItemStack(AncientAnvilContent.INGOT.get());
     batch.donor = new ItemStack(Items.COPPER_INGOT);
     batch.phase = WorkshopProcess.MELT;
     batch.heat = batch.chill = 1;
-    batch.ticks = 2;
     batch.duration = 100;
+    batch.ticks = 50;
+    if (!chain.getShape(level, shaft).isEmpty() || !chain.getCollisionShape(level, shaft).isEmpty())
+      throw h.assertionException("The ladle left a solid wall behind " + front);
+    batch.ticks = 2;
     var gap = pattern.cells.stream().filter(c -> c.symbol() == '_' && c.y() == 2)
         .findFirst().orElseThrow().at(pos, front);
     level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());

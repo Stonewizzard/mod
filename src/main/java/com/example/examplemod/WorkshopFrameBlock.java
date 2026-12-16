@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -27,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A formed frame remembers exactly which construction block it covers. Its coordinate, material
  * and controller offset are encoded by the recipe. No inventory or duplicate item on dismantling. */
 final class WorkshopFrameBlock extends Block {
-  private record Part(WorkshopPattern plan, WorkshopPattern.Cell cell, WorkshopBounds bounds) {
+  private record Part(WorkshopPattern plan, WorkshopPattern.Cell cell, WorkshopBounds[] bounds) {
     BlockState original(BlockState framed) {
       return cell.state(plan.kind, framed.getValue(WorkshopBlock.FACING));
     }
@@ -35,20 +36,44 @@ final class WorkshopFrameBlock extends Block {
 
   private static final List<Part> PARTS = new ArrayList<>();
   static {
-    for (var plan : WorkshopPattern.ALL)
+    // Persisted piece IDs. Keep the original group through Spindle Hollow,
+    // then the retrofits and realm buttons. Add new plans after all three groups.
+    var plans = WorkshopPattern.ALL;
+    var spindle = WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
+    int boundary = plans.indexOf(spindle) + 1;
+    var existing = plans.subList(0, boundary);
+    for (var plan : existing)
       for (var cell : plan.cells)
-        if (cell.frame()) PARTS.add(new Part(plan, cell, new WorkshopBounds(plan, cell)));
+        if (cell.frame()) register(plan, cell);
+    for (var plan : existing)
+      for (var cell : plan.cells)
+        if (plan.addedFrame(cell) && !plan.realmFitting(cell)) register(plan, cell);
+    for (var plan : existing)
+      for (var cell : plan.cells)
+        if (plan.realmFitting(cell)) register(plan, cell);
+    for (var plan : plans.subList(boundary, plans.size()))
+      for (var cell : plan.cells)
+        if (cell.frame() || plan.addedFrame(cell)) register(plan, cell);
   }
 
-  // Save format: append new patterns after the original nine. Never reorder old cells.
+  private static void register(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    var bounds = new WorkshopBounds[3];
+    if (plan.singleDesign())
+      java.util.Arrays.fill(bounds, new WorkshopBounds(plan, cell, plan.fixedDesign()));
+    else for (int i = 0; i < bounds.length; i++) bounds[i] = new WorkshopBounds(plan, cell, i);
+    PARTS.add(new Part(plan, cell, bounds));
+  }
+
   private static final IntegerProperty PIECE = IntegerProperty.create("piece", 0, PARTS.size() - 1);
+  private static final IntegerProperty DESIGN = IntegerProperty.create("design", 0, 2);
+
   WorkshopFrameBlock(Properties p) {
     super(p);
   }
 
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(PIECE, WorkshopBlock.FACING);
+    builder.add(PIECE, WorkshopBlock.FACING, DESIGN);
   }
 
   @Override
@@ -56,9 +81,9 @@ final class WorkshopFrameBlock extends Block {
     return RenderShape.INVISIBLE;
   }
 
-  static BlockState formed(WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front) {
+  static BlockState formed(WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front, int design) {
     return WorkshopContent.FRAME.get().defaultBlockState()
-        .setValue(PIECE, plan.frameIndex(cell)).setValue(WorkshopBlock.FACING, front);
+        .setValue(PIECE, plan.frameIndex(cell)).setValue(DESIGN, design).setValue(WorkshopBlock.FACING, front);
   }
 
   static boolean matches(BlockState state, WorkshopPattern plan, WorkshopPattern.Cell cell, Direction front) {
@@ -79,28 +104,64 @@ final class WorkshopFrameBlock extends Block {
   @Override
   protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext c) {
     var part = PARTS.get(state.getValue(PIECE));
-    return part.bounds.shape(state.getValue(WorkshopBlock.FACING));
+    var front = state.getValue(WorkshopBlock.FACING);
+    var resting = part.bounds[state.getValue(DESIGN)].shape(front);
+    if (part.plan.temple() || part.plan.retired()) return resting;
+    var origin = part.cell.origin(pos, front);
+    if (level instanceof Level world && !world.hasChunkAt(origin)) return resting;
+    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be && be.formed()
+        && be.kind() == part.plan.kind && be.layout() == part.plan.layout && be.front() == front)
+      return be.movingParts.shape(part.plan, part.cell, be, resting);
+    return resting;
   }
 
-  private static boolean interactive(BlockState state) {
-    var plan = PARTS.get(state.getValue(PIECE)).plan;
-    return plan.guardian() || plan.press();
+  @Override
+  protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+    // Placing a block in a reserved opening still stops the hoist.
+    return PARTS.get(state.getValue(PIECE)).cell.symbol() == '_';
+  }
+
+  private static boolean touchesValve(Part part, BlockState state) {
+    return part.plan.fittedValve(state.getValue(DESIGN))
+        && (part.cell.symbol() == 'P' || part.plan.valveSupport(part.cell));
+  }
+
+  private static boolean customControl(Part part, BlockState state) {
+    var plan = part.plan;
+    if (plan.spindle()) return true;
+    if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1) return state.getValue(DESIGN) == 1;
+    if (state.getValue(DESIGN) != 0) return false;
+    return plan.kind == WorkshopKind.INFLUENCE || plan.kind == WorkshopKind.BATH && plan.layout == 1
+        || plan.fittedForge() && part.cell.port() != WorkshopPort.DONOR;
+  }
+
+  private static boolean interactive(BlockState state, BlockPos pos, BlockHitResult hit) {
+    var part = PARTS.get(state.getValue(PIECE));
+    if (customControl(part, state)) {
+      if (hit == null || !pos.equals(hit.getBlockPos()) || !WorkshopControls.hasControl(part.plan, part.cell)) return false;
+      var front = state.getValue(WorkshopBlock.FACING);
+      var origin = part.cell.origin(pos, front);
+      return WorkshopControls.pick(part.plan, origin, front, hit.getLocation()) != WorkshopPort.FRAME;
+    }
+    return part.plan.guardian() || part.plan.press() || touchesValve(part, state)
+        || part.plan.fittedControls() && part.cell.port() != WorkshopPort.FRAME
+        || part.plan.temple() && part.cell.y() == 0 && part.cell.x() == 1 && part.cell.z() == 0;
   }
 
   @Override
   protected InteractionResult useItemOn(ItemStack stack, BlockState state,
       Level level, BlockPos pos, Player player,
       InteractionHand hand, BlockHitResult hit) {
-    if (!interactive(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
-    return WorkshopBlock.interact(level, pos, player, hand);
+    if (!interactive(state, pos, hit)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    return WorkshopBlock.interact(level, pos, player, hand, hit);
   }
 
   @Override
   protected InteractionResult useWithoutItem(BlockState state,
       Level level, BlockPos pos, Player player,
       BlockHitResult hit) {
-    if (!interactive(state)) return super.useWithoutItem(state, level, pos, player, hit);
-    return WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND);
+    if (!interactive(state, pos, hit)) return super.useWithoutItem(state, level, pos, player, hit);
+    return WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND, hit);
   }
 
   // The front of the workbench and hearth must work even when a frame cell
@@ -115,15 +176,33 @@ final class WorkshopFrameBlock extends Block {
   }
 
   static void operate(ServerLevel level, BlockPos pos, ServerPlayer player,
-      InteractionHand hand) {
+      InteractionHand hand, BlockHitResult hit) {
     var state = level.getBlockState(pos);
     var part = PARTS.get(state.getValue(PIECE));
-    if (!part.plan.guardian() && !part.plan.press()) return;
+    if (!interactive(state, pos, hit)) return;
     var front = state.getValue(WorkshopBlock.FACING);
     var cell = part.cell;
     var origin = cell.origin(pos, front);
     if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind || be.front() != front || be.layout() != part.plan.layout) return;
+    if (customControl(part, state)) {
+      if (be.design() != state.getValue(DESIGN)) return;
+      var port = WorkshopControls.pick(part.plan, origin, front, hit.getLocation());
+      if (port != WorkshopPort.FRAME) be.use(level, player, hand, port);
+      return;
+    }
+    if (touchesValve(part, state)) {
+      be.use(level, player, hand, WorkshopPort.PULL);
+      return;
+    }
+    if (part.plan.fittedControls()) {
+      be.use(level, player, hand, cell.port());
+      return;
+    }
+    if (part.plan.temple()) {
+      be.use(level, player, hand, WorkshopPort.PULL);
+      return;
+    }
     if (part.plan.press()) {
       be.use(level, player, hand, pressPort(cell));
       return;
@@ -155,10 +234,15 @@ final class WorkshopFrameBlock extends Block {
     super.affectNeighborsAfterRemoval(state, level, pos, moving);
     var part = PARTS.get(state.getValue(PIECE));
     // Deliberate unforming reinstates the raw material and must not recurse.
-    if (level.getBlockState(pos) == part.original(state)) return;
+    boolean restored = level.getBlockState(pos) == part.original(state);
+    if (restored && part.cell.symbol() != '_') return;
     var origin = part.cell.origin(pos, state.getValue(WorkshopBlock.FACING));
-    if (level.hasChunkAt(origin) && level.getBlockEntity(origin) instanceof WorkshopBlockEntity be
-        && be.kind() == part.plan.kind) be.refresh(level);
+    if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
+        || be.kind() != part.plan.kind) return;
+    // A mined moving part leaves air. Restore its picking shape at the next
+    // validation only if the rest of the machine still exists.
+    if (restored) be.reconcileNextTick();
+    else be.refresh(level);
   }
 
   @Override

@@ -39,18 +39,21 @@ public final class WorkshopBlock extends BaseEntityBlock {
   public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
   static final net.minecraft.world.level.block.state.properties.BooleanProperty FORMED =
       net.minecraft.world.level.block.state.properties.BooleanProperty.create("formed");
+  // The same controller keeps the inventory. The formed model supplies the work surface.
+  static final net.minecraft.world.level.block.state.properties.BooleanProperty INSET =
+      net.minecraft.world.level.block.state.properties.BooleanProperty.create("inset");
   private static final VoxelShape TRAY = Block.box(0, 0, 0, 16, 15, 16);
   final WorkshopKind kind;
 
   WorkshopBlock(WorkshopKind kind, BlockBehaviour.Properties properties) {
     super(properties);
     this.kind = kind;
-    registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false));
+    registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false).setValue(INSET, false));
   }
 
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-    builder.add(FACING, FORMED);
+    builder.add(FACING, FORMED, INSET);
   }
 
   @Override
@@ -70,12 +73,19 @@ public final class WorkshopBlock extends BaseEntityBlock {
 
   @Override
   protected RenderShape getRenderShape(BlockState state) {
-    return RenderShape.MODEL;
+    return state.getValue(INSET) ? RenderShape.INVISIBLE : RenderShape.MODEL;
   }
 
   @Override
   protected VoxelShape getShape(
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    if (state.getValue(INSET) && level.getBlockEntity(pos) instanceof WorkshopBlockEntity be) {
+      var plan = WorkshopPattern.of(kind, be.layout());
+      if (plan.hasInset()) {
+        var front = state.getValue(FACING);
+        return be.movingParts.shape(plan, WorkshopPattern.SURFACE, be, plan.workSurface(be.design(), front));
+      }
+    }
     return TRAY;
   }
 
@@ -87,9 +97,11 @@ public final class WorkshopBlock extends BaseEntityBlock {
   @Override
   public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
       Level level, BlockState state, BlockEntityType<T> type) {
-    return level instanceof ServerLevel
-        ? createTickerHelper(type, WorkshopContent.ENTITY.get(), WorkshopBlockEntity::tick)
-        : null;
+    if (level instanceof ServerLevel)
+      return createTickerHelper(type, WorkshopContent.ENTITY.get(), WorkshopBlockEntity::tick);
+    if (kind == WorkshopKind.UNVEILER || kind == WorkshopKind.BATH)
+      return createTickerHelper(type, WorkshopContent.ENTITY.get(), WorkshopBlockEntity::ambience);
+    return null;
   }
 
   // The two physical inputs drop separately. Only previously banked measures travel in the rune.
@@ -136,6 +148,10 @@ public final class WorkshopBlock extends BaseEntityBlock {
   }
 
   static InteractionResult interact(Level level, BlockPos pos, Player player, InteractionHand hand) {
+    return interact(level, pos, player, hand, null);
+  }
+
+  static InteractionResult interact(Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
     if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
     if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
     if (!(player instanceof ServerPlayer operator) || player.level() != server
@@ -145,7 +161,7 @@ public final class WorkshopBlock extends BaseEntityBlock {
     if (level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop)
       workshop.use(server, operator, hand, WorkshopPort.TARGET);
     else if (server.getBlockState(pos).is(WorkshopContent.FRAME.get()))
-      WorkshopFrameBlock.operate(server, pos, operator, hand);
+      WorkshopFrameBlock.operate(server, pos, operator, hand, hit);
     else WorkshopPattern.route(server, operator, hand, pos);
     return InteractionResult.SUCCESS;
   }
