@@ -3,6 +3,18 @@ import json
 import time
 
 
+# Close views for the current Builder designs. Legacy variants have separate process tests.
+DETAILS = {
+    1: ('suspension', 'clearance', 'yoke', 'quench'),
+    3: ('waterfall', 'trough', 'ice', 'basin'),
+    4: ('candle', 'atlas', 'lens', 'stamp'),
+    5: ('key',),
+    6: ('realms', 'nether', 'end'),
+    8: ('lantern',),
+    9: ('spindle',),
+}
+
+
 def run(qa, process, chat, expect, capture):
     def key(k):
         process("xdotool", "key", k)

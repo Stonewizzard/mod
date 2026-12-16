@@ -215,6 +215,62 @@ final class UnveilingDesigns {
     light(0xffa341, x,WICK_Y-1,z, x+1,WICK_Y,z+1);
   }
 
+  // The reading glass lies flat in the old selector cell. The eight ticks
+  // at the edge of the leather pad keep the current choice visible from the front.
+  private void archiveLens() {
+    box(HIDE, -24,15,-6, -8,16,7);
+    box(WOOD, -24,15,-7, -8,16,-6);
+    for (int i=0; i<8; i++) {
+      int x=-24+2*i;
+      if (i==choice) light(tint, x,16,-7, x+2,17,-5);
+      else box(BRASS, x,16,-7, x+1,17,-6);
+    }
+
+    // Brass rim, blue glass and a short diagonal handle.
+    box(BRASS, -21,16,-4, -15,18,-3);
+    box(BRASS, -21,16,5, -15,18,6);
+    box(BRASS, -23,16,-2, -22,18,4);
+    box(BRASS, -14,16,-2, -13,18,4);
+    for (int z : new int[]{-3,4}) {
+      box(GOLD, -22,16,z, -21,18,z+1);
+      box(GOLD, -15,16,z, -14,18,z+1);
+    }
+    box("workshop/reader_lens", -22,16,-2, -14,17.75F,4);
+    box("workshop/reader_lens", -21,16,-3, -15,17.75F,-2);
+    box("workshop/reader_lens", -21,16,4, -15,17.75F,5);
+    box(GOLD, -14,16,-4, -12,18,-2);
+    box(CHERRY, -12,16,-5, -10,18,-3);
+    box(BRASS, -10,16,-5, -9,18,-3);
+  }
+
+  // The lacquered seal presses down over the red pad. Stepped corners
+  // keep the circular die and the turned grip readable at block scale.
+  private void stampBand(String material, float y, int radius, int cut, int height) {
+    int end = radius-cut;
+    box(material, 16-end,y,-radius, 16+end,y+height,radius);
+    box(material, 16-radius,y,-end, 16-end,y+height,end);
+    box(material, 16+end,y,-end, 16+radius,y+height,end);
+  }
+
+  private void archiveStamp() {
+    box(WOOD, 10,15,-6, 22,17,8);
+    box(HIDE, 11,17,-4, 21,18,5);
+    float base = 21-3*pull;
+    stampBand(GOLD, base,4,1,1);
+    stampBand(BRASS, base+1,4,1,1);
+    stampBand(GOLD, base+2,3,1,1);
+    stampBand(CHERRY, base+3,2,1,2);
+    stampBand(BRASS, base+5,2,1,1);
+    stampBand(CHERRY, base+6,3,1,1);
+    stampBand(RED, base+7,4,2,3);
+    stampBand(CHERRY, base+10,3,1,1);
+    box(BRASS, 20,base,1, 22,base+2,5);
+    box(BRASS, 21,17,5, 22,23,8);
+    if (open>.05F && pull==0) {
+      light(tint, 13,18,-3, 13+open*6,18+.5F*open,3);
+    }
+  }
+
   // Cartographer's Archive. A treasure map hangs from the open case. The bottom
   // roller travels down two hide straps, revealing the lost half of the map.
   private void archive() {
@@ -250,7 +306,8 @@ final class UnveilingDesigns {
     pair(BRASS, 13,43,4, 16,46,6);
     pair(HIDE, 13,37,4, 16,43,6);
     box("workshop/reveal3_script", -8,20,15, 8,36,16);
-    box("workshop/reveal3_atlas", -8,42,6, 8,58,10);
+    box(PAPER, -8,42,6.25F, 8,58,10);
+    box("workshop/reveal3_atlas", -8,42,6, 8,58,6.25F);
     pair(PAPER, 8,42,8, 10,58,10);
     box(OAK, -13,58,8, 13,60,12);
     box(PAPER, -11,60,8, 11,63,11);
@@ -292,7 +349,7 @@ final class UnveilingDesigns {
     pair(PAPER, 2,y-5,8, 8,y,13);
     box(BRASS, -2,y-5,9, 2,y,13);
     light(tint, -1,y-4,8, 1,y-2,9);
-    // A wax candle, a stack of bound ledgers and the left-hand index drawers.
+    // A wax candle, a stack of bound ledgers and the left-hand reading glass.
     box(WOOD, -35,15,8, -16,19,21);
     box(HIDE, -34,19,8, -17,21,21);
     box(EDGE, -33,21,9, -18,26,21);
@@ -305,32 +362,10 @@ final class UnveilingDesigns {
     box(GREEN, -34,30,8, -32,33,9);
     box(GREEN, -28,30,8, -26,33,9);
     archiveCandle();
-    box(WOOD, -23,15,1, -9,30,8);
-    box(OAK, -24,30,-3, -8,32,8);
-    box(BRASS, -24,15,-4, -8,17,1);
-    for (int i=0; i<8; i++) {
-      int x=-23+(i%4)*4, b=23-(i/4)*6;
-      box(i%3==0 ? WOOD : OAK, x,b,-3, x+3,b+6,1);
-      box(PAPER, x,b+4,-4, x+3,b+5,-3);
-      if (i==choice) light(tint, x,b+2,-6, x+2,b+4,-3);
-      else box(BRASS, x,b+2,-6, x+2,b+4,-3);
-    }
-    // A vermilion seal with a moving grip on the right. The setting doubles
-    // as an inkwell for the enormous kingfisher feather behind the desk.
-    box(WOOD, 10,15,-6, 22,17,8);
-    box(HIDE, 11,17,-4, 21,18,5);
-    float press = 3*pull;
-    box(BRASS, 12,21-press,-4, 20,23-press,5);
-    box(RED, 13,23-press,-3, 19,26-press,4);
-    box(WOOD, 14,26-press,-2, 18,29-press,3);
-    box(RED, 12,29-press,-4, 20,32-press,5);
-    box(GOLD, 15,24-press,-4, 17,26-press,-3);
-    box(BRASS, 20,21-press,1, 22,23-press,5);
-    if (open>.05F && press==0) {
-      // A short line of fresh writing appears in the press under the seal.
-      light(tint, 13,18,-3, 13+open*6,18+.5F*open,3);
-    }
-    box(BRASS, 21,17,5, 22,23,8);
+    archiveLens();
+    archiveStamp();
+
+    // Inkwell and kingfisher feather.
     box(INK, 23,15,8, 35,18,21);
     box(GREEN, 22,18,10, 36,25,22);
     box(BRASS, 24,25,10, 34,27,20);
@@ -365,7 +400,8 @@ final class UnveilingDesigns {
       if (right>0) box(i%4==0 ? MOSS : TEAL, x+2,h,13, x+2+right,h+2,16);
     }
     // A few uncut pages under the register.
-    box("workshop/reveal3_atlas", -36,15,-5, -24,16,6);
+    box(PAPER, -37,15,-6, -24,15.75F,7);
+    box("workshop/archive_island", -37,15.75F,-6, -24,16,7);
     box(PAPER, 25,15,-4, 37,16,7);
   }
 

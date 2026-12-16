@@ -55,6 +55,15 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   @Override
+  public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    // Start at the rear corner. The top face's V axis now follows -Z along
+    // the channel while each vertical face still animates toward the floor.
+    if (x >= X || y >= Y || z >= Z) return;
+    prism(light, rgb, new Point(x, y, Z), new Point(0, 0, z-Z),
+        new Point(0, Y-y, 0), new Point(X-x, 0, 0));
+  }
+
+  @Override
   public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
     var d = new Point(X-x, Y-y, Z-z);
     if (width <= 0 || d.length() < .001F) return;

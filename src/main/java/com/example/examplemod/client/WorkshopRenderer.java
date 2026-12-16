@@ -333,6 +333,7 @@ public final class WorkshopRenderer
     // The index is one of eight choices. A second color distinguishes extracting from
     // strengthening, or locking from unveiling. Red marks irreversible random annulment.
     void selection() {
+      if (f.kind == WorkshopKind.INFLUENCE && f.design == 0) return;
       if (f.kind != WorkshopKind.STILL && f.kind != WorkshopKind.TRANSFER
           && f.kind != WorkshopKind.UNVEILER && f.kind != WorkshopKind.INFLUENCE) return;
       float x = f.kind == WorkshopKind.TRANSFER ? 16 : -16;
@@ -466,7 +467,8 @@ public final class WorkshopRenderer
         case INFLUENCE -> f.choice == 0 ? 0xff642b : 0xcb8afb;
         default -> 0x3dded4;
       };
-      valve(16, f.rightPull, -1, new Dye(color, color, 0xffffde));
+      if (f.kind != WorkshopKind.INFLUENCE || f.design != 0)
+        valve(16, f.rightPull, -1, new Dye(color, color, 0xffffde));
       if (f.phase == 0) return;
       float t = f.progress;
       float wave = sin(t * 3.14159F);

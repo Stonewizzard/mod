@@ -80,7 +80,8 @@ public final class WorkshopProcess {
     if (kind == WorkshopKind.STILL && port == WorkshopPort.FRAME)
       return "Runic Distillate • " + fluid + "/" + CAPACITY + " measures";
     if (target.isEmpty()) return "Place a recovered component on the work surface";
-    if (port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe();
+    boolean realm = kind == WorkshopKind.INFLUENCE && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT);
+    if (!realm && port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe();
     if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())
       return "Use empty hands to operate the controls";
     var options = WorkshopTreatments.options(kind, target, donor);
@@ -93,6 +94,13 @@ public final class WorkshopProcess {
       choice = options.get((current + 1) % options.size()).code();
       return describe();
     }
+    if (realm) {
+      int requested = port == WorkshopPort.LEFT ? 0 : 1;
+      if (WorkshopTreatments.selected(options, requested) == null)
+        return "This influence is unavailable";
+      if (!player.isShiftKeyDown()) choice = requested;
+      else if (choice != requested) return "Tap this realm first to review its influence";
+    }
     var action = WorkshopTreatments.selected(options, choice);
     if (action == null) {
       choice = options.getFirst().code();
@@ -103,11 +111,12 @@ public final class WorkshopProcess {
       return "Need " + infusionCost() + " Runic Distillate • Stored " + fluid;
     if (!player.isShiftKeyDown()) {
       arm(player, port);
-      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
+      if (realm) return action.hint() + " • Sneak + tap this button to confirm";
+      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind == WorkshopKind.TRANSFER
+          || kind == WorkshopKind.UNVEILER
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
-    if (!approved(player, port)) return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
-        ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
+    if (!approved(player, port)) return "Use this control standing to review before confirming";
     preview = null;
     // Charge XP and apply irreversible legacy actions together. A broken structure returns
     // the processed target. Two-input pours instead commit both slots at the final tick.
@@ -157,7 +166,10 @@ public final class WorkshopProcess {
   private String describe() {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
     if (option != null) return option.hint() + switch (kind) {
-      case BATH -> " • Tap the right bank to review";
+      case BATH -> " • Tap the right copper button to review";
+      case INFLUENCE -> " • Choose Nether or End below";
+      case TRANSFER -> " • Tap the center of the selector to review";
+      case UNVEILER -> " • Tap the stamp to review";
       case SCULK -> " • Use right control to review";
       default -> " • Pull to review";
     };

@@ -33,13 +33,9 @@ final class GuardianRenderer {
           || layer.part() == GuardianFoundryModel.Part.LAVA && !hot) continue;
       poses.pushPose();
       switch (layer.part()) {
-        case WINCH -> spin(poses,64,52,pose.winch());
         case TRAY -> poses.translate(0,-dip,0);
         case TROLLEY -> poses.translate(-x,0,0);
-        case HOIST -> {
-          poses.translate(-x,y,0);
-          poses.scale(1,pose.hoistScale(),1);
-        }
+        case HOIST -> poses.translate(-x,y,0);
         case BUCKET -> {
           poses.translate(-x,y,0);
           poses.rotateDegrees(Axis.ZP,tilt);
@@ -124,6 +120,7 @@ final class GuardianRenderer {
       }
 
     }
+    GuardianFoundryModel.suspension(m, pose);
     m.submit(poses, collector, light);
   }
 

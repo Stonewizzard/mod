@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -185,7 +186,7 @@ public final class WorkshopTests extends GameTestInstance {
             .anyMatch(box -> box.maxX > .125 && box.minX < .875 && box.maxZ > .125 && box.minZ < .875 && box.maxY > 13 / 16.0)))
           throw h.assertionException("Crucible must rest at floor level");
         for (var cell : plan.cells) {
-          if (!cell.frame() && !(plan.hasFittedValve() && cell.symbol() == 'P')) continue;
+          if (!cell.frame() && !plan.realmFitting(cell) && !(plan.hasFittedValve() && cell.symbol() == 'P')) continue;
           var at = cell.at(origin, front);
           var actual = level.getBlockState(at);
           if (actual != WorkshopFrameBlock.formed(plan, cell, front, style)
@@ -211,19 +212,37 @@ public final class WorkshopTests extends GameTestInstance {
           player.setItemInHand(hand, stack);
         }
         var tag = be.getUpdateTag(level.registryAccess());
-        if (plan.kind == WorkshopKind.BATH) {
-          // The front and top of the right ice bank operate the same valve.
-          var rim = origin.relative(front.getCounterClockWise()).above();
+        if (plan.kind == WorkshopKind.BATH || plan.kind == WorkshopKind.INFLUENCE) {
           player.setItemInHand(hand, StrengthViseTests.target());
           be.use(level, player, hand, WorkshopPort.TARGET);
-          WorkshopBlock.interact(level, rim.relative(front), player, hand);
-          if (be.process().phase != WorkshopProcess.IDLE)
-            throw h.assertionException("Tapping the ice should only preview " + front);
-          player.setShiftKeyDown(true);
-          WorkshopBlock.interact(level, rim, player, hand);
+          if (plan.kind == WorkshopKind.BATH) {
+            tapFrame(level, origin, front, player, 16,25,-13);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 29,18,-2);
+            if (be.process().phase != WorkshopProcess.IDLE)
+              throw h.assertionException("Old ice must not arm the copper button " + front);
+            player.setShiftKeyDown(false);
+            tapFrame(level, origin, front, player, 29,18,-2);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 29,18,-2);
+          } else {
+            tapFrame(level, origin, front, player, 15,9,-7);
+            if (be.process().choice != 1 || be.process().phase != WorkshopProcess.IDLE)
+              throw h.assertionException("Right button must preview End " + front);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, -15,9,-7);
+            if (be.process().phase != WorkshopProcess.IDLE)
+              throw h.assertionException("Nether must not confirm End " + front);
+            player.setShiftKeyDown(false);
+            tapFrame(level, origin, front, player, -15,9,-7);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, -15,9,-7);
+            if (ComponentInfluences.current(be.process().target) != ModifierInfluence.NETHER)
+              throw h.assertionException("Left button must apply Nether " + front);
+          }
           player.setShiftKeyDown(false);
           if (be.process().phase != WorkshopProcess.TREAT)
-            throw h.assertionException("Sneak-use on the ice should confirm " + front);
+            throw h.assertionException("Confirm the reviewed treatment on " + design + " " + front);
           player.setItemInHand(hand, stack);
         }
         be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
@@ -400,9 +419,23 @@ public final class WorkshopTests extends GameTestInstance {
       throw h.assertionException("Repair must distill one donor exactly once");
   }
 
+  private static void tapFrame(ServerLevel level, BlockPos origin, Direction front,
+      ServerPlayer player, int x, int y, int z) {
+    var right = front.getCounterClockWise();
+    var aim = Vec3.atBottomCenterOf(origin).add((x*right.getStepX()-z*front.getStepX())/16.0,
+        y/16.0, (x*right.getStepZ()-z*front.getStepZ())/16.0);
+    var pos = BlockPos.containing(aim);
+    var hit = new BlockHitResult(aim, front, pos, false);
+    WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND, hit);
+  }
+
   private static boolean openAtRest(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    if (plan.realmFitting(cell)) return true;
+    if ((plan.spindle() || plan.fittedForge()) && cell.x() == 1 && cell.z() == -1
+        && (cell.y() == 1 || cell.y() == 2)) return true;
     return plan.guardian() && (cell.y() == 1 && Math.abs(cell.x()) == 1 && cell.z() == 0
-        || cell.y() == 2 && (cell.x() == 3 || cell.x() == 5) && cell.z() == -1);
+        || cell.y() == 2 && (cell.x() == 3 || cell.x() == 5) && cell.z() == -1
+        || cell.y() == 3 && cell.x() == 4 && cell.z() == -1);
   }
 
   private void guardian(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {

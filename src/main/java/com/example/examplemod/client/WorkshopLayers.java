@@ -44,6 +44,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     current.add(m -> m.box(rgb, x, y, z, X, Y, Z));
   }
 
+  @Override public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    current.add(m -> m.flowToFront(rgb, x, y, z, X, Y, Z));
+  }
+
   @Override public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
     current.add(m -> m.glow(rgb, x, y, z, X, Y, Z));
   }

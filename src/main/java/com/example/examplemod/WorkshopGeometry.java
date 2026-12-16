@@ -12,6 +12,10 @@ public interface WorkshopGeometry {
   default void effect(int rgb, float x, float y, float z, float X, float Y, float Z) {
     box(rgb, x, y, z, X, Y, Z);
   }
+  /** Unpickable water running toward the operator on top and down on the sides. */
+  default void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    effect(rgb, x, y, z, X, Y, Z);
+  }
   default void luminousEffect(int rgb, float x, float y, float z, float X, float Y, float Z) {
     glow(rgb, x, y, z, X, Y, Z);
   }

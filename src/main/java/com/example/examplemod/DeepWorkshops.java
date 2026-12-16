@@ -1,7 +1,7 @@
 package com.example.examplemod;
 
 /** The altar opens to the sky between two realms. The chamber encloses the same work
- * surface on three sides. Each one keeps the real valve hanging from its own bracket. */
+ * surface on three sides. Far Kingdoms uses the two controls in the front plinth. */
 final class DeepWorkshops {
   private static final String
       SLATE = "polished_deepslate", TILE = "deepslate_tiles", BRICK = "deepslate_bricks",
@@ -329,7 +329,7 @@ final class DeepWorkshops {
         }
       }
       block(s < 0 ? WALL : DARK, s*11, 6, -6, s*19, 11, -5);
-      lit(chosen(s) ? energy : 0x685667, s*13, 8, -7, s*17, 10, -6);
+      lit(chosen(s) ? energy : s < 0 ? 0x953917 : 0x75459a, s*13, 8, -7, s*17, 10, -6);
     }
     // Lava river in the cut between the tower and the open aqueduct.
     block("netherrack", -36, 18, 9, -11, 26, 21);
@@ -407,7 +407,7 @@ final class DeepWorkshops {
     block("purple_terracotta", 35, 43, 0, 40, 45, 2);
     block("purple_terracotta", 38, 45, 0, 40, 49, 2);
     lit(VOID, 37, 49, -1, 40, 51, 3);
-    // The right-hand bridge extends toward the player and carries the valve.
+    // The right-hand bridge extends toward the player.
     block(DARK, 13, 16, -3, 19, 32, 5);
     block(PURPUR, 11, 32, -13, 21, 36, 8);
     block(END, 12, 36, -18, 20, 40, 10);
