@@ -1132,7 +1132,7 @@
     "id": "influences",
     "category": "STATIONS",
     "title": "Nether and End influence",
-    "icon": "examplemod:influencer",
+    "icon": "examplemod:influence_rune",
     "links": [
       "modifier_basics",
       "unveiler",
@@ -1176,7 +1176,7 @@
     "id": "unveiler",
     "category": "STATIONS",
     "title": "Unveiling ancient runes",
-    "icon": "examplemod:unveiler",
+    "icon": "examplemod:unveiling_rune",
     "links": [
       "modifier_basics",
       "influences",
@@ -1214,7 +1214,7 @@
     "id": "anuller",
     "category": "STATIONS",
     "title": "Random annulment",
-    "icon": "examplemod:anuller",
+    "icon": "examplemod:transfer_rune",
     "links": [
       "locker",
       "influences",
@@ -1252,7 +1252,7 @@
     "id": "locker",
     "category": "STATIONS",
     "title": "Locking a modifier",
-    "icon": "examplemod:modifier_locker",
+    "icon": "examplemod:unveiling_rune",
     "links": [
       "anuller",
       "unveiler",
@@ -1323,7 +1323,7 @@
     "id": "restoration",
     "category": "STATIONS",
     "title": "Restoring quality",
-    "icon": "examplemod:component_restorer",
+    "icon": "examplemod:cleansing_rune",
     "links": [
       "scaling_and_quality",
       "corruption"
@@ -1360,7 +1360,7 @@
     "id": "corruption",
     "category": "STATIONS",
     "title": "Permanent corruption",
-    "icon": "examplemod:corruptor",
+    "icon": "examplemod:binding_rune",
     "links": [
       "restoration",
       "unveiler",

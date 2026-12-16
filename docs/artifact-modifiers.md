@@ -46,7 +46,7 @@ Fortune/Silk use native block loot generation. Ender Chest Silk Touch is support
 
 ## Creative testing
 
-The mod tab includes 0/50/100-score variants of all five pieces, named **Random Test … [score/100]**. Each catalog entry is an unrolled template. Once a fresh copy enters the actual player inventory, the server assigns a new seed and rolls the **Unique** pool so every ability is available for testing. Each fresh grab is independent, including the zero-score variants. Tooltips show the raw roll and effective score-scaled value. Zero-score pieces have real rolls with zero bonus.
+[Ancient Discoveries Testing](../README.md#creative-testing) includes 0/50/100-score variants of all five pieces, named **Random Test … [score/100]**. Each catalog entry is an unrolled template. Once a fresh copy enters the actual player inventory, the server assigns a new seed and rolls the **Unique** pool so every ability is available for testing. Each fresh grab is independent, including the zero-score variants. Tooltips show the raw roll and effective score-scaled value. Zero-score pieces have real rolls with zero bonus.
 
 Moving a resolved piece, storing it, opening a UI or assembling it never rerolls it. Direct transfer of a still-pending Creative template to the table is resolved before assembly as a fallback. Use fresh artifacts of each rarity to test their actual tier restrictions.
 

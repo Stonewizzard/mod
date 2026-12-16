@@ -376,6 +376,10 @@ def run():
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
     if os.environ.get('CLIENT_QA_SCOPE') == 'creative':
         import creative
+        search_text('corruptor')
+        click('row:0')
+        expect(selected='corruption', section=0)
+        capture('creative-manual')
         return creative.run(QA, WINDOW, process, command, expect, capture, wait_for, physical)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder

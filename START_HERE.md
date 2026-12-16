@@ -14,7 +14,7 @@ This project uses Minecraft 26.3, NeoForge 26.3.0.77, and Java 25.
    - Windows PowerShell: `.\gradlew.bat runClient`
    - macOS/Linux: `chmod +x gradlew`, then `./gradlew runClient`
 5. Create a Creative world. Open the inventory and search for **Sniffer Head**.
-   It also appears in **Building Blocks** and **Example Mod Tab**.
+   It also appears in **Building Blocks** and **Ancient Discoveries**.
 6. Click a block's side to place the head facing outward from that side, even
    when you approach at an angle. Its back sits flush against that surface.
    On top of a block, it faces toward you in 16 steps of 22.5 degrees, including diagonals.
@@ -171,16 +171,15 @@ sniffing, cooldowns, and restrictions still apply, so it may take a while to dig
 At the digging reward moment, it breaks the exposed debris and drops:
 
 - One Netherite Scrap.
-- One Ancient Artifact, a placeholder for the future component rewards.
+- One Ancient Artifact (Common, Uncommon or Rare).
 
 The original ancient debris block and normal seed reward are not dropped for
 this excavation. Ordinary dirt digging still yields vanilla seeds. Debris under
 another block is not consumed. Disabling mob griefing protects the debris and
 prevents excavation rewards.
 
-The artifact is registered as `examplemod:ancient_artifact` and uses an existing
-pottery-sherd texture for now. It has no recipe or other function yet. It appears
-in Ingredients and Example Mod Tab, and can be obtained with:
+Take your find to the [Archaeology Table](docs/ARCHAEOLOGY_GUIDE.md) to uncover its contents.
+For testing, use [Ancient Discoveries Testing](README.md#creative-testing) or give yourself a Common artifact.
 
 ```text
 /give @s examplemod:ancient_artifact
@@ -219,7 +218,7 @@ The new survival progression is:
 5. Place the geode on the floor with open space around its sides. An adult
    Cruncher searches within eight blocks, chooses a reachable side, walks
    there, and crunches for about two seconds. The geode breaks and drops one
-   Rare Ancient Artifact. It does not also drop its block item.
+   Rare (80%) or Epic (20%) Ancient Artifact. It does not also drop its block item.
 
 The Cruncher keeps the sniffer's broad body and six legs, but has a basalt-red
 magma palette and large toothed jaws. Its jaws animate while crunching. It is
@@ -243,9 +242,8 @@ You can test the new objects directly:
 
 The hatchable egg and geode are in Natural Blocks. The separate **Cruncher
 Spawn Egg** appears in Spawn Eggs and immediately creates an adult Cruncher.
-It uses a Nether-colored vanilla magma-cube spawn-egg icon. All these items
-also appear in Example Mod Tab. Rare Ancient Artifact uses a placeholder
-prize pottery-sherd icon. There are no natural Cruncher spawns or artifact component recipes yet.
+Both eggs and the geode appear in Ancient Discoveries. All six Ancient Artifact
+rarities appear in [Ancient Discoveries Testing](README.md#creative-testing).
 
 `Cruncher.java` implements the side-approach goal and synced crunching animation
 flag. `CruncherEggBlock.java` schedules hatch stages. The client model/renderer

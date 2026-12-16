@@ -2,7 +2,7 @@
 
 > The [design reference](ARTIFACTS_AND_RUNIC_PROGRESSION.md) covers future options. The [placeable excavation prototype](EXCAVATION_PROTOTYPE.md) runs alongside existing tables and workshops.
 
-These are seven **prototype blocks**, available in the mod's Creative tab and Functional Blocks. They deliberately have **no recipes or processing costs** and use plain vanilla-textured cubes. Their operations are separated from their blocks so later rituals and multiblocks can reuse the same rules.
+The **Scaling Randomizer** is in Ancient Discoveries and Functional Blocks. Find the six other prototypes in [Ancient Discoveries Testing](../README.md#creative-testing). All seven still work in existing worlds and have no crafting recipes or processing costs. The [runic workshops](workflows/workshop-controls.md) share their component rules.
 
 Every station has one input slot and the normal player inventory. Place a **recovered component** in the slot, click the desired action, and take the same component back out. Shift-click works both ways. Unexcavated artifacts, fragments, finished pickaxes, other completed equipment, and unrelated items are rejected. Block inventories save normally; breaking a station returns its block and input once.
 
@@ -18,7 +18,7 @@ Every station has one input slot and the normal player inventory. Place a **reco
 
 The five **Ancient Test …** Creative components have guaranteed hidden rolls, two ordinary modifiers, and 80% quality. They provide a quick way to test choices, locks, annulment, rerolls, restoration, and corruption. Their three offers are intentionally fixed. The existing Random Test components still get fresh rolls when acquired.
 
-The Influencer is the only way to assign influence; tagged modifiers alone do not assign one. Its assignment cannot be repeated, removed, or switched; annulment does not reset it. See [influences](influences.md) for matching weights, exclusive modifiers, locks, and the End-only Phasebound ability.
+The Influencer and the Influence Altar can assign influence. A themed modifier alone does not assign one. Its assignment cannot be repeated, removed, or switched; annulment does not reset it. See [influences](influences.md) for matching weights, exclusive modifiers, locks, and the End-only Phasebound ability.
 
 ## Ancient modifiers
 
