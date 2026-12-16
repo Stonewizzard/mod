@@ -12,7 +12,7 @@ Use [the original review and its twelve acceptance tests](https://github.com/Sto
 - [x] Faulted — reward a precise seam strike without removing the slower route.
 - [ ] Riverbed — make flow direction change the best first move.
 - [ ] Cinder — let a vent cool the opposite rim.
-- [ ] Mycelial — follow connected runners and offer a fallback at a severed stump.
+- [x] Mycelial — follow connected runners and offer a fallback at a severed stump.
 - [ ] Starfall — let the player choose and redirect the arrival path.
 - [ ] Amber — prepare two visible threads and test a Sapwing pulling the crown.
 - [ ] Mirror — give local feedback only for a successful far-side bore.
@@ -187,3 +187,20 @@ The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807
 **Design approved for testing.** [Live runner cuts](https://github.com/Stonewizzard/mod/commit/f25449405d8a4fb4e693c5a142d9e8fb8fc54000) replace quadrant-wide activation with a search along touching spores, runners and stems. The judge asked for a visible path up each step and a reachable stump when both feeds break. Either wall still works in one brush stroke. Only a drill aimed into the outward face of the pale riser can sever that feed while sealed. Brushing the clipped side stops at the gap. Lose both feeds and the white crown becomes a brush target from above.
 
 **Review and GameTests.** The reviewer caught that the first test injected damage and that the northeast stem length varies by pose. Real drill strokes now reproduce both breaks. The remaining spores dim when the seal opens. The [first run](https://github.com/Stonewizzard/mod/actions/runs/49795955447/job/153415344659) reported only forge_rune_integration. The [live route](https://github.com/Stonewizzard/mod/actions/runs/49796492736/job/153417209349) ran regional_environment and passed all 78 required tests without changes to the forge. Across three poses the tests cover both walls of every cap, refusal, a 12-cell partial pull, a packed double break, exact preview masks, intact neighbors, wear, condition and the sealed reward. The native replay expects 207 on the intact northwest cap and 175, 183 or 179 on the northeast stump for flat, upright or diagonal.
+
+**Native client.** The [first regional run](https://github.com/Stonewizzard/mod/actions/runs/49796492645/job/153417208320) drove the actual window in Creative and saved [82 PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49796492645/artifacts/16998858009). On DIAGONAL the north brush at hit 148 removed 207 cells. The next cap took one cut at 475, a clipped pull of 12 at 155 and one cut at 1246. The top brush at 1275 removed 179, bringing the total to 400 at 100 condition. These are automated clicks. Human discovery remains untested.
+
+| Minecraft window | Captures and result.json | North pull |
+| --- | --- | --- |
+| [Original rules](https://github.com/Stonewizzard/mod/actions/runs/49797629135/job/153421159322) | [74 PNGs](https://github.com/Stonewizzard/mod/actions/runs/49797629135/artifacts/16999151594) | 205 |
+| [Revised rules](https://github.com/Stonewizzard/mod/actions/runs/49798935862/job/153426610367) | [82 PNGs](https://github.com/Stonewizzard/mod/actions/runs/49798935862/artifacts/17000376593) | 207 |
+
+**Visual pass.** The design judge inspected all three original and eleven revised Mycelial PNGs. Compare regional-mycelial-before, aim and open. Peach runners now connect the white wall patches over the steps. The clipped preview stops at the notch and the cap survives. After the second nick only the stranded crown turns white. The stump cursor shows the recovery instruction. The final stroke leaves both rear caps intact. Read the hit records for counts because the action bar can still show the previous stroke. The temporary draft trigger and screenshot export were removed after review.
+
+### Riverbed and Cinder client checkpoint
+
+**Riverbed and Cinder follow-up.** The same regional result recorded the upright Riverbed point at 450 (62 preview only), wide end at 461 (190 removed) and next bend at 2541 (418 removed). Cinder hits 2290, 2246 and 2301 removed 120, 126 and 246. These are bare bases. The named cap routes still need separate client evidence.
+
+**Visual review of the bare bases.** [Cursor views and clean captures](https://github.com/Stonewizzard/mod/actions/runs/49797629135/artifacts/16999151594) from [the comparison job](https://github.com/Stonewizzard/mod/actions/runs/49797629135/job/153421159322) use the current Riverbed and Cinder rules. Only Mycelial used the original rules in that job. The reviewer inspected all 12 PNGs. Riverbed’s point lights one bar, its wide end lights two and the next sweep clears the rear pair. The turquoise ends look similar before hovering. Test first choices with people. Cinder exposes a gold floor, then the remaining rim turns icy blue with a white notch. Compare regional-cinder-after-floor.png with regional-cinder-cooled.png because the hammer preview tints that rim yellow-green. The final view shows level burgundy stone. Earlier versions and named routes still need visual comparisons.
+
+**Next.** The design judge proposes two blue knots on Lichen’s Mossy layer only, at x 3–4 and 11–12 across z 7–8. Pair the strips within each half. A single root should disable only its own pair. Compare six, seven and eight strokes, packing and the first full Shale sheet with bare Shale. Keep Morel and other recipes as controls. Rosin and Truffle need their own cues. Return to the pending named captures and prior Riverbed and Cinder versions. Keep helper work separate in Sapwing, Cindercoil and Orbit ray order.
