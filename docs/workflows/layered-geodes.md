@@ -6,7 +6,7 @@
 
 ## Playtest
 
-Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement rolls a fresh pose and modifiers for a buried left pickaxe tip. The small icon at the upper left shows the top layer and the large icon shows the base. The separate vault reward stays in **Ancient Discoveries Testing**.
+Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement rolls a fresh pose and modifiers for a buried left pickaxe tip. Each of the 64 geodes has its own icon. Use the table below to check the exact layers and base. The separate vault reward stays in **Ancient Discoveries Testing**.
 
 All 32 named sequences can be solved with tools alone. Brush the two resin bands on Amber layers and hammer the three gold stars on Starfall layers. None uses Amber, Brood, Starfall or Wooded as the full base.
 

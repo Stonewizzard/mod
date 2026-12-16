@@ -58,8 +58,27 @@ def validate_image(im,rule):
     if len({im.getpixel((x+dx,y+dy)) for dx in range(2) for dy in range(2)})>1:errors.append('new sprite not on its native 16px grid');return errors
  return errors
 
+def validate_geodes():
+ errors=[]
+ seen={}
+ for source in sorted((ROOT/'tools/asset_sources/geodes').glob('*_16.png')):
+  name=source.stem.removesuffix('_16')
+  target='examplemod:item/'+name
+  item=json.loads((ASSETS/'items'/(name+'.json')).read_text())
+  if item.get('model')!={'type':'minecraft:model','model':target}:
+   errors.append(name+': expected a single geode model in every display context')
+  model=json.loads((ASSETS/'models/item'/(name+'.json')).read_text())
+  if model.get('textures')!={'layer0':target}:
+   errors.append(name+': expected its own geode texture')
+  with Image.open(source) as sprite:
+   data=sprite.convert('RGBA').tobytes()
+  if data in seen:errors.append(name+': repeats the artwork of '+seen[data])
+  seen[data]=name
+ return errors
+
 def main():
  manifest=json.loads((ROOT/'tools/item-asset-manifest.json').read_text());fail=[]
+ fail.extend(validate_geodes())
  for name,rule in manifest.items():
   p=ASSETS/'textures/item'/(name+'.png')
   for error in validate_image(Image.open(p),rule):fail.append(name+': '+error)
