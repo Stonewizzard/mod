@@ -20,6 +20,10 @@ fullscreen:false
 renderDistance:2
 simulationDistance:5
 EOF
+# The pack route checks a full yard from beyond the default block entity range.
+if [ "${CLIENT_QA_SCOPE:-}" = "workshop_pack" ]; then
+    sed -i 's/renderDistance:2/renderDistance:10/' run/visual-qa/options.txt
+fi
 if [ "${CLIENT_QA_SCOPE:-}" = "thread_spool" ]; then
     echo "particles:2" >> run/visual-qa/options.txt
 fi

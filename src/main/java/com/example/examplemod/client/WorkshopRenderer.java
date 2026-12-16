@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -48,6 +49,21 @@ public final class WorkshopRenderer
 
   public WorkshopRenderer(BlockEntityRendererProvider.Context context) {
     resolver = context.itemModelResolver();
+  }
+
+  // The controller draws the entire structure. Allow for its furthest corner
+  // (6.5 blocks along each horizontal axis) at the edge of the visible terrain.
+  @Override
+  public int getViewDistance() {
+    int terrain = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+    return Math.max(BlockEntityRenderer.super.getViewDistance(), terrain + 10);
+  }
+
+  @Override
+  public boolean shouldRender(WorkshopBlockEntity be, Vec3 camera) {
+    // Match cylindrical terrain fog so flying up does not shorten horizontal range.
+    int range = getViewDistance();
+    return Vec3.atCenterOf(be.getBlockPos()).closerThan(camera, range, range);
   }
 
   @Override
