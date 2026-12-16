@@ -441,13 +441,18 @@ public final class RegionalTests extends GameTestInstance {
         "Reach the Faulted sheet of " + name);
     // Leave the southern half of the preceding sheet in place. The exposed
     // northern seam should only light up when it becomes playable.
-    var partial = BitSet.valueOf(sheet.cuts());
-    for (int z = 8; z < SIZE; z++)
-      for (int x = 0; x < SIZE; x++)
-        partial.clear(gridCell(x, y(sheetTarget(sheet, x, z)) + 1, z));
-    var covered = sheet.withCuts(partial, 0, true);
+    var covered = SpecimenBlockEntity.read(RegionalStudies.layered(seed, name.recipe));
+    if (name == LayeredGeode.METEORITE) {
+      covered = covered.work(sheetTarget(covered, 7, 3), Direction.UP, Tool.HAMMER);
+    } else {
+      for (int x : new int[] {2, 13})
+        covered = covered.work(sheetTarget(covered, x, 7), Direction.UP, Tool.HAMMER);
+      for (int x : new int[] {3, 12})
+        covered = covered.work(sheetTarget(covered, x, 3), Direction.UP, Tool.DRILL);
+    }
     int north = sheetTarget(covered, 7, 3);
-    check(h, covered.activeShell() != GeodeShell.FAULTED && covered.layerColor(north) != 0x57dcff
+    check(h, north == sheetTarget(sheet, 7, 3) && covered.activeShell() != GeodeShell.FAULTED
+        && covered.layerColor(north) != 0x57dcff
         && !covered.preview(north, Direction.UP, Tool.HAMMER).changes(),
         "Keep exposed seams dim until the previous sheet is gone");
 
