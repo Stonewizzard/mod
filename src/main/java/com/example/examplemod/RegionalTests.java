@@ -374,6 +374,66 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static SpecimenVolume pullCap(GameTestHelper h, SpecimenVolume v, int hit, Direction face) {
+    var preview = v.preview(hit, face, Tool.BRUSH);
+    var after = v.work(hit, face, Tool.BRUSH);
+    var delta = BitSet.valueOf(after.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, v.visibleFrom(hit, face) && delta.get(hit) && delta.equals(preview.cells())
+        && preview.damage() == 0 && after.condition() == 100, "Reachable, exact Mycelial pull");
+    for (int i = delta.nextSetBit(0); i >= 0; i = delta.nextSetBit(i + 1))
+      check(h, x(i) / 8 == x(hit) / 8 && z(i) / 8 == z(hit) / 8
+          && v.material(i) == Material.ROCK, "Leave other networks and protected cells intact");
+    return after;
+  }
+
+  private static void verifyMycelial(GameTestHelper h, Route route, ItemStack sample) {
+    var v = route.volume();
+    var fungus = RegionalChallenge.MYCELIAL;
+    int north = cell(4, 9, 0), west = cell(0, 9, 4), top = cell(4, 15, 4);
+    check(h, v.work(top, Direction.UP, Tool.BRUSH) == v && v.work(north, NORTH, Tool.DRILL) == v
+        && v.work(north, NORTH, Tool.HAMMER) == v, "Start on the spores, never the intact crown");
+    for (int[] step : new int[][] {{11,0}, {12,0}, {12,1}, {13,1}, {14,1}, {14,2}, {15,2}, {15,3}})
+      check(h, fungus.color(v, cell(4, step[0], step[1])) == 0xeac2ae
+          && fungus.color(v, cell(step[1], step[0], 4)) == 0xeac2ae,
+          "Both pale runners climb the exposed risers");
+    var normal = v;
+    for (int x : new int[] {4, 11}) {
+      for (int z : new int[] {4, 11}) {
+        var a = pullCap(h, normal, cell(x, 9, z == 4 ? 0 : 15), z == 4 ? NORTH : Direction.SOUTH);
+        var b = pullCap(h, normal, cell(x == 4 ? 0 : 15, 9, z), x == 4 ? Direction.WEST : Direction.EAST);
+        check(h, Arrays.equals(a.cuts(), b.cuts()) && a.material(cell(x, 15, z)) == Material.AIR,
+            "Either wall pulls the same intact cap");
+        normal = a;
+      }
+    }
+    finishCuts(h, new Route(normal, route.strokes() + 4, route.brushes() + 4), sample);
+
+    // The seal rejects tools other than the brush. Model damaged saves directly.
+    var gaps = BitSet.valueOf(v.cuts());
+    gaps.set(cell(4, 13, 1));
+    var one = v.withCuts(gaps, 0, true);
+    var near = pullCap(h, one, north, NORTH);
+    check(h, near.cleared() - one.cleared() == 12 && near.material(cell(4, 14, 1)) == Material.ROCK
+        && near.material(top) == Material.ROCK && near.work(top, Direction.UP, Tool.BRUSH) == near
+        && pullCap(h, near, west, Direction.WEST).material(top) == Material.AIR,
+        "Nine spores and three runner cells stop at the gap, leaving the other feed usable");
+    gaps.set(cell(1, 13, 4));
+    var broken = pullCap(h, v.withCuts(gaps, 0, true), north, NORTH);
+    var packed = sample.copy();
+    SpecimenBlockEntity.write(packed, broken);
+    var restored = SpecimenBlockEntity.read(packed);
+    check(h, Arrays.equals(restored.cuts(), broken.cuts()) && fungus.hint(restored).contains("stump")
+        && fungus.color(restored, top) == fungus.color(v, north)
+        && fungus.color(restored, top) != fungus.color(v, top)
+        && restored.work(cell(11, 15, 4), Direction.UP, Tool.BRUSH) == restored,
+        "Only a stranded stump lights up after packing");
+    var recovered = pullCap(h, restored, top, Direction.UP);
+    check(h, recovered.material(cell(3, 12, 3)) == Material.AIR
+        && recovered.material(west) == Material.ROCK, "Recover the cap without crossing the west gap");
+    finishCuts(h, new Route(recovered, route.strokes() + 2, route.brushes() + 2), sample);
+  }
+
   private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
     // Sever the left fork below the crossbar. The isolated foot remains exposed.
     var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
@@ -443,6 +503,7 @@ public final class RegionalTests extends GameTestInstance {
   /** Choose only visible pixels, on the four walls or top. Never pass through the stand. */
   private static void finish(GameTestHelper h, Route route, ItemStack sample) {
     var raw = route.volume();
+    if (raw.deposit() == Deposit.MYCELIAL) verifyMycelial(h, route, sample);
     if (raw.deposit() == Deposit.FAULTED) verifyFaults(h, raw, sample);
     if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);
     if (raw.deposit() == Deposit.CINDER) {

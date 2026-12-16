@@ -160,6 +160,7 @@ final class RegionalVisualQa {
         double height = player.getEyeHeight() - (action.equals("regional_ground") ? 1 : 0);
         look(player, foot.add(-.28125, height, -4), foot.add(-.28125, .834, -.3125));
       }
+      case "regional_spores" -> look(player, foot.add(-.21875, .59375, -2.23), foot.add(-.21875, .59375, 0));
       case "regional_face" -> look(player, foot.add(.03125, .59375, -2.23), foot.add(.03125, .59375, 0));
       case "regional_view" -> look(player, foot.add(1.2, 1.97, -2.1), foot.add(0, .48, 0));
       default -> look(player, foot.add(.02, 2.14, -2.25), foot.add(0, -.1, 0));

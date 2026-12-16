@@ -288,6 +288,23 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldHeld='empty')
             command('regional_view')
             clean('dripstone-open')
+        if 'mycelial' in trio:
+            command('regional_left')
+            command('regional_view')
+            clean('mycelial-before')
+            command('regional_spores')
+            key(5)
+            s = expect(fieldRole=2, fieldVariant='MYCELIAL', fieldFace='NORTH', fieldHit=4 + 9 * 16,
+                       fieldReady=True, fieldRisk=0, fieldCuts=0)
+            assert s['fieldPreview'] > 100, s
+            counts['mycelial'] = s['fieldPreview']
+            capture('regional-mycelial-aim', .4)
+            use()
+            expect(fieldCuts=counts['mycelial'], fieldCondition=100)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_view')
+            clean('mycelial-open')
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')

@@ -61,7 +61,7 @@ public enum RegionalChallenge {
   LODESTONE(0x292639, 0x565574, 0xa87f78, 0xf89178,
       "Drill forks toward red poles • Bore through red for a straight cut"),
   MYCELIAL(0x40293f, 0x744558, 0xb86b87, 0xf3f7e2,
-      "Brush white spores on the walls • Each patch pulls out its connected cap");
+      "Brush white wall spores • Follow pale runners to the cap");
 
   private static final int BROOD_GOLD = 0xffeda1;
   private final int shadow, stone, ridge, signal;
@@ -201,8 +201,65 @@ public enum RegionalChallenge {
     }
   }
 
-  private static boolean stem(int i) {
-    return y(i) >= 3 && pillar(x(i), z(i)) == 0 || spores(i);
+  // Fold all four caps onto the northwest one. The runner climbs each stair
+  // of the roof on its exposed face, including the riser at height 13.
+  private static int inward(int a) {
+    return Math.min(a, 15 - a);
+  }
+
+  private static boolean runner(int i) {
+    int a = inward(x(i)), b = inward(z(i));
+    if (a != 4 && b != 4) return false;
+    return switch (Math.min(a, b)) {
+      case 0 -> y(i) == 11 || y(i) == 12;
+      case 1 -> y(i) >= 12 && y(i) <= 14;
+      case 2 -> y(i) == 14 || y(i) == 15;
+      case 3 -> y(i) == 15;
+      default -> false;
+    };
+  }
+
+  private static boolean crown(int i) {
+    return y(i) == 15 && pillar(x(i), z(i)) == 0;
+  }
+
+  // Only face-connected living tissue conducts a pull. Cap rock must not
+  // short-circuit a broken runner, even where the two touch on the steps.
+  private static BitSet network(SpecimenVolume v, int hit) {
+    var seen = new BitSet(CELLS);
+    var pending = new ArrayDeque<Integer>();
+    seen.set(hit);
+    pending.add(hit);
+    while (!pending.isEmpty()) {
+      int i = pending.removeFirst();
+      for (var face : Direction.values()) {
+        int j = step(i, face);
+        if (j == OUTSIDE || seen.get(j)) continue;
+        if ((spores(j) || runner(j) || y(j) >= 3 && pillar(x(j), z(j)) == 0)
+            && v.material(j) == Material.ROCK) {
+          seen.set(j);
+          pending.addLast(j);
+        }
+      }
+    }
+    return seen;
+  }
+
+  private static boolean stump(SpecimenVolume v, int i) {
+    return crown(i) && v.material(i) == Material.ROCK
+        && network(v, i).stream().noneMatch(RegionalChallenge::spores);
+  }
+
+  private static Stroke pull(SpecimenVolume v, int hit, boolean brush) {
+    if (!brush || !(spores(hit) || stump(v, hit))) return new Stroke(new BitSet(), 0);
+    var cuts = network(v, hit);
+    if (cuts.stream().anyMatch(RegionalChallenge::crown)) {
+      int cap = plate(x(hit), z(hit));
+      for (int i = 0; i < CELLS; i++)
+        if (y(i) >= 12 && plate(x(i), z(i)) == cap && v.material(i) == Material.ROCK)
+          cuts.set(i);
+    }
+    return new Stroke(cuts, 0);
   }
 
   private static boolean spores(int i) {
@@ -419,6 +476,11 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (this == MYCELIAL && capped(v)) {
+      for (int x : new int[] {4, 11})
+        for (int z : new int[] {4, 11})
+          if (stump(v, cell(x, 15, z))) return "Broken runners • Brush the white stump on top";
+    }
     if (this == CINDER && capped(v)) {
       boolean west = rim(v, 3), east = rim(v, 12);
       if (!west && !east) return "Drill each remaining gold floor";
@@ -478,7 +540,8 @@ public enum RegionalChallenge {
       }
       case FULGURITE -> lightning(i) ? signal : base;
       case LODESTONE -> radius(x) >= 5 ? y % 3 == 0 ? ridge : signal : y % 4 == 0 ? shadow : stone;
-      case MYCELIAL -> stem(i) ? signal : y >= 12 ? ridge : base;
+      case MYCELIAL -> spores(i) || stump(v, i) ? signal : runner(i) ? 0xeac2ae
+          : y >= 12 ? ridge : base;
       case SALT -> salt(i) ? (x + y / 2 + z) % 4 == 0 ? ridge : signal : base;
       case SHALE -> sheet(i) % 3 == 0 ? signal : sheet(i) % 3 == 1 ? shadow : stone;
       case MICA -> y < 12 ? base : r / 2 == petal(v) ? signal : r % 2 == 0 ? ridge : stone;
@@ -652,8 +715,7 @@ public enum RegionalChallenge {
           i -> y(i) >= 12 && plate(x(i), z(i)) == quadrant);
       case BOG -> select(v, drill && outlet(hit), i -> outlet(i)
           || z(i) == 0 && radius(x(i)) <= 1 && y(i) >= 4);
-      case MYCELIAL -> select(v, brush && spores(hit), i ->
-          (stem(i) || y(i) >= 12) && plate(x(i), z(i)) == quadrant);
+      case MYCELIAL -> pull(v, hit, brush);
       case MICA -> {
         int n = petal(v);
         yield select(v, brush && y >= 12 && radius(x, z) / 2 == n,
