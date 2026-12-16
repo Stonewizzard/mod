@@ -607,6 +607,7 @@ public final class RegionalTests extends GameTestInstance {
   private static void verifyLayers(GameTestHelper h) {
     for (int seed = 0; seed < 3; seed++) {
       verifyAftershock(h, seed);
+      verifyLichen(h, seed);
       verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
       verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
     }
@@ -674,6 +675,119 @@ public final class RegionalTests extends GameTestInstance {
       if (v.material(i) != Material.AIR) return i;
     }
     throw new AssertionError("Missing sheet column " + x + "," + z);
+  }
+
+  private static void verifyLichen(GameTestHelper h, int seed) {
+    var up = Direction.UP;
+    var brush = Tool.BRUSH;
+    var sample = RegionalStudies.layered(seed, LayeredGeode.LICHEN.recipe);
+    var sheet = SpecimenBlockEntity.read(sample);
+    var control = SpecimenBlockEntity.read(RegionalStudies.layered(seed, "MYCELIAL/MOSSY/SALT"));
+    for (int x : new int[] {2, 10})
+      for (int z : new int[] {2, 10}) {
+        int covered = sheetTarget(sheet, 3, 7);
+        check(h, sheet.activeShell() == GeodeShell.MYCELIAL && sheet.layerColor(covered) != 0x57dcff
+            && sheet.work(covered, up, brush) == sheet, "Keep knots dormant until all four spores lift");
+        sheet = sheet.work(sheetTarget(sheet, x, z), up, brush);
+        control = control.work(sheetTarget(control, x, z), up, brush);
+      }
+    var morel = RegionalStudies.layered(seed, LayeredGeode.MOREL.recipe);
+    check(h, sheet.activeShell() == GeodeShell.MOSSY && control.activeShell() == GeodeShell.MOSSY
+        && removeLayers(h, morel, SpecimenBlockEntity.read(morel)).strokes() == 4,
+        "Preserve Morel's four spore caps");
+    var plain = SpecimenBlockEntity.read(RegionalStudies.layered(seed, "MOSSY/SHALE"));
+    for (var v : new SpecimenVolume[] {control, plain}) {
+      int hit = sheetTarget(v, 3, 7);
+      check(h, v.layerColor(hit) != 0x57dcff && v.work(hit, up, brush) == v,
+          "Only the exact Lichen stack should have knots");
+    }
+
+    var strips = new BitSet[] {new BitSet(), new BitSet(), new BitSet(), new BitSet()};
+    for (int i = 0; i < sheet.limit(); i++) {
+      if (sheet.material(i) == Material.AIR || sheet.layerColor(i) < 0) continue;
+      strips[x(i) / 4].set(i);
+      boolean knot = (x(i) % 8 == 3 || x(i) % 8 == 4) && (z(i) == 7 || z(i) == 8);
+      check(h, (sheet.layerColor(i) == 0x57dcff) == knot, "Mark exactly two 2x2 knots");
+    }
+    // A packed chip elsewhere in the strip must not sever the junction.
+    for (int z : new int[] {6, 7}) {
+      var gap = BitSet.valueOf(sheet.cuts());
+      gap.set(sheetTarget(sheet, 3, z));
+      var chipped = sheet.withCuts(gap, 0, true);
+      int target = sheetTarget(chipped, 4, 8);
+      var mask = (BitSet) strips[1].clone();
+      if (z == 6) mask.or(strips[0]);
+      mask.andNot(gap);
+      check(h, (chipped.layerColor(target) == 0x57dcff) == (z == 6)
+          && chipped.preview(target, up, brush).cells().equals(mask)
+          && chipped.layerHint().contains("blue knot"),
+          "Only damage inside the west knot breaks it and the east knot stays available");
+    }
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.SHALE));
+    int seam = sheetTarget(bare, 2, 8);
+    var shale = bare.preview(seam, up, Tool.HAMMER).cells();
+    for (int first : new int[] {0, 8}) {
+      var pair = (BitSet) strips[first / 4].clone();
+      pair.or(strips[first / 4 + 1]);
+      for (int x = first + 3; x <= first + 4; x++)
+        for (int z = 7; z <= 8; z++) {
+          int hit = sheetTarget(sheet, x, z);
+          var from = new Vec3((x + .5) / SIZE, 2, (z + .5) / SIZE);
+          var pick = new SpecimenShape(sheet).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+          check(h, pick != null && SpecimenShape.target(sheet, pick) == hit
+              && sheet.work(hit, up, Tool.DRILL) == sheet && sheet.work(hit, up, Tool.HAMMER) == sheet
+              && sheet.preview(hit, up, brush).cells().equals(pair), "Brush only the indicated half");
+        }
+      for (int singles = 0; singles <= 2; singles++) {
+        var packed = sample.copy();
+        var v = sheet;
+        int strokes = 4;
+        for (int n = 0; n < 2; n++) {
+          int side = n == 0 ? first : 8 - first;
+          int x = side + (first == 0 ? 4 : 3);
+          if (n < singles) {
+            int root = side + (first == 0 ? 1 : 6);
+            int hit = sheetTarget(v, root, 8);
+            var next = v.work(hit, up, brush);
+            SpecimenBlockEntity.write(packed, next);
+            var split = SpecimenBlockEntity.read(packed);
+            var changed = BitSet.valueOf(split.cuts());
+            changed.xor(BitSet.valueOf(v.cuts()));
+            int miss = sheetTarget(split, x, 7), green = sheetTarget(split, x, 8);
+            check(h, changed.equals(strips[root / 4]) && changed.equals(v.preview(hit, up, brush).cells())
+                && split.layerHint().contains("blue knot") == (n == 0)
+                && split.layerColor(miss) != 0x57dcff && split.work(miss, up, brush) == split
+                && split.layerColor(green) == GeodeShell.MOSSY.bandColor(x % 4 == 0 ? 2 : 3)
+                && split.preview(green, up, brush).cells().equals(strips[x / 4])
+                && (n != 0 || split.layerColor(sheetTarget(split, 8 - side + 3, 7)) == 0x57dcff),
+                "Packing a single retires only its knot and restores the green root");
+            v = split;
+            strokes++;
+          }
+          int hit = sheetTarget(v, x, n < singles ? 8 : 7);
+          var expected = (BitSet) strips[x / 4].clone();
+          if (n >= singles) expected.or(strips[(x / 4) ^ 1]);
+          var next = v.work(hit, up, brush);
+          SpecimenBlockEntity.write(packed, next);
+          var restored = SpecimenBlockEntity.read(packed);
+          var changed = BitSet.valueOf(restored.cuts());
+          changed.xor(BitSet.valueOf(v.cuts()));
+          check(h, changed.equals(expected) && changed.equals(v.preview(hit, up, brush).cells())
+              && restored.condition() == 100, "Preserve the exact root cuts across packing");
+          v = restored;
+          strokes++;
+        }
+        var opened = v.work(seam, up, Tool.HAMMER);
+        var changed = BitSet.valueOf(opened.cuts());
+        changed.xor(BitSet.valueOf(v.cuts()));
+        check(h, strokes == 6 + singles && !v.layerActive() && v.remaining() == bare.remaining()
+            && shale.cardinality() > 100 && v.preview(seam, up, Tool.HAMMER).cells().equals(shale)
+            && changed.equals(shale) && opened.condition() == 100,
+            "Six, seven or eight brushes must expose the full first Shale sheet");
+        SpecimenBlockEntity.write(packed, opened);
+        finish(h, new Route(opened, strokes + 1, strokes), packed);
+      }
+    }
   }
 
   private static void verifyAftershock(GameTestHelper h, int seed) {

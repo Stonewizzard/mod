@@ -341,7 +341,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             # Two layers on stepped shale. Rows 16 and 17 use the extended grid addresses.
             for stage, hit, cells in [('nw', 4386, 63), ('ne', 762, 63),
                                       ('sw', 4514, 63), ('se', 2810, 63),
-                                      ('west', 4227, 62), ('east', 2283, 64)]:
+                                      ('west', 4227, 126), ('east', 2283, 126)]:
                 key(5)
                 command('regional_lichen_' + stage)
                 s = expect(fieldRole=2, fieldVariant='SHALE', fieldFace='UP', fieldHit=hit,
