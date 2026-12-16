@@ -183,11 +183,12 @@ public final class RegionalTests extends GameTestInstance {
     caller.setPos(Vec3.atCenterOf(pos.north()));
     var offer = new ItemStack(Items.HONEYCOMB, 2);
     caller.setItemInHand(MAIN_HAND, offer);
+    if (span == 2) caller.setItemInHand(OFF_HAND, new ItemStack(Items.HONEYCOMB));
     var landing = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
     var rival = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
-    var feet = new Vec3(pos.getX() + (span == 3 ? 1.15 : 1.0),
-        pos.getY() + 14.0 * span / 17, pos.getZ() + span * .5);
-    var obstruction = pos.offset(0, span, 1);
+    var feet = new Vec3(pos.getX() + (span == 3 ? 1.15 : .75),
+        pos.getY() + 14.0 * span / 17, pos.getZ() + (span == 3 ? 1.5 : .75));
+    var obstruction = pos.offset(span == 3 ? 0 : 1, span, 1);
     int hold = SpecimenBlockEntity.SapwingPull.HOLD;
     for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
@@ -200,6 +201,10 @@ public final class RegionalTests extends GameTestInstance {
         if (tick == hold && span == 3) check(h, level.noCollision(bat, bat.getBoundingBox())
             && !level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
             "Only the approach clips the neighboring slab");
+        // At the low corner of a two-block landing the opposite column is outside the bat.
+        if (tick == hold && span == 2)
+          check(h, level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
+              "Only the shared landing patch should be obstructed");
         if (tick == 3 * hold) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
         if (tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
         boolean opened = landing.tick(be);
@@ -209,6 +214,13 @@ public final class RegionalTests extends GameTestInstance {
           other.setOnGround(true);
           check(h, !rival.tick(be), "A competing helper cannot take the same payment");
         }
+        if (tick % hold == 0 && tick < 4 * hold)
+          check(h, landing.contactTicks() == 0, "An interruption clears progress in " + mode);
+        if (tick % hold == hold - 1)
+          check(h, landing.contactTicks() == hold - 1, "Reach nine ticks before each interruption in " + mode);
+        if (span == 2)
+          check(h, ItemStack.matches(caller.getItemInHand(OFF_HAND), new ItemStack(Items.HONEYCOMB)),
+              "The other hand cannot authorize or pay for a pull");
         if (span == 3 && tick == 4 * hold - 1)
           check(h, landing.contactTicks() == hold - 1 && rival.contactTicks() == hold - 1,
               "Both helpers must be one tick away from a successful pull");
