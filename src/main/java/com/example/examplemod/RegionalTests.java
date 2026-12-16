@@ -142,6 +142,7 @@ public final class RegionalTests extends GameTestInstance {
 
   // Exercise the bare puzzle and the intact base exposed under Rime in every pose.
   private static void verifyDripstone(GameTestHelper h, SpecimenVolume v) {
+    var shape = new SpecimenShape(v);
     for (int x : new int[] {3, 12}) for (int z : new int[] {3, 12}) {
       int top = cell(x, 15, z), neck = cell(x, 13, z);
       var tooth = RegionalChallenge.DRIPSTONE;
@@ -156,6 +157,16 @@ public final class RegionalTests extends GameTestInstance {
             "Carry the guide over both lips");
       }
       var face = z == 3 ? NORTH : Direction.SOUTH;
+      // Rime keeps its taller grid even after the cap is gone. Aim through
+      // the recess from both player heights used in the regional client route.
+      for (double eye : new double[] {.62, 1.62}) {
+        double across = (x + .5) / SIZE;
+        var from = new net.minecraft.world.phys.Vec3(across, eye, z == 3 ? -3.5 : 4.5);
+        var aim = new net.minecraft.world.phys.Vec3(across, 13.344 / v.height(), (z == 3 ? 3 : 13) / 16.0);
+        var hit = shape.clip(from, aim.add(aim.subtract(from).scale(.05)), BlockPos.ZERO);
+        check(h, hit != null && hit.getDirection() == face && SpecimenShape.target(v, hit) == neck,
+            "Sight the recessed neck at eye height " + eye + " on grid " + v.height());
+      }
       check(h, v.visibleFrom(top, Direction.UP) && !v.preview(top, Direction.UP, Tool.HAMMER).changes()
           && v.work(top, Direction.UP, Tool.HAMMER) == v, "An overhead strike must leave the tooth intact");
       var expected = new BitSet();
