@@ -43,7 +43,7 @@ The 18 follow-ups below use the tests in the sequence review. Keep the other 14 
 - [ ] Moonstone
 - [ ] Aurora
 - [ ] Truffle
-- [ ] Lichen
+- [x] Lichen
 - [ ] Reef
 
 ## How to run a batch
@@ -204,3 +204,20 @@ The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807
 **Visual review of the bare bases.** [Cursor views and clean captures](https://github.com/Stonewizzard/mod/actions/runs/49797629135/artifacts/16999151594) from [the comparison job](https://github.com/Stonewizzard/mod/actions/runs/49797629135/job/153421159322) use the current Riverbed and Cinder rules. Only Mycelial used the original rules in that job. The reviewer inspected all 12 PNGs. Riverbed’s point lights one bar, its wide end lights two and the next sweep clears the rear pair. The turquoise ends look similar before hovering. Test first choices with people. Cinder exposes a gold floor, then the remaining rim turns icy blue with a white notch. Compare regional-cinder-after-floor.png with regional-cinder-cooled.png because the hammer preview tints that rim yellow-green. The final view shows level burgundy stone. Earlier versions and named routes still need visual comparisons.
 
 **Next.** The design judge proposes two blue knots on Lichen’s Mossy layer only, at x 3–4 and 11–12 across z 7–8. Pair the strips within each half. A single root should disable only its own pair. Compare six, seven and eight strokes, packing and the first full Shale sheet with bare Shale. Keep Morel and other recipes as controls. Rosin and Truffle need their own cues. Return to the pending named captures and prior Riverbed and Cinder versions. Keep helper work separate in Sapwing, Cindercoil and Orbit ray order.
+
+### Lichen
+
+**Decision.** Keep the four spore sweeps. On Lichen’s Mossy layer, brush a blue knot to lift the two adjoining strips. A green root still lifts one. That choice costs one extra stroke on its half and leaves the opposite knot available. The design judge approved this recovery rule. No animal is required. Morel, bare Mossy and other layer combinations keep their old targets.
+
+**Server.** [3368f99](https://github.com/Stonewizzard/mod/commit/3368f99c22f07e85ceb33432d2ca93f25e10732e) passed [all 78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49809404368/job/153462118312), including regional_environment. All three poses cover six, seven and eight brushes, both opening halves, top picking, wrong tools, packed singles, exact preview and removal masks, wear and sealed rewards. The first hammer cut matches the same seed’s bare Shale sheet. The independent reviewer suggested checking isolated damage and hint changes. A chip at z 7 breaks the west knot while a chip at z 6 leaves it usable. The paired hint retires when both knots are gone.
+
+**Native comparison.** A fixed flat Lichen sample in Creative took four 63-cell spore sweeps. Both runs used the same brush hits on the roots at 100 condition.
+
+| Minecraft window | PNGs and result.json | West hit 4227 | East hit 2283 | Total cleared |
+| --- | --- | ---: | ---: | ---: |
+| [Original](https://github.com/Stonewizzard/mod/actions/runs/49807969647/job/153457115108) | [Before](https://github.com/Stonewizzard/mod/actions/runs/49807969647/artifacts/17004868747) | 62 | 64 | 378 |
+| [Paired](https://github.com/Stonewizzard/mod/actions/runs/49809404482/job/153462118456) | [After](https://github.com/Stonewizzard/mod/actions/runs/49809404482/artifacts/17005569937) | 126 | 126 | 504 |
+
+**Visual pass for paired sweeps.** The design judge compared all five original and five revised PNGs. In `regional-lichen-after-se.png` two cyan knots interrupt the olive grid. Debris partly covers one, visible again in `regional-lichen-west-aim.png`. Compare both aim views. Each preview grows from a quarter to half the layer. After the west pull the opposite knot stays bright. In `regional-lichen-after-east.png` the original has two strips left and the revision shows only striped Shale. The temporary branch trigger and PNG log export were removed. Single recovery, the hint and the first hammer mask have server coverage only. Human discovery remains untested.
+
+**Next.** Test Rosin after its two Amber and four spore sweeps. The judge recommends marking the east and west ends at y 12–14 and the north and south ends at y 9–11, following the existing grain rule. Compare the drill masks with bare Petrified and preserve Permafrost. For Truffle, try a spore trail over the rim to the low turquoise outlet and retire it on drainage. Return to the outstanding named comparisons and original Riverbed and Cinder views. Keep the separate helper order of Sapwing, Cindercoil and Orbit ray.

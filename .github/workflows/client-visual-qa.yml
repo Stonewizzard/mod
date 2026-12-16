@@ -1,8 +1,5 @@
 name: Real Minecraft visual QA
 on:
-  push:
-    branches: [codex/geode-workflow]
-    paths: ['.github/workflows/client-visual-qa.yml', 'tools/client_qa/regional.py']
   workflow_dispatch:
   pull_request:
     paths:
@@ -246,17 +243,6 @@ jobs:
       - name: Export real screenshots for visual inspection
         if: always()
         run: python3 tools/client_qa/export_evidence.py
-      - name: Show selected geode PNGs for draft review
-        if: always() && github.ref == 'refs/heads/codex/geode-workflow'
-        run: |
-          cd build/client-qa/captures
-          for name in regional-lichen-*.png; do
-            if [[ -f "$name" ]]; then
-              echo "GEODE_START $name"
-              base64 -w 8192 "$name"
-              echo "GEODE_END $name"
-            fi
-          done
       - name: Upload screenshots, video, live state and client log
         if: always()
         uses: actions/upload-artifact@v4
