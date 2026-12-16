@@ -132,3 +132,24 @@ The server tested both starting pairs, the four-key fallback, packing between pa
 **Faulted passes.** Compare `regional-fault-north.png` and `regional-fault-south.png` in both runs, then `regional-fault-open.png`. The judge saw the cyan bridge on the far pair and a gold preview across both aimed plates. The near seam remains visible around the cursor. Only the remaining pair lights up after the first strike. No gold or cyan remains after the second. The Creative client matched both predictions at full condition, 514 north and 459 south. The temporary branch trigger and capture export were removed after review.
 
 **Next** — Compare Caldera and Meteorite's thin Faulted caps against the bare puzzle and test Aftershock's Spired crossing separately. Riverbed follows in the original queue. Keep Sapwing, Cindercoil and the Orbit ray separate from player puzzle commits. No human trials ran here. Dripstone's four-of-five discovery target at both heights is still open.
+
+### Caldera and Meteorite
+
+[Paired sheets](https://github.com/Stonewizzard/mod/commit/24ececadc6bcf82d6cccb7b2abd704a235bc5030) · [Cue and fallback corrections](https://github.com/Stonewizzard/mod/commit/39e0eff269d30d7dc881ed747ab3334d8bbe143d) · [Final tests](https://github.com/Stonewizzard/mod/commit/61245ddd9a7e0e0336ae4ab3501ba16414417f49)
+
+Caldera repeats the Basalt quadrants immediately on Faulted. Meteorite asks for seven hammer blows before either Cinder rim. On these two exact recipes, the final sheet now offers two blue seams alongside the four gold keys. Each intact row connects the inner edges of two keys. A missing cell breaks that row. Either pair can go first.
+
+| Sequence | Opening | With pairs | With singles | Base to inspect |
+| --- | --- | ---: | ---: | --- |
+| Caldera | Two rim hits and four core drills | 8 | 10 | Spired soft lanes |
+| Meteorite | Three star hits | 5 | 7 | Both Cinder rims |
+
+The design judge flagged the raised rim in front of Meteorite’s recessed targets. The second row extends each seam onto the rim, matching bare Faulted. The code reviewer caught cyan appearing before the preceding sheet was gone, a stale four-key hint and a missing continuous fallback test. The revised cue waits for the active sheet and recommends the remaining keys once both links break.
+
+The reviewer also spotted a bad assumption in the test setup. The [failed run](https://github.com/Stonewizzard/mod/actions/runs/49762976856/job/153302423672) confirmed an empty corner at (0,15). The corrected fixture exposes the northern seam by actually striking the rim and drilling the two northern cores on Caldera, or striking the northern star on Meteorite.
+
+**Server verdict** — [61245dd passed all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49763452273/job/153303845816), including regional_environment. Flat, upright and diagonal poses pass either pair first, four consecutive singles, exact preview masks, a severed row with its parallel row intact, overhead picking, reload between pairs, unchanged exposed bases and tool completion with the sealed reward. Both recipes on a Salt base still require four keys. The suite includes all 32 named routes and the random Layered control.
+
+**Client evidence pending** — automatic approval review rejected a combined change to the shared client dispatcher and visual workflow. Neither file changed. The push build’s rendering job does not drive the regional route. No new screenshots or human playtests. Leave both boxes open.
+
+**Next** — capture the original four-key routes at [8adfbfb](https://github.com/Stonewizzard/mod/commit/8adfbfb13e3ef3121d18125ba6cb770c91b9d8ef) and the paired routes at 61245dd. Aim at x 6–9 on z 3–4 and 11–12. Check the cursor before activation, after the first pair and on the first exposed base decision. Compare ground and one-block stand approaches from both ends. Check whether reaching the raised rim requires stepping up. Then review Aftershock’s Spired crossing separately and resume Riverbed. Keep the helper sequence Sapwing, Cindercoil, Orbit ray.
