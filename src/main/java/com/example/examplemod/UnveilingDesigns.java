@@ -226,21 +226,46 @@ final class UnveilingDesigns {
       else box(BRASS, x,16,-7, x+1,17,-6);
     }
 
-    // Brass rim, blue glass and a short diagonal handle.
-    box(BRASS, -21,16,-4, -15,18,-3);
-    box(BRASS, -21,16,5, -15,18,6);
-    box(BRASS, -23,16,-2, -22,18,4);
-    box(BRASS, -14,16,-2, -13,18,4);
-    for (int z : new int[]{-3,4}) {
-      box(GOLD, -22,16,z, -21,18,z+1);
-      box(GOLD, -15,16,z, -14,18,z+1);
+    // The small corner steps join each side of the bezel to the next.
+    lensRim(BRASS,16,16.75F);
+    lensRim(GOLD,16.75F,17.5F);
+
+    // Let the glass rise just above the lip, with the reflection on its crown.
+    box("workshop/archive_lens", -21,16,-2, -16,18,3);
+    m.material("metal");
+    m.box(0x61b5ca, -20,16,-2.75F, -17,17.75F,-2);
+    m.box(0x397796, -20,16,3, -17,17.75F,3.75F);
+    m.box(0x4588a4, -21.75F,16,-1, -21,17.75F,2);
+    m.box(0x6dc2d7, -16,16,-1, -15.25F,17.75F,2);
+
+    // The jade grip points toward the operator and stops one pixel short of the ticks.
+    box(BRASS, -15,16,-2, -14,17.5F,-1);
+    box(GOLD, -14,16,-2.5F, -13.5F,17.75F,-.5F);
+    for (int i=0; i<4; i++) {
+      float z = -2.5F - i*.375F;
+      box("workshop/reveal3_onyx", -13.5F+i,16,z, -12.5F+i,16.5F,z+1.5F);
+      box(MOSS, -13.5F+i,16.5F,z, -12.5F+i,17.5F,z+1.5F);
     }
-    box("workshop/reader_lens", -22,16,-2, -14,17.75F,4);
-    box("workshop/reader_lens", -21,16,-3, -15,17.75F,-2);
-    box("workshop/reader_lens", -21,16,4, -15,17.75F,5);
-    box(GOLD, -14,16,-4, -12,18,-2);
-    box(CHERRY, -12,16,-5, -10,18,-3);
-    box(BRASS, -10,16,-5, -9,18,-3);
+    box(GOLD, -9.5F,16,-4, -8.75F,17.75F,-2);
+  }
+
+  private void lensRim(String rim, float y, float top) {
+    box(rim, -20,y,-4, -17,top,-2.75F);
+    box(rim, -20,y,3.75F, -17,top,5);
+    box(rim, -23,y,-1, -21.75F,top,2);
+    box(rim, -15.25F,y,-1, -14,top,2);
+    for (float z : new float[]{-2.5F,3}) {
+      box(rim, -21.5F,y,z, -21,top,z+.5F);
+      box(rim, -16,y,z, -15.5F,top,z+.5F);
+    }
+    for (int z : new int[]{-3,3}) {
+      box(rim, -21,y,z, -20,top,z+1);
+      box(rim, -17,y,z, -16,top,z+1);
+    }
+    for (int z : new int[]{-2,2}) {
+      box(rim, -22,y,z, -21,top,z+1);
+      box(rim, -16,y,z, -15,top,z+1);
+    }
   }
 
   // The lacquered seal presses down over the red pad. Stepped corners
