@@ -140,6 +140,30 @@ public final class RegionalTests extends GameTestInstance {
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
   }
 
+  // Exercise the bare puzzle and the intact base exposed under Rime in every pose.
+  private static void verifyDripstone(GameTestHelper h, SpecimenVolume v) {
+    for (int x : new int[] {3, 12}) for (int z : new int[] {3, 12}) {
+      int top = cell(x, 15, z), neck = cell(x, 13, z);
+      var face = z == 3 ? NORTH : Direction.SOUTH;
+      check(h, v.visibleFrom(top, Direction.UP) && !v.preview(top, Direction.UP, Tool.HAMMER).changes()
+          && v.work(top, Direction.UP, Tool.HAMMER) == v, "An overhead strike must leave the tooth intact");
+      var expected = new BitSet();
+      for (int i = 0; i < CELLS; i++)
+        if (y(i) >= 12 && x(i) / 8 == x / 8 && z(i) / 8 == z / 8 && v.material(i) == Material.ROCK)
+          expected.set(i);
+      int end = cell(x == 3 ? 2 : 13, 13, z);
+      var side = x == 3 ? Direction.WEST : Direction.EAST;
+      check(h, v.visibleFrom(end, side) && v.preview(end, side, Tool.HAMMER).cells().equals(expected),
+          "Approach the same neck from the shorter side");
+      var after = v.work(neck, face, Tool.HAMMER);
+      var changed = BitSet.valueOf(after.cuts());
+      changed.xor(BitSet.valueOf(v.cuts()));
+      check(h, expected.cardinality() == 142 && v.visibleFrom(neck, face)
+          && v.preview(neck, face, Tool.HAMMER).cells().equals(expected)
+          && changed.equals(expected) && after.condition() == v.condition(), "Topple exactly one tooth");
+    }
+  }
+
   private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
     // Sever the left fork below the crossbar. The isolated foot remains exposed.
     var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
@@ -209,6 +233,7 @@ public final class RegionalTests extends GameTestInstance {
   /** Choose only visible pixels, on the four walls or top. Never pass through the stand. */
   private static void finish(GameTestHelper h, Route route, ItemStack sample) {
     var raw = route.volume();
+    if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);
     var v = raw.braided() ? raw.work(FRONT, NORTH, Tool.BRUSH).loosen() : raw;
     int braid = raw.braided() ? 1 : 0;
     int strokes = route.strokes() + braid, brushes = route.brushes() + braid, cursor = FRONT;

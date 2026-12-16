@@ -161,16 +161,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             use()
             capture('regional-dripstone-refusal', .5)
             expect(fieldCuts=0, fieldCondition=100, fieldReady=True)
-            for view in ('stand', 'ground'):
+            for view, eye in (('stand', 162), ('ground', 62)):
                 command('regional_' + view)
                 s = expect(fieldVariant='DRIPSTONE', fieldRole=3, fieldHit=3 + 13 * 16 + 3 * 256,
-                           fieldFace='NORTH', fieldRisk=0, fieldReady=True, fieldCuts=0)
-                assert s['fieldPreview'] > 80, s
-                if view == 'stand':
-                    counts['dripstone'] = s['fieldPreview']
-                assert s['fieldPreview'] == counts['dripstone'], s
+                           fieldFace='NORTH', fieldEyeY=eye, fieldRisk=0, fieldReady=True, fieldCuts=0)
+                assert s['fieldPreview'] == 142, s
                 capture('regional-dripstone-' + view, .4)
             use()
+            counts['dripstone'] = s['fieldPreview']
             expect(fieldCuts=counts['dripstone'], fieldCondition=100)
             key(9)
             expect(fieldHeld='empty')
@@ -180,7 +178,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             command('regional_center')
             command('regional_fork')
             key(6)
-            s = expect(fieldRole=3, fieldVariant='FULGURITE', fieldHit=8 + 10 * 16,
+            s = expect(fieldRole=3, fieldVariant='FULGURITE', fieldFace='NORTH', fieldHit=8 + 10 * 16,
                        fieldReady=True, fieldRisk=0, fieldCuts=0)
             assert s['fieldPreview'] == 34, s
             counts['fulgurite'] = s['fieldPreview']

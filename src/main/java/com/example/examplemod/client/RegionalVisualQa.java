@@ -159,6 +159,7 @@ final class RegionalVisualQa {
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
     state.addProperty("fieldVariant", v.deposit().name());
+    state.addProperty("fieldEyeY", Math.round((mc.player.getEyePosition().y - at.getY()) * 100));
     state.addProperty("fieldCuts", v.cleared());
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
