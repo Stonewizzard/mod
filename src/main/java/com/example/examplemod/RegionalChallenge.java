@@ -166,6 +166,28 @@ public enum RegionalChallenge {
     return z(i) == 0 && radius(x(i)) < 2 && y(i) >= 1 && y(i) <= 3;
   }
 
+  private boolean truffle(SpecimenVolume v) {
+    return this == BOG && !v.layerActive() && v.deposit() == Deposit.BOG && capped(v)
+        && v.shells().size() == 1 && v.shells().get(0) == GeodeShell.MYCELIAL;
+  }
+
+  private static int sporeTrail(SpecimenVolume v, int i, int base) {
+    int x = x(i), y = y(i), z = z(i);
+    if (v.material(i) != Material.ROCK) return base;
+    // From below the rim, either way around the back leads to the outlet wall.
+    int dy = Math.abs(y - 11);
+    if (dy <= 2 && (z == 15 && inward(x) == 2 + dy
+        || radius(x) == 7 && (z == 3 + dy || z == 10 + dy)))
+      return dy == 0 ? MYCELIAL.signal : 0xeac2ae;
+    // Follow the actual roof over the beveled lip, then drop to the turquoise.
+    int dx = radius(x);
+    if (z == 0 && dx == 0 && y >= 4 && y % 3 != 0)
+      return y % 3 == 1 ? MYCELIAL.signal : 0xeac2ae;
+    if (dx <= 2 && (z == 15 && dx == 0 || (z - 1) % 5 == dx) && v.exposed(i, Direction.UP))
+      return dx == 0 ? MYCELIAL.signal : 0xeac2ae;
+    return base;
+  }
+
   private static boolean rosin(SpecimenVolume v) {
     return !v.layerActive() && v.deposit() == Deposit.PETRIFIED
         && v.shells().equals(List.of(GeodeShell.AMBER, GeodeShell.MYCELIAL));
@@ -482,6 +504,7 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (truffle(v)) return "Follow the spores over the rim • Drill the low turquoise outlet";
     if (this == PETRIFIED && rosin(v))
       return "Drill pale ends sideways • Grain turns every three rows";
     if (this == MYCELIAL && capped(v)) {
@@ -539,7 +562,11 @@ public enum RegionalChallenge {
         // Bend over both outward lips. Keep the recessed neck brighter than the seam.
         yield Math.min(radius(x), radius(z)) == 4 ? 0xf6ce9b : ridge;
       }
-      case BOG -> outlet(i) ? signal : y >= 12 ? capped(v) ? shadow : ridge : base;
+      case BOG -> {
+        if (outlet(i)) yield signal;
+        int mud = y >= 12 ? capped(v) ? shadow : ridge : base;
+        yield truffle(v) ? sporeTrail(v, i, mud) : mud;
+      }
       case PETRIFIED -> {
         int a = grainX(i) ? x : z;
         int b = grainX(i) ? z : x;

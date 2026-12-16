@@ -609,6 +609,7 @@ public final class RegionalTests extends GameTestInstance {
       verifyAftershock(h, seed);
       verifyLichen(h, seed);
       verifyRosin(h, seed);
+      verifyTruffle(h, seed);
       verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
       verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
     }
@@ -676,6 +677,99 @@ public final class RegionalTests extends GameTestInstance {
       if (v.material(i) != Material.AIR) return i;
     }
     throw new AssertionError("Missing sheet column " + x + "," + z);
+  }
+
+  private static void sightSpore(GameTestHelper h, SpecimenVolume v, SpecimenShape shape,
+      int i, Direction face) {
+    check(h, v.visibleFrom(i, face) && RegionalChallenge.BOG.color(v, i) == 0xf3f7e2
+        && v.work(i, face, Tool.DRILL) == v && v.work(i, face, Tool.BRUSH) == v,
+        "White spores guide the player without releasing the bog");
+    if (face == Direction.UP) return;
+    if (face != NORTH) {
+      int dx = face == Direction.SOUTH ? (x(i) < 8 ? 1 : -1) : 0;
+      int dz = face == Direction.SOUTH ? 0 : 1;
+      for (int delta : new int[] {-2, -1, 1, 2}) {
+        int wing = cell(x(i) + dx * Math.abs(delta), y(i) + delta, z(i) + dz * Math.abs(delta));
+        check(h, v.visibleFrom(wing, face) && RegionalChallenge.BOG.color(v, wing) == 0xeac2ae,
+            "Both rear arrows lead around the sides toward the drain");
+      }
+    }
+    for (double eye : new double[] {.62, 1.62}) {
+      var from = new Vec3(.5 + 2 * face.getStepX(), eye, .5 + 2 * face.getStepZ());
+      var aim = new Vec3((x(i) + .5 + .5 * face.getStepX()) / SIZE,
+          (y(i) + .5) / v.height(), (z(i) + .5 + .5 * face.getStepZ()) / SIZE);
+      var pick = shape.clip(from, aim.add(aim.subtract(from).scale(.05)), BlockPos.ZERO);
+      check(h, pick != null && pick.getDirection() == face && SpecimenShape.target(v, pick) == i,
+          "See the spore at " + i + " from " + face + " at eye height " + eye);
+    }
+  }
+
+  private static void verifyTruffle(GameTestHelper h, int seed) {
+    var bog = RegionalChallenge.BOG;
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.BOG));
+    var sample = RegionalStudies.layered(seed, LayeredGeode.TRUFFLE.recipe);
+    var original = sample.copy();
+    var v = SpecimenBlockEntity.read(sample);
+    int outlet = cell(8, 2, 0);
+    // Rotate the last quadrant and reverse the upright route.
+    for (int n = 0; n < 4; n++) {
+      int q = seed == 1 ? 3 - n : (n + seed) % 4;
+      int hit = sheetTarget(v, 2 + 8 * (q % 2), 2 + 8 * (q / 2));
+      check(h, v.activeShell() == GeodeShell.MYCELIAL && bog.hint(v).equals(bog.hint(bare))
+          && bog.color(v, cell(8, 13, 0)) == bog.color(bare, cell(8, 13, 0))
+          && v.work(outlet, NORTH, Tool.DRILL) == v, "No spore trail or drainage under a cap");
+      var preview = v.preview(hit, Direction.UP, Tool.BRUSH);
+      var before = BitSet.valueOf(v.cuts());
+      SpecimenBlockEntity.write(sample, v.work(hit, Direction.UP, Tool.BRUSH));
+      v = SpecimenBlockEntity.read(sample);
+      before.xor(BitSet.valueOf(v.cuts()));
+      check(h, before.cardinality() == 63 && before.equals(preview.cells()) && v.condition() == 100,
+          "Packing preserves each Truffle sweep");
+    }
+    check(h, !v.layerActive() && v.remaining() == bare.remaining() && bog.hint(v).contains("spores")
+        && ArtifactModifiers.read(sample).equals(ArtifactModifiers.read(original)),
+        "Four brushes must reveal the trail and preserve the sealed find");
+
+    var shape = new SpecimenShape(v);
+    for (int x : new int[] {2, 13}) sightSpore(h, v, shape, cell(x, 11, 15), Direction.SOUTH);
+    for (int z : new int[] {3, 10}) {
+      sightSpore(h, v, shape, cell(0, 11, z), Direction.WEST);
+      sightSpore(h, v, shape, cell(15, 11, z), Direction.EAST);
+    }
+    for (int x : new int[] {7, 8}) {
+      for (int z : new int[] {15, 11, 6, 1})
+        sightSpore(h, v, shape, sheetTarget(v, x, z), Direction.UP);
+      for (int y = 13; y >= 4; y -= 3) sightSpore(h, v, shape, cell(x, y, 0), NORTH);
+      check(h, bog.color(v, sheetTarget(v, x, 0)) == 0xeac2ae, "Cross the beveled outlet lip");
+    }
+
+    var expected = new BitSet();
+    for (int x = 6; x <= 9; x++)
+      for (int y = 1; y <= 14; y++) expected.set(cell(x, y, 0));
+    for (var stack : new ItemStack[] {RegionalStudies.layered(seed, LayeredGeode.SALTMARSH.recipe),
+        RegionalStudies.layered(seed, "SALT/MYCELIAL/BOG")}) {
+      var control = removeLayers(h, stack, SpecimenBlockEntity.read(stack)).volume();
+      check(h, bog.hint(control).equals(bog.hint(bare))
+          && control.preview(outlet, NORTH, Tool.DRILL).cells().equals(expected),
+          "The other Bog stacks retain the original drain");
+      for (int i = 0; i < CELLS; i++)
+        check(h, bog.color(control, i) == bog.color(bare, i), "Keep spores exclusive to Truffle");
+    }
+    check(h, v.visibleFrom(outlet, NORTH) && bog.color(v, outlet) == 0x5ff2db
+        && v.work(outlet, NORTH, Tool.BRUSH) == v && v.work(outlet, NORTH, Tool.HAMMER) == v
+        && v.preview(outlet, NORTH, Tool.DRILL).cells().equals(expected),
+        "Only the low turquoise outlet accepts a drill");
+    var plain = bare.work(outlet, NORTH, Tool.DRILL);
+    SpecimenBlockEntity.write(sample, v.work(outlet, NORTH, Tool.DRILL));
+    var drained = SpecimenBlockEntity.read(sample);
+    var cuts = BitSet.valueOf(drained.cuts());
+    cuts.xor(BitSet.valueOf(v.cuts()));
+    check(h, cuts.equals(expected) && cuts.equals(BitSet.valueOf(plain.cuts()))
+        && drained.condition() == 100 && bog.hint(drained).equals(bog.hint(plain)),
+        "Drain exactly the ordinary Bog column and retire the hint");
+    for (int i = 0; i < CELLS; i++)
+      check(h, bog.color(drained, i) == bog.color(plain, i), "Retire the whole spore trail");
+    finishCuts(h, new Route(drained, 5, 4), sample);
   }
 
   private static void verifyRosin(GameTestHelper h, int seed) {
