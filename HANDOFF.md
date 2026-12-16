@@ -2,47 +2,66 @@
 
 ## Pick up here
 
-### Geode catalog · PR [#128](https://github.com/Stonewizzard/mod/pull/128)
+**Next chat — multiblock animations.** Start from the latest `main`. The [combined gameplay build](https://github.com/Stonewizzard/mod/actions/runs/49896095499) at [`5b6f1e4`](https://github.com/Stonewizzard/mod/commit/5b6f1e4088f664e412a69b967371d7c6dc96d8c8) includes [geode work through #130](https://github.com/Stonewizzard/mod/pull/130), the [render distance fix](https://github.com/Stonewizzard/mod/pull/134) and [Moonfall’s final lighting and crescent](https://github.com/Stonewizzard/mod/pull/135). The next animation pass is open. Follow the player’s next batch. Leave the sculk pyramid for its own review.
 
-[Ancient Discoveries: Geodes](docs/workflows/layered-geodes.md) holds 64 excavation templates. The last 32 have fixed layer sequences and fresh finds. Keep the vault reward in Testing.
+Read [AGENTS.md](AGENTS.md) first. Work through GitHub PRs and wait for an explicit merge request for each batch. Keep #101, #109 and #120 as historical review snapshots. Preserve unmarked parts, controls, costs and timing. Give candid feedback when a motion would hide the item, miss the point of contact or put a control out of reach. Earlier annotations used red for removal, blue for rework and green for loading. Follow each new caption first. Use **GPT‑6.3 Astra with Ultra reasoning** for any agent creating, editing, reviewing or troubleshooting textures.
 
-### Creative inventory cleanup · PR [#127](https://github.com/Stonewizzard/mod/pull/127)
+### Two open animation requests
 
-The player is cleaning up Ancient Discoveries before returning to the multiblocks. This is a private development build. If the player retires a feature, flag any effect on current play or their test world. Compatibility with other players’ worlds is not a constraint.
+**09B · Spindle Hollow** is the clearest place to start if the player gives no other priority. Watch the [current repair](docs/visuals/workshop-details/9B.mp4?raw=1) and check the [cocoon control](docs/visuals/workshop-details/spindle-hud.webp). The spider should pick up the actual tool with its arms, work on it and set it back on the bed. Check the grip from the front and side with a drill, brush and hammer. The tool should stay visible and touch the arms throughout the lift.
 
-The [eight stations](docs/workflows/cleanup-review.md) are the Unveiler, Locker, Anuller, Restorer, Influencer, Corruptor, Strength Vise and Casting Bench. They move to [Ancient Discoveries Testing](README.md#creative-testing) with the vault Ancient Geode, Cold Vault Seal, Sculk Collection Collar, seven one-piece tool heads, blades and tips, Reconstruction Table, all six Ancient Artifact rarities and 26 test stacks. The Ascender and Scaling Randomizer stay in the regular tabs. The vise and bench recipes, Sniffer and Cruncher drops and Archaeology Table remain active. Follow the next batch of feedback before changing those systems.
+- In [WorkshopRenderer](src/main/java/com/example/examplemod/client/WorkshopRenderer.java), `Motion.sample` interpolates the server phase. The current repair tool uses the shared `s.target` display at (0, 17, 0). Move that single item together with the arms. [SpiderWorkshops](src/main/java/com/example/examplemod/SpiderWorkshops.java) rounds progress to 24 ticks. Share the pose with the item and check the swept shapes in [WorkshopBounds](src/main/java/com/example/examplemod/WorkshopBounds.java).
+- Limit this pass to `ARRAY`, layout 11 (`SPINDLE`), design 1, `hollow(false)`. Keep the floor clear. Legacy layout 7 uses `hollow(true)`.
+- [WorkshopArray.mend](src/main/java/com/example/examplemod/WorkshopArray.java) repairs and debits once at activation. Each linked XP point restores up to four durability, up to 16 per use. The following 24 ticks provide feedback and prevent a second activation. Keep that transaction intact through interruptions and repeated clicks.
 
-### Multiblock handoff · 16 December 2026
+**02C · Moonfall** needs a motion review. The exact change is still open. Compare the [earlier distillation clip](docs/visuals/workshop-optics/moonfall.mp4?raw=1) with the current [front](docs/visuals/moonfall-lights/front.webp), [rear](docs/visuals/moonfall-lights/back.webp), [three charges](docs/visuals/moonfall-lights/three.webp), [full arc](docs/visuals/moonfall-lights/charged.webp) and [night view](docs/visuals/moonfall-lights/night.webp). The clip predates the new lights. The [latest Minecraft run](https://github.com/Stonewizzard/mod/actions/runs/49891500073) records `captures/workshop-live-moonfall.mp4` in the full visual QA artifact while available.
 
-Start from the latest `main` including [PR #126](https://github.com/Stonewizzard/mod/pull/126). The [six revised workshops](docs/workflows/workshop-details.md) show the changes in [PR #131](https://github.com/Stonewizzard/mod/pull/131) with Minecraft screenshots and cursor targets. See [Moonfall and the reading glass](docs/workflows/workshop-optics.md) for the later changes in [PR #133](https://github.com/Stonewizzard/mod/pull/133) and the [earlier gallery](docs/workflows/workshop-fittings.md) for Lanternheart. The older review galleries below record discarded alternatives. Use a new PR for the next batch and wait for the player to request each merge.
+- For `STILL`, layout 1, design 2, follow `WorkshopRenderer.submit` into [IronPressRenderer](src/main/java/com/example/examplemod/client/IronPressRenderer.java). The donor rises from 30 to 42 and shrinks away between 13% and 27% of distillation. Trace `moon()` from the telescope through the pendant to the sockets, then `pour()` down to the pool during infusion. [IronPressModel](src/main/java/com/example/examplemod/IronPressModel.java) shares the moving pose with the bounds.
+- [WorkshopProcess](src/main/java/com/example/examplemod/WorkshopProcess.java) commits distillation after 80 ticks and infusion after 60. Check both directions, including the last tick, the lit count and the item left in the pool. The client test uses three measures to upgrade A to S.
 
-**Next conversation.** Follow the player’s next screenshots or instructions. Finish any remaining texture and hitbox feedback before changing animations. Preserve everything outside the request. Give candid design feedback and show real Minecraft captures, including a view with the cursor for interaction changes. **Leave 07B, the sculk pyramid, for a separate review.**
+### Current Builder designs
+
+Search **Workshop Builder** in Creative. It starts on the Foundry. Sneak-use once for Moonfall or eight times for Spindle Hollow. Use in air to check the name and size. Click clear ground at the middle of the front edge. The [optional yard pack](docs/playtest/README.md) places all nine designs. Keep saved frame indices in `WorkshopPattern.ALL` append-only and older layouts playable. See [controls](docs/workflows/workshop-controls.md), [arrays](docs/workflows/workshop-arrays.md) and the [Minecraft gallery](docs/workflows/workshop-details.md).
 
 | Selected workshop | What to preserve |
 | --- | --- |
-| 01A Alloy Foundry · Basalt Wyrm | Floor-level loading, both hoist chains and the open gap beside the cup. The rear chain clears the molten stream. Keep the lower crank. |
-| 02C Scaling Still · Moonfall | Keep the twelve charge lights in the white crescent, Ancient Crystal inlays, angled telescope and open donor tray. The earlier lineup photo showed a different one. |
-| 03A Restoration Bath · Bluefall Weir | Water runs toward the bowl. The stepped ice stays still. Tap the copper button to the right of the bowl to preview, then sneak-use to confirm. The waterfall and spray let the cursor through. |
-| 04B Unveiling Table · Cartographer’s Archive | Keep the lit candle and two maps. Use the reading lens to select and the red stamp to preview and confirm. |
-| 05A Transfer Forge · Cinderstamp | Keep the donor intake. Select with the outer studs and confirm on the center key. Red warns of annulment. |
-| 06A Influence Altar · Far Kingdoms | Keep the Nether fortress, flowing lava and End city. Use the lower left button for Nether and lower right for End. Sneak-use the same button to confirm. |
-| 08A Soul Willow · Lanternheart | Use the linked rod on the gold-rimmed lantern to bank XP. |
-| 09B Tool repair · Spindle Hollow | Keep the track-free approach. Place the tool on the bed and tap the right cocoon or its blue button with the linked rod. |
+| 01A Alloy Foundry · Basalt Wyrm | [Floor loading and both hoist chains](docs/visuals/workshop-details/foundry.mp4?raw=1). Keep the rear chain clear of the stream, the gap beside the cup and the lower crank. |
+| 02C Scaling Still · Moonfall | White crescent with amethyst edging, twelve glowing sockets, restrained Ancient Crystal inlays, angled telescope and open donor tray. Keep the rear ivory and free of backing and stars. The three phases sit on the pool. |
+| 03A Restoration Bath · Bluefall Weir | Water runs toward the bowl. Stepped ice stays still. The waterfall and spray let the cursor through. Tap the copper button on the right to preview, then sneak-use to confirm. |
+| 04B Unveiling Table · Cartographer’s Archive | Lit candle, both maps and [brass reading glass with jade grip](docs/visuals/workshop-optics/overhead.webp). Select with the lens, preview and confirm with the red stamp. |
+| 05A Transfer Forge · Cinderstamp | Donor intake, outer selection studs and center key for confirmation. Red warns of annulment. |
+| 06A Influence Altar · Far Kingdoms | Nether fortress, flowing lava and End city. Use the lower left button for Nether or lower right for End. Sneak-use the same button to confirm. |
+| 07B Sculk Temple · First Scream | Separate review. Placement commits permanent corruption immediately and costs 100 XP points in Survival. The sensor previews the risk. |
+| 08A Soul Willow · Lanternheart | Use the linked rod on the [gold-rimmed lantern](docs/workflows/workshop-fittings.md) to bank XP. |
+| 09B Tool repair · Spindle Hollow | Walk straight up to the bed, place the tool, then use the linked rod on the right cocoon or its blue button. |
 
-**Animation ideas still open**
+### Capture and test the motion
 
-- [Moonfall distillation in game](docs/visuals/workshop-optics/moonfall.mp4?raw=1). The player wants to refine the motion. The exact change is open. Start with `IronPressModel.moonfall` and `client/IronPressRenderer`. Check both distillation and infusion.
-- [Spindle Hollow repair](docs/visuals/workshop-details/9B.mp4?raw=1). The player wants the spider to lift and work on the actual tool with its arms. The tool currently stays on the bed. Coordinate `SpiderWorkshops.hollow` with the item transform in `client/WorkshopRenderer`. Current Spindle Hollow uses array layout 11, design 1. `WorkshopArray` applies the repair and charges the linked bank once at activation, then runs a 24-tick pulse.
+Show real Minecraft footage. Match the player’s camera for a before-and-after comparison, then show a short uninterrupted cycle at playing distance. Include a cursor view if a control moves. Inspect the clips for clipping, duplicated items and jumps between the last frame and idle. Check reach, collision and empty space in all four facings, obstruction recovery, save/reload and dismantling. Preserve the [distance fix](docs/workflows/workshop-optics.md#workshop-visibility) for the formed rune.
 
-**Reproduce and verify**
+Use JDK 25 and the Linux dependencies and graphics settings in [client visual QA](.github/workflows/client-visual-qa.yml). Check the scope the job actually selected, particularly for renderer-only changes.
 
-- The [Creative Builder](docs/playtest/README.md) starts on the Foundry. Sneak-use once for Moonfall. Plain use in air shows the current name and size. New builds have one design per plan. Preserve older saved designs, frame IDs and [control costs](docs/workflows/workshop-controls.md).
-- In the [Java sources](src/main/java/com/example/examplemod), keep moving parts and `WorkshopBounds` aligned. Check all four facings, empty space, obstruction recovery and dismantling. Use Minecraft-scale pixels and purposeful materials. Avoid generic handles, badges, smooth cylinders and overlapping faces.
-- The controls at `ebe496c` passed [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49719072399) and the [Minecraft window run](https://github.com/Stonewizzard/mod/actions/runs/49719072480). Use `./gradlew runGameTestServer` for the full suite. The [workshop driver](tools/client_qa/workshops.py) records interactions in a real client. The `workshop_builder` scope includes the gallery. Check the [workflow path filters](.github/workflows/client-visual-qa.yml) for renderer-only changes.
+```sh
+ANCIENT_GAME_TESTS=workshop ./gradlew runGameTestServer
+CLIENT_QA_SCOPE=workshop_builder xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash tools/client_qa/run.sh
+./gradlew runGameTestServer
+```
+
+- The [client driver](tools/client_qa/drive.py) routes `workshop_builder` through [placement](tools/client_qa/workshop_builder.py), the [live gallery and interactions](tools/client_qa/workshops.py) and the yard pack. Inspect `build/client-qa/captures/workshop-live-9B.mp4`. The gallery uses a seeded repair cycle. Check the linked rod and real bank debit separately.
+- Use `CLIENT_QA_SCOPE=workshops` for the shorter Moonfall route. It records `workshop-live-moonfall.mp4`, captures infusion and checks the count at 0, 3 and 12, including a night view. Use `workshop_pack` for the yard distance check.
+- [WorkshopArrayTests](src/main/java/com/example/examplemod/WorkshopArrayTests.java) checks the linked bank and repeated activation. [WorkshopProcessTests](src/main/java/com/example/examplemod/WorkshopProcessTests.java) covers distillation, capacity and infusion. [WorkshopTests](src/main/java/com/example/examplemod/WorkshopTests.java) exercises formation and persistence.
+
+### Separate background work
+
+The hourly geode workflow continues on `codex/geode-continuation` with a draft PR at the next substantive batch. [The work log](docs/workflows/geode-workflow.md) tracks remaining tests and reviews. At the #130 merge, 4 of 12 original fixes and 5 of 18 sequence follow-ups had passed review. The Sapwing test uses a stand-in. The creature is still in development. Keep this work out of animation PRs. The [Geodes tab](docs/workflows/layered-geodes.md) has 64 entries, including a distinct Layered sprite. Keep the separate vault reward in Testing.
+
+The [Creative cleanup](docs/workflows/cleanup-review.md) moved eight stations, the vault Ancient Geode, Cold Vault Seal, Sculk Collection Collar, seven one-piece tool parts, Reconstruction Table, six Ancient Artifact rarities and 26 test stacks into [Testing](README.md#creative-testing). The Ascender and Scaling Randomizer remain in regular tabs. The vise and bench recipes, Sniffer and Cruncher drops and Archaeology Table remain active. This is a private development build. Flag any effect on the player’s test world before retiring features.
+
+[Copy the next-chat prompt](#copy-into-a-new-chat)
 
 ## Earlier reviews
 
-These entries record earlier choices and controls at the time of each review.
+These dated notes describe the choices, branches and controls at each review. Use the current designs and instructions in [Pick up here](#pick-up-here) for new work.
 
 ### Workshop design review 4 · 15 December 2026
 
@@ -204,4 +223,4 @@ Refresh the checkpoint, next decision and links when the project changes directi
 
 ## Copy into a new chat
 
-> We’re continuing Ancient Discoveries in Stonewizzard/mod on main after PR #126. Read AGENTS.md and the multiblock handoff at the top of HANDOFF.md first. Check the latest in-game gallery and preserve the selected designs and existing saves. Keep the sculk pyramid separate. Be critical of my ideas, show actual Minecraft screenshots or clips, and use GitHub PRs. Wait for me to request each merge. My next request is …
+> We’re continuing Ancient Discoveries in Stonewizzard/mod. Start from the latest main and read AGENTS.md and the “Pick up here” section of HANDOFF.md first. This chat focuses on multiblock animations. Review the current in-game clips, follow my next batch, preserve everything I haven’t asked to change and be candid about my ideas. Show actual Minecraft clips and screenshots from matching angles. Keep the sculk pyramid and the background geode workflow separate. Use GitHub PRs and wait for me to request each merge.

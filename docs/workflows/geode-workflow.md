@@ -1,6 +1,6 @@
 # Excavation redesign work log
 
-[Draft PR #130](https://github.com/Stonewizzard/mod/pull/130) builds on the [64-geode inventory](https://github.com/Stonewizzard/mod/pull/128). Work on the `codex/geode-workflow` branch. Keep workshops, the vault reward and the random Layered entry separate. Leave PRs for the player's explicit merge request.
+[PR #130](https://github.com/Stonewizzard/mod/pull/130) merged the first set of improvements to the [64-geode inventory](https://github.com/Stonewizzard/mod/pull/128). Continue on `codex/geode-continuation` from current `main`. Open a draft PR with the first new batch and continue on that PR. Keep workshop animations, the vault reward and the random Layered entry separate. Wait for the player to request a merge.
 
 ## Original geodes
 
