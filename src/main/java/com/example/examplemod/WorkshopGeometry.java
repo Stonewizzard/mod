@@ -24,6 +24,21 @@ public interface WorkshopGeometry {
   void wheel(int rgb, float x, float y, float front, float back, float radius);
   void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width);
 
+  /** A rigid leg section in the XY plane. The center line starts at (x,y)
+   * and runs along (dx,dy). The perpendicular (wx,wy) spans half its width. */
+  record Limb(float x, float y, float z, float dx, float dy, float depth, float wx, float wy) {
+    void bounds(WorkshopGeometry model, int rgb, int slices) {
+      float w = Math.abs(wx), h = Math.abs(wy);
+      for (int i = 0; i < slices; i++) {
+        float a = x + dx*i/slices, b = x + dx*(i+1)/slices;
+        model.box(rgb, Math.min(a,b)-w, y+dy*i/slices-h, z,
+            Math.max(a,b)+w, y+dy*(i+1)/slices+h, z+depth);
+      }
+    }
+  }
+
+  default void limb(int rgb, Limb part) { part.bounds(this, rgb, 1); }
+
   default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active) {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);

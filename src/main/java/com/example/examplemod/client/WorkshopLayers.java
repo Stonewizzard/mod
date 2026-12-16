@@ -64,6 +64,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     current.add(m -> m.beam(rgb, x, y, z, X, Y, Z, w));
   }
 
+  @Override public void limb(int rgb, Limb part) {
+    current.add(m -> m.limb(rgb, part));
+  }
+
   // Entity geometry samples the original vertical texture strip. Follow the pack's
   // actual frame order (including the reversing lava pool) on the level clock.
   private record Strip(int count, int duration, int[] order) {

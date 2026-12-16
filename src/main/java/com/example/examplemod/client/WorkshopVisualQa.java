@@ -117,6 +117,10 @@ final class WorkshopVisualQa {
           c.add(1,37.0/16,20.0/16), at.offset(1,2,1));
       case "shop_spindle" -> detail(p, c.add(2.32,1.665,2.5),
           c.add(2,1.5,.5), at.offset(2,1,0));
+      case "shop_spindle_view" -> RegionalVisualQa.look(p, c.add(.92,2.08,2.42), c.add(0,1.74,0));
+      case "shop_spindle_front" -> RegionalVisualQa.look(p, c.add(0,1.94,1.66), c.add(0,1.60,0));
+      // Look past the planted foreleg at the working tips and the edge of the tool.
+      case "shop_spindle_side" -> RegionalVisualQa.look(p, c.add(-1.37,2.01,.97), c.add(0,1.53,0));
       default -> { return false; }
     }
     scene = action;
@@ -141,8 +145,9 @@ final class WorkshopVisualQa {
       scene = action;
       return;
     }
-    if (action.equals("shop_gallery_cycle")) {
-      WorkshopTests.galleryCycle(p, at);
+    if (action.equals("shop_gallery_cycle") || action.equals("shop_spindle_mend")
+        || action.equals("shop_spindle_drill") || action.equals("shop_spindle_brush") || action.equals("shop_spindle_hammer")) {
+      WorkshopTests.galleryCycle(p, at, action);
       scene = action;
       return;
     }
@@ -374,6 +379,10 @@ final class WorkshopVisualQa {
     state.addProperty("shopHot", p.hot.is(Items.LAVA_BUCKET));
     state.addProperty("shopCold", p.cold.is(Items.WATER_BUCKET));
     state.addProperty("shopTarget", !p.target.isEmpty());
+    if (be.kind() == WorkshopKind.ARRAY) {
+      state.addProperty("shopTool", ArchaeologyContent.role(p.target));
+      state.addProperty("shopWear", p.target.getDamageValue());
+    }
     state.addProperty("shopDonor", !p.donor.isEmpty());
     state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));

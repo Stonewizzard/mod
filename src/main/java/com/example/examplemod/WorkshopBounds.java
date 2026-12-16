@@ -114,6 +114,11 @@ final class WorkshopBounds implements WorkshopGeometry {
   @Override public void luminousEffect(int rgb, float x, float y, float z, float X, float Y, float Z) {}
   @Override public void effect(int rgb, float x, float y, float z, float X, float Y, float Z) {}
 
+  @Override public void limb(int rgb, Limb part) {
+    // Bound short sections of an inclined leg so its empty corners stay clear.
+    part.bounds(this, rgb, Math.max(1, (int)Math.ceil(Math.abs(part.dx()) * 2)));
+  }
+
   @Override
   public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
     box(rgb, x, y, z, X, Y, Z);

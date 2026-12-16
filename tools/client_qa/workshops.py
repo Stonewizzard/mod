@@ -7,11 +7,11 @@ import time
 
 
 @contextmanager
-def record_clip(qa, name='workshop-temple'):
+def record_clip(qa, name='workshop-temple', fps=12):
     """Record the live window during an interaction, without replaying the whole session."""
     video = qa / 'captures' / (name + '.mp4')
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
-                           '-video_size', '1280x720', '-framerate', '12', '-i', os.environ['DISPLAY'],
+                           '-video_size', '1280x720', '-framerate', str(fps), '-i', os.environ['DISPLAY'],
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', str(video)],
                           stdin=subprocess.PIPE) as recorder:
@@ -21,6 +21,19 @@ def record_clip(qa, name='workshop-temple'):
             recorder.communicate(b'q')
     if recorder.returncode != 0:
         raise RuntimeError('Could not save ' + name)
+
+
+def gallery_cycle(qa, command, expect, number, letter):
+    # Keep the camera fixed while the integrated server runs the operation.
+    with record_clip(qa, f'workshop-live-{number}{letter}'):
+        time.sleep(.45)
+        command('shop_gallery_cycle')
+        expect(shopScene='shop_gallery_cycle', shopPhase={8: 1, 9: 2}.get(number, 5))
+        expect(shopPhase=0)
+        time.sleep(.25)
+    if number != 8:
+        command('shop_gallery_cycle')
+        expect(shopTarget=False, shopPhase=0)
 
 
 def gallery(qa, process, command, expect, capture):
@@ -43,16 +56,7 @@ def gallery(qa, process, command, expect, capture):
                 if second:
                     continue
                 if number in (3, 4, 8, 9):
-                    # Keep the camera fixed while the integrated server runs the operation.
-                    with record_clip(qa, f'workshop-live-{number}{letter}'):
-                        time.sleep(.45)
-                        command('shop_gallery_cycle')
-                        expect(shopScene='shop_gallery_cycle', shopPhase={8: 1, 9: 2}.get(number, 5))
-                        expect(shopPhase=0)
-                        time.sleep(.25)
-                    if number != 8:
-                        command('shop_gallery_cycle')
-                        expect(shopTarget=False, shopPhase=0)
+                    gallery_cycle(qa, command, expect, number, letter)
                 elif number == 6:
                     command('shop_river')
                     expect(shopScene='shop_river', shopFormed=True)
@@ -84,6 +88,51 @@ def gallery(qa, process, command, expect, capture):
                         process('xdotool', 'key', 'F1')
     finally:
         process('xdotool', 'key', 'F1')
+
+
+def spindle(qa, key, chat, command, expect, capture, wait_for, prepared):
+    if not prepared:
+        # Match the Builder gallery's normal-speed camera on the same superflat grass.
+        chat('gamemode spectator')
+        chat('tp @s 60.5 ~4 8 180 14')
+        command('shop_gallery', index=25, second=False)
+        expect(shopScene='gallery_25_false', shopFormed=True, shopLayout=11, shopDesign=1)
+        key('F1')
+        try:
+            time.sleep(3.1)
+            gallery_cycle(qa, command, expect, 9, 'B')
+        finally:
+            key('F1')
+
+    def film(angle, tools, fps):
+        command('shop_spindle_' + angle)
+        expect(shopScene='shop_spindle_' + angle, shopFormed=True)
+        for role, tool in enumerate(tools, 1):
+            command('shop_spindle_' + tool)
+            expect(shopTool=role, shopWear=21, shopPhase=0)
+            name = f'spindle-{tool}-{angle}'
+            with record_clip(qa, 'workshop-live-' + name, fps):
+                time.sleep(.55)
+                command('shop_spindle_mend')
+                expect(shopTool=role, shopWear=5, shopPhase=2)
+                if angle != 'view':
+                    wait_for(lambda s: 0 < s.get('shopTicks', 36) <= 19, 'lifted ' + tool)
+                    capture('workshop-' + name, .035)
+                expect(shopTool=role, shopWear=5, shopPhase=0)
+                time.sleep(.4)
+            command('shop_gallery_cycle')
+            expect(shopTarget=False)
+
+    key('F1')
+    try:
+        film('view', ('drill',), 24)
+        # Slow only the disposable world's clock for the contact checks.
+        chat('tick rate 10')
+        for angle in ('front', 'side'):
+            film(angle, ('drill', 'brush', 'hammer'), 12)
+    finally:
+        key('F1')
+        chat('tick rate 20')
 
 
 def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False):
@@ -126,6 +175,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         key('Escape')
         expect(screen='InGame')
         native_chat_command('time set noon')
+    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared)
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     if prepared:
         command('shop_spindle_walk')

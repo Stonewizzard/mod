@@ -147,7 +147,8 @@ public final class WorkshopArray {
   private static void pulse(WorkshopBlockEntity be, ServerLevel level) {
     var p = be.process();
     p.phase = be.layout() % 2 + 1;
-    p.duration = p.ticks = PULSE;
+    p.duration = p.ticks = SpindlePose.appliesTo(be.kind(), be.layout(), be.design())
+        ? SpindlePose.DURATION : PULSE;
     level.playSound(null, be.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME,
         SoundSource.BLOCKS, .8F, be.layout() % 2 == 0 ? .8F : 1.4F);
   }

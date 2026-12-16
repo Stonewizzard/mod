@@ -1,6 +1,7 @@
 package com.example.examplemod;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 /** Regression for the flickering caps and straps. Adjacent blocks can touch, but two
@@ -8,6 +9,10 @@ import java.util.List;
  * cuboids before batching by material, including the hanging parts in their rest pose. */
 final class WorkshopSurfaceTests implements WorkshopGeometry {
   private record Box(float x, float y, float z, float X, float Y, float Z) {
+    boolean contains(float px, float py, float pz) {
+      return x <= px && px <= X && y <= py && py <= Y && z <= pz && pz <= Z;
+    }
+
     boolean fights(Box b) {
       return x < b.X && b.x < X && y < b.Y && b.y < Y && z < b.Z && b.z < Z
           && (x == b.x || y == b.y || z == b.z || X == b.X || Y == b.Y || Z == b.Z);
@@ -46,6 +51,10 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         for (var layer : IronPressModel.layers(style)) layer.draw(test);
       } else {
         test.model(plan.kind, plan.layout, false, false, 0, false);
+        if (plan.spindle()) {
+          test.spindle(plan);
+          continue;
+        }
         if (plan.kind == WorkshopKind.BATH && plan.layout == 1 && style == 0) {
           if (!test.trough || test.frozenSteps != 3)
             throw new IllegalStateException("Bluefall needs a forward current and three fixed ice steps");
@@ -61,6 +70,58 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         }
       }
     }
+  }
+
+  private Box at(float x, float y, float z) {
+    return boxes.stream().filter(b -> b.contains(x, y, z)).findFirst()
+        .orElseThrow(() -> new IllegalStateException("Missing Spindle part at " + x + "," + y + "," + z));
+  }
+
+  // The bed opening is air. Check both moving tips against the tool in model space,
+  // including the interpolated frames between server ticks.
+  private void spindle(WorkshopPattern plan) {
+    // Save the complete idle boxes, so even a small slip at a planted foot is caught.
+    var anchors = new ArrayList<Box>();
+    var knees = new ArrayList<Box>();
+    for (int side : new int[]{-1, 1}) {
+      anchors.add(at(side * 14, 7, 2));
+      anchors.add(at(side * 19, 7, 16));
+      anchors.add(at(side * 19, 61, 15.5F));
+      knees.add(at(side * 14, 29, 2));
+      knees.add(at(side * 19, 31, 16));
+    }
+    var flexed = new HashSet<Box>();
+    boolean lifted = false;
+    for (float tick = 0; tick <= SpindlePose.DURATION; tick += .5F) {
+      boxes.clear();
+      progress = tick / SpindlePose.DURATION;
+      model(plan.kind, plan.layout, false, false, tick, true);
+      var pose = SpindlePose.sample(progress);
+      boolean resting = tick == 0 || tick >= SpindlePose.DURATION - 1;
+      if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0 || !boxes.containsAll(knees)))
+        throw new IllegalStateException("Spindle must start and end at rest");
+      if (!boxes.containsAll(anchors))
+        throw new IllegalStateException("Spindle slipped off a support at tick " + tick);
+      if (boxes.stream().anyMatch(b -> b.z < -8 && b.x < 8 && b.X > -8 && b.y < 32))
+        throw new IllegalStateException("Spindle blocked the entrance at tick " + tick);
+      for (var knee : knees) {
+        // The band stays on the same side and depth, dipping as the shank pivots.
+        var band = boxes.stream().filter(b -> b.x * knee.x > 0 && b.z == knee.z && b.Z == knee.Z
+            && b.y >= knee.y - 1 && b.Y <= knee.Y).findFirst()
+            .orElseThrow(() -> new IllegalStateException("Missing Spindle knee " + knee));
+        if (Math.abs((band.x + band.X) / 2 - (knee.x + knee.X) / 2) >= 1) flexed.add(knee);
+      }
+      if (pose.lift() > 0 && pose.grip() < 1)
+        throw new IllegalStateException("Spindle released a raised tool at tick " + tick);
+      lifted |= pose.lift() >= 5;
+      if (pose.grip() < 1) continue;
+      // The central knot can also cross these two points. Count only one-sided hooks.
+      for (float x : new float[]{-.5F, .5F})
+        if (boxes.stream().noneMatch(b -> (b.x > 0 || b.X < 0) && b.contains(x, pose.toolY(), pose.toolZ())))
+          throw new IllegalStateException("Spindle lost contact at x=" + x + " tick " + tick);
+    }
+    if (flexed.size() != knees.size()) throw new IllegalStateException("Both pairs of Spindle knees must flex");
+    if (!lifted) throw new IllegalStateException("Spindle must lift the tool clear of the bed");
   }
 
   @Override public int design() { return design; }

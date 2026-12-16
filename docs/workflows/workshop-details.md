@@ -60,12 +60,28 @@ The two straight chains lift the crucible from opposite sides. The open space be
 
 ## 09B · Spindle Hollow
 
-Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The hanging knot is gone. The existing blue light brightens during repair.
+Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The spider closes its hooks around the handle, lifts the tool and tightens a strand of silk. Once the tool is back on the bed and the blue light fades, you can take it or repair it again.
 
 | Entrance and tool bed | Cocoon under the cursor |
 | --- | --- |
 | ![Open approach to the center of Spindle Hollow](../visuals/workshop-details/hollow.webp) | ![The cursor on the blue button in the cocoon](../visuals/workshop-details/spindle-hud.webp) |
 
-[Cocoon close-up](../visuals/workshop-details/spindle.webp) · [Watch the repair pulse](../visuals/workshop-details/9B.mp4?raw=1) · [Link an XP bank](workshop-arrays.md#choose-a-bank)
+[Cocoon close-up](../visuals/workshop-details/spindle.webp) · [Link an XP bank](workshop-arrays.md#choose-a-bank)
+
+### Repair in motion
+
+Watch the 36-tick repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). The [front knees fold](../visuals/spindle-repair/brace.png) as the spider reaches down. The rear legs brace as it lifts the tool, and the feet stay planted throughout. Compare the [previous pulse](../visuals/workshop-details/9B.mp4?raw=1) from the same entrance view.
+
+| Drill in the hooks | Hammer from the side |
+| --- | --- |
+| ![The spider lifting the drill above the bed](../visuals/spindle-repair/drill-front.png) | ![The spider gripping the hammer from the side](../visuals/spindle-repair/hammer-side.png) |
+
+For these close-ups the test world runs at 10 ticks per second, half the usual speed. Each tool starts with 21 points of wear and ends with five.
+
+| Tool | Front | Side |
+| --- | --- | --- |
+| Drill | [Watch](../visuals/spindle-repair/drill-front.mp4?raw=1) | [Watch](../visuals/spindle-repair/drill-side.mp4?raw=1) |
+| Brush | [Watch](../visuals/spindle-repair/brush-front.mp4?raw=1) | [Watch](../visuals/spindle-repair/brush-side.mp4?raw=1) |
+| Hammer | [Watch](../visuals/spindle-repair/hammer-front.mp4?raw=1) | [Watch](../visuals/spindle-repair/hammer-side.mp4?raw=1) |
 
 [All operating instructions](workshop-controls.md) · [Previous review](workshop-fittings.md)

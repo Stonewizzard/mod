@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.SpindlePose;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.WorkshopKind;
 import com.example.examplemod.WorkshopProcess;
@@ -202,6 +203,13 @@ public final class WorkshopRenderer
       float size = (x == 0 ? 10 : 6) * remaining;
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
       display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
+    } else if (SpindlePose.appliesTo(f.kind, f.layout, f.design)) {
+      var spindle = SpindlePose.sample(f.progress);
+      poses.pushPose();
+      poses.translate(0, spindle.toolY(), spindle.toolZ());
+      poses.rotateDegrees(Axis.ZP, spindle.roll());
+      display(poses, collector, s.target, spindle.pull() > 0 ? BRIGHT : f.light, 0, 0, 10);
+      poses.popPose();
     } else {
       float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
       poses.pushPose();

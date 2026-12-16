@@ -46,7 +46,7 @@ In a world with a previous 09B, let the station form with both former track bloc
 
 Touch an expanded Ancient Anvil with a Linking Rod. Keep the rod in your main hand. The rod chooses the bank for each use, so two players can use different anvils at the same array. Keep the anvil loaded and within 64 blocks in the same dimension. Replacing an anvil requires a fresh selection.
 
-Using the rod on the center shows the current action. Using it on the lantern or right cocoon starts a short rune pulse. When the light fades after 24 ticks, the array is ready again.
+Using the rod on the center shows the current action. The array is ready again when the light fades. Soul Willow takes 24 ticks (1.2 seconds) and Spindle Hollow takes 36 ticks (1.8 seconds).
 
 ## Soul Willow
 
@@ -58,10 +58,10 @@ A merged orb goes into the bank in full. For example, a pair of three-point pick
 
 1. Place one worn field drill, brush or archaeology hammer on the Rune of Resonance. Precision and Resonant tools work too.
 2. Read the quote. Each point repairs up to four durability. Each use repairs up to 16 durability, so a tool missing 21 takes two uses costing four XP and two XP.
-3. Tap the **right cocoon or its blue button** with the linked rod. When the pulse fades, tap again or take the tool from the center with an empty hand.
+3. Tap the **right cocoon or its blue button** with the linked rod. The spider picks up the tool, tightens a stitch and sets it back on the bed. When the light fades, tap again or take the tool with an empty hand.
 
 The station preserves the tool’s name, enchantments and tier. Only the selected anvil pays, even if the player carries enough points. An empty bank leaves the tool unchanged. You can retrieve a tool from the center after rearranging the array into a willow.
 
 ## Development checks
 
-[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil, Soul Willow and Spindle Hollow. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. The server resolves the layout and commits the effect when the player uses the linked rod on the control. The remaining ticks control feedback only.
+[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil, Soul Willow and Spindle Hollow. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. It interrupts a repair in each facing and reloads it with the tool raised. The server commits the repair and charges the bank once at activation. Further uses wait for the animation to finish.
