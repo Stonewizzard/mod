@@ -116,6 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        variant: ${{ fromJSON(github.ref == 'refs/heads/codex/geode-workflow' && '["original","revised"]' || '["revised"]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -123,6 +124,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Compare the pre-Rosin grain with the same client driver
+        if: matrix.variant == 'original'
+        run: git restore --source=24e437fee4064dafa321bcdd556c8a60bb083845 -- src/main/java/com/example/examplemod/RegionalChallenge.java
       - uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -246,14 +250,14 @@ jobs:
       - name: Export real screenshots for visual inspection
         if: always()
         run: python3 tools/client_qa/export_evidence.py
-      - name: Show selected geode PNGs for draft review
+      - name: Preview reduced Rosin captures for draft review
         if: always() && github.ref == 'refs/heads/codex/geode-workflow'
         run: |
           cd build/client-qa/captures
           for name in regional-rosin-*.png; do
             if [[ -f "$name" ]]; then
               echo "GEODE_START $name"
-              base64 -w 8192 "$name"
+              convert "$name" -resize 720x405 -quality 90 jpeg:- | base64 -w 8192
               echo "GEODE_END $name"
             fi
           done
@@ -261,14 +265,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
+          name: real-minecraft-visual-qa-${{ matrix.variant }}${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
         if: always() && matrix.seed == 20261213
         uses: actions/upload-artifact@v4
         with:
-          name: anvil-design-previews
+          name: anvil-design-previews-${{ matrix.variant }}
           path: |
             build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png

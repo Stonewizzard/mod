@@ -697,11 +697,27 @@ public final class RegionalTests extends GameTestInstance {
       for (int y = 9; y <= 15; y++) {
         int hit = alongX ? cell(end, y, 5) : cell(5, y, end);
         boolean marked = y < 15 && alongX == (y >= 12);
-        check(h, (grain.color(v, hit) == 0xffefc0) == marked
-            && grain.color(covered, hit) == grain.color(bare, hit)
-            && grain.color(sibling, hit) == grain.color(bare, hit),
-            "End marks must follow Rosin's two bands only");
+        for (int b = 0; b < SIZE; b++) {
+          int at = alongX ? cell(end, y, b) : cell(b, y, end);
+          check(h, (grain.color(v, at) == 0xffefc0) == (marked && b >= 4 && b <= 7)
+              && grain.color(covered, at) == grain.color(bare, at)
+              && grain.color(sibling, at) == grain.color(bare, at),
+              "End marks must follow Rosin's two bands only");
+        }
         if (y != 10 && y != 13) continue;
+        var expected = new BitSet();
+        if (marked) {
+          for (int row = y - 1; row <= y + 1; row++)
+            for (int b = 4; b <= 7; b++)
+              for (int depth = 0; depth < SIZE; depth++) {
+                int a = end == 0 ? depth : 15 - depth;
+                int at = alongX ? cell(a, row, b) : cell(b, row, a);
+                if (bare.material(at) != Material.ROCK) break;
+                expected.set(at);
+              }
+        } else {
+          expected = v.ordinary(hit, face, Tool.DRILL).cells();
+        }
         var mask = v.preview(hit, face, Tool.DRILL).cells();
         var next = v.work(hit, face, Tool.DRILL);
         var delta = BitSet.valueOf(next.cuts());
@@ -709,7 +725,7 @@ public final class RegionalTests extends GameTestInstance {
         check(h, v.visibleFrom(hit, face) && mask.equals(delta) && next.condition() == 100
             && mask.equals(bare.preview(hit, face, Tool.DRILL).cells())
             && mask.equals(sibling.preview(hit, face, Tool.DRILL).cells())
-            && (marked ? mask.cardinality() > 18 : mask.equals(v.ordinary(hit, face, Tool.DRILL).cells())),
+            && mask.equals(expected),
             "A marked end gives the bare bundle and a cross-grain hit stays ordinary");
       }
     }

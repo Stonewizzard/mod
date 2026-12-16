@@ -369,17 +369,17 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldVariant='PETRIFIED', fieldCuts=0, fieldCondition=100)
             rosin = {}
             total = 0
-            for stage in ('resin_w', 'resin_e', 'lichen_nw', 'lichen_ne', 'lichen_sw',
-                          'lichen_se', 'rosin_high', 'rosin_low'):
-                drill = stage.startswith('rosin_')
+            for stage, hit, cells, face in (
+                    ('resin_w', 4467, 126, 'UP'), ('resin_e', 4475, 126, 'UP'),
+                    ('lichen_nw', 754, 63, 'UP'), ('lichen_ne', 4138, 63, 'UP'),
+                    ('lichen_sw', 4258, 63, 'UP'), ('lichen_se', 4266, 63, 'UP'),
+                    ('rosin_high', 1488, 192, 'WEST'), ('rosin_low', 165, 192, 'NORTH')):
+                drill = face != 'UP'
                 key(4 if drill else 5)
                 command('regional_' + stage)
-                face, hit = {'rosin_high': ('WEST', 1488), 'rosin_low': ('NORTH', 165)}.get(
-                    stage, ('UP', None))
-                s = expect(fieldVariant='PETRIFIED', fieldFace=face, fieldRole=1 if drill else 2,
+                s = expect(fieldVariant='PETRIFIED', fieldPose='FLAT', fieldFace=face,
+                           fieldRole=1 if drill else 2, fieldHit=hit, fieldPreview=cells,
                            fieldReady=True, fieldRisk=0, fieldCuts=total)
-                assert s['fieldPreview'] > 0 and (not drill or
-                    (s['fieldHit'] == hit and s['fieldPreview'] == 192)), s
                 show = drill or stage == 'lichen_se'
                 if show:
                     capture('regional-rosin-' + stage + '-aim', .4)
