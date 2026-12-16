@@ -249,6 +249,7 @@ public final class RegionalTests extends GameTestInstance {
     for (int i = 0; i < CELLS; i++)
       if (y(i) >= 12 && z(i) / 4 >= n && z(i) / 4 < n + bars && v.material(i) == Material.ROCK)
         expected.set(i);
+    if (n == 2 && bars == 2) check(h, expected.cardinality() == 418, "Second Riverbed pair");
     var from = new Vec3((x(hit) + .5) / SIZE, 2, (z + .5) / SIZE);
     var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
     check(h, pick != null && SpecimenShape.target(v, pick) == hit && v.visibleFrom(side, face)
@@ -272,6 +273,9 @@ public final class RegionalTests extends GameTestInstance {
         && raw.work(cell(8, 12, 1), Direction.UP, Tool.BRUSH) == raw
         && raw.work(cell(2, 13, 5), Direction.UP, Tool.BRUSH) == raw,
         "Only the active ends accept a brush and the wide end follows the flow");
+    check(h, raw.preview(inlet, Direction.UP, Tool.BRUSH).cells().cardinality() == 190
+        && raw.preview(point, Direction.UP, Tool.BRUSH).cells().cardinality() == 62,
+        "Check both opening cursor counts");
     for (int d = 3; d <= 12; d++) {
       int x = west ? d : 15 - d;
       for (int z = 0; z < 4; z++) {
@@ -309,6 +313,8 @@ public final class RegionalTests extends GameTestInstance {
     var expected = new BitSet();
     for (int i = 0; i < CELLS; i++)
       if (x(i) / 8 == x / 8 && y(i) >= bottom && v.material(i) == Material.ROCK) expected.set(i);
+    int count = tool == Tool.DRILL ? 126 : bottom == 13 ? 120 : 246;
+    check(h, expected.cardinality() == count, "Cinder cursor count for " + tool);
     var from = new Vec3((x + .5) / SIZE, 2, 8.5 / SIZE);
     var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
     check(h, pick != null && SpecimenShape.target(v, pick) == hit
@@ -332,6 +338,14 @@ public final class RegionalTests extends GameTestInstance {
   private static void verifyCinder(GameTestHelper h, Route route, ItemStack sample) {
     var raw = route.volume();
     var cinder = RegionalChallenge.CINDER;
+    for (int x = 2; x <= 13; x++) {
+      int top = x <= 3 || x >= 12 ? 15 : 12;
+      for (int z : new int[] {7, 8})
+        for (int y = 12; y <= top; y++)
+          check(h, cinder.color(raw, cell(x, y, z)) == 0xe64a1c
+              && cinder.color(raw, cell(x, y, 6)) != 0xe64a1c,
+              "A two-row heat channel must cross the floor and climb both rims");
+    }
     for (int start : new int[] {2, 13}) {
       int other = 15 - start, floor = start == 2 ? 6 : 9;
       int lip = cell(other, 13, 8);

@@ -170,4 +170,14 @@ The reviewer also spotted a bad assumption in the test setup. The [failed run](h
 
 **Client evidence pending.** Compare [the previous version](https://github.com/Stonewizzard/mod/commit/a496ec52b93dbacb8c0b3f755754bb51edc42fd8) with the new regional route. Inspect regional-river-before, point, wide, next and open PNGs and the river targets in result.json. Expect 62 versus 190 cells, then 418. These are predicted counts. The push client checks sculk. No regional client dispatch or human playtest yet. Keep the box open.
 
-**Next** — verify the follow-up build and regional captures including both starting banks, Brine and Lagoon. The paired caps and Aftershock still need their comparisons above. Continue with Cinder and its named controls. Keep the separate helper queue in Sapwing, Cindercoil and Orbit ray order.
+The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807) was canceled during GameTests. Its taper and broken second bar checks ran in the Cinder suite below.
+
+### Cinder
+
+**Design approved for testing.** [e3bc0d8](https://github.com/Stonewizzard/mod/commit/e3bc0d85b28eaf867280655b388accebf5cb7fa7) links the two rims with a hot channel. Hammer one rim, drill the gold floor, then hammer the pale opposite rim to shed its floor too. The judge requested a visible outer lip and a packed control after hammer, hammer, drill. The remaining bare floor stays gold and accepts only a drill. The independent reviewer found a gap in the hot channel checks. This follow-up samples both rows across the floor and up each rim, plus the neighboring color.
+
+**Server evidence.** The [first combined run](https://github.com/Stonewizzard/mod/actions/runs/49785039530/job/153377947696) ran regional_environment. Its only reported failure was anvil_tier6. Leave the anvil alone and check the full rerun on this checkpoint. The tests cover both starts on Cinder and after Meteorite in three poses, including both paired cap orders, side and overhead previews, exact cuts, reloading both branches, full condition and tool completion with the original reward.
+
+**Client evidence pending.** Compare [the earlier Cinder](https://github.com/Stonewizzard/mod/commit/c7b5ff40dcb3b9a7cf1e63011dedef195510dde7) and this checkpoint. The regional driver saves the opening, cursor and after views for the rim, floor and cooled rim. Check hits and counts in result.json against 120, 126 and 246. No human playtests. The available GitHub connector cannot dispatch the [visual workflow](https://github.com/Stonewizzard/mod/actions/workflows/client-visual-qa.yml). A push build runs sculk rendering only.
+
+**Next** — inspect regional captures for Riverbed, Brine, Lagoon, Cinder, both paired caps and Aftershock. Continue with Mycelial and the spore sequences. Keep Sapwing, Cindercoil and Orbit ray in that order for the separate helper work.

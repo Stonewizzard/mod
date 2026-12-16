@@ -139,6 +139,10 @@ final class RegionalVisualQa {
         double z = next ? .09375 : -.40625;
         look(player, foot.add(x, 3.1, z), foot.add(x, 0, z));
       }
+      case "regional_cinder_rim", "regional_cinder_floor", "regional_cinder_cooled" -> {
+        double x = action.endsWith("rim") ? -.34375 : action.endsWith("floor") ? -.09375 : .34375;
+        look(player, foot.add(x, 3.1, .03125), foot.add(x, 0, .03125));
+      }
       case "regional_fault_north", "regional_fault_south" -> {
         double offset = action.endsWith("north") ? -.03125 : .03125;
         look(player, foot.add(offset, 3.1, 7 * offset), foot.add(offset, 0, 7 * offset));

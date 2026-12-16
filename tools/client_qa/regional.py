@@ -172,6 +172,33 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldHeld='empty')
             command('regional_view')
             clean('river-open')
+        if group == 3:
+            command('regional_right')
+            expect(fieldVariant='CINDER', fieldCuts=0, fieldCondition=100)
+            command('regional_view')
+            clean('cinder-before')
+            total = 0
+            cinder = {}
+            for stage, slot, role, x, y, cells in [('rim', 6, 3, 2, 15, 120),
+                                                   ('floor', 4, 1, 6, 12, 126),
+                                                   ('cooled', 6, 3, 13, 15, 246)]:
+                key(slot)
+                command('regional_cinder_' + stage)
+                s = expect(fieldRole=role, fieldVariant='CINDER', fieldReady=True, fieldFace='UP',
+                           fieldHit=x + y * 16 + 8 * 256, fieldRisk=0, fieldCuts=total,
+                           fieldPreview=cells)
+                cinder[stage] = {'hit': s['fieldHit'], 'preview': s['fieldPreview'],
+                                 'cutsBefore': total}
+                capture('regional-cinder-' + stage, .4)
+                use()
+                total += cells
+                expect(fieldCuts=total, fieldCondition=100)
+                counts['cinder-' + stage] = cells
+                time.sleep(3.4)
+                key(9)
+                expect(fieldHeld='empty')
+                command('regional_view')
+                clean('cinder-after-' + stage)
         if group in (4, 7, 8):
             time.sleep(3.4)  # Clear the third specimen's placement hint before the cursor view.
         if group == 4:
@@ -277,7 +304,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             clean('fulgurite-open')
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
-        'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'previewEqualsRemoval': counts,
+        'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
+        'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
