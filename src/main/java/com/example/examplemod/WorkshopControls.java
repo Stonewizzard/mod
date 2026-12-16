@@ -15,6 +15,7 @@ final class WorkshopControls {
       case BATH -> cell.x() == 2 && cell.y() == 1;
       case ARRAY -> cell.x() == 2 && cell.y() >= 0 && cell.y() <= 2;
       case INFLUENCE -> Math.abs(cell.x()) == 1 && cell.y() == 0;
+      case UNVEILER -> cell.port() == WorkshopPort.SELECT || cell.port() == WorkshopPort.PULL;
       case TRANSFER -> cell.port() == WorkshopPort.SELECT;
       default -> false;
     };
@@ -32,6 +33,8 @@ final class WorkshopControls {
           ? WorkshopPort.PULL : WorkshopPort.FRAME;
       case INFLUENCE -> point.inside(-19,6,-7, -11,11,-5) ? WorkshopPort.LEFT
           : point.inside(11,6,-7, 19,11,-5) ? WorkshopPort.RIGHT : WorkshopPort.FRAME;
+      case UNVEILER -> point.inside(-24,16,-7, -8,18,6) ? WorkshopPort.SELECT
+          : point.inside(11,17,-4, 21,32,5) ? WorkshopPort.PULL : WorkshopPort.FRAME;
       case TRANSFER -> point.inside(13,20,-7, 19,28,-5) ? WorkshopPort.PULL
           : point.inside(9,17,-6, 23,31,-3) ? WorkshopPort.SELECT : WorkshopPort.FRAME;
       default -> WorkshopPort.FRAME;

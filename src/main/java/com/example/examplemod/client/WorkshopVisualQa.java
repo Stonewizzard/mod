@@ -91,7 +91,7 @@ final class WorkshopVisualQa {
       case "shop_yoke" -> RegionalVisualQa.look(p, c.add(1.95,1.62,-.62), c.add(.23,1.25,-.27));
       case "shop_quench" -> RegionalVisualQa.look(p, c.add(4.75,2.25,2.9), c.add(4,2.23,.36));
       case "shop_trough" -> RegionalVisualQa.look(p, c.add(0,3.33,-.3), c.add(0,25./16,-17./16));
-      case "shop_ice" -> RegionalVisualQa.look(p, c.add(-1.35,3.36,-.62), c.add(-.75,2.23,-1.84));
+      case "shop_ice" -> RegionalVisualQa.look(p, c.add(-.29,2.74,-1.13), c.add(-.75,2.23,-1.875));
       case "shop_basin" -> detail(p, c.add(1.84,1.64,2.35),
           c.add(29.5/16,17.5/16,2./16), at.offset(2,1,0));
       case "shop_atlas" -> RegionalVisualQa.look(p, c.add(0,3.12,1.65), c.add(0,50./16,-.375));
@@ -354,6 +354,9 @@ final class WorkshopVisualQa {
     state.addProperty("shopSneak", mc.player.isShiftKeyDown());
     if (mc.hitResult instanceof BlockHitResult block)
       state.addProperty("shopPick", block.getType() + " " + block.getBlockPos().subtract(at).toShortString());
+    if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+        && hit.getBlockPos().equals(aim))
+      state.addProperty("shopControl", WorkshopTests.aimedControl(be, hit).name());
     state.addProperty("shopClear", mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS);
     state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit
         && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(aim));

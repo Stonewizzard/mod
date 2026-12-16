@@ -75,8 +75,11 @@ def gallery(qa, process, command, expect, capture):
                         capture(name + '-hud', .5)
                         if detail == 'clearance':
                             expect(shopClear=True)
-                        else:
+                        elif detail in ('waterfall', 'lantern'):
                             expect(shopHit=True)
+                        else:
+                            port = {'nether': 'LEFT', 'end': 'RIGHT', 'lens': 'SELECT'}.get(detail, 'PULL')
+                            expect(shopHit=True, shopControl=port)
                     finally:
                         process('xdotool', 'key', 'F1')
     finally:

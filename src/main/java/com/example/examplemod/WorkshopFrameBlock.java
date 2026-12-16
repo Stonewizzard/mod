@@ -129,14 +129,20 @@ final class WorkshopFrameBlock extends Block {
   private static boolean customControl(Part part, BlockState state) {
     var plan = part.plan;
     if (plan.spindle()) return true;
+    if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1) return state.getValue(DESIGN) == 1;
     if (state.getValue(DESIGN) != 0) return false;
     return plan.kind == WorkshopKind.INFLUENCE || plan.kind == WorkshopKind.BATH && plan.layout == 1
         || plan.fittedForge() && part.cell.port() != WorkshopPort.DONOR;
   }
 
-  private static boolean interactive(BlockState state) {
+  private static boolean interactive(BlockState state, BlockPos pos, BlockHitResult hit) {
     var part = PARTS.get(state.getValue(PIECE));
-    if (customControl(part, state)) return WorkshopControls.hasControl(part.plan, part.cell);
+    if (customControl(part, state)) {
+      if (hit == null || !pos.equals(hit.getBlockPos()) || !WorkshopControls.hasControl(part.plan, part.cell)) return false;
+      var front = state.getValue(WorkshopBlock.FACING);
+      var origin = part.cell.origin(pos, front);
+      return WorkshopControls.pick(part.plan, origin, front, hit.getLocation()) != WorkshopPort.FRAME;
+    }
     return part.plan.guardian() || part.plan.press() || touchesValve(part, state)
         || part.plan.fittedControls() && part.cell.port() != WorkshopPort.FRAME
         || part.plan.temple() && part.cell.y() == 0 && part.cell.x() == 1 && part.cell.z() == 0;
@@ -146,7 +152,7 @@ final class WorkshopFrameBlock extends Block {
   protected InteractionResult useItemOn(ItemStack stack, BlockState state,
       Level level, BlockPos pos, Player player,
       InteractionHand hand, BlockHitResult hit) {
-    if (!interactive(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    if (!interactive(state, pos, hit)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
     return WorkshopBlock.interact(level, pos, player, hand, hit);
   }
 
@@ -154,7 +160,7 @@ final class WorkshopFrameBlock extends Block {
   protected InteractionResult useWithoutItem(BlockState state,
       Level level, BlockPos pos, Player player,
       BlockHitResult hit) {
-    if (!interactive(state)) return super.useWithoutItem(state, level, pos, player, hit);
+    if (!interactive(state, pos, hit)) return super.useWithoutItem(state, level, pos, player, hit);
     return WorkshopBlock.interact(level, pos, player, InteractionHand.MAIN_HAND, hit);
   }
 
@@ -173,14 +179,14 @@ final class WorkshopFrameBlock extends Block {
       InteractionHand hand, BlockHitResult hit) {
     var state = level.getBlockState(pos);
     var part = PARTS.get(state.getValue(PIECE));
-    if (!interactive(state)) return;
+    if (!interactive(state, pos, hit)) return;
     var front = state.getValue(WorkshopBlock.FACING);
     var cell = part.cell;
     var origin = cell.origin(pos, front);
     if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind || be.front() != front || be.layout() != part.plan.layout) return;
     if (customControl(part, state)) {
-      if (hit == null || !pos.equals(hit.getBlockPos()) || be.design() != state.getValue(DESIGN)) return;
+      if (be.design() != state.getValue(DESIGN)) return;
       var port = WorkshopControls.pick(part.plan, origin, front, hit.getLocation());
       if (port != WorkshopPort.FRAME) be.use(level, player, hand, port);
       return;

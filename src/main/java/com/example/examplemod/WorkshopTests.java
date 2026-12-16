@@ -212,7 +212,8 @@ public final class WorkshopTests extends GameTestInstance {
           player.setItemInHand(hand, stack);
         }
         var tag = be.getUpdateTag(level.registryAccess());
-        if (plan.kind == WorkshopKind.BATH || plan.kind == WorkshopKind.INFLUENCE) {
+        if (plan.kind == WorkshopKind.BATH || plan.kind == WorkshopKind.INFLUENCE
+            || plan.kind == WorkshopKind.TRANSFER || plan.kind == WorkshopKind.UNVEILER) {
           player.setItemInHand(hand, StrengthViseTests.target());
           be.use(level, player, hand, WorkshopPort.TARGET);
           if (plan.kind == WorkshopKind.BATH) {
@@ -225,6 +226,20 @@ public final class WorkshopTests extends GameTestInstance {
             tapFrame(level, origin, front, player, 29,18,-2);
             player.setShiftKeyDown(true);
             tapFrame(level, origin, front, player, 29,18,-2);
+          } else if (plan.kind == WorkshopKind.TRANSFER || plan.kind == WorkshopKind.UNVEILER) {
+            boolean forge = plan.fittedForge();
+            var before = be.process().target.copy();
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+            if (forge) tapFrame(level, origin, front, player, 11,28,-6);
+            else tapFrame(level, origin, front, player, -18,17,-4);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+            if (be.process().phase != WorkshopProcess.IDLE || !ItemStack.matches(before, be.process().target))
+              throw h.assertionException("Selection must disarm the previous preview " + design + " " + front);
+            player.setShiftKeyDown(false);
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
+            player.setShiftKeyDown(true);
+            tapFrame(level, origin, front, player, 16,23,forge ? -7 : -4);
           } else {
             tapFrame(level, origin, front, player, 15,9,-7);
             if (be.process().choice != 1 || be.process().phase != WorkshopProcess.IDLE)
@@ -417,6 +432,12 @@ public final class WorkshopTests extends GameTestInstance {
     for (int i = 0; i < 3; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (!be.formed() || batch.fluid != 5 || !batch.donor.isEmpty())
       throw h.assertionException("Repair must distill one donor exactly once");
+  }
+
+  /** Resolve an actual client crosshair hit with the same coordinates as a server click. */
+  public static WorkshopPort aimedControl(WorkshopBlockEntity be, BlockHitResult hit) {
+    var plan = WorkshopPattern.of(be.kind(), be.layout());
+    return WorkshopControls.pick(plan, be.getBlockPos(), be.front(), hit.getLocation());
   }
 
   private static void tapFrame(ServerLevel level, BlockPos origin, Direction front,
