@@ -48,6 +48,8 @@ public final class WorkshopRenderer
 
   public WorkshopRenderer(BlockEntityRendererProvider.Context context) {
     resolver = context.itemModelResolver();
+    if (Boolean.getBoolean("examplemod.clientVisualQa"))
+      System.out.println("Workshop baseline view distance = " + getViewDistance());
   }
 
   @Override

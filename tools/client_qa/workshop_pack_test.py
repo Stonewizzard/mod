@@ -39,6 +39,14 @@ def run(root, qa, process, native_chat_command, expect, capture, prepared=False)
     process("xdotool", "key", "F1")
     capture("workshop-pack-gallery", 1.5)
     process("xdotool", "key", "F1")
+    if not prepared:
+        # Move the spectator directly back from the two front controllers. Keep
+        # their chunks loaded and point the camera at the same part of the yard.
+        for label, dz, pitch in (("near", 12, 28), ("middle", 20, 19), ("far", 32, 12)):
+            chat(f"tp @s ~ ~ ~{dz} 180 {pitch}")
+            process("xdotool", "key", "F1")
+            capture("workshop-distance-" + label, 2)
+            process("xdotool", "key", "F1")
     log = (qa / "client.log").read_text(errors="replace")
     for marker in ("No room for spindle", "FIRST_EMPTY", "All 9 workshops formed.", "SUMMIT_OK", "SPINDLE_CLEAR"):
         assert marker in log, marker
