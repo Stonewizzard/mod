@@ -395,67 +395,87 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
                     clean('rosin-after-' + stage)
                     time.sleep(2.5)
             print('ROSIN_ROUTE', rosin, flush=True)
-            key(2)
-            command('regional_truffle')
-            expect(fieldHeld='find', fieldModel='examplemod:truffle_geode', fieldFloor=True)
-            use()
-            expect(fieldVariant='BOG', fieldPose='FLAT', fieldCuts=0, fieldCondition=100)
-            truffle = {}
-
-            def truffle_stroke(stage, before):
+            def bog_route(name, layers):
+                key(2)
+                command('regional_' + name)
+                expect(fieldHeld='find', fieldModel='examplemod:' + name + '_geode', fieldFloor=True)
                 use()
-                if stage == 'roof':
-                    capture('regional-truffle-refusal', .5)
-                after = expect(fieldVariant='BOG', fieldCondition=100,
-                               fieldCuts=before['fieldCuts'] + before['fieldPreview'])
-                assert set(after['fieldCutCells']) == (
-                    set(before['fieldCutCells']) | set(before['fieldPreviewCells'])), (before, after)
-                truffle[stage] = {'hit': before['fieldHit'], 'preview': before['fieldPreview'],
-                                  'cuts': after['fieldCuts'], 'condition': after['fieldCondition']}
+                expect(fieldVariant='BOG', fieldPose='FLAT', fieldCuts=0, fieldCondition=100)
+                route = {}
+                prefix = 'regional-' + name + '-'
+                total = 0
 
-            def truffle_views(opened):
-                key(9)
-                expect(fieldHeld='empty')
-                # The drained north wall exposes row 8 one voxel farther back.
-                for view, face, eye, hit in (
-                        ('south', 'SOUTH', 62, 3976), ('rear_high', 'SOUTH', 162, 3976),
-                        ('west', 'WEST', 62, 2176), ('east', 'EAST', 62, 2191),
-                        ('north', 'NORTH', 62, 392 if opened else 136), ('top', 'UP', 310, 2248)):
-                    command('regional_top' if view == 'top' else 'regional_truffle_' + view)
-                    expect(fieldVariant='BOG', fieldFace=face, fieldEyeY=eye, fieldHit=hit,
-                           fieldCuts=308 if opened else 252, fieldCondition=100)
-                    clean(('truffle-open-' if opened else 'truffle-') + view)
+                def stroke(stage, before):
+                    nonlocal total
+                    use()
+                    if stage == 'roof':
+                        capture(prefix + 'refusal', .5)
+                    total += before['fieldPreview']
+                    after = expect(fieldVariant='BOG', fieldCondition=100, fieldCuts=total)
+                    assert set(after['fieldCutCells']) == (
+                        set(before['fieldCutCells']) | set(before['fieldPreviewCells'])), (before, after)
+                    route[stage] = {'hit': before['fieldHit'], 'preview': before['fieldPreview'],
+                                    'cuts': after['fieldCuts'], 'condition': after['fieldCondition']}
 
-            key(5)
-            # Same four spore positions as Lichen, now on the Bog skyline.
-            for n, (stage, hit) in enumerate([('nw', 754), ('ne', 762), ('sw', 2802), ('se', 2794)]):
-                command('regional_lichen_' + stage)
-                s = expect(fieldVariant='BOG', fieldRole=2, fieldFace='UP', fieldHit=hit,
-                           fieldReady=True, fieldRisk=0, fieldCuts=n * 63, fieldPreview=63)
-                if stage == 'se':
-                    time.sleep(3.4)
-                    capture('regional-truffle-last-spore', .4)
-                truffle_stroke(stage, s)
-            capture('regional-truffle-transition', .5)
-            truffle_views(False)
-            key(4)
-            command('regional_truffle_roof')
-            s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='UP', fieldHit=504,
-                       fieldReady=True, fieldRisk=0, fieldCuts=252, fieldPreview=0)
-            capture('regional-truffle-roof', .4)
-            truffle_stroke('roof', s)
-            time.sleep(3.4)
-            for view, eye in [('drain_high', 162), ('drain', 62)]:
-                command('regional_truffle_' + view)
-                s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='NORTH', fieldEyeY=eye,
-                           fieldHit=40, fieldReady=True, fieldRisk=0, fieldCuts=252, fieldPreview=56)
-                assert set(s['fieldPreviewCells']) == {
-                    x + y * 16 for x in range(6, 10) for y in range(1, 15)}, s
-                capture('regional-truffle-' + view + '-aim', .4)
-            truffle_stroke('drain', s)
-            capture('regional-truffle-drained', .5)
-            truffle_views(True)
-            print('TRUFFLE_ROUTE', truffle, flush=True)
+                def views(opened):
+                    key(9)
+                    expect(fieldHeld='empty')
+                    # The drained north wall exposes row 8 one voxel farther back.
+                    for view, face, eye, hit in (
+                            ('south', 'SOUTH', 62, 3976), ('rear_high', 'SOUTH', 162, 3976),
+                            ('west', 'WEST', 62, 2176), ('east', 'EAST', 62, 2191),
+                            ('north', 'NORTH', 62, 392 if opened else 136), ('top', 'UP', 310, 2248)):
+                        command('regional_top' if view == 'top' else 'regional_truffle_' + view)
+                        expect(fieldVariant='BOG', fieldFace=face, fieldEyeY=eye, fieldHit=hit,
+                               fieldCuts=total, fieldCondition=100)
+                        clean(name + ('-open-' if opened else '-') + view)
+
+                for stage, view, role, hit, cells in layers:
+                    if name == 'saltmarsh' and stage == 'east':
+                        key(9)
+                        command('regional_top')
+                        expect(fieldHeld='empty', fieldCuts=442, fieldFace='UP')
+                        clean('saltmarsh-last-strip')
+                    key(3 + role)
+                    command('regional_' + view)
+                    s = expect(fieldVariant='BOG', fieldRole=role, fieldFace='UP', fieldHit=hit,
+                               fieldReady=True, fieldRisk=0, fieldCuts=total, fieldPreview=cells)
+                    if stage == layers[-1][0]:
+                        time.sleep(3.4)
+                        capture(prefix + ('last-spore' if role == 2 else 'last-stalk'), .4)
+                    stroke(stage, s)
+                if layers:
+                    capture(prefix + 'transition', .5)
+                views(False)
+                key(4)
+                marsh = name == 'saltmarsh'
+                command('regional_river_next_east' if marsh else 'regional_truffle_roof')
+                s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='UP', fieldHit=2541 if marsh else 504,
+                           fieldReady=True, fieldRisk=0, fieldCuts=total, fieldPreview=0)
+                capture(prefix + 'roof', .4)
+                stroke('roof', s)
+                time.sleep(3.4)
+                for view, eye in [('drain_high', 162), ('drain', 62)]:
+                    command('regional_truffle_' + view)
+                    s = expect(fieldVariant='BOG', fieldRole=1, fieldFace='NORTH', fieldEyeY=eye,
+                               fieldHit=40, fieldReady=True, fieldRisk=0, fieldCuts=total, fieldPreview=56)
+                    assert set(s['fieldPreviewCells']) == {
+                        x + y * 16 for x in range(6, 10) for y in range(1, 15)}, s
+                    capture(prefix + view + '-aim', .4)
+                stroke('drain', s)
+                capture(prefix + 'drained', .5)
+                views(True)
+                print(name.upper() + '_ROUTE', route, flush=True)
+                return route
+
+            truffle = bog_route('truffle', [
+                (stage, 'lichen_' + stage, 2, hit, 63)
+                for stage, hit in [('nw', 754), ('ne', 762), ('sw', 2802), ('se', 2794)]])
+            bog = bog_route('bog', [])
+            saltmarsh = bog_route('saltmarsh', [
+                ('salt', 'top', 2, 2280, 252), ('west', 'lichen_nw', 1, 754, 62),
+                ('inner_west', 'stalk', 1, 1509, 64), ('inner_east', 'lichen_se', 1, 2794, 64),
+                ('east', 'river_next_east', 1, 2557, 62)])
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
@@ -474,6 +494,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
-        'truffle': truffle, 'condition': 100, 'refusalFree': True,
+        'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)

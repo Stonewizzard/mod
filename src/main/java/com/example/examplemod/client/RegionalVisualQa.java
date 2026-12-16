@@ -110,12 +110,17 @@ final class RegionalVisualQa {
             GeodeShell.AMBER, GeodeShell.MYCELIAL));
         player.inventoryMenu.broadcastChanges();
       }
-      case "regional_truffle" -> {
-        // Leave a clear approach on all four sides, away from the three gallery stands.
+      case "regional_bog", "regional_truffle", "regional_saltmarsh" -> {
+        // Use the same isolated pedestal for all three Bog approaches.
         current = origin.north(4);
+        player.level().removeBlock(current, false);
         player.level().setBlock(current.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
-        player.getInventory().setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.BOG,
-            GeodeShell.MYCELIAL));
+        var bog = SpecimenVolume.Deposit.BOG;
+        player.getInventory().setItem(1, switch (action) {
+          case "regional_bog" -> RegionalStudies.sample(123, bog);
+          case "regional_truffle" -> RegionalStudies.layered(123, bog, GeodeShell.MYCELIAL);
+          default -> RegionalStudies.layered(123, bog, GeodeShell.SALT, GeodeShell.REEDED);
+        });
         player.inventoryMenu.broadcastChanges();
       }
       case "regional_left" -> current = origin.east(2);
@@ -140,6 +145,8 @@ final class RegionalVisualQa {
       return;
     }
     var foot = Vec3.atBottomCenterOf(current);
+    int rows = player.level().getBlockEntity(current) instanceof SpecimenBlockEntity be
+        ? be.volume().height() : SpecimenVolume.SIZE;
     switch (action) {
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
@@ -187,7 +194,7 @@ final class RegionalVisualQa {
       case "regional_truffle_west", "regional_truffle_east" -> {
         int side = action.endsWith("west") ? -1 : 1;
         look(player, foot.add(side * 1.8, player.getEyeHeight() - 1, .03125),
-            foot.add(side * .5, .5, .03125));
+            foot.add(side * .5, 8.5 / rows, .03125));
       }
       case "regional_truffle_north", "regional_truffle_south", "regional_truffle_rear_high",
           "regional_truffle_drain", "regional_truffle_drain_high" -> {
@@ -196,7 +203,7 @@ final class RegionalVisualQa {
         double height = player.getEyeHeight() - (action.endsWith("high") ? 0 : 1);
         // The removed cap still counts towards the grid height. Aim at row 2 on the wall.
         look(player, foot.add(.03125, height, side * 1.8),
-            foot.add(.03125, drain ? 2.5 / 17 : .5, side * .5));
+            foot.add(.03125, (drain ? 2.5 : 8.5) / rows, side * .5));
       }
       case "regional_top" -> look(player, foot.add(.03125, 3.1, .03125), foot.add(.03125, 0, .03125));
       case "regional_gallery" -> look(player, Vec3.atCenterOf(origin).add(.1, 1.42, -5.6),
@@ -250,7 +257,7 @@ final class RegionalVisualQa {
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
-    boolean traceBog = v.deposit() == SpecimenVolume.Deposit.BOG && v.height() == 17;
+    boolean traceBog = v.deposit() == SpecimenVolume.Deposit.BOG;
     if (traceBog) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);
