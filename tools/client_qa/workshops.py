@@ -275,6 +275,12 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     use()
     expect(shopFormed=True, shopHandEmpty=True, shopLayout=1, shopDesign=2)
     view('press_view', 'press-built')
+    view('moon_arc', 'detail-moon-empty')
+    view('moon_back', 'detail-moon-back')
+    # The studio wall is directly behind the rear camera. Reject an occluded view.
+    rear = qa / 'captures/workshop-detail-moon-back.png'
+    brightness = subprocess.check_output(['convert', str(rear), '-format', '%[fx:mean]', 'info:'])
+    assert float(brightness) > .15, 'Moonfall rear camera blocked'
     key(5)
     aim('press_donor')
     use()
@@ -294,6 +300,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         expect(shopPhase=0, shopTank=3, shopDonor=False)
         capture('workshop-press-filled', .4)
     key('F1')
+    view('moon_lights', 'detail-moon-three')
+    view('moonfall', 'detail-moon-front')
     key(6)
     aim('press_target')
     use()
@@ -314,6 +322,20 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     aim('press_target')
     use()
     expect(shopHandEmpty=False, shopTarget=False)
+    # Fill all twelve sockets through the same donor port, including the upper turn.
+    for slot in range(1, 5):
+        key(slot)
+        aim('press_donor')
+        use()
+        expect(shopDonor=True, shopHandEmpty=True)
+        confirm()
+        expect(shopPhase=3)
+        expect(shopPhase=0, shopTank=3 * slot, shopDonor=False)
+    view('moon_arc', 'detail-moon-full')
+    view('crescent', 'detail-moon-charged')
+    native_chat_command('time set midnight')
+    view('moonfall', 'detail-moon-night')
+    native_chat_command('time set noon')
     # Transfer the just-infused target to the forge and verify the grade survives.
     for style, (scene, name, grade) in enumerate([('transfer', 'cinderstamp', 'S'),
                                                   ('brassworks', 'brassworks', 'A'),

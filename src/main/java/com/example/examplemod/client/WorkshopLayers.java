@@ -140,6 +140,7 @@ final class WorkshopLayers implements WorkshopGeometry {
       mesh.frameHeight = 1F / strip.count;
       mesh.frame = frame;
       mesh.flow = name.endsWith("_flow");
+      mesh.litGlass = name.equals("workshop/moon_lit");
       mesh.printedMap = name.equals("workshop/archive_island") || name.equals("workshop/reveal3_atlas");
       draw.accept(mesh);
     });
