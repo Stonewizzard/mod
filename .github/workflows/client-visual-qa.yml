@@ -1,5 +1,8 @@
 name: Real Minecraft visual QA
 on:
+  push:
+    branches: [codex/geode-workflow]
+    paths: ['.github/workflows/client-visual-qa.yml', 'tools/client_qa/regional.py']
   workflow_dispatch:
   pull_request:
     paths:
@@ -113,6 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        variant: ${{ fromJSON(github.ref == 'refs/heads/codex/geode-workflow' && '["original","revised"]' || '["revised"]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -120,6 +124,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Compare Saltmarsh against the original rules with the same driver
+        if: matrix.variant == 'original'
+        run: git restore --source=eae30eff6adc455e18b960ffe84d8a2884d76ab2 -- src/main/java/com/example/examplemod/{RegionalChallenge,RegionalTests,GeodeLayers}.java
       - uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -243,18 +250,30 @@ jobs:
       - name: Export real screenshots for visual inspection
         if: always()
         run: python3 tools/client_qa/export_evidence.py
+      - name: Preview Saltmarsh views for draft review
+        if: always() && github.ref == 'refs/heads/codex/geode-workflow'
+        run: |
+          cd build/client-qa/captures
+          if [[ -f ../result.json ]]; then cat ../result.json; echo; fi
+          for name in regional-saltmarsh-*.png regional-{bog,truffle}-{south,top,north,drain-aim}.png; do
+            if [[ -f "$name" ]]; then
+              echo "VIEW_START $name"
+              convert "$name" -resize 720x -quality 90 jpeg:- | base64 -w 8192
+              echo "VIEW_END $name"
+            fi
+          done
       - name: Upload screenshots, video, live state and client log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
+          name: real-minecraft-visual-qa-${{ matrix.variant }}${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
         if: always() && matrix.seed == 20261213
         uses: actions/upload-artifact@v4
         with:
-          name: anvil-design-previews
+          name: anvil-design-previews-${{ matrix.variant }}
           path: |
             build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png
