@@ -125,14 +125,23 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             time.sleep(3.4)
             command('regional_left')
             key(6)
+            total = 0
             for side, hit in [('north', 7 + 15 * 16 + 4 * 256), ('south', 8 + 15 * 16 + 11 * 256)]:
                 command('regional_fault_' + side)
-                expect(fieldRole=3, fieldVariant='FAULTED', fieldReady=True, fieldFace='UP',
-                       fieldHit=hit, fieldRisk=0, fieldPreview=0, fieldCuts=0)
+                s = expect(fieldRole=3, fieldVariant='FAULTED', fieldReady=True, fieldFace='UP',
+                           fieldHit=hit, fieldRisk=0, fieldCuts=total)
+                expected = (514, 518, 522) if side == 'north' else (459,)
+                assert s['fieldPreview'] in expected, s
                 capture('regional-fault-' + side, .4)
+                counts['fault-' + side] = s['fieldPreview']
+                total += s['fieldPreview']
                 use()
-                expect(fieldCuts=0, fieldCondition=100)
+                expect(fieldCuts=total, fieldCondition=100)
                 time.sleep(3.4)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_view')
+            clean('fault-open')
         if group in (4, 7, 8):
             time.sleep(3.4)  # Clear the third specimen's placement hint before the cursor view.
         if group == 4:

@@ -86,7 +86,7 @@ public final class RegionalTests extends GameTestInstance {
           && v.preview(cell(8, 14, 3), Direction.SOUTH, brush).cells().get(cell(8, 14, 3));
       case SHALE -> v.work(cell(8, 10, 0), NORTH, hammer).material(cell(2, 12, 5)) == Material.AIR;
       case MICA -> v.work(center, up, brush) == v && v.work(cell(14, 12, 8), up, brush).cleared() > 50;
-      case FAULTED -> v.work(center, up, hammer) == v && v.work(cell(4, 15, 4), up, hammer).cleared() > 100;
+      case FAULTED -> v.work(center, up, hammer) == v;
       case FROSTBOUND -> v.work(center, up, drill) == v && v.work(FRONT, NORTH, drill).cleared() > 50;
       case RIVERBED -> v.work(center, up, brush) == v && v.work(cell(2, 12, 1), up, brush).cleared() > 40;
       case AMBER -> v.work(center, up, brush) == v && v.work(cell(4, 15, 8), up, brush).cleared() > 25;
@@ -193,6 +193,50 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyFaults(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+    var up = Direction.UP;
+    var hammer = Tool.HAMMER;
+    var fault = raw.deposit().challenge;
+    var singles = raw;
+    for (int key : new int[] {cell(4, 15, 4), cell(11, 14, 4), cell(4, 13, 11), cell(11, 15, 11)}) {
+      var next = singles.work(key, up, hammer);
+      check(h, next.cleared() > singles.cleared() + 100, "Each gold key still lifts its own plate");
+      singles = next;
+    }
+    for (int row : new int[] {4, 11}) {
+      int west = cell(4, fault.height(4, row), row), east = cell(11, fault.height(11, row), row);
+      var left = raw.work(west, up, hammer);
+      var expected = BitSet.valueOf(left.work(east, up, hammer).cuts());
+      int hit = cell(8, fault.height(8, row), row);
+      int other = cell(7, fault.height(7, 15 - row), 15 - row);
+      check(h, left.work(hit, up, hammer) == left && fault.color(left, hit) != fault.color(raw, hit)
+          && raw.work(hit, up, Tool.DRILL) == raw, "A lone plate loses its shortcut");
+      var preview = (BitSet) expected.clone();
+      preview.andNot(BitSet.valueOf(raw.cuts()));
+      for (int x = 6; x <= 9; x++) {
+        int target = cell(x, fault.height(x, row), row);
+        check(h, raw.preview(target, up, hammer).cells().equals(preview),
+            "Both heights preview exactly the paired plates and side cracks");
+      }
+      var pair = raw.work(hit, up, hammer);
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, pair);
+      var restored = SpecimenBlockEntity.read(packed);
+      var done = restored.work(other, up, hammer);
+      check(h, BitSet.valueOf(restored.cuts()).equals(expected) && done.condition() == 100
+          && Arrays.equals(done.cuts(), singles.cuts()), "Either pair first, pack, then finish in two blows");
+
+      var gap = BitSet.valueOf(raw.cuts());
+      int start = row < 8 ? 3 : 11;
+      for (int z = start; z <= start + 1; z++)
+        gap.set(cell(6, fault.height(6, z), z));
+      var broken = raw.withCuts(gap, 0, true);
+      check(h, broken.work(hit, up, hammer) == broken && fault.color(broken, hit) != fault.color(raw, hit)
+          && Arrays.equals(broken.work(other, up, hammer).work(west, up, hammer).work(east, up, hammer).cuts(),
+              singles.cuts()), "A severed bridge leaves the other seam and both single keys usable");
+    }
+  }
+
   private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
     // Sever the left fork below the crossbar. The isolated foot remains exposed.
     var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
@@ -262,6 +306,7 @@ public final class RegionalTests extends GameTestInstance {
   /** Choose only visible pixels, on the four walls or top. Never pass through the stand. */
   private static void finish(GameTestHelper h, Route route, ItemStack sample) {
     var raw = route.volume();
+    if (raw.deposit() == Deposit.FAULTED) verifyFaults(h, raw, sample);
     if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);
     var v = raw.braided() ? raw.work(FRONT, NORTH, Tool.BRUSH).loosen() : raw;
     int braid = raw.braided() ? 1 : 0;

@@ -19,7 +19,7 @@ public enum RegionalChallenge {
   MICA(0x783b63, 0xbd6785, 0xee99a4, 0xffdfcf,
       "Brush the shining petal edges from the outside in"),
   FAULTED(0x68352b, 0xce6d42, 0xed9151, 0xffee9d,
-      "Hammer the four gold keystones to lift cracked plates"),
+      "Hammer a blue seam for two plates or a gold key for one"),
   FROSTBOUND(0x215399, 0x458adb, 0x8ce1ff, 0xf3ffff,
       "Drill white bubbles on the four sides to vent the ice"),
   RIVERBED(0x364e54, 0x627575, 0xa49175, 0x9be8da,
@@ -250,6 +250,19 @@ public enum RegionalChallenge {
     return radius(x) > radius(z) ? (x < 8 ? 0 : 1) : (z < 8 ? 2 : 3);
   }
 
+  // Each seam follows the stepped roof between the inner edges of two gold keys.
+  private boolean linked(SpecimenVolume v, int z) {
+    int row = z < 8 ? 4 : 11;
+    if (!rock(v, 4, 12, row) || !rock(v, 11, 12, row)) return false;
+    for (int x = 5; x <= 10; x++)
+      if (!rock(v, x, height(x, z), z)) return false;
+    return true;
+  }
+
+  private boolean seam(SpecimenVolume v, int x, int y, int z) {
+    return x >= 6 && x <= 9 && radius(z % 8 + 4) == 0 && y == height(x, z) && linked(v, z);
+  }
+
   private static boolean fault(int x, int y, int z) {
     return radius(x, z) >= 6 && Math.min(radius(x), radius(z)) == 2 + y / 3 % 3;
   }
@@ -358,6 +371,8 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (this == FAULTED && capped(v) && !linked(v, 3) && !linked(v, 4)
+        && !linked(v, 11) && !linked(v, 12)) return "Hammer the remaining gold keys";
     if (this == BROOD && capped(v) && nestOpen(v)) {
       boolean west = airwayOpen(v, Direction.WEST), east = airwayOpen(v, Direction.EAST);
       if (!west && !east) return "Drill a gold airway from the east or west side";
@@ -409,6 +424,7 @@ public enum RegionalChallenge {
       case SHALE -> sheet(i) % 3 == 0 ? signal : sheet(i) % 3 == 1 ? shadow : stone;
       case MICA -> y < 12 ? base : r / 2 == petal(v) ? signal : r % 2 == 0 ? ridge : stone;
       case FAULTED -> y < 12 ? fault(x, y, z) ? shadow : base
+          : seam(v, x, y, z) ? 0x57dcff
           : pillar(x, z) <= 1 ? signal : pillar(x, z) == 3 ? shadow : ridge;
       case FROSTBOUND -> bubble(i) ? signal : y > 10 ? ridge : base;
       case RIVERBED -> y < 12 ? base : z / 4 == bank(v) && bankTip(x, z) ? signal : (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
@@ -584,8 +600,12 @@ public enum RegionalChallenge {
         yield select(v, brush && y >= 12 && radius(x, z) / 2 == n,
             i -> y(i) >= 12 && radius(x(i), z(i)) / 2 == n);
       }
-      case FAULTED -> select(v, hammer && y >= 12 && pillar(x, z) <= 1,
-          i -> (y(i) >= 12 || fault(x(i), y(i), z(i))) && plate(x(i), z(i)) == quadrant);
+      case FAULTED -> {
+        boolean pair = seam(v, x, y, z);
+        yield select(v, hammer && (pair || y >= 12 && pillar(x, z) <= 1),
+            i -> (y(i) >= 12 || fault(x(i), y(i), z(i)))
+                && (pair ? z(i) / 8 == z / 8 : plate(x(i), z(i)) == quadrant));
+      }
       case FROSTBOUND -> select(v, drill && bubble(hit) && face.getAxis() != Direction.Axis.Y,
           i -> (y(i) >= 12 || bubble(i)) && vent(x(i), z(i)) == vent(x, z));
       case RIVERBED -> {
