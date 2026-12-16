@@ -42,7 +42,7 @@ The 18 follow-ups below use the tests in the sequence review. Keep the other 14 
 - [ ] Aftershock
 - [ ] Moonstone
 - [ ] Aurora
-- [ ] Truffle
+- [x] Truffle
 - [x] Lichen
 - [ ] Reef
 
@@ -246,4 +246,12 @@ The [follow-up run](https://github.com/Stonewizzard/mod/actions/runs/49784714807
 
 **Review.** [Implementation and GameTests](https://github.com/Stonewizzard/mod/commit/69bb6bb8025f318383ca0bcf6e39771b3c1c3f5b) cover partial packing, three tip poses, both eye heights, misses, drainage and recovery. Independent review found that checking only the white centers would miss reversed roof arrows. The follow-up checks the wings, all 66 changed cells and the 12 untouched turquoise cells against bare Bog. The [native driver](https://github.com/Stonewizzard/mod/commit/ebaa32941df02c07ba51358bcdedd6da3beed901) checks the actual brush and drill masks. Both clients use a flat Creative sample with seed 123 and simulated eye heights of 0.62 and 1.62 above the same pedestal. An unchanged cut count alone cannot establish that a roof click registered.
 
-**Pending.** Check the [GameTests](https://github.com/Stonewizzard/mod/actions/runs/49832516741) and [paired Minecraft clients](https://github.com/Stonewizzard/mod/actions/runs/49832516780). Verify the regional result, compare the four approaches and cursor views, then restore the visual workflow. Human discovery is untested.
+**Server.** [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49832683208/job/153547810300) on [212efc6](https://github.com/Stonewizzard/mod/commit/212efc6226b0695c9ff5cf4205aea2f8fdc1ee34) after retrying the unrelated [exposed_debris failure](https://github.com/Stonewizzard/mod/actions/runs/49832683208/job/153544834939). The log confirms regional_environment ran. No debris changes.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49832516780/artifacts/17016298206) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49832516780/artifacts/17017261410)
+
+**Native comparison.** The [original client](https://github.com/Stonewizzard/mod/actions/runs/49832516780/job/153544035981) restored RegionalChallenge and RegionalTests from 630708f. The [revised client](https://github.com/Stonewizzard/mod/actions/runs/49832516780/job/153544036627) used the new rules. Both reported TRUFFLE_ROUTE, REGIONAL_NATIVE_PASS and regional scope. The Truffle results match exactly. Each brush removed 63 cells. A roof drill at 504 changed nothing. Both drain previews at 40 showed the same 56 cells. The lower view supplied the click, bringing the total to 308 at full condition. The temporary comparison workflow changes are removed.
+
+**Visual pass.** The judge compared all 19 full-resolution PNGs per build. Before, only the north view showed the low turquoise patch. Now `regional-truffle-south.png` points around either corner. The side arrows lead to the dotted drop on the north face. The higher rear view compresses the roof arrows, but the rear directions remain visible. The transition and roof refusal show the full hint. In both `drain-aim` and `drain_high-aim` the cursor lands inside the outlet and the gold preview tints it green. The last-spore and open-top images match the originals byte for byte. After drainage the arrows disappear and the mud hint returns. First-time human discovery is still untested.
+
+**Next.** Compare Saltmarsh with bare Bog and Truffle. Point from the last Reeded stalk toward the low outlet, check every last-stalk choice and verify that drilling the roof leaves the drain sealed. Keep Sundew’s paired reeds separate. Continue pending named comparisons and the original Riverbed and Cinder captures. The helper queue remains Sapwing, Cindercoil, then Orbit ray.
