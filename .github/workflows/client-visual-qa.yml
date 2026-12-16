@@ -1,6 +1,8 @@
 name: Real Minecraft visual QA
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/geode-workflow]
   pull_request:
     paths:
       - '.github/workflows/client-visual-qa.yml'
@@ -277,6 +279,28 @@ jobs:
             build/client-qa/state.json
             build/client-qa/client.log
           retention-days: 14
+      - name: Preserve regional cursor views and hit records
+        if: always() && env.CLIENT_QA_SCOPE == 'regional'
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-geode-evidence
+          path: |
+            build/client-qa/captures/regional-brood-*
+            build/client-qa/captures/regional-fulgurite-*
+            build/client-qa/captures/regional-dripstone-*
+            build/client-qa/result.json
+          retention-days: 14
+      - name: Expose native geode PNGs for read-only review through the job log
+        if: success() && env.CLIENT_QA_SCOPE == 'regional' && github.event_name == 'push'
+        run: |
+          python3 - <<'PY'
+          import base64, pathlib
+          for path in sorted(pathlib.Path('build/client-qa/captures').glob('regional-*.png')):
+              if path.name.startswith(('regional-brood-', 'regional-dripstone-', 'regional-fulgurite-')):
+                  data = base64.b64encode(path.read_bytes()).decode()
+                  for i in range(0, len(data), 8000):
+                      print('GEODE_PNG', path.name, i, data[i:i+8000])
+          PY
       - name: Upload close views of the foundry and temple cycles
         if: always() && env.CLIENT_QA_SCOPE == 'workshop_builder' && matrix.seed == 20261213
         uses: actions/upload-artifact@v4

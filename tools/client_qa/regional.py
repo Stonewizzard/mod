@@ -124,18 +124,31 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             clean('frost-vent')
         if group == 4:
             command('regional_center')
-            command('regional_top')
+            command('regional_brood_stripe')
             key(4)
-            expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16)
+            expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=0,
+                   fieldHit=9 + 12 * 16 + 3 * 256, fieldFace='UP', fieldRisk=0, fieldCuts=0)
+            capture('regional-brood-stripe', .4)
             use()
-            expect(fieldCuts=16, fieldCondition=100)
+            capture('regional-brood-stripe-response', .5)
+            expect(fieldVariant='BROOD', fieldCuts=0, fieldCondition=100, fieldReady=True)
+            time.sleep(3.4)
+            command('regional_top')
+            s = expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16,
+                       fieldHit=8 + 12 * 16 + 8 * 256, fieldFace='UP', fieldRisk=0, fieldCuts=0)
+            capture('regional-brood-center', .4)
+            use()
+            counts['brood'] = s['fieldPreview']
+            expect(fieldVariant='BROOD', fieldCuts=counts['brood'], fieldCondition=100)
+            capture('regional-brood-drilled', .5)
             key(9)
             expect(fieldHeld='empty')
             command('regional_view')
             capture('regional-brood-ready')
             use()
-            wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
+            released = wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
                      and t.get('fieldCondition') == 100, 'Creative Cindercoil stand-in')
+            print('BROOD_CREATIVE_CENTER_ONLY', released['fieldCuts'], flush=True)
             clean('brood-open')
         if group == 5:
             command('regional_left')
