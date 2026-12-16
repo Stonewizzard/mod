@@ -29,7 +29,7 @@ public enum RegionalChallenge {
   BASALT(0x25253a, 0x48455d, 0x8c8999, 0xff8245,
       "Drill each hot pillar from above • Hammer its exposed silver collar"),
   CINDER(0x4a1e2a, 0x892732, 0xe64a1c, 0xffcc42,
-      "Hammer each rim half • Drill its glowing floor"),
+      "Hammer either rim • Drill its floor to cool the other rim"),
   WHISPERING(0x38283a, 0x695766, 0xd7bda0, 0x75fff3,
       "Hammer the singing pipes from shortest to tallest • Follow the blue note"),
   BROOD(0x321529, 0x731941, 0xd74862, 0xffbc74,
@@ -273,6 +273,27 @@ public enum RegionalChallenge {
     return y(i) + x(i) / 3;
   }
 
+  private static boolean rim(SpecimenVolume v, int x) {
+    return rock(v, x < 8 ? 3 : 12, 14, 8);
+  }
+
+  private static boolean cooled(SpecimenVolume v, int x) {
+    // Only a surviving rim can turn brittle. Two exposed floors still need two drills.
+    return rim(v, x) && !rim(v, 15 - x) && !rock(v, x < 8 ? 11 : 4, 12, 8);
+  }
+
+  private int cinderColor(SpecimenVolume v, int x, int y, int z, int base) {
+    if (y < 12) return base;
+    boolean channel = !v.layerActive() && radius(z) == 0 && x >= 2 && x <= 13;
+    if (y >= 13) {
+      if (cooled(v, x)) return channel ? 0xe5ffff : 0x82c8db;
+      return channel ? ridge : signal;
+    }
+    if (!rim(v, x)) return signal;
+    if (cooled(v, x)) return channel ? 0x82c8db : shadow;
+    return channel ? ridge : shadow;
+  }
+
   private static int vent(int x, int z) {
     return radius(x) > radius(z) ? (x < 8 ? 0 : 1) : (z < 8 ? 2 : 3);
   }
@@ -398,6 +419,12 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (this == CINDER && capped(v)) {
+      boolean west = rim(v, 3), east = rim(v, 12);
+      if (!west && !east) return "Drill each remaining gold floor";
+      if (cooled(v, 3) || cooled(v, 12)) return "Hammer the pale rim to break through its floor";
+      if (!west || !east) return "Drill the gold floor now to cool the other rim";
+    }
     if (this == RIVERBED && capped(v)) {
       int n = bank(v);
       if (n == 3) return "Last bar • Brush either turquoise end";
@@ -462,7 +489,7 @@ public enum RegionalChallenge {
       case RIVERBED -> y < 12 ? base : riverColor(v, x, z);
       case AMBER -> y >= 14 || ready(v) && y == 13 && r <= 2 ? signal : band(x) ? ridge : base;
       case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? 0xe6f3ff : base;
-      case CINDER -> y >= 13 || y == 12 && !rock(v, x < 8 ? 3 : 12, 14, 8) ? signal : y == 12 ? shadow : base;
+      case CINDER -> cinderColor(v, x, y, z, base);
       case WHISPERING -> y <= 12 ? base : (x - 2) / 4 == note(v) ? signal : ridge;
       case BROOD -> {
         if (y == 12 && r < 2) yield BROOD_GOLD;
@@ -655,9 +682,10 @@ public enum RegionalChallenge {
             i -> y(i) >= (hot ? 14 : 12) && plate(x(i), z(i)) == quadrant);
       }
       case CINDER -> {
-        boolean rim = rock(v, x < 8 ? 3 : 12, 14, 8);
-        yield select(v, rim ? hammer && y >= 13 : drill && y == 12,
-            i -> y(i) >= (rim ? 13 : 12) && x(i) / 8 == x / 8);
+        boolean intact = rim(v, x);
+        int bottom = intact && !cooled(v, x) ? 13 : 12;
+        yield select(v, intact ? hammer && y >= 13 : drill && y == 12,
+            i -> y(i) >= bottom && x(i) / 8 == x / 8);
       }
       case WHISPERING -> {
         int next = note(v);

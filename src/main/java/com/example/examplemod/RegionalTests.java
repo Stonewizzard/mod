@@ -302,6 +302,64 @@ public final class RegionalTests extends GameTestInstance {
     finishCuts(h, new Route(slow, route.strokes() + 4, route.brushes() + 4), sample);
   }
 
+  private static SpecimenVolume cinderStroke(GameTestHelper h, SpecimenVolume v, int x,
+      Tool tool, int bottom) {
+    int y = tool == Tool.HAMMER ? 15 : 12;
+    int hit = cell(x, y, 8);
+    var expected = new BitSet();
+    for (int i = 0; i < CELLS; i++)
+      if (x(i) / 8 == x / 8 && y(i) >= bottom && v.material(i) == Material.ROCK) expected.set(i);
+    var from = new Vec3((x + .5) / SIZE, 2, 8.5 / SIZE);
+    var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+    check(h, pick != null && SpecimenShape.target(v, pick) == hit
+        && v.preview(hit, Direction.UP, tool).cells().equals(expected)
+        && v.work(hit, Direction.UP, tool == Tool.HAMMER ? Tool.DRILL : Tool.HAMMER) == v,
+        "Only the indicated tool may lift this Cinder half");
+    if (tool == Tool.HAMMER) {
+      var side = x < 8 ? Direction.WEST : Direction.EAST;
+      int lip = cell(x, 13, 8);
+      check(h, v.visibleFrom(lip, side) && v.preview(lip, side, tool).cells().equals(expected),
+          "The outer lip and top must show the same hammer cut");
+    }
+    var next = v.work(hit, Direction.UP, tool);
+    var delta = BitSet.valueOf(next.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, !expected.isEmpty() && delta.equals(expected) && next.condition() == 100,
+        "Cinder cuts must match the preview and preserve condition");
+    return next;
+  }
+
+  private static void verifyCinder(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
+    var cinder = RegionalChallenge.CINDER;
+    for (int start : new int[] {2, 13}) {
+      int other = 15 - start, floor = start == 2 ? 6 : 9;
+      int lip = cell(other, 13, 8);
+      var opened = cinderStroke(h, raw, start, Tool.HAMMER, 13);
+      check(h, cinder.color(opened, lip) == cinder.color(raw, lip)
+          && cinder.color(opened, cell(floor, 12, 8)) == 0xffcc42
+          && opened.work(cell(15 - floor, 12, 8), Direction.UP, Tool.DRILL) == opened,
+          "Opening one rim must leave the far floor locked");
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, cinderStroke(h, opened, floor, Tool.DRILL, 12));
+      var cooled = SpecimenBlockEntity.read(packed);
+      check(h, cinder.hint(cooled).contains("pale") && cinder.color(cooled, lip) == 0xe5ffff
+          && cooled.work(cell(15 - floor, 12, 8), Direction.UP, Tool.HAMMER) == cooled,
+          "The cooled rim, not the floor, accepts the last hammer");
+      var fast = cinderStroke(h, cooled, other, Tool.HAMMER, 12);
+
+      var both = cinderStroke(h, opened, other, Tool.HAMMER, 13);
+      SpecimenBlockEntity.write(packed, cinderStroke(h, both, floor, Tool.DRILL, 12));
+      var last = SpecimenBlockEntity.read(packed);
+      check(h, cinder.color(last, cell(15 - floor, 12, 8)) == 0xffcc42
+          && !cinder.hint(last).contains("pale"), "No rim remains to cool");
+      var slow = cinderStroke(h, last, 15 - floor, Tool.DRILL, 12);
+      check(h, Arrays.equals(fast.cuts(), slow.cuts()), "Both Cinder routes expose the same stone");
+      finishCuts(h, new Route(fast, route.strokes() + 3, route.brushes()), sample);
+      finishCuts(h, new Route(slow, route.strokes() + 4, route.brushes()), sample);
+    }
+  }
+
   private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
     // Sever the left fork below the crossbar. The isolated foot remains exposed.
     var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
@@ -373,6 +431,10 @@ public final class RegionalTests extends GameTestInstance {
     var raw = route.volume();
     if (raw.deposit() == Deposit.FAULTED) verifyFaults(h, raw, sample);
     if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);
+    if (raw.deposit() == Deposit.CINDER) {
+      verifyCinder(h, route, sample);
+      return;
+    }
     if (raw.deposit() == Deposit.RIVERBED) {
       verifyRiver(h, route, sample);
       return;
