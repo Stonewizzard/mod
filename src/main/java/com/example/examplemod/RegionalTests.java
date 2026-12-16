@@ -737,11 +737,27 @@ public final class RegionalTests extends GameTestInstance {
       sightSpore(h, v, shape, cell(15, 11, z), Direction.EAST);
     }
     for (int x : new int[] {7, 8}) {
-      for (int z : new int[] {15, 11, 6, 1})
+      sightSpore(h, v, shape, sheetTarget(v, x, 15), Direction.UP);
+      for (int z : new int[] {11, 6, 1}) {
         sightSpore(h, v, shape, sheetTarget(v, x, z), Direction.UP);
+        for (int d = 1; d <= 2; d++) {
+          int wing = sheetTarget(v, x == 7 ? x - d : x + d, z + d);
+          check(h, bog.color(v, wing) == 0xeac2ae, "Roof spores point toward the outlet wall");
+        }
+      }
       for (int y = 13; y >= 4; y -= 3) sightSpore(h, v, shape, cell(x, y, 0), NORTH);
       check(h, bog.color(v, sheetTarget(v, x, 0)) == 0xeac2ae, "Cross the beveled outlet lip");
     }
+
+    int marks = 0;
+    for (int i = 0; i < CELLS; i++) {
+      int color = bog.color(v, i);
+      boolean turquoise = z(i) == 0 && x(i) >= 6 && x(i) <= 9 && y(i) >= 1 && y(i) <= 3;
+      check(h, v.material(i) == bare.material(i) && (color == 0x5ff2db) == turquoise,
+          "Preserve the intact base and all twelve turquoise cells");
+      if (color != bog.color(bare, i)) marks++;
+    }
+    check(h, marks == 66, "Mark only the roof, the two routes around the sides and the drop");
 
     var expected = new BitSet();
     for (int x = 6; x <= 9; x++)
