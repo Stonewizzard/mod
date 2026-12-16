@@ -170,7 +170,6 @@ public class ExampleMod {
                 output.accept(CRUNCHER_SPAWN_EGG.get());
                 output.accept(SculkCollarContent.ITEM.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
-                output.accept(VaultContent.SEAL.get());
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
                 output.accept(ARCHAEOLOGY_HAMMER.get());
@@ -203,7 +202,7 @@ public class ExampleMod {
                 WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.addPublicStations(output);
-                ReconstructionContent.pieces().forEach(output::accept);
+                ReconstructionContent.pickaxeParts().forEach(output::accept);
                 ArchaeologyContent.materials().forEach(output::accept);
                 ArchaeologyContent.tools().forEach(output::accept);
                 output.accept(ArchaeologyContent.SWORD.get());
@@ -224,7 +223,15 @@ public class ExampleMod {
                 output.accept(CastingBenchContent.ITEM.get());
                 output.accept(ReconstructionContent.TABLE_ITEM.get());
                 output.accept(ANCIENT_GEODE_ITEM.get());
+                output.accept(VaultContent.SEAL.get());
                 ArchaeologyContent.artifacts().forEach(output::accept);
+                output.accept(ArchaeologyContent.PICKAXE_HEAD.get());
+                output.accept(ArchaeologyContent.AXE_HEAD.get());
+                output.accept(ReconstructionContent.SHOVEL_HEAD.get());
+                output.accept(ReconstructionContent.HOE_HEAD.get());
+                output.accept(ArchaeologyContent.SWORD_BLADE.get());
+                output.accept(ReconstructionContent.MACE_HEAD.get());
+                output.accept(ReconstructionContent.SPEAR_TIP.get());
                 CreativePickaxeParts.variants().forEach(output::accept);
                 CreativeGrowthTools.variants().forEach(output::accept);
                 CreativeAncientParts.variants().forEach(output::accept);
@@ -343,7 +350,7 @@ public class ExampleMod {
             event.accept(AncientAnvilContent.CRYSTAL);
             event.accept(AncientAnvilContent.ENERGIZED_CRYSTAL);
             ArchaeologyContent.materials().forEach(event::accept);
-            ReconstructionContent.pieces().forEach(event::accept);
+            ReconstructionContent.pickaxeParts().forEach(event::accept);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CRUNCHER_SPAWN_EGG);
             event.accept(SKULK_PARASITE_SPAWN_EGG);

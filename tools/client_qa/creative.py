@@ -7,7 +7,9 @@ TEST = "Ancient Discoveries Testing"
 STATIONS = {"Unveiler", "Anuller", "Corruptor", "Locker", "Restorer", "Influencer",
             "Strength Vise", "Casting Bench"}
 ARTIFACTS = {prefix + "Ancient Artifact" for prefix in ("", "Uncommon ", "Rare ", "Epic ", "Legendary ", "Unique ")}
-MOVED = STATIONS | ARTIFACTS | {"Ancient Geode", "Reconstruction Table"}
+HEADS = {"Ancient " + tool + " Head" for tool in ("Pickaxe", "Axe", "Shovel", "Hoe", "Mace")}
+HEADS.update({"Ancient Sword Blade", "Ancient Spear Tip"})
+MOVED = STATIONS | ARTIFACTS | HEADS | {"Ancient Geode", "Reconstruction Table", "Cold Vault Seal"}
 SAMPLES = ("Random Test ", "Scaling Test Pickaxe ", "Ancient Test ")
 
 
@@ -27,14 +29,17 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
         state = wait_for(lambda s: "creativeContents" in s, "Creative inventory")
         contents = state["creativeContents"]
         testing = contents.get(TEST, [])
-        assert len(testing) == (42 if enabled else 0), testing
+        assert len(testing) == (50 if enabled else 0), testing
         for name in (MOD, "Functional Blocks", "Ingredients", "Natural Blocks") + (() if enabled else ("Search Items",)):
             entries = contents[name]
             assert not MOVED.intersection(entries), name
             assert not any(item.startswith(SAMPLES) for item in entries), name
         for name in (MOD, "Functional Blocks"):
             assert {"Ascender", "Scaling Randomizer", "Archaeology Table"}.issubset(contents[name]), name
-        assert "Sandstone Ancient Geode" in contents[MOD]
+        for name in (MOD, "Ingredients"):
+            assert {"Energized Ancient Crystal", "Ancient Pickaxe Left Tip", "Ancient Pickaxe Head Bridge",
+                    "Ancient Pickaxe Right Tip", "Ancient Tool Connector", "Ancient Tool Handle"}.issubset(contents[name])
+        assert {"Sandstone Ancient Geode", "Forgemaster Seal"}.issubset(contents[MOD])
         assert any(item.startswith("Workshop Builder") for item in contents[MOD])
         if enabled:
             assert MOVED.issubset(testing)
@@ -62,6 +67,10 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     testing = inventory(True)
     select(testing, TEST)
     capture("creative-testing")
+    point(testing, 90, 54, "click", "5")
+    process("xdotool", "mousemove", "--window", window, "5", "5")
+    expect(creativeGrid=testing["creativeContents"][TEST][9:] + [""] * 4)
+    capture("creative-testing-bottom")
     inventory(False)
     (qa / "result.json").write_text(json.dumps({
         "pass": True, "scope": "creative", "normal": len(normal["creativeContents"][MOD]),
