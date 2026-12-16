@@ -88,16 +88,32 @@ final class WorkshopVisualQa {
       case "shop_suspension" -> RegionalVisualQa.look(p, c.add(2.7,2.35,2.9), c.add(0,2.15,0));
       // Look horizontally through the old sweep to the right of the idle hoist.
       case "shop_clearance" -> detail(p, c.add(15.0/16,1.625,2.4), c.add(15.0/16,1.625,0), null);
-      case "shop_basin" -> detail(p, c.add(1.89,1.93,2.24),
-          c.add(16.5/16,25.5/16,13.0/16), at.offset(1,1,1));
+      case "shop_yoke" -> RegionalVisualQa.look(p, c.add(1.95,1.62,-.62), c.add(.23,1.25,-.27));
+      case "shop_quench" -> RegionalVisualQa.look(p, c.add(4.75,2.25,2.9), c.add(4,2.23,.36));
+      case "shop_trough" -> RegionalVisualQa.look(p, c.add(0,3.33,-.3), c.add(0,25./16,-17./16));
+      case "shop_ice" -> RegionalVisualQa.look(p, c.add(-.29,2.74,-1.13), c.add(-.75,2.23,-1.875));
+      case "shop_basin" -> detail(p, c.add(1.84,1.64,2.35),
+          c.add(29.5/16,17.5/16,2./16), at.offset(2,1,0));
+      case "shop_moonfall" -> RegionalVisualQa.look(p, c.add(1.83,1.68,5.75), c.add(1.83,2.82,0));
+      case "shop_crescent" -> RegionalVisualQa.look(p, c.add(-.64,3.77,3.85), c.add(-.17,3.78,0));
+      case "shop_optics" -> RegionalVisualQa.look(p, c.add(7.62,5.1,3.6), c.add(4.08,3.46,0));
+      case "shop_lens_top" -> RegionalVisualQa.look(p, c.add(-1.42,2.20,.54), c.add(-1.03,1.125,.08));
+      case "shop_atlas" -> RegionalVisualQa.look(p, c.add(0,3.12,1.65), c.add(0,50./16,-.375));
+      case "shop_lens" -> detail(p, c.add(-1.52,2.31,1.33), c.add(-18./16,18./16,0), at.offset(-1,1,0));
+      case "shop_stamp" -> detail(p, c.add(1.75,2.10,1.78), c.add(1,1.5,-.03), at.offset(1,1,0));
+      case "shop_key" -> detail(p, c.add(1.35,1.88,2.14), c.add(1,1.5,7./16), at.offset(1,1,0));
+      case "shop_nether", "shop_end" -> {
+        int side = action.equals("shop_nether") ? -1 : 1;
+        detail(p, c.add(side*.42,1.68,2.84), c.add(side*15./16,9./16,7./16), at.offset(side,0,0));
+      }
       // The ray should pass through the falling water and reach the ice behind it.
       case "shop_waterfall" -> detail(p, c.add(0,2.75,.25),
           c.add(0,42.0/16,-31.0/16), at.offset(0,2,-3));
       case "shop_candle" -> RegionalVisualQa.look(p, c.add(-2.46,3.05,.12), c.add(-1.84,2.65,-.84));
       case "shop_lantern" -> detail(p, c.add(1.7,2.32,2.48),
           c.add(1,37.0/16,20.0/16), at.offset(1,2,1));
-      case "shop_spindle" -> detail(p, c.add(1.68,1.675,2.57),
-          c.add(1,30.0/16,22.0/16), at.offset(1,1,1));
+      case "shop_spindle" -> detail(p, c.add(2.32,1.665,2.5),
+          c.add(2,1.5,.5), at.offset(2,1,0));
       default -> { return false; }
     }
     scene = action;
@@ -275,7 +291,9 @@ final class WorkshopVisualQa {
       case "shop_right" -> guardian ? new BlockPos(4, 1, 1) : new BlockPos(2, 1, 1);
       case "shop_donor" -> new BlockPos(4, 1, 0);
       case "shop_cup" -> new BlockPos(-3, 1, 0);
-      case "shop_transfer_pull", "shop_pull" -> new BlockPos(1, 1, 1);
+      case "shop_transfer_pull" -> level.getBlockEntity(at) instanceof WorkshopBlockEntity forge
+          && forge.design() == 0 ? new BlockPos(1,1,0) : new BlockPos(1,1,1);
+      case "shop_pull" -> new BlockPos(1,1,1);
       default -> null;
     };
     if (offset != null) {
@@ -340,6 +358,9 @@ final class WorkshopVisualQa {
     state.addProperty("shopSneak", mc.player.isShiftKeyDown());
     if (mc.hitResult instanceof BlockHitResult block)
       state.addProperty("shopPick", block.getType() + " " + block.getBlockPos().subtract(at).toShortString());
+    if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+        && hit.getBlockPos().equals(aim))
+      state.addProperty("shopControl", WorkshopTests.aimedControl(be, hit).name());
     state.addProperty("shopClear", mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS);
     state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit
         && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(aim));

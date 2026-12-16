@@ -72,7 +72,7 @@ Layer 3     Layer 4     Layer 5
 
 Use the **Rune of Cleansing**. Allow **5 × 5 blocks, five blocks tall**. Gather 36 Runestone, one Runic Valve, ten clear Runeglass, nine cyan Runeglass, three blue Runeglass and three water sources. Fill the channel after placing the walls. Leave air above the rune.
 
-Place the valve at `P` on layer 1. Once Bluefall Weir forms, the **ice on the right bank** operates the valve. Place a recovered component in the lower bowl and [tap the ice rim to preview restoration](workshop-controls.md#other-component-workshops).
+Place the valve at `P` on layer 1. Once Bluefall Weir forms, place a recovered component in the lower bowl and [tap the copper button on the right to preview restoration](workshop-controls.md#other-component-workshops).
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
@@ -87,7 +87,7 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 
 Use the **Rune of Unveiling**. Allow **5 × 2 blocks, four blocks tall**. Gather 18 Runestone, one Runic Dial, one Runic Valve, seven clear Runeglass and one purple Runeglass. Stand at the front to place the dial on the left and the valve on the right.
 
-The candle on the left stack of ledgers appears automatically when Cartographer’s Archive forms. It needs no extra materials or lighting.
+Use the reading lens to choose an offer or lock and the red stamp to review and confirm. The candle on the left stack of ledgers appears automatically when Cartographer’s Archive forms. It needs no extra materials or lighting.
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3
@@ -97,7 +97,7 @@ Layer 0   Layer 1   Layer 2   Layer 3
 
 ## Transfer Forge
 
-Use the **Rune of Transfer**. Allow **7 × 4 blocks, five blocks tall**. Gather 58 Runestone, six clear Runeglass, two Runic Sluices, one Runic Dial, one Runic Valve and one Runic Intake. The two sluices cross from the donor intake towards the receiving rune.
+Use the **Rune of Transfer**. Allow **7 × 4 blocks, five blocks tall**. Gather 58 Runestone, six clear Runeglass, two Runic Sluices, one Runic Dial, one Runic Valve and one Runic Intake. The two sluices cross from the donor intake towards the receiving rune. When Cinderstamp forms, the outer studs change the selection and the lit center key previews and confirms it.
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
@@ -110,6 +110,8 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 ## Influence Altar
 
 Use the **Rune of Influence**. Gather 22 × `#`, 1 × `D`, 1 × `P`, 4 × `r`, 4 × `v`.
+
+When Far Kingdoms forms, the dial and valve become the two buttons below the work surface. Use the left button for Nether and the right for End.
 
 ```text
 Layer 0  Layer 1  Layer 2

@@ -1,0 +1,51 @@
+package com.example.examplemod;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+
+/** Test hits in the same sixteenth-block coordinates as the workshop meshes.
+ * The front of a model is negative Z, in every facing. */
+final class WorkshopControls {
+  private WorkshopControls() {}
+
+  static boolean hasControl(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    if (cell.z() != 0) return false;
+    return switch (plan.kind) {
+      case BATH -> cell.x() == 2 && cell.y() == 1;
+      case ARRAY -> cell.x() == 2 && cell.y() >= 0 && cell.y() <= 2;
+      case INFLUENCE -> Math.abs(cell.x()) == 1 && cell.y() == 0;
+      case UNVEILER -> cell.port() == WorkshopPort.SELECT || cell.port() == WorkshopPort.PULL;
+      case TRANSFER -> cell.port() == WorkshopPort.SELECT;
+      default -> false;
+    };
+  }
+
+  static WorkshopPort pick(WorkshopPattern plan, BlockPos origin, Direction front, Vec3 hit) {
+    var delta = hit.subtract(Vec3.atBottomCenterOf(origin)).scale(16);
+    var right = front.getCounterClockWise();
+    var point = new Point(delta.x * right.getStepX() + delta.z * right.getStepZ(), delta.y,
+        -delta.x * front.getStepX() - delta.z * front.getStepZ());
+    return switch (plan.kind) {
+      case BATH -> point.inside(27,16,-2, 32,19,0) ? WorkshopPort.PULL : WorkshopPort.FRAME;
+      case ARRAY -> point.inside(26,19,-6, 38,29,4) || point.inside(28,16,-4, 36,33,2)
+          || point.inside(30,13,-3, 34,16,0) || point.inside(30,22,-8, 34,25,-6)
+          ? WorkshopPort.PULL : WorkshopPort.FRAME;
+      case INFLUENCE -> point.inside(-19,6,-7, -11,11,-5) ? WorkshopPort.LEFT
+          : point.inside(11,6,-7, 19,11,-5) ? WorkshopPort.RIGHT : WorkshopPort.FRAME;
+      case UNVEILER -> point.inside(-24,16,-7, -8,18,6) ? WorkshopPort.SELECT
+          : point.inside(11,17,-4, 21,32,5) ? WorkshopPort.PULL : WorkshopPort.FRAME;
+      case TRANSFER -> point.inside(13,20,-7, 19,28,-5) ? WorkshopPort.PULL
+          : point.inside(9,17,-6, 23,31,-3) ? WorkshopPort.SELECT : WorkshopPort.FRAME;
+      default -> WorkshopPort.FRAME;
+    };
+  }
+
+  private record Point(double x, double y, double z) {
+    boolean inside(int left, int bottom, int near, int right, int top, int far) {
+      // The network transports the local hit position as floats.
+      double e = .0001;
+      return left-e <= x && x <= right+e && bottom-e <= y && y <= top+e && near-e <= z && z <= far+e;
+    }
+  }
+}

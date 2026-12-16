@@ -18,20 +18,14 @@ final class SpiderWorkshops {
     var spider = new SpiderWorkshops(mesh, time, active);
     if (!legacy) {
       spider.box(STONE, -7,0,24, 7,4,36);
-      spider.hollow();
-      // A knot of silk and the same blue stone as the cocoon on the right.
-      // The knot and the last segment of the leg are one repair control.
-      spider.box(SILK, 12,29,-20, 20,32,-12);
-      spider.box(SHELL, 13,27,-19, 19,29,-13);
-      spider.box(ORE, 14,28,-21, 18,32,-20);
-      spider.lit(active ? 0xa8fff5 : 0x4bdef5, 15,29,-22, 17,31,-21);
+      spider.hollow(false);
       return;
     }
     switch (mesh.design()) {
       case 0 -> spider.loom();
       case 1 -> {
         spider.track(STONE, PLANK, IRON, 0x6bfff3);
-        spider.hollow();
+        spider.hollow(true);
       }
       case 2 -> spider.brood();
     }
@@ -105,7 +99,7 @@ final class SpiderWorkshops {
 
   // Spindle Hollow. The familiar diamond drift, now with a lamp lit behind the silk,
   // a reinforced pithead and eight gripping limbs on the old crossbeam.
-  private void hollow() {
+  private void hollow(boolean legacy) {
     box(STONE, -37,0,9, 37,6,24);
     box(ORE, -37,0,-8, 37,5,8);
     box(STONE, -37,0,8, 37,5,9);
@@ -178,10 +172,13 @@ final class SpiderWorkshops {
     box(SILK, 28,16,-4, 36,19,2);
     box(SILK, 30,13,-3, 34,16,0);
     box(ORE,30,22,-7,34,25,-6);
-    lit(0x50fffa,31,23,-8,33,25,-7);
-    box(SHELL, 13,38,-17, 18,42,0);
-    box(SHELL, 11,34,-20, 21,38,-12);
-    box(SILK, 10,32,-21, 22,34,-11);
+    lit(active && !legacy ? 0xa8fff5 : 0x50fffa,31,23,-8,33,25,-7);
+    if (legacy) {
+      // Only the old rail frame still carries a hanging valve.
+      box(SHELL, 13,38,-17, 18,42,0);
+      box(SHELL, 11,34,-20, 21,38,-12);
+      box(SILK, 10,32,-21, 22,34,-11);
+    }
     box(SHELL,-8,32-drop,-4,8,46-drop,9);
     eyes(36-drop,-4,active ? 0x98fff2 : 0x53e7ff,0x209bdb);
     // Twin warp threads descend from the fangs. The travelling weft tightens across them.

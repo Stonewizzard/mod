@@ -48,7 +48,7 @@ public final class WorkshopProcess {
     if (port != WorkshopPort.TARGET || held.isEmpty() && target.isEmpty())
       return offeringHint(player.getAbilities().instabuild) + " • Stats may worsen";
     // A component left unconfirmed by an older build can be lifted safely.
-    if (held.isEmpty()) return seat(player, hand, false);
+    if (held.isEmpty()) return seat(player, hand, false, false);
     if (!target.isEmpty()) return "Take the previous offering with an empty hand";
     if (!offeringEligible(held)) return "Use one recovered, uncorrupted component";
     if (!player.getAbilities().instabuild && AnvilExperience.available(player) < 100)
@@ -66,48 +66,66 @@ public final class WorkshopProcess {
   }
 
   public String use(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
+    return use(player, hand, port, false);
+  }
+
+  String use(ServerPlayer player, InteractionHand hand, WorkshopPort port, boolean builderControls) {
     if (!player.isAlive() || player.isSpectator() || !player.getAbilities().mayBuild)
       return "Cannot operate this workshop";
     if (kind == WorkshopKind.FOUNDRY) return foundry(player, hand, port);
     if (phase != IDLE) return "Working • Wait for the chime";
     var held = player.getItemInHand(hand);
-    if (port == WorkshopPort.TARGET) return seat(player, hand, false);
+    if (port == WorkshopPort.TARGET) return seat(player, hand, false, builderControls);
     if (port == WorkshopPort.DONOR && (kind == WorkshopKind.STILL || kind == WorkshopKind.TRANSFER)) {
       if (kind == WorkshopKind.STILL && !donor.isEmpty() && held.isEmpty())
         return distill(player, hand);
-      return seat(player, hand, true);
+      return seat(player, hand, true, builderControls);
     }
     if (kind == WorkshopKind.STILL && port == WorkshopPort.FRAME)
       return "Runic Distillate • " + fluid + "/" + CAPACITY + " measures";
     if (target.isEmpty()) return "Place a recovered component on the work surface";
-    if (port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe();
+    boolean realm = kind == WorkshopKind.INFLUENCE && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT);
+    if (!realm && port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe(builderControls);
     if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())
       return "Use empty hands to operate the controls";
     var options = WorkshopTreatments.options(kind, target, donor);
-    if (options.isEmpty()) return describe();
+    if (options.isEmpty()) return describe(builderControls);
     if (port == WorkshopPort.SELECT) {
       preview = null;
       int current = -1;
       for (int i = 0; i < options.size(); i++)
         if (options.get(i).code() == choice) current = i;
       choice = options.get((current + 1) % options.size()).code();
-      return describe();
+      return describe(builderControls);
+    }
+    if (realm) {
+      int requested = port == WorkshopPort.LEFT ? 0 : 1;
+      if (WorkshopTreatments.selected(options, requested) == null)
+        return "This influence is unavailable";
+      if (!player.isShiftKeyDown()) choice = requested;
+      else if (choice != requested) return "Tap this realm first to review its influence";
     }
     var action = WorkshopTreatments.selected(options, choice);
     if (action == null) {
       choice = options.getFirst().code();
       preview = null;
-      return describe();
+      return describe(builderControls);
     }
     if (kind == WorkshopKind.STILL && fluid < infusionCost())
       return "Need " + infusionCost() + " Runic Distillate • Stored " + fluid;
     if (!player.isShiftKeyDown()) {
       arm(player, port);
+      if (realm) return action.hint() + " • Sneak + tap this button to confirm";
       return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
+          || builderControls && (kind == WorkshopKind.TRANSFER || kind == WorkshopKind.UNVEILER)
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
-    if (!approved(player, port)) return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
-        ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
+    if (!approved(player, port)) {
+      if (realm || builderControls && (kind == WorkshopKind.UNVEILER || kind == WorkshopKind.TRANSFER))
+        return "Use this control standing to review before confirming";
+      return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
+          ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
+    }
     preview = null;
     // Charge XP and apply irreversible legacy actions together. A broken structure returns
     // the processed target. Two-input pours instead commit both slots at the final tick.
@@ -124,7 +142,7 @@ public final class WorkshopProcess {
     return action.hint();
   }
 
-  private String seat(ServerPlayer player, InteractionHand hand, boolean secondary) {
+  private String seat(ServerPlayer player, InteractionHand hand, boolean secondary, boolean builderControls) {
     var held = player.getItemInHand(hand);
     var slot = secondary ? donor : target;
     if (held.isEmpty()) {
@@ -146,7 +164,7 @@ public final class WorkshopProcess {
     if (held.isEmpty()) return "Piece released";
     if (secondary && kind == WorkshopKind.STILL)
       return "Empty hand on the distiller to preview • " + fluid + "/" + CAPACITY + " stored";
-    return describe();
+    return describe(builderControls);
   }
 
   private void resetSelection() {
@@ -154,10 +172,13 @@ public final class WorkshopProcess {
     choice = options.isEmpty() ? 0 : options.getFirst().code();
   }
 
-  private String describe() {
+  private String describe(boolean builderControls) {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
     if (option != null) return option.hint() + switch (kind) {
-      case BATH -> " • Tap the right bank to review";
+      case BATH -> builderControls ? " • Tap the right copper button to review" : " • Tap the right bank to review";
+      case INFLUENCE -> builderControls ? " • Choose Nether or End below" : " • Pull to review";
+      case TRANSFER -> builderControls ? " • Tap the center key to review" : " • Pull to review";
+      case UNVEILER -> builderControls ? " • Tap the stamp to review" : " • Pull to review";
       case SCULK -> " • Use right control to review";
       default -> " • Pull to review";
     };
@@ -203,7 +224,7 @@ public final class WorkshopProcess {
     if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return "Use empty hands to operate the distiller";
     boolean reviewed = approved(player, WorkshopPort.DONOR);
     if (!player.isShiftKeyDown()) {
-      if (reviewed) return seat(player, hand, true);
+      if (reviewed) return seat(player, hand, true, false);
       arm(player, WorkshopPort.DONOR);
       if (fluid + yieldUnits() > CAPACITY) return "Tank full • Tap again to retrieve donor";
       return "Destroy donor for " + yieldUnits() + " measures • Sneak + tap to melt, tap to retrieve";

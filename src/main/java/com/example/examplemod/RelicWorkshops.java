@@ -52,7 +52,7 @@ final class RelicWorkshops {
 
   private void flow(float x, float y, float z, float X, float Y, float Z) {
     mesh.material(FLOW);
-    if (mesh.design() == 0) mesh.effect(0x529fff, x,y,z, X,Y,Z);
+    if (mesh.design() == 0) mesh.flowToFront(0x529fff, x,y,z, X,Y,Z);
     else mesh.box(0x529fff, x,y,z, X,Y,Z);
   }
 
@@ -157,21 +157,21 @@ final class RelicWorkshops {
     flow(-7,34,33, 7,48,38);
     float surge = 2 * pulse;
     flow(-5-surge,34,31, -4,49,33);
-    mesh.effect(0x60b6ff, -4,34,31, 3,49,33);
-    mesh.effect(0x84ceff, 3,34,31, 4+surge,49,33);
-    mesh.effect(0x83cfff, -7,34,29, 7,35,31);
-    mesh.effect(0x58adf7, -6,32,28, 6,35,29);
+    mesh.flowToFront(0x60b6ff, -4,34,31, 3,49,33);
+    mesh.flowToFront(0x84ceff, 3,34,31, 4+surge,49,33);
+    mesh.flowToFront(0x83cfff, -7,34,29, 7,35,31);
+    mesh.flowToFront(0x58adf7, -6,32,28, 6,35,29);
     // Foam clings to the spillway. None of it contributes to the outline.
-    mesh.effect(0xbbf3ff, -6,35,29, -3,36,31);
-    mesh.effect(0xf1ffff, -4,36,30, -3,37,31);
-    mesh.effect(0xe6ffff, -3,35,28, 0,36,30);
-    mesh.effect(0x8edcff, -3,35,30, 2,36,31);
-    mesh.effect(0xaffaff, 2,35,29, 5,36,31);
-    mesh.effect(0xddffff, 2,36,30, 4,37,31);
+    mesh.flowToFront(0xbbf3ff, -6,35,29, -3,36,31);
+    mesh.flowToFront(0xf1ffff, -4,36,30, -3,37,31);
+    mesh.flowToFront(0xe6ffff, -3,35,28, 0,36,30);
+    mesh.flowToFront(0x8edcff, -3,35,30, 2,36,31);
+    mesh.flowToFront(0xaffaff, 2,35,29, 5,36,31);
+    mesh.flowToFront(0xddffff, 2,36,30, 4,37,31);
     // Creeping ice on one edge makes the fall asymmetric.
-    flow(-13,33,30, -11,39,33);
-    flow(-13,32,28, -11,33,33);
-    flow(-13,39,31, -11,41,33);
+    block(ICE, -13,33,30, -11,39,33);
+    block(ICE, -13,32,28, -11,33,33);
+    block(ICE, -13,39,31, -11,41,33);
     block(ICE, 7,36,31, 10,39,33);
     block(RIME, 10,36,32, 11,42,33);
     block(RIME, 11,32,32, 13,42,33);
@@ -228,7 +228,7 @@ final class RelicWorkshops {
     glow("white_concrete", 0x83edff, -2,8,-8, 2,10,-7);
     pour(24, fill(11,0x69d5ff));
 
-    // The right bank itself operates the valve. Step the ice back from the bowl.
+    // Step the ice back from the bowl, clear of the copper valve farther right.
     block(BLUE, 11,15,-7, 22,20,0);
     block(ICE, 13,17,-9, 21,20,-7);
     block(RIME, 11,20,-10, 22,23,3);

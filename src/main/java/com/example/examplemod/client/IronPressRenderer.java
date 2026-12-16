@@ -22,6 +22,8 @@ final class IronPressRenderer {
       poses.pushPose();
       if (layer.part() == IronPressModel.Part.RATCHET)
         GuardianRenderer.spin(poses, 80, 51, pose.turn());
+      else if (layer.part() == IronPressModel.Part.SCOPE)
+        GuardianRenderer.spin(poses, IronPressModel.PIVOT_X, IronPressModel.PIVOT_Y, IronPressModel.SIGHT_ANGLE);
       else if (layer.part() != IronPressModel.Part.FIXED)
         poses.translate(0, pose.lift(layer.part()), 0);
       WorkshopLayers.submitLayer(poses, collector, light, layer.texture(), layer::draw);
@@ -114,17 +116,20 @@ final class IronPressRenderer {
   }
 
   private static void moon(WorkshopGeometry g, float level, boolean distill, float t) {
-    g.material("sea_lantern");
+    g.material("workshop/moon_amethyst");
     float stars = level * IronPressModel.STARS.size();
     for (var s : IronPressModel.STARS) {
       if (stars <= 0) break;
       int x = s.x(), y = s.y(), z = s.front();
       float top = y - 2 + Math.min(1, stars) * 4;
-      g.glow(0xbeb6ff, x-2,y-2,z-1, x+2,top,z);
+      g.glow(0xffffff, x-2,y-2,z-1, x+2,top,z);
+      g.material("workshop/moon_ivory");
       g.glow(0xffffff, x-1,y-2,z-2, x+1,top,z-1);
+      g.material("workshop/moon_amethyst");
       stars--;
     }
     if (!distill) return;
+    g.material("sea_lantern");
     // Shooting stars pass from the eyepiece to the suspended prism. A second
     // pulse follows the light from the prism to each newly illuminated socket.
     for (int i = 0; i < 7; i++) {

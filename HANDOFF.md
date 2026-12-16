@@ -10,35 +10,35 @@
 
 The player is cleaning up Ancient Discoveries before returning to the multiblocks. This is a private development build. If the player retires a feature, flag any effect on current play or their test world. Compatibility with other players’ worlds is not a constraint.
 
-The [eight stations](docs/workflows/cleanup-review.md) are the Unveiler, Locker, Anuller, Restorer, Influencer, Corruptor, Strength Vise and Casting Bench. They move to [Ancient Discoveries Testing](README.md#creative-testing) with the vault Ancient Geode, Cold Vault Seal, seven one-piece tool heads, blades and tips, Reconstruction Table, all six Ancient Artifact rarities and 26 test stacks. The Ascender and Scaling Randomizer stay in the regular tabs. The vise and bench recipes, Sniffer and Cruncher drops and Archaeology Table remain active. Follow the next batch of feedback before changing those systems.
+The [eight stations](docs/workflows/cleanup-review.md) are the Unveiler, Locker, Anuller, Restorer, Influencer, Corruptor, Strength Vise and Casting Bench. They move to [Ancient Discoveries Testing](README.md#creative-testing) with the vault Ancient Geode, Cold Vault Seal, Sculk Collection Collar, seven one-piece tool heads, blades and tips, Reconstruction Table, all six Ancient Artifact rarities and 26 test stacks. The Ascender and Scaling Randomizer stay in the regular tabs. The vise and bench recipes, Sniffer and Cruncher drops and Archaeology Table remain active. Follow the next batch of feedback before changing those systems.
 
 ### Multiblock handoff · 16 December 2026
 
-Start from the latest `main` including [PR #126](https://github.com/Stonewizzard/mod/pull/126). The [Minecraft gallery](docs/workflows/workshop-fittings.md) shows the current designs and cursor targets. The older review galleries below record discarded alternatives. Use a new PR for the next batch and wait for the player to request each merge.
+Start from the latest `main` including [PR #126](https://github.com/Stonewizzard/mod/pull/126). The [six revised workshops](docs/workflows/workshop-details.md) show the changes in [PR #131](https://github.com/Stonewizzard/mod/pull/131) with Minecraft screenshots and cursor targets. See the [previous gallery](docs/workflows/workshop-fittings.md) for Moonfall and Lanternheart. The older review galleries below record discarded alternatives. Use a new PR for the next batch and wait for the player to request each merge.
 
 **Next conversation.** Follow the player’s next screenshots or instructions. Finish any remaining texture and hitbox feedback before changing animations. Preserve everything outside the request. Give candid design feedback and show real Minecraft captures, including a view with the cursor for interaction changes. **Leave 07B, the sculk pyramid, for a separate review.**
 
 | Selected workshop | What to preserve |
 | --- | --- |
-| 01A Alloy Foundry · Basalt Wyrm | Floor-level loading, both hoist chains and the open gap beside the cup. The rear chain clears the molten stream. |
+| 01A Alloy Foundry · Basalt Wyrm | Floor-level loading, both hoist chains and the open gap beside the cup. The rear chain clears the molten stream. Keep the lower crank. |
 | 02C Scaling Still · Moonfall | The crescent with twelve charge indicators is the chosen Still. The earlier lineup photo showed a different one. |
-| 03A Restoration Bath · Bluefall Weir | The droplet panel and hanging handle are gone. Tap the ice to the right of the bowl to preview, then sneak-use to confirm. The waterfall and spray let the cursor through. |
-| 04B Unveiling Table · Cartographer’s Archive | Beeswax candle with a steady wick and Minecraft flame on the ledgers. |
-| 05A Transfer Forge · Cinderstamp | Keep the selected forge and its donor intake. |
-| 06A Influence Altar · Far Kingdoms | Keep the Nether fortress, flowing lava and End city. |
+| 03A Restoration Bath · Bluefall Weir | Water runs toward the bowl. The stepped ice stays still. Tap the copper button to the right of the bowl to preview, then sneak-use to confirm. The waterfall and spray let the cursor through. |
+| 04B Unveiling Table · Cartographer’s Archive | Keep the lit candle and two maps. Use the reading lens to select and the red stamp to preview and confirm. |
+| 05A Transfer Forge · Cinderstamp | Keep the donor intake. Select with the outer studs and confirm on the center key. Red warns of annulment. |
+| 06A Influence Altar · Far Kingdoms | Keep the Nether fortress, flowing lava and End city. Use the lower left button for Nether and lower right for End. Sneak-use the same button to confirm. |
 | 08A Soul Willow · Lanternheart | Use the linked rod on the gold-rimmed lantern to bank XP. |
-| 09B Tool repair · Spindle Hollow | Keep the track-free approach. Place the tool on the bed and tap the blue silk knot with the linked rod. |
+| 09B Tool repair · Spindle Hollow | Keep the track-free approach. Place the tool on the bed and tap the right cocoon or its blue button with the linked rod. |
 
 **Animation ideas still open**
 
 - [Moonfall distillation in game](docs/visuals/workshop-fittings/moonfall.mp4?raw=1). The player wants to refine the motion. The exact change is open. Start with `IronPressModel.moonfall` and `client/IronPressRenderer`. Check both distillation and infusion.
-- [Spindle Hollow repair in game](docs/visuals/workshop-fittings/spindle.mp4?raw=1). The player wants the spider to lift and work on the actual tool with its arms. The tool currently stays on the bed. Coordinate `SpiderWorkshops.hollow` with the item transform in `client/WorkshopRenderer`. Current Spindle Hollow uses array layout 11, design 1. `WorkshopArray` applies the repair and charges the linked bank once at activation, then runs a 24-tick pulse.
+- [Spindle Hollow repair](docs/visuals/workshop-details/9B.mp4?raw=1). The player wants the spider to lift and work on the actual tool with its arms. The tool currently stays on the bed. Coordinate `SpiderWorkshops.hollow` with the item transform in `client/WorkshopRenderer`. Current Spindle Hollow uses array layout 11, design 1. `WorkshopArray` applies the repair and charges the linked bank once at activation, then runs a 24-tick pulse.
 
 **Reproduce and verify**
 
 - The [Creative Builder](docs/playtest/README.md) starts on the Foundry. Sneak-use once for Moonfall. Plain use in air shows the current name and size. New builds have one design per plan. Preserve older saved designs, frame IDs and [control costs](docs/workflows/workshop-controls.md).
 - In the [Java sources](src/main/java/com/example/examplemod), keep moving parts and `WorkshopBounds` aligned. Check all four facings, empty space, obstruction recovery and dismantling. Use Minecraft-scale pixels and purposeful materials. Avoid generic handles, badges, smooth cylinders and overlapping faces.
-- The reviewed code at `2c8d567` passed [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49702080097) and the [Minecraft window run](https://github.com/Stonewizzard/mod/actions/runs/49702080078). Use `./gradlew runGameTestServer` for the full suite. The [workshop driver](tools/client_qa/workshops.py) records interactions in a real client. The `workshop_builder` scope includes the gallery. Check the [workflow path filters](.github/workflows/client-visual-qa.yml) for renderer-only changes.
+- The controls at `ebe496c` passed [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49719072399) and the [Minecraft window run](https://github.com/Stonewizzard/mod/actions/runs/49719072480). Use `./gradlew runGameTestServer` for the full suite. The [workshop driver](tools/client_qa/workshops.py) records interactions in a real client. The `workshop_builder` scope includes the gallery. Check the [workflow path filters](.github/workflows/client-visual-qa.yml) for renderer-only changes.
 
 ## Earlier reviews
 

@@ -4,7 +4,7 @@ import os
 import time
 
 
-def run(qa, process, native_chat_command, command, expect, capture, wait_for):
+def run(qa, process, native_chat_command, command, expect, capture, wait_for, *, in_game=False):
     def key(k):
         process('xdotool', 'key', str(k))
 
@@ -17,7 +17,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         capture('regional-' + label, .36)
         key('F1')
 
-    key('Escape')
+    if not in_game:
+        key('Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')

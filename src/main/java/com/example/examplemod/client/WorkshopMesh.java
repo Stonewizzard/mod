@@ -20,6 +20,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   float frameHeight = 1;
   int frame;
   boolean flow;
+  boolean printedMap;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -52,6 +53,15 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     if (x >= X || y >= Y || z >= Z) return;
     prism(value, rgb, new Point(x, y, z), new Point(X-x, 0, 0),
         new Point(0, Y-y, 0), new Point(0, 0, Z-z));
+  }
+
+  @Override
+  public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    // Start at the rear corner. The top face's V axis now follows -Z along
+    // the channel while each vertical face still animates toward the floor.
+    if (x >= X || y >= Y || z >= Z) return;
+    prism(light, rgb, new Point(x, y, Z), new Point(0, 0, z-Z),
+        new Point(0, Y-y, 0), new Point(X-x, 0, 0));
   }
 
   @Override
@@ -136,6 +146,10 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
       for (float x = 0; x < w; x += 16) for (float y = 0; y < h; y += 16) {
         float width = Math.min(w-x,16), height = Math.min(h-y,16);
         float u0 = (float)Math.floor((16-width)/2)/16, v0 = (float)Math.floor((16-height)/2)/16;
+        // Thin map edges show the blank paper margin. Sampling the middle
+        // of the sheet wraps the trail and destination around its sides.
+        if (printedMap && w < 1) u0 = 0;
+        if (printedMap && h < 1) v0 = 0;
         var start = a.add(ux.scale(x)).add(vy.scale(y));
         var end = start.add(vy.scale(height));
         vertex(start.add(bend.scale(x*y/(w*h))),normal,value,tint,u0,v0);

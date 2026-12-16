@@ -1,12 +1,12 @@
 # Rune of Resonance arrays
 
-The Soul Willow collects loose XP. Spindle Hollow spends it on worn tools. [Both arrays](workshop-fittings.md) can use the same bank. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
+The Soul Willow collects loose XP. Spindle Hollow spends it on worn tools. Both arrays can use the same bank. The [Windwell, Lapis Mill and portable tools](runic-review.md) keep their existing controls.
 
 ## Build an array
 
 Face the rune and valve toward you. Sneak-use an unfinished Rune of Resonance to cycle its building hints. Read each layer from above with the front edge at the bottom. Build from layer 0 up. Use Runestone at `#`, clear Runeglass at `g`, cyan at `a` and red at `r`. Place the Rune of Resonance at `@` and a Runic Valve at `P`. Keep `_` clear. Dots mark unused space.
 
-Both plans need one valve on layer 1. When the frame forms, the valve becomes part of the lantern or the spider’s leg. Dismantle the frame to reveal the original valve.
+Both plans need one valve on layer 1. When the frame forms, the valve becomes part of the lantern or the cocoon control. Dismantle the frame to reveal the original valve.
 
 | Design | Runestone | Clear Runeglass | Cyan Runeglass | Red Runeglass |
 | --- | ---: | ---: | ---: | ---: |
@@ -30,7 +30,7 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 
 [Creative shortcut](../playtest/README.md) `/function ad:spindle`. The older name `/function ad:cross` works too.
 
-The bed sits just behind the open entrance of the 5 × 4 × 4 frame. Stand directly in front of the bed to load a tool. Look for the **blue silk knot** on the spider’s leg to your right. Leave air at `_` above the rune.
+The bed sits just behind the open entrance of the 5 × 4 × 4 frame. Stand directly in front of the bed to load a tool. Look for the [cocoon with the blue button](workshop-details.md#09b--spindle-hollow) to your right. Leave air at `_` above the rune.
 
 ```text
 Layer 0   Layer 1   Layer 2   Layer 3
@@ -46,7 +46,7 @@ In a world with a previous 09B, let the station form with both former track bloc
 
 Touch an expanded Ancient Anvil with a Linking Rod. Keep the rod in your main hand. The rod chooses the bank for each use, so two players can use different anvils at the same array. Keep the anvil loaded and within 64 blocks in the same dimension. Replacing an anvil requires a fresh selection.
 
-Using the rod on the center shows the current action. Using it on the lantern or knot starts a short rune pulse. When the light fades after 24 ticks, the array is ready again.
+Using the rod on the center shows the current action. Using it on the lantern or right cocoon starts a short rune pulse. When the light fades after 24 ticks, the array is ready again.
 
 ## Soul Willow
 
@@ -58,7 +58,7 @@ A merged orb goes into the bank in full. For example, a pair of three-point pick
 
 1. Place one worn field drill, brush or archaeology hammer on the Rune of Resonance. Precision and Resonant tools work too.
 2. Read the quote. Each point repairs up to four durability. Each use repairs up to 16 durability, so a tool missing 21 takes two uses costing four XP and two XP.
-3. Tap the **blue silk knot** with the linked rod. When the pulse fades, tap again or take the tool from the center with an empty hand.
+3. Tap the **right cocoon or its blue button** with the linked rod. When the pulse fades, tap again or take the tool from the center with an empty hand.
 
 The station preserves the tool’s name, enchantments and tier. Only the selected anvil pays, even if the player carries enough points. An empty bank leaves the tool unchanged. You can retrieve a tool from the center after rearranging the array into a willow.
 

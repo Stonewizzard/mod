@@ -17,6 +17,9 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   private final int design;
   private final List<Box> boxes = new ArrayList<>();
   private final String name;
+  private String material;
+  private boolean trough;
+  private int frozenSteps;
   private int choice, offset;
   private float progress;
   @Override public float progress() { return progress; }
@@ -37,10 +40,16 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           };
           layer.draw().accept(test);
         }
+        test.offset = 0;
+        GuardianFoundryModel.suspension(test, GuardianFoundryModel.pose(WorkshopProcess.IDLE, 0));
       } else if (plan.press()) {
         for (var layer : IronPressModel.layers(style)) layer.draw(test);
       } else {
         test.model(plan.kind, plan.layout, false, false, 0, false);
+        if (plan.kind == WorkshopKind.BATH && plan.layout == 1 && style == 0) {
+          if (!test.trough || test.frozenSteps != 3)
+            throw new IllegalStateException("Bluefall needs a forward current and three fixed ice steps");
+        }
         test.boxes.clear();
         test.choice = 1;
         test.progress = 16F / 24;
@@ -56,8 +65,15 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
 
   @Override public int design() { return design; }
   @Override public int choice() { return choice; }
+  @Override public void material(String texture) { material = texture; }
+  @Override public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    if ("water_flow".equals(material) && x == -3 && X == 3 && Y == 25 && Z == 24)
+      trough = true;
+    box(rgb, x, y, z, X, Y, Z);
+  }
   @Override public void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
     if (x >= X || y >= Y || z >= Z) return;
+    if ("packed_ice".equals(material) && x == -13 && X == -11 && Z == 33) frozenSteps++;
     var box = new Box(x,y+offset,z,X,Y+offset,Z);
     for (var other : boxes) if (other.fights(box))
       throw new IllegalStateException(name + " coplanar surfaces on " + box + " and " + other);

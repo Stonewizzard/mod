@@ -148,6 +148,10 @@ public final class WorkshopBlock extends BaseEntityBlock {
   }
 
   static InteractionResult interact(Level level, BlockPos pos, Player player, InteractionHand hand) {
+    return interact(level, pos, player, hand, null);
+  }
+
+  static InteractionResult interact(Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
     if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
     if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
     if (!(player instanceof ServerPlayer operator) || player.level() != server
@@ -157,7 +161,7 @@ public final class WorkshopBlock extends BaseEntityBlock {
     if (level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop)
       workshop.use(server, operator, hand, WorkshopPort.TARGET);
     else if (server.getBlockState(pos).is(WorkshopContent.FRAME.get()))
-      WorkshopFrameBlock.operate(server, pos, operator, hand);
+      WorkshopFrameBlock.operate(server, pos, operator, hand, hit);
     else WorkshopPattern.route(server, operator, hand, pos);
     return InteractionResult.SUCCESS;
   }

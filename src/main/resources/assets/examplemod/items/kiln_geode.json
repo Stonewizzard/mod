@@ -1,27 +1,6 @@
 {
   "model": {
-    "type": "minecraft:composite",
-    "models": [
-      {
-        "type": "minecraft:model",
-        "model": "examplemod:item/basalt_geode"
-      },
-      {
-        "type": "minecraft:select",
-        "property": "minecraft:display_context",
-        "cases": [
-          {
-            "when": "gui",
-            "model": {
-              "type": "minecraft:model",
-              "model": "examplemod:item/cinder_cap"
-            }
-          }
-        ],
-        "fallback": {
-          "type": "minecraft:empty"
-        }
-      }
-    ]
+    "type": "minecraft:model",
+    "model": "examplemod:item/kiln_geode"
   }
 }
