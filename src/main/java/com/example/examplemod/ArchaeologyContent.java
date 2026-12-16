@@ -37,7 +37,7 @@ public final class ArchaeologyContent {
     private static DeferredItem<Item> lens(String id){return ExampleMod.ITEMS.registerSimpleItem(id,p->p.stacksTo(1));}
     public static void register(){} // Force registration before the item register is attached to the bus.
     public static List<Item> artifacts(){return List.of(ExampleMod.ANCIENT_ARTIFACT.get(),UNCOMMON.get(),ExampleMod.RARE_ANCIENT_ARTIFACT.get(),EPIC.get(),LEGENDARY.get(),UNIQUE.get());}
-    public static List<Item> materials(){return List.of(PICKAXE_HEAD.get(),SWORD_BLADE.get(),AXE_HEAD.get(),CORE.get(),FRAGMENTS.get());}
+    public static List<Item> materials(){return List.of(CORE.get(),FRAGMENTS.get());}
     public static List<Item> tools(){return List.of(PRECISION_DRILL.get(),PRECISION_BRUSH.get(),PRECISION_HAMMER.get(),PRECISION_LENS.get(),RESONANT_DRILL.get(),RESONANT_BRUSH.get(),RESONANT_HAMMER.get(),RESONANT_LENS.get(),PICKAXE.get(),AXE.get(),SHOVEL.get(),HOE.get());}
     public static int role(ItemStack stack){
         if(stack.isEmpty())return 0;

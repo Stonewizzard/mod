@@ -42,7 +42,7 @@ Old modifiers without a saved grade use **B scaling**, preserving the previous +
 
 ## Creative comparisons
 
-The mod tab contains six **Scaling Test Pickaxe [F] … [S]** entries. They have identical base modifiers, perfect excavation scores, and the same saved growth seed, so their growth is directly comparable. Each starts at level 9, **one suitable Survival-mined block from level 10**: break stone to hear the sound and see the level bonus, then use the Ascender to compare the six ascension rates. These are fixed comparison tools; the existing 0/50/100-score Random Test parts still receive fresh random modifiers and grades when acquired.
+[Ancient Discoveries Testing](../README.md#creative-testing) contains six **Scaling Test Pickaxe [F] … [S]** entries. They have identical base modifiers, perfect excavation scores, and the same saved growth seed, so their growth is directly comparable. Each starts at level 9, **one suitable Survival-mined block from level 10**: break stone to hear the sound and see the level bonus, then use the Ascender to compare the six ascension rates. These are fixed comparison tools; the existing 0/50/100-score Random Test parts still receive fresh random modifiers and grades when acquired.
 
 ## Using the Ascender
 

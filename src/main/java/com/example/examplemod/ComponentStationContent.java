@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -18,6 +19,11 @@ public final class ComponentStationContent {
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<ComponentStationBlockEntity>> ENTITY=ExampleMod.BLOCK_ENTITIES.register("component_station",()->new BlockEntityType<>(ComponentStationBlockEntity::new,STATIONS.stream().map(e->e.block().get()).toArray(ComponentStationBlock[]::new)));
     public static final DeferredHolder<MenuType<?>,MenuType<ComponentStationMenu>> MENU=ExampleMod.MENUS.register("component_station",()->new MenuType<>(ComponentStationMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static ComponentStationBlock block(ComponentStationKind kind){return STATIONS.get(kind.ordinal()).block().get();}
+    static void addPublicStations(CreativeModeTab.Output output) {
+        STATIONS.stream().filter(entry -> !entry.kind().hasWorkshopReplacement())
+                .forEach(entry -> output.accept(entry.item().get()));
+    }
+
     public static void register(){}
     private ComponentStationContent(){}
 }
