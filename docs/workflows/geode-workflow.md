@@ -59,4 +59,8 @@ The 18 follow-ups below use the tests in the sequence review. Keep the other 14 
 
 ### Fulgurite
 
-The [baseline client run](https://github.com/Stonewizzard/mod/actions/runs/49715881937) targets the north fork at (8, 10, 0). Repeat that strike after the change. The gameplay test also drills through one side of a fork and checks the exact eight junction cells plus three connected cells. The code reviewer found no route uphill, across a gap or through another plane. A partial cut through the double-width center vein can still conduct along the intact parallel side.
+The [baseline client run](https://github.com/Stonewizzard/mod/actions/runs/49716310219) targets the north fork at (8, 10, 0). Repeat that strike after the change. The gameplay test also drills through one side of a fork and checks the exact eight junction cells plus three connected cells. The code reviewer found no route uphill, across a gap or through another plane. A partial cut through the double-width center vein can still conduct along the intact parallel side.
+
+In a standalone simulation of the Java rules, the same front-face strike cleared 162, 149 and 163 cells for flat, upright and diagonal poses before the fix. It reached six different depth planes. The revised strike cleared exactly 34 marked cells on the near wall in all three poses. All three Fulgurite routes ended at full condition. Replaying the 96 named routes produced identical stroke counts to the original run.
+
+The independent sequence reviewer flagged missing cap wear in the test harness. The updated GameTest carries cap strokes and brush uses into the base solver and checks all three poses of every named sequence. The [route table](sequence-review.md#simulated-routes-before-redesign) records totals from the standalone simulation.

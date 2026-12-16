@@ -157,7 +157,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             key(6)
             s = expect(fieldRole=3, fieldVariant='FULGURITE', fieldHit=8 + 10 * 16,
                        fieldReady=True, fieldRisk=0, fieldCuts=0)
-            assert s['fieldPreview'] > 1, s
+            assert s['fieldPreview'] == 34, s
             counts['fulgurite'] = s['fieldPreview']
             capture('regional-fulgurite-aim', .4)
             use()
