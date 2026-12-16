@@ -348,7 +348,7 @@
       {
         "title": "Future tiers",
         "paragraphs": [
-          "Legendary and Unique acquisition is reserved for later progression. They are available in creative mode. This guide does not add drop chances for them."
+          "Legendary and Unique artifacts have no Survival source yet. In Creative, operators can enable Operator Items Tab to find all six rarities in Ancient Discoveries Testing."
         ]
       }
     ]
@@ -1131,7 +1131,7 @@
   {
     "id": "influences",
     "category": "STATIONS",
-    "title": "The Influencer",
+    "title": "Nether and End influence",
     "icon": "examplemod:influencer",
     "links": [
       "modifier_basics",
@@ -1141,33 +1141,33 @@
     "keywords": "nether end influence influencer permanent themed smelting phasebound teleport",
     "sections": [
       {
-        "title": "Assign",
+        "title": "Choose once",
         "paragraphs": [
-          "Components start without an influence. The Influencer assigns Nether or End influence once and rerolls eligible modifiers with a stronger matching theme."
+          "Place a recovered component on the Influence Altar. Select Nether or End with the dial. Confirming permanently sets the influence and rerolls unlocked modifiers."
+        ]
+      },
+      {
+        "title": "Confirm",
+        "paragraphs": [
+          "With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. Even annulment cannot undo your choice."
         ]
       },
       {
         "title": "Weights",
         "paragraphs": [
-          "Matching themed modifier families have sixfold relative weight. Other-influence families are excluded. Neutral families remain available, and influence-exclusive families require their matching influence."
-        ]
-      },
-      {
-        "title": "Permanent",
-        "paragraphs": [
-          "An influence is permanent. You cannot remove it, switch it or keep applying the same influence to fish for better rolls. Annulment does not reset that rule."
+          "Matching families have six times their usual weight. Neutral families remain available. Exclusive modifiers require their own influence. The excavation score stays the same."
         ]
       },
       {
         "title": "Name colors",
         "paragraphs": [
-          "Nether names have an ember-colored pulse; End names have a violet shimmer. Inventory icons keep their original appearance. A piece's individual influence is retained when assembled."
+          "Nether names pulse amber. End names shimmer violet. Assembled gear keeps each part\u2019s influence."
         ]
       },
       {
-        "title": "Availability",
+        "title": "Testing",
         "paragraphs": [
-          "Influence changes roll eligibility and weighting, not the meaning of its original excavation score. This prototype has no crafting recipe and is available in creative mode."
+          "The Influencer is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing."
         ]
       }
     ]
@@ -1175,7 +1175,7 @@
   {
     "id": "unveiler",
     "category": "STATIONS",
-    "title": "The Unveiler and ancient runes",
+    "title": "Unveiling ancient runes",
     "icon": "examplemod:unveiler",
     "links": [
       "modifier_basics",
@@ -1185,27 +1185,27 @@
     "keywords": "ancient runes hidden unveil three choices reveal",
     "sections": [
       {
-        "title": "Hidden mod",
-        "paragraphs": [
-          "Epic and higher components may carry a hidden ancient modifier written as unreadable runes. It replaces a modifier slot rather than adding unlimited extra rolls."
-        ]
-      },
-      {
         "title": "Three choices",
         "paragraphs": [
-          "The Unveiler shows three fixed legal choices. Each choice includes a modifier, scaling grade and base value. Select one to reveal it on the component."
+          "Place a recovered component with unreadable runes on the Unveiling Table. Turn the left selector to a Reveal option. Check the modifier, tier and scaling grade."
         ]
       },
       {
-        "title": "Saved choices",
+        "title": "Confirm",
         "paragraphs": [
-          "The choices are saved, not freshly rerolled every time the menu opens. Revealing consumes the hidden slot. Role pools, rarity, exclusivity, influence and existing modifiers still constrain the choices."
+          "With both hands empty, pull the right control to preview. Sneak and pull again to keep that choice permanently."
         ]
       },
       {
-        "title": "Restrictions",
+        "title": "Hidden runes",
         "paragraphs": [
-          "The Unveiler acts on recovered pieces, not assembled tools. Corrupted components cannot be modified. The prototype has no crafting recipe."
+          "An Epic or rarer component may have a hidden modifier. Its three choices stay the same when you pick it up. Reveal it before assembly or corruption."
+        ]
+      },
+      {
+        "title": "Testing",
+        "paragraphs": [
+          "The Unveiler is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing."
         ]
       }
     ]
@@ -1213,7 +1213,7 @@
   {
     "id": "anuller",
     "category": "STATIONS",
-    "title": "The Anuller",
+    "title": "Random annulment",
     "icon": "examplemod:anuller",
     "links": [
       "locker",
@@ -1225,19 +1225,25 @@
       {
         "title": "Remove one",
         "paragraphs": [
-          "The Anuller randomly removes one unlocked modifier from a recovered component. It cannot target a permanently locked modifier."
+          "Leave the donor intake empty on the Transfer Forge. Place a recovered component on the forge. The red mark warns that you will permanently lose one random unlocked modifier, possibly a hidden one."
         ]
       },
       {
-        "title": "Restrictions",
+        "title": "Confirm",
         "paragraphs": [
-          "It does not remove influence or make influence assignment repeatable. A corrupted component is terminal and cannot be annulled."
+          "With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. You cannot choose which modifier disappears."
         ]
       },
       {
-        "title": "Availability",
+        "title": "Limits",
         "paragraphs": [
-          "This prototype works on pieces, not assembled tools, and has no crafting recipe."
+          "Locks and influence survive annulment. Corrupted parts cannot be changed."
+        ]
+      },
+      {
+        "title": "Testing",
+        "paragraphs": [
+          "The Anuller is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing."
         ]
       }
     ]
@@ -1245,7 +1251,7 @@
   {
     "id": "locker",
     "category": "STATIONS",
-    "title": "The Locker",
+    "title": "Locking a modifier",
     "icon": "examplemod:modifier_locker",
     "links": [
       "anuller",
@@ -1258,25 +1264,25 @@
       {
         "title": "Protect one",
         "paragraphs": [
-          "The Locker permanently protects one revealed modifier on a component. It cannot be removed by the Anuller or targeted by modification operations that respect the lock."
+          "Place a recovered component on the Unveiling Table. Turn the left selector to choose a revealed modifier to lock. Each piece gets one permanent lock."
         ]
       },
       {
-        "title": "Permanent",
+        "title": "Confirm",
         "paragraphs": [
-          "You may lock only one modifier. You cannot move that lock to a different modifier later. Hidden ancient runes must be unveiled before locking a revealed choice."
+          "With both hands empty, pull the right control to preview. Sneak and pull again to confirm. You cannot move the lock later."
         ]
       },
       {
-        "title": "Other actions",
+        "title": "Protection",
         "paragraphs": [
-          "Influence assignment preserves a compatible lock and rejects a conflicting assignment. Corruption never selects the locked modifier as a target."
+          "Annulment and corruption spare the locked modifier. Influence must be compatible with it. A change to the whole piece\u2019s quality can still affect its strength."
         ]
       },
       {
-        "title": "Availability",
+        "title": "Testing",
         "paragraphs": [
-          "The prototype has no crafting recipe and works on recovered pieces."
+          "The Locker is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing."
         ]
       }
     ]
@@ -1316,7 +1322,7 @@
   {
     "id": "restoration",
     "category": "STATIONS",
-    "title": "The Restorer",
+    "title": "Restoring quality",
     "icon": "examplemod:component_restorer",
     "links": [
       "scaling_and_quality",
@@ -1327,19 +1333,25 @@
       {
         "title": "Up to 120%",
         "paragraphs": [
-          "The Restorer improves a recovered component's current quality in ten-point steps, up to 120%. Quality above 100% strengthens contributions that have room below their caps."
+          "Place a recovered component in the lower bowl of the Restoration Bath. Each cycle restores 10 quality points up to 120%. Restore the part before corruption."
         ]
       },
       {
-        "title": "Saved data",
+        "title": "Confirm",
         "paragraphs": [
-          "The original excavation score remains recorded. Restoration does not reroll its modifier families, values, tiers, grades or influence."
+          "With both hands empty, tap the ice rim to the right of the bowl to preview. Sneak and tap it again to confirm. Lift the piece after the chime."
         ]
       },
       {
-        "title": "Before corrupt",
+        "title": "Quality",
         "paragraphs": [
-          "Corruption prevents further restoration. Restore a piece before taking that final gamble. This prototype has no crafting recipe."
+          "Quality above 100% boosts effects below their caps. The original excavation score, modifier rolls and influence stay unchanged."
+        ]
+      },
+      {
+        "title": "Testing",
+        "paragraphs": [
+          "The Restorer is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing."
         ]
       }
     ]
@@ -1347,7 +1359,7 @@
   {
     "id": "corruption",
     "category": "STATIONS",
-    "title": "The Corruptor",
+    "title": "Permanent corruption",
     "icon": "examplemod:corruptor",
     "links": [
       "restoration",
@@ -1360,25 +1372,25 @@
       {
         "title": "Final gamble",
         "paragraphs": [
-          "Corruption is a final gamble on a recovered component. Once corrupted, no more component modifications are allowed."
+          "Placing a valid component on the summit bed of the Sculk Temple immediately corrupts it and costs 100 XP points in Survival. There is no second prompt. Finish all other work first."
+        ]
+      },
+      {
+        "title": "Offering",
+        "paragraphs": [
+          "Tap the cyan sensor on the right to read the warning safely. To proceed, place one recovered, uncorrupted component on the bed. Lift it with an empty hand after the chime."
         ]
       },
       {
         "title": "Outcomes",
         "paragraphs": [
-          "Possible outcomes include strengthening or weakening an unlocked modifier, raising or lowering a scaling grade, adding or removing an eligible unlocked modifier, restoring or damaging quality, or leaving the piece otherwise unchanged."
+          "Quality, grades or unlocked modifiers can improve or worsen. You might gain or lose a modifier. Even an unchanged result ends all further component work. Locked modifiers are protected."
         ]
       },
       {
-        "title": "Restrictions",
+        "title": "Testing",
         "paragraphs": [
-          "Only eligible outcomes are rolled. Locked modifiers cannot be selected. Quality limits, modifier limits, role pools and permanent influence rules still apply."
-        ]
-      },
-      {
-        "title": "Plan ahead",
-        "paragraphs": [
-          "Plan your restoration, revelation, influence and lock before corrupting. The prototype has no crafting recipe. Further sculk-related progression is planned."
+          "The Corruptor is a test block with no crafting recipe or XP cost. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing."
         ]
       }
     ]

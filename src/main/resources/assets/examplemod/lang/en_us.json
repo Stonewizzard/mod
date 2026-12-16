@@ -2,6 +2,7 @@
   "block.examplemod.workshop_builder": "Workshop Builder",
   "item.examplemod.workshop_builder": "Workshop Builder",
   "itemGroup.examplemod": "Ancient Discoveries",
+  "itemGroup.examplemod.testing": "Ancient Discoveries Testing",
   "block.examplemod.example_block": "Sniffer Head",
   "item.examplemod.example_item": "Example Item",
   "examplemod.configuration.title": "Example Mod Configs",

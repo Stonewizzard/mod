@@ -11,4 +11,11 @@ public enum ComponentStationKind {
     public final String id,title,description,texture;public final int color;
     ComponentStationKind(String id,String title,String description,String texture,int color){this.id=id;this.title=title;this.description=description;this.texture=texture;this.color=color;}
     public static ComponentStationKind byId(int id){return values()[Math.clamp(id,0,values().length-1)];}
+
+    boolean hasWorkshopReplacement() {
+        return switch (this) {
+            case UNVEILER, ANULLER, CORRUPTOR, LOCKER, RESTORER, INFLUENCER -> true;
+            case SCALER -> false; // The Still raises a chosen grade. This station rerolls all unlocked grades.
+        };
+    }
 }

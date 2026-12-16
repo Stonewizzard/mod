@@ -374,6 +374,9 @@ def run():
             click_widget('World Type:',exact=False)
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'creative':
+        import creative
+        return creative.run(QA, WINDOW, process, command, expect, capture, wait_for, physical)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
         workshop_builder.run(QA, process, native_chat_command, expect, capture)

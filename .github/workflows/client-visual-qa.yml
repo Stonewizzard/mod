@@ -158,6 +158,9 @@ jobs:
 
           qa_base=subprocess.check_output(['git','merge-base','origin/main',os.environ['QA_HEAD']],text=True).strip()
           paths=subprocess.check_output(['git','diff','--name-only',qa_base,os.environ['QA_HEAD']],text=True).splitlines()
+          if 'tools/client_qa/creative.py' in paths or any(p.endswith('/CreativeVisualQa.java') for p in paths):
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=creative\n')
+              raise SystemExit(0)
           if any(p.endswith(('/WorkshopBuilderItem.java', '/workshop_builder.py')) for p in paths):
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshop_builder\n')
               raise SystemExit(0)
@@ -256,6 +259,7 @@ jobs:
             build/client-qa/captures/fitting-*.png
             build/client-qa/captures/specimen-*.png
             build/client-qa/captures/casting-*.png
+            build/client-qa/captures/creative-*.png
             build/client-qa/captures/runeglass-*.png
             build/client-qa/captures/workshop-*.png
             build/client-qa/captures/workshop-temple*.mp4

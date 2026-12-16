@@ -41,6 +41,7 @@ public final class ClientVisualQa {
                 if(id!=commandId){
                     commandId=id;
                     switch(command.get("action").getAsString()){
+                        case "operator_items" -> minecraft.options.operatorItemsTab().set(command.get("enabled").getAsBoolean());
                         case "survey_fixture","survey_top","survey_north","survey_east","survey_drill","survey_pickup","survey_overview","survey_shade"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -521,6 +522,8 @@ public final class ClientVisualQa {
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
             WorkshopVisualQa.observe(minecraft,state);
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen creative)
+                CreativeVisualQa.observe(creative, state);
             ViseVisualQa.observe(minecraft,state);
             var widgets=new JsonArray();if(screen!=null)for(var child:screen.children())widgets(child,widgets);state.add("widgets",widgets);
             VaultVisualQa.observe(minecraft,state);

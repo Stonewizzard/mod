@@ -1,0 +1,45 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.ExampleMod;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
+
+/** Observe the actual Creative inventory, including NeoForge's paged tab positions. */
+final class CreativeVisualQa {
+    private static String label(ItemStack stack) {
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id.getNamespace().equals(ExampleMod.MODID) ? stack.getHoverName().getString() : "";
+    }
+
+    static void observe(CreativeModeInventoryScreen screen, JsonObject state) {
+        var page = screen.getCurrentPage();
+        var tabs = new JsonObject();
+        for (var tab : page.getVisibleTabs()) {
+            var pos = new JsonObject();
+            pos.addProperty("column", page.getColumn(tab));
+            pos.addProperty("top", page.isTop(tab));
+            tabs.add(tab.getDisplayName().getString(), pos);
+        }
+        state.add("creativeTabs", tabs);
+
+        var contents = new JsonObject();
+        for (var tab : CreativeModeTabs.allTabs()) {
+            var names = new JsonArray();
+            for (var stack : tab.getDisplayItems()) {
+                var name = label(stack);
+                if (!name.isEmpty()) names.add(name);
+            }
+            contents.add(tab.getDisplayName().getString(), names);
+        }
+        state.add("creativeContents", contents);
+        AbstractContainerMenu menu = screen.getMenu();
+        var grid = new JsonArray();
+        for (int i = 0; i < 45; i++) grid.add(label(menu.getSlot(i).getItem()));
+        state.add("creativeGrid", grid);
+    }
+}

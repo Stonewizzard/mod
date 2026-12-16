@@ -35,13 +35,13 @@ The visual direction draws on familiar mod guidebook category browsing, with ori
 - [The Ascender](#ascension) — Stations
 - [Reading modifiers and value tiers](#modifier-basics) — Equipment
 - [Resonance and combinations](#resonance) — Equipment
-- [The Influencer](#influences) — Stations
-- [The Unveiler and ancient runes](#unveiler) — Stations
-- [The Anuller](#anuller) — Stations
-- [The Locker](#locker) — Stations
+- [Nether and End influence](#influences) — Stations
+- [Unveiling ancient runes](#unveiler) — Stations
+- [Random annulment](#anuller) — Stations
+- [Locking a modifier](#locker) — Stations
 - [The Scaling Randomizer](#scaling-randomizer) — Stations
-- [The Restorer](#restoration) — Stations
-- [The Corruptor](#corruption) — Stations
+- [Restoring quality](#restoration) — Stations
+- [Permanent corruption](#corruption) — Stations
 - [Grand Runic Canopy](#runic-canopy) — Stations
 - [Ancient Crystal](#ancient-crystal) — Stations
 - [Tier 6: Ancient Convergence](#anvil-convergence) — Stations
@@ -184,7 +184,7 @@ A higher rarity offers better opportunities, not a guaranteed perfect component.
 
 Current Sniffer finds: seventy percent Common, twenty-five percent Uncommon and five percent Rare. Cruncher geode finds: eighty percent Rare and twenty percent Epic.
 
-Legendary and Unique acquisition is reserved for later progression. They are available in creative mode. This guide does not add drop chances for them.
+Legendary and Unique artifacts have no Survival source yet. In Creative, operators can enable Operator Items Tab to find all six rarities in Ancient Discoveries Testing.
 
 <a id="rock-matrices"></a>
 
@@ -508,51 +508,53 @@ Secondary breaks and remote collection cannot recursively farm resonance. Read i
 
 <a id="influences"></a>
 
-## The Influencer
+## Nether and End influence
 
-Components start without an influence. The Influencer assigns Nether or End influence once and rerolls eligible modifiers with a stronger matching theme.
+Place a recovered component on the Influence Altar. Select Nether or End with the dial. Confirming permanently sets the influence and rerolls unlocked modifiers.
 
-Matching themed modifier families have sixfold relative weight. Other-influence families are excluded. Neutral families remain available, and influence-exclusive families require their matching influence.
+With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. Even annulment cannot undo your choice.
 
-An influence is permanent. You cannot remove it, switch it or keep applying the same influence to fish for better rolls. Annulment does not reset that rule.
+Matching families have six times their usual weight. Neutral families remain available. Exclusive modifiers require their own influence. The excavation score stays the same.
 
-Nether names have an ember-colored pulse; End names have a violet shimmer. Inventory icons keep their original appearance. A piece's individual influence is retained when assembled.
+Nether names pulse amber. End names shimmer violet. Assembled gear keeps each part’s influence.
 
-Influence changes roll eligibility and weighting, not the meaning of its original excavation score. This prototype has no crafting recipe and is available in creative mode.
+The Influencer is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing.
 
 <a id="unveiler"></a>
 
-## The Unveiler and ancient runes
+## Unveiling ancient runes
 
-Epic and higher components may carry a hidden ancient modifier written as unreadable runes. It replaces a modifier slot rather than adding unlimited extra rolls.
+Place a recovered component with unreadable runes on the Unveiling Table. Turn the left selector to a Reveal option. Check the modifier, tier and scaling grade.
 
-The Unveiler shows three fixed legal choices. Each choice includes a modifier, scaling grade and base value. Select one to reveal it on the component.
+With both hands empty, pull the right control to preview. Sneak and pull again to keep that choice permanently.
 
-The choices are saved, not freshly rerolled every time the menu opens. Revealing consumes the hidden slot. Role pools, rarity, exclusivity, influence and existing modifiers still constrain the choices.
+An Epic or rarer component may have a hidden modifier. Its three choices stay the same when you pick it up. Reveal it before assembly or corruption.
 
-The Unveiler acts on recovered pieces, not assembled tools. Corrupted components cannot be modified. The prototype has no crafting recipe.
+The Unveiler is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing.
 
 <a id="anuller"></a>
 
-## The Anuller
+## Random annulment
 
-The Anuller randomly removes one unlocked modifier from a recovered component. It cannot target a permanently locked modifier.
+Leave the donor intake empty on the Transfer Forge. Place a recovered component on the forge. The red mark warns that you will permanently lose one random unlocked modifier, possibly a hidden one.
 
-It does not remove influence or make influence assignment repeatable. A corrupted component is terminal and cannot be annulled.
+With both hands empty, tap the right control to preview. Sneak and tap it again to confirm. You cannot choose which modifier disappears.
 
-This prototype works on pieces, not assembled tools, and has no crafting recipe.
+Locks and influence survive annulment. Corrupted parts cannot be changed.
+
+The Anuller is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing.
 
 <a id="locker"></a>
 
-## The Locker
+## Locking a modifier
 
-The Locker permanently protects one revealed modifier on a component. It cannot be removed by the Anuller or targeted by modification operations that respect the lock.
+Place a recovered component on the Unveiling Table. Turn the left selector to choose a revealed modifier to lock. Each piece gets one permanent lock.
 
-You may lock only one modifier. You cannot move that lock to a different modifier later. Hidden ancient runes must be unveiled before locking a revealed choice.
+With both hands empty, pull the right control to preview. Sneak and pull again to confirm. You cannot move the lock later.
 
-Influence assignment preserves a compatible lock and rejects a conflicting assignment. Corruption never selects the locked modifier as a target.
+Annulment and corruption spare the locked modifier. Influence must be compatible with it. A change to the whole piece’s quality can still affect its strength.
 
-The prototype has no crafting recipe and works on recovered pieces.
+The Locker is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing.
 
 <a id="scaling-randomizer"></a>
 
@@ -566,25 +568,27 @@ The prototype has no crafting recipe and works on recovered pieces.
 
 <a id="restoration"></a>
 
-## The Restorer
+## Restoring quality
 
-The Restorer improves a recovered component's current quality in ten-point steps, up to 120%. Quality above 100% strengthens contributions that have room below their caps.
+Place a recovered component in the lower bowl of the Restoration Bath. Each cycle restores 10 quality points up to 120%. Restore the part before corruption.
 
-The original excavation score remains recorded. Restoration does not reroll its modifier families, values, tiers, grades or influence.
+With both hands empty, tap the ice rim to the right of the bowl to preview. Sneak and tap it again to confirm. Lift the piece after the chime.
 
-Corruption prevents further restoration. Restore a piece before taking that final gamble. This prototype has no crafting recipe.
+Quality above 100% boosts effects below their caps. The original excavation score, modifier rolls and influence stay unchanged.
+
+The Restorer is a test block with no crafting recipe. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing.
 
 <a id="corruption"></a>
 
-## The Corruptor
+## Permanent corruption
 
-Corruption is a final gamble on a recovered component. Once corrupted, no more component modifications are allowed.
+Placing a valid component on the summit bed of the Sculk Temple immediately corrupts it and costs 100 XP points in Survival. There is no second prompt. Finish all other work first.
 
-Possible outcomes include strengthening or weakening an unlocked modifier, raising or lowering a scaling grade, adding or removing an eligible unlocked modifier, restoring or damaging quality, or leaving the piece otherwise unchanged.
+Tap the cyan sensor on the right to read the warning safely. To proceed, place one recovered, uncorrupted component on the bed. Lift it with an empty hand after the chime.
 
-Only eligible outcomes are rolled. Locked modifiers cannot be selected. Quality limits, modifier limits, role pools and permanent influence rules still apply.
+Quality, grades or unlocked modifiers can improve or worsen. You might gain or lose a modifier. Even an unchanged result ends all further component work. Locked modifiers are protected.
 
-Plan your restoration, revelation, influence and lock before corrupting. The prototype has no crafting recipe. Further sculk-related progression is planned.
+The Corruptor is a test block with no crafting recipe or XP cost. In Creative, operators can enable Operator Items Tab to see Ancient Discoveries Testing.
 
 <a id="runic-canopy"></a>
 

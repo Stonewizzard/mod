@@ -150,7 +150,7 @@ public class ExampleMod {
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
             .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
 
-    // Creates a creative tab with the id "examplemod:example_tab" for the example item, that is placed after the combat tab
+    // Keep the public tab ID stable for existing worlds and modpack integrations.
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.examplemod")) //The language key for the title of your CreativeModeTab
             .withTabsBefore(CreativeModeTabs.COMBAT)
@@ -158,7 +158,6 @@ public class ExampleMod {
             .displayItems((parameters, output) -> {
                 FieldGuideContent.finalists().forEach(book->output.accept(book.get()));
                 output.accept(SNIFFER_SKULL_ITEM.get()); // Our placeable block also appears in this mod tab.
-                ArchaeologyContent.artifacts().forEach(output::accept);
                 output.accept(SurveyContent.CHART.get());
                 output.accept(SPECIMEN_ITEM.get());
                 output.accept(SpecimenBlockEntity.hardenedSample());
@@ -182,7 +181,6 @@ public class ExampleMod {
                 for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
-                output.accept(CastingBenchContent.ITEM.get());
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
                 output.accept(AncientAnvilContent.IRON_FORGE_HAMMER.get());
                 output.accept(AncientAnvilContent.RUNESTONE_ITEM.get());
@@ -205,15 +203,28 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
                 WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
-                output.accept(StrengthViseContent.ITEM.get());
                 output.accept(AscenderContent.ITEM.get());
-                ComponentStationContent.STATIONS.forEach(station->output.accept(station.item().get()));
+                ComponentStationContent.addPublicStations(output);
                 ReconstructionContent.pieces().forEach(output::accept);
                 ArchaeologyContent.materials().forEach(output::accept);
                 ArchaeologyContent.tools().forEach(output::accept);
                 output.accept(ArchaeologyContent.SWORD.get());
                 output.accept(ArchaeologyContent.MACE.get());
                 output.accept(ArchaeologyContent.SPEAR.get());
+            }).build());
+
+    // Minecraft rebuilds the tabs when the operator items setting or permissions change.
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TESTING_TAB = CREATIVE_MODE_TABS.register("testing", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.examplemod.testing"))
+            .withTabsBefore(EXAMPLE_TAB.getKey())
+            .icon(() -> ArchaeologyContent.PICKAXE.get().getDefaultInstance())
+            .displayItems((parameters, output) -> {
+                if (!parameters.hasPermissions()) return;
+                ComponentStationContent.STATIONS.stream().filter(entry -> entry.kind().hasWorkshopReplacement())
+                        .forEach(entry -> output.accept(entry.item().get()));
+                output.accept(StrengthViseContent.ITEM.get());
+                output.accept(CastingBenchContent.ITEM.get());
+                ArchaeologyContent.artifacts().forEach(output::accept);
                 CreativePickaxeParts.variants().forEach(output::accept);
                 CreativeGrowthTools.variants().forEach(output::accept);
                 CreativeAncientParts.variants().forEach(output::accept);
@@ -331,7 +342,6 @@ public class ExampleMod {
             event.accept(AncientAnvilContent.INGOT);
             event.accept(AncientAnvilContent.CRYSTAL);
             event.accept(AncientAnvilContent.ENERGIZED_CRYSTAL);
-            ArchaeologyContent.artifacts().forEach(event::accept);
             ArchaeologyContent.materials().forEach(event::accept);
             ReconstructionContent.pieces().forEach(event::accept);
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
@@ -348,7 +358,7 @@ public class ExampleMod {
             event.accept(AncientAnvilContent.RUNESTONE_ITEM);
             event.accept(AncientAnvilContent.CANOPY_KEYSTONE_ITEM);
             event.accept(AscenderContent.ITEM);
-            ComponentStationContent.STATIONS.forEach(station->event.accept(station.item()));
+            ComponentStationContent.addPublicStations(event);
             FieldGuideContent.finalists().forEach(event::accept);
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ARCHAEOLOGY_DRILL);
