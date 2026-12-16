@@ -43,6 +43,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private SpecimenVolume volume = new SpecimenVolume();
   private VoxelShape[] shapes;
   private int strokes;
+  // Transient contact only. The pull has no reference to the mob or its caller.
+  private SapwingPull landingOwner;
 
   int strokes() {
     return strokes;
@@ -145,6 +147,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
 
     void cancel() {
+      if (pull.target != null && pull.target.landingOwner == pull) pull.target.landingOwner = null;
       pull.cancel();
     }
 
@@ -165,7 +168,21 @@ public final class SpecimenBlockEntity extends BlockEntity {
         cancel();
         return false;
       }
-      if (!pull.advance(study, server.getGameTime())) return false;
+      if (pull.target != study) cancel();
+      long now = server.getGameTime();
+      var owner = study.landingOwner;
+      if (owner != null && owner != pull) {
+        // Give the incumbent the whole next tick, even when a rival ticks first.
+        if (owner.prepared == study.volume && (now == owner.lastTick || now == owner.lastTick + 1)) {
+          cancel();
+          return false;
+        }
+        owner.cancel();
+      }
+      study.landingOwner = pull;
+      boolean opened = pull.advance(study, now);
+      if (pull.target == null && study.landingOwner == pull) study.landingOwner = null;
+      if (!opened) return false;
       if (!caller.getAbilities().instabuild) offer.shrink(1);
       return true;
     }

@@ -185,14 +185,34 @@ public final class RegionalTests extends GameTestInstance {
     caller.setItemInHand(MAIN_HAND, offer);
     if (span == 2) caller.setItemInHand(OFF_HAND, new ItemStack(Items.HONEYCOMB));
     var landing = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
-    var rival = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
+    var second = span == 3 ? h.makeMockServerPlayerInLevel() : caller;
+    if (span == 3) {
+      second.setGameMode(GameType.SURVIVAL);
+      second.setPos(Vec3.atCenterOf(pos.north().east(2)));
+      second.setItemInHand(MAIN_HAND, new ItemStack(Items.HONEYCOMB));
+    }
+    var rival = new SpecimenBlockEntity.SapwingLanding(other, second, MAIN_HAND);
     var feet = new Vec3(pos.getX() + (span == 3 ? 1.15 : .75),
         pos.getY() + 14.0 * span / 17, pos.getZ() + (span == 3 ? 1.5 : .75));
     var obstruction = pos.offset(span == 3 ? 0 : 1, span, 1);
     int hold = SpecimenBlockEntity.SapwingPull.HOLD;
+    if (span == 3) {
+      h.runAfterDelay(1, () -> {
+        other.setPos(feet.add(.70, 0, 0));
+        other.setOnGround(true);
+        check(h, !rival.tick(be) && rival.contactTicks() == 1, "The second bat can claim a free study");
+      });
+      h.runAfterDelay(2, () -> {
+        bat.setPos(feet);
+        bat.setOnGround(true);
+        check(h, !landing.tick(be) && landing.contactTicks() == 0,
+            "A contender must allow the owner its entire next tick");
+        // Skip the owner's tick. The four rounds start on the next server tick.
+      });
+    }
     for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
-      h.runAfterDelay(tick, () -> {
+      h.runAfterDelay(tick + (span == 3 ? 2 : 0), () -> {
         if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE_SLAB.defaultBlockState()
             .setValue(SlabBlock.TYPE, SlabType.TOP));
         if (tick == hold + 1) level.removeBlock(obstruction, false);
@@ -207,13 +227,31 @@ public final class RegionalTests extends GameTestInstance {
               "Only the shared landing patch should be obstructed");
         if (tick == 3 * hold) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
         if (tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
-        boolean opened = landing.tick(be);
-        check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
-        if (span == 3 && tick > 3 * hold) {
+        boolean compete = span == 3 && (tick == 1 || tick >= 3 * hold);
+        if (compete) {
           other.setPos(feet.add(.70, 0, 0));
           other.setOnGround(true);
-          check(h, !rival.tick(be), "A competing helper cannot take the same payment");
+          if (tick == 3 * hold + 1) rival.cancel();
+          if (tick == 4 * hold)
+            check(h, !rival.tick(be) && rival.contactTicks() == 0,
+                "Ticking first on the payment tick cannot steal the landing");
         }
+        boolean opened = landing.tick(be);
+        check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
+        if (span == 3 && tick == 1) {
+          check(h, landing.contactTicks() == 1 && rival.contactTicks() == 0,
+              "A missed owner tick permits a fresh takeover");
+          rival.cancel();
+        }
+        if (compete && tick == 3 * hold)
+          check(h, !rival.tick(be) && rival.contactTicks() == 1,
+              "Withdrawing the offer lets another caller start immediately from zero");
+        else if (compete && tick < 4 * hold)
+          check(h, !rival.tick(be) && rival.contactTicks() == 0,
+              "A stale cancellation or a competing landing cannot share the hold");
+        if (span == 3)
+          check(h, ItemStack.matches(second.getMainHandItem(), new ItemStack(Items.HONEYCOMB)),
+              "Only the successful caller pays");
         if (tick % hold == 0 && tick < 4 * hold)
           check(h, landing.contactTicks() == 0, "An interruption clears progress in " + mode);
         if (tick % hold == hold - 1)
@@ -221,9 +259,6 @@ public final class RegionalTests extends GameTestInstance {
         if (span == 2)
           check(h, ItemStack.matches(caller.getItemInHand(OFF_HAND), new ItemStack(Items.HONEYCOMB)),
               "The other hand cannot authorize or pay for a pull");
-        if (span == 3 && tick == 4 * hold - 1)
-          check(h, landing.contactTicks() == hold - 1 && rival.contactTicks() == hold - 1,
-              "Both helpers must be one tick away from a successful pull");
         if (tick < 4 * hold) {
           check(h, !opened && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup())
               && (tick == 3 * hold ? caller.getMainHandItem().isEmpty()
