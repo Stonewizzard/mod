@@ -237,6 +237,60 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static SpecimenVolume sweep(GameTestHelper h, SpecimenVolume v, int n,
+      boolean wide, int bars) {
+    boolean west = (n % 2 == 0) == wide;
+    if (v.pose() == Pose.UPRIGHT) west = !west;
+    int z = n * 4 + 1;
+    int hit = cell(west ? 2 : 13, 12 + n, z);
+    int side = cell(west ? 0 : 15, 12, z);
+    var face = west ? Direction.WEST : Direction.EAST;
+    var expected = new BitSet();
+    for (int i = 0; i < CELLS; i++)
+      if (y(i) >= 12 && z(i) / 4 >= n && z(i) / 4 < n + bars && v.material(i) == Material.ROCK)
+        expected.set(i);
+    var from = new Vec3((x(hit) + .5) / SIZE, 2, (z + .5) / SIZE);
+    var pick = new SpecimenShape(v).clip(from, from.add(0, -3, 0), BlockPos.ZERO);
+    check(h, pick != null && SpecimenShape.target(v, pick) == hit && v.visibleFrom(side, face)
+        && v.preview(side, face, Tool.BRUSH).cells().equals(expected)
+        && v.preview(hit, Direction.UP, Tool.BRUSH).cells().equals(expected)
+        && v.work(hit, Direction.UP, Tool.DRILL) == v,
+        "Riverbed wall and overhead targets must agree at bar " + n);
+    var next = wide ? v.work(hit, Direction.UP, Tool.BRUSH) : v.work(side, face, Tool.BRUSH);
+    var delta = BitSet.valueOf(next.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, delta.equals(expected) && next.condition() == 100, "Lift only the advertised gravel");
+    return next;
+  }
+
+  private static void verifyRiver(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
+    var river = RegionalChallenge.RIVERBED;
+    boolean west = raw.pose() != Pose.UPRIGHT;
+    int inlet = cell(west ? 2 : 13, 12, 2), point = cell(west ? 13 : 2, 12, 2);
+    check(h, river.color(raw, inlet) == 0x9be8da && river.color(raw, point) != river.color(raw, inlet)
+        && raw.work(cell(8, 12, 1), Direction.UP, Tool.BRUSH) == raw
+        && raw.work(cell(2, 13, 5), Direction.UP, Tool.BRUSH) == raw,
+        "Only the active ends accept a brush and the wide end follows the flow");
+    var packed = sample.copy();
+    SpecimenBlockEntity.write(packed, sweep(h, raw, 0, true, 2));
+    var fast = sweep(h, SpecimenBlockEntity.read(packed), 2, true, 2);
+    var first = sweep(h, raw, 0, false, 1);
+    var recovery = sweep(h, sweep(h, first, 1, true, 2), 3, true, 1);
+    var slow = first;
+    for (int n = 1; n <= 3; n++) slow = sweep(h, slow, n, false, 1);
+    check(h, Arrays.equals(fast.cuts(), slow.cuts()) && Arrays.equals(recovery.cuts(), slow.cuts()),
+        "Two, three and four sweeps expose the same riverbed");
+    var gap = BitSet.valueOf(raw.cuts());
+    gap.set(cell(west ? 13 : 2, 12, 3));
+    var broken = raw.withCuts(gap, 0, true);
+    check(h, river.color(broken, point) == river.color(broken, inlet)
+        && river.hint(broken).contains("Broken bend"), "A severed turn offers only singles");
+    sweep(h, broken, 0, true, 1);
+    finishCuts(h, new Route(fast, route.strokes() + 2, route.brushes() + 2), sample);
+    finishCuts(h, new Route(slow, route.strokes() + 4, route.brushes() + 4), sample);
+  }
+
   private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {
     // Sever the left fork below the crossbar. The isolated foot remains exposed.
     var split = v.work(cell(6, 1, 0), NORTH, Tool.DRILL);
@@ -308,6 +362,15 @@ public final class RegionalTests extends GameTestInstance {
     var raw = route.volume();
     if (raw.deposit() == Deposit.FAULTED) verifyFaults(h, raw, sample);
     if (raw.deposit() == Deposit.DRIPSTONE) verifyDripstone(h, raw);
+    if (raw.deposit() == Deposit.RIVERBED) {
+      verifyRiver(h, route, sample);
+      return;
+    }
+    finishCuts(h, route, sample);
+  }
+
+  private static void finishCuts(GameTestHelper h, Route route, ItemStack sample) {
+    var raw = route.volume();
     var v = raw.braided() ? raw.work(FRONT, NORTH, Tool.BRUSH).loosen() : raw;
     int braid = raw.braided() ? 1 : 0;
     int strokes = route.strokes() + braid, brushes = route.brushes() + braid, cursor = FRONT;

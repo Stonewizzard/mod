@@ -23,7 +23,7 @@ public enum RegionalChallenge {
   FROSTBOUND(0x215399, 0x458adb, 0x8ce1ff, 0xf3ffff,
       "Drill white bubbles on the four sides to vent the ice"),
   RIVERBED(0x364e54, 0x627575, 0xa49175, 0x9be8da,
-      "Brush the turquoise ends • Switch banks as the river turns"),
+      "Brush the wide end for two bars • The point lifts one"),
   AMBER(0x753928, 0xb6541a, 0xf39a20, 0xffed81,
       "Brush both gold bands to expose the resin for a Sapwing"),
   BASALT(0x25253a, 0x48455d, 0x8c8999, 0xff8245,
@@ -230,8 +230,35 @@ public enum RegionalChallenge {
         || (dz == 0 && Math.abs(dx) == 3);
   }
 
-  private static boolean bankTip(int x, int z) {
-    return z / 4 % 2 == 0 ? x <= 2 : x >= 13;
+  // Measure from the wide end. Packing already preserves the pose and the cut bars.
+  private static int along(SpecimenVolume v, int n, int x) {
+    return (n % 2 == 0) != (v.pose() == Pose.UPRIGHT) ? x : 15 - x;
+  }
+
+  // Trace the gravel spine across both bars and around the turn at the far bank.
+  private static boolean bendIntact(SpecimenVolume v, int n) {
+    if (n >= 3) return false;
+    int z = 4 * n + 1;
+    for (int x = 2; x <= 13; x++)
+      if (!rock(v, x, 12, z) || !rock(v, x, 12, z + 4)) return false;
+    int turn = along(v, n, 2) == 2 ? 13 : 2;
+    for (int dz = 1; dz <= 3; dz++)
+      if (!rock(v, turn, 12, z + dz)) return false;
+    return true;
+  }
+
+  private int riverColor(SpecimenVolume v, int x, int z) {
+    int n = z / 4;
+    int gravel = (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
+    if (v.layerActive() || n != bank(v)) return gravel;
+    int d = along(v, n, x);
+    boolean end = d <= 2 || d >= 13;
+    if (!bendIntact(v, n)) return end ? signal : gravel;
+    // A broad inlet narrows to a two-cell ripple and then a single bright point.
+    int row = z % 4;
+    boolean ripple = d <= 2 || row == 1 || d <= 9 && row == 2;
+    if (end) return ripple ? signal : 0x46b8af;
+    return ripple ? 0x397e82 : gravel;
   }
 
   private static boolean salt(int i) {
@@ -371,6 +398,11 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (this == RIVERBED && capped(v)) {
+      int n = bank(v);
+      if (n == 3) return "Last bar • Brush either turquoise end";
+      if (!bendIntact(v, n)) return "Broken bend • Brush either turquoise end for one bar";
+    }
     if (this == FAULTED && capped(v) && !linked(v, 3) && !linked(v, 4)
         && !linked(v, 11) && !linked(v, 12)) return "Hammer the remaining gold keys";
     if (this == BROOD && capped(v) && nestOpen(v)) {
@@ -427,7 +459,7 @@ public enum RegionalChallenge {
           : seam(v, x, y, z) ? 0x57dcff
           : pillar(x, z) <= 1 ? signal : pillar(x, z) == 3 ? shadow : ridge;
       case FROSTBOUND -> bubble(i) ? signal : y > 10 ? ridge : base;
-      case RIVERBED -> y < 12 ? base : z / 4 == bank(v) && bankTip(x, z) ? signal : (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
+      case RIVERBED -> y < 12 ? base : riverColor(v, x, z);
       case AMBER -> y >= 14 || ready(v) && y == 13 && r <= 2 ? signal : band(x) ? ridge : base;
       case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? 0xe6f3ff : base;
       case CINDER -> y >= 13 || y == 12 && !rock(v, x < 8 ? 3 : 12, 14, 8) ? signal : y == 12 ? shadow : base;
@@ -610,7 +642,10 @@ public enum RegionalChallenge {
           i -> (y(i) >= 12 || bubble(i)) && vent(x(i), z(i)) == vent(x, z));
       case RIVERBED -> {
         int n = bank(v);
-        yield select(v, brush && y >= 12 && z / 4 == n && bankTip(x, z), i -> y(i) >= 12 && z(i) / 4 == n);
+        int d = along(v, n, x);
+        boolean end = brush && y >= 12 && z / 4 == n && (d <= 2 || d >= 13);
+        int last = end && d <= 2 && bendIntact(v, n) ? n + 1 : n;
+        yield select(v, end, i -> y(i) >= 12 && z(i) / 4 >= n && z(i) / 4 <= last);
       }
       case AMBER -> select(v, brush && y >= 14, i -> y(i) >= 14 && x(i) / 8 == x / 8);
       case BASALT -> {
