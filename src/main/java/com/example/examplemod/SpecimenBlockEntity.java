@@ -186,15 +186,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
         return false;
       }
       long now = server.getGameTime();
+      boolean atPerch = helper.onGround() && helper.blockPosition().below().equals(perch)
+          && Math.abs(helper.getBoundingBox().minY - perch.getY() - 1) <= 1.0e-5;
       if (pull.target == null) {
-        if (!helper.onGround() || !helper.blockPosition().below().equals(perch)
-            || Math.abs(helper.getBoundingBox().minY - perch.getY() - 1) > 1.0e-5
-            || !server.noCollision(helper, helper.getBoundingBox()) || !claim(study, now)) return false;
+        if (!atPerch || !claim(study, now)) return false;
         pull.target = study;
         pull.prepared = study.volume;
         pull.perch = perch.immutable();
       } else if (pull.target != study || pull.prepared != study.volume || !perch.equals(pull.perch)
-          || pull.ticks != 0 || (now != pull.lastTick && now != pull.lastTick + 1)) {
+          || (helper.onGround() && !atPerch) || pull.ticks != 0
+          || (now != pull.lastTick && now != pull.lastTick + 1)) {
         cancel();
         return false;
       }
@@ -208,14 +209,15 @@ public final class SpecimenBlockEntity extends BlockEntity {
       var patch = new Vec3(origin.getX() + n * .5, origin.getY() + 14.0 * n / study.volume.height(),
           origin.getZ() + n * .5);
       var start = Vec3.atBottomCenterOf(perch.above());
-      if (start.distanceToSqr(patch) > 36 || !study.canPullAmber(patch)
+      if (start.distanceToSqr(patch) > 36 || helper.position().distanceToSqr(patch) > 36
+          || !study.canPullAmber(patch)
           || !server.isInWorldBounds(perch) || !server.hasChunkAt(perch)
           || !server.getWorldBorder().isWithinBounds(perch)
           || !server.getBlockState(perch).is(BlockTags.LOGS)) return false;
       var body = helper.getBoundingBox().move(start.subtract(helper.position()));
       var hover = new Vec3(patch.x, origin.getY() + n + .125, patch.z);
       // Check body clearance over the log and line of sight to the approach point.
-      if (!clearSpace(server, body)) return false;
+      if (!clearSpace(server, body) || !clearSpace(server, helper.getBoundingBox())) return false;
       var eye = start.add(0, helper.getEyeHeight(), 0);
       for (var p : BlockPos.betweenClosed(BlockPos.containing(eye), BlockPos.containing(hover)))
         if (!server.hasChunkAt(p)) return false;

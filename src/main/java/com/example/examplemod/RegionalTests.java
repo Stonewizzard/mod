@@ -229,7 +229,23 @@ public final class RegionalTests extends GameTestInstance {
       other.setPos(feet);
       other.setOnGround(true);
       check(h, !rival.tick(be) && rival.contactTicks() == 0, "Reserve before the first landing");
+      var callingFrom = caller.position();
+      if (mode == GameType.SURVIVAL) {
+        bat.setPos(Vec3.atCenterOf(pos.offset(6, 4, 5)));
+        bat.setOnGround(false);
+        caller.setPos(bat.position().add(-1, 0, 0));
+      } else {
+        bat.setPos(feet);
+        bat.setOnGround(true);
+      }
+      check(h, !flight.approach(be, perch), "Leaving range or grounding must end airborne renewal");
+      caller.setPos(callingFrom);
+      check(h, !rival.tick(be) && rival.contactTicks() == 1, "An abandoned approach frees the study now");
+      rival.cancel();
       other.setPos(Vec3.atCenterOf(pos.above(4)));
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      check(h, flight.approach(be, perch), "A fresh departure can claim the vacated study");
       h.runAfterDelay(1, () -> {
         bat.setPos(feet.add(0, 1, 0));
         bat.setOnGround(false);
