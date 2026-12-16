@@ -2,11 +2,13 @@
 
 [The 64-geode catalog](https://github.com/Stonewizzard/mod/pull/128) builds on [the layered excavation trial](https://github.com/Stonewizzard/mod/pull/118) and [the regional field trials](regional-geodes.md).
 
-[First rows](../visuals/geodes-64/creative-geodes.png) · [All 32 named sequences](../visuals/geodes-64/creative-geodes-bottom.png) · [Main tab](../visuals/geodes-64/creative-public.png) · [Minecraft capture run](https://github.com/Stonewizzard/mod/actions/runs/49713979263)
+[First rows](../visuals/geodes-64/creative-geodes.png) · [Layered and all 32 named geodes](../visuals/geodes-64/creative-geodes-bottom.png) · [Main tab](../visuals/geodes-64/creative-public.png) · [Minecraft capture run](https://github.com/Stonewizzard/mod/actions/runs/49722876122)
 
 ## Playtest
 
 Open **Ancient Discoveries: Geodes** in Creative. The first 32 entries are the original shells and the random **Layered Ancient Geode**. The next 32 use fixed mineral sequences. Each placement rolls a fresh pose and modifiers for a buried left pickaxe tip. Each of the 64 geodes has its own icon. Use the table below to check the exact layers and base. The separate vault reward stays in **Ancient Discoveries Testing**.
+
+Layered sits in the fifth slot of row four. Its gold and violet bands cross a teal core. [Compare Layered in the offhand with Banded](../visuals/geodes-64/creative-layered-banded.png) or [with Brine](../visuals/geodes-64/creative-layered-brine.png). [Dropped Brine](../visuals/geodes-64/creative-brine-dropped.png) uses the same sprite. Take a fresh Layered template from Creative if a saved stack still has the old Banded model.
 
 All 32 named sequences can be solved with tools alone. Brush the two resin bands on Amber layers and hammer the three gold stars on Starfall layers. None uses Amber, Brood, Starfall or Wooded as the full base.
 
