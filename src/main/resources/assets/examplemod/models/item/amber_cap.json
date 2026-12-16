@@ -1,0 +1,17 @@
+{
+  "parent": "examplemod:item/amber_geode",
+  "display": {
+    "gui": {
+      "translation": [
+        -3.5,
+        3.5,
+        2
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

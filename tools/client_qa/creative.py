@@ -3,6 +3,7 @@ import json
 import time
 
 MOD = "Ancient Discoveries"
+GEODES = "Ancient Discoveries: Geodes"
 TEST = "Ancient Discoveries Testing"
 STATIONS = {"Unveiler", "Anuller", "Corruptor", "Locker", "Restorer", "Influencer",
             "Strength Vise", "Casting Bench"}
@@ -39,7 +40,12 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
         for name in (MOD, "Ingredients"):
             assert {"Energized Ancient Crystal", "Ancient Pickaxe Left Tip", "Ancient Pickaxe Head Bridge",
                     "Ancient Pickaxe Right Tip", "Ancient Tool Connector", "Ancient Tool Handle"}.issubset(contents[name])
-        assert {"Sandstone Ancient Geode", "Forgemaster Seal"}.issubset(contents[MOD])
+        assert "Forgemaster Seal" in contents[MOD]
+        geodes = contents[GEODES]
+        assert len(geodes) == len(set(geodes)) == 64
+        assert all(n.endswith(" Ancient Geode") for n in geodes)
+        assert not set(geodes).intersection(contents[MOD])
+        assert set(geodes).issubset(contents["Search Items"])
         assert any(item.startswith("Workshop Builder") for item in contents[MOD])
         if enabled:
             assert MOVED.issubset(testing)
@@ -64,6 +70,12 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     bottom = wait_for(lambda s: "Scaling Randomizer" in s.get("creativeGrid", []), "last rows of public tab")
     assert "Ascender" in bottom["creativeGrid"]
     capture("creative-equipment")
+    select(bottom, GEODES)
+    capture("creative-geodes")
+    point(normal, 90, 54, "click", "--repeat", "3", "--delay", "120", "5")
+    process("xdotool", "mousemove", "--window", window, "5", "5")
+    expect(creativeGrid=normal["creativeContents"][GEODES][27:] + [""] * 8)
+    capture("creative-geodes-bottom")
     testing = inventory(True)
     select(testing, TEST)
     capture("creative-testing")
@@ -74,5 +86,5 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
     inventory(False)
     (qa / "result.json").write_text(json.dumps({
         "pass": True, "scope": "creative", "normal": len(normal["creativeContents"][MOD]),
-        "testing": len(testing["creativeContents"][TEST]), "operatorToggle": [False, True, False]
+        "geodes": len(normal["creativeContents"][GEODES]), "testing": len(testing["creativeContents"][TEST]), "operatorToggle": [False, True, False]
     }))

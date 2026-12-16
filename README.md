@@ -4,13 +4,17 @@
 
 Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a book with one paper for the [Workshop Manual](docs/FIELD_GUIDE.md), or follow the [setup guide](START_HERE.md) to run the mod from source.
 
-- **Playtest** the [placeable excavation prototype](docs/EXCAVATION_PROTOTYPE.md) in Creative. Search for `Excavation Prototype` in the Ancient Discoveries tab. Existing artifacts still use the [Archaeology Table](#archaeology-table).
+- **Playtest** the [placeable excavation prototype](docs/EXCAVATION_PROTOTYPE.md) in Creative. Start with **Sandstone Ancient Geode** in **Ancient Discoveries: Geodes**. Existing artifacts still use the [Archaeology Table](#archaeology-table).
 - **Build** the [Ruined Ancient Forge](docs/RUINED_ANCIENT_FORGE.md) and [Ancient Anvil](docs/ANCIENT_ANVIL.md), then explore [forge runes](docs/FORGE_RUNES_IMPLEMENTATION.md).
 - **Continue development** with the [project handoff](HANDOFF.md) and [repository workflow](AGENTS.md). The [roadmap](docs/MOD_DIRECTION.md) and [detailed design notes](docs/ARTIFACTS_AND_RUNIC_PROGRESSION.md) cover future options.
 
 [![A Cruncher opening a Hardened Artifact on a pedestal and on the ground](docs/visuals/cruncher-bites.gif)](docs/visuals/cruncher-bites.mp4)
 
 [Watch the Minecraft recording with sound](docs/visuals/cruncher-bites.mp4)
+
+## Creative geodes
+
+Open **Ancient Discoveries: Geodes** to browse all 64 placeable excavation geodes. The second half contains [32 named layer sequences](docs/workflows/layered-geodes.md). Try Brine for a single Salt cap over Riverbed or Reef for three layers over Basalt.
 
 ## Creative testing
 

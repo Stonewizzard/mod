@@ -159,11 +159,6 @@ public class ExampleMod {
                 FieldGuideContent.finalists().forEach(book->output.accept(book.get()));
                 output.accept(SNIFFER_SKULL_ITEM.get()); // Our placeable block also appears in this mod tab.
                 output.accept(SurveyContent.CHART.get());
-                output.accept(SPECIMEN_ITEM.get());
-                output.accept(SpecimenBlockEntity.hardenedSample());
-                for (var deposit : SpecimenVolume.Deposit.values())
-                    output.accept(GeodeShell.unopened(deposit));
-                output.accept(GeodeShell.unopenedLayered());
                 output.accept(CRUNCHER_EGG_ITEM.get());
                 output.accept(RootsnoutContent.FOSSIL.get());
                 output.accept(RootsnoutContent.EGG.get());
@@ -209,10 +204,23 @@ public class ExampleMod {
                 output.accept(ArchaeologyContent.SPEAR.get());
             }).build());
 
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GEODES_TAB = CREATIVE_MODE_TABS.register("geodes", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.examplemod.geodes"))
+            .withTabsBefore(EXAMPLE_TAB.getKey())
+            .icon(() -> GeodeShell.unopened(SpecimenVolume.Deposit.MICA))
+            .displayItems((parameters, output) -> {
+                output.accept(SPECIMEN_ITEM.get());
+                output.accept(SpecimenBlockEntity.hardenedSample());
+                for (var deposit : SpecimenVolume.Deposit.values())
+                    output.accept(GeodeShell.unopened(deposit));
+                output.accept(GeodeShell.unopenedLayered());
+                for (var geode : LayeredGeode.values()) output.accept(geode.template());
+            }).build());
+
     // Minecraft rebuilds the tabs when the operator items setting or permissions change.
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TESTING_TAB = CREATIVE_MODE_TABS.register("testing", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.examplemod.testing"))
-            .withTabsBefore(EXAMPLE_TAB.getKey())
+            .withTabsBefore(GEODES_TAB.getKey())
             .icon(() -> ArchaeologyContent.PICKAXE.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 if (!parameters.hasPermissions()) return;

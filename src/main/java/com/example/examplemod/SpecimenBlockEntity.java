@@ -166,7 +166,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
     root.put(KEY, data);
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-    GeodeShell.of(volume).display(stack);
+    LayeredGeode.display(stack, volume);
   }
 
   // World saves always keep the display geometry, even after the final brush stroke.

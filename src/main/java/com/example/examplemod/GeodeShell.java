@@ -149,7 +149,7 @@ public enum GeodeShell {
       data.remove("examplemod:layers");
       data.merge(study.get(DataComponents.CUSTOM_DATA).copyTag());
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-      LAYERED.display(stack);
+      LayeredGeode.display(stack, SpecimenBlockEntity.read(study));
       return stack;
     }
     for (var deposit : Deposit.values()) {
