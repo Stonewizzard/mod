@@ -171,13 +171,11 @@ public class ExampleMod {
                 output.accept(SculkCollarContent.ITEM.get());
                 output.accept(SKULK_PARASITE_SPAWN_EGG.get());
                 output.accept(VaultContent.SEAL.get());
-                output.accept(ANCIENT_GEODE_ITEM.get());
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
                 output.accept(ARCHAEOLOGY_HAMMER.get());
                 output.accept(MAGNIFYING_GLASS.get());
                 output.accept(SURVEY_ITEM.get());
-                output.accept(ReconstructionContent.TABLE_ITEM.get());
                 for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
@@ -224,6 +222,8 @@ public class ExampleMod {
                         .forEach(entry -> output.accept(entry.item().get()));
                 output.accept(StrengthViseContent.ITEM.get());
                 output.accept(CastingBenchContent.ITEM.get());
+                output.accept(ReconstructionContent.TABLE_ITEM.get());
+                output.accept(ANCIENT_GEODE_ITEM.get());
                 ArchaeologyContent.artifacts().forEach(output::accept);
                 CreativePickaxeParts.variants().forEach(output::accept);
                 CreativeGrowthTools.variants().forEach(output::accept);
@@ -349,10 +349,8 @@ public class ExampleMod {
             event.accept(SKULK_PARASITE_SPAWN_EGG);
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(CRUNCHER_EGG_ITEM);
-            event.accept(ANCIENT_GEODE_ITEM);
         } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ARCHAEOLOGY_TABLE_ITEM);
-            event.accept(ReconstructionContent.TABLE_ITEM);
             event.accept(AncientForgeContent.CORE_ITEM);
             event.accept(AncientAnvilContent.ANVIL_ITEM);
             event.accept(AncientAnvilContent.RUNESTONE_ITEM);

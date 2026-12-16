@@ -14,7 +14,7 @@ Plank  Plank  Plank
 Stick         Stick
 ```
 
-Place the single-block bench and right-click it. It appears in Functional Blocks and Example Mod Tab. `/give @s examplemod:reconstruction_table` also provides it for testing.
+Place the single-block bench and right-click it. In Creative, find it in [Ancient Discoveries Testing](../README.md#creative-testing). `/give @s examplemod:reconstruction_table` also provides it for testing.
 
 ## Select and assemble a pickaxe
 

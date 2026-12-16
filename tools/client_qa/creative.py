@@ -7,6 +7,7 @@ TEST = "Ancient Discoveries Testing"
 STATIONS = {"Unveiler", "Anuller", "Corruptor", "Locker", "Restorer", "Influencer",
             "Strength Vise", "Casting Bench"}
 ARTIFACTS = {prefix + "Ancient Artifact" for prefix in ("", "Uncommon ", "Rare ", "Epic ", "Legendary ", "Unique ")}
+MOVED = STATIONS | ARTIFACTS | {"Ancient Geode", "Reconstruction Table"}
 SAMPLES = ("Random Test ", "Scaling Test Pickaxe ", "Ancient Test ")
 
 
@@ -26,16 +27,17 @@ def run(qa, window, process, command, expect, capture, wait_for, physical):
         state = wait_for(lambda s: "creativeContents" in s, "Creative inventory")
         contents = state["creativeContents"]
         testing = contents.get(TEST, [])
-        assert len(testing) == (40 if enabled else 0), testing
-        for name in (MOD, "Functional Blocks", "Ingredients") + (() if enabled else ("Search Items",)):
+        assert len(testing) == (42 if enabled else 0), testing
+        for name in (MOD, "Functional Blocks", "Ingredients", "Natural Blocks") + (() if enabled else ("Search Items",)):
             entries = contents[name]
-            assert not (STATIONS | ARTIFACTS).intersection(entries), name
+            assert not MOVED.intersection(entries), name
             assert not any(item.startswith(SAMPLES) for item in entries), name
         for name in (MOD, "Functional Blocks"):
             assert {"Ascender", "Scaling Randomizer", "Archaeology Table"}.issubset(contents[name]), name
+        assert "Sandstone Ancient Geode" in contents[MOD]
         assert any(item.startswith("Workshop Builder") for item in contents[MOD])
         if enabled:
-            assert (STATIONS | ARTIFACTS).issubset(testing)
+            assert MOVED.issubset(testing)
             assert [sum(item.startswith(prefix) for item in testing) for prefix in SAMPLES] == [15, 6, 5]
         return state
 

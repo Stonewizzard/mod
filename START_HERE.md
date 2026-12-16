@@ -240,9 +240,9 @@ You can test the new objects directly:
 /loot give @s loot minecraft:chests/trial_chambers/reward_ominous
 ```
 
-The hatchable egg and geode are in Natural Blocks. The separate **Cruncher
+The hatchable egg is in Natural Blocks. The separate **Cruncher
 Spawn Egg** appears in Spawn Eggs and immediately creates an adult Cruncher.
-Both eggs and the geode appear in Ancient Discoveries. All six Ancient Artifact
+Both eggs appear in Ancient Discoveries. The vault geode and all six Ancient Artifact
 rarities appear in [Ancient Discoveries Testing](README.md#creative-testing).
 
 `Cruncher.java` implements the side-approach goal and synced crunching animation

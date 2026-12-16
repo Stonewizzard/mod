@@ -2,9 +2,10 @@
 
 ## Creative inventory
 
-[Ancient Discoveries Testing](../../README.md#creative-testing) holds 40 entries. Operators can enable it with **Operator Items Tab**. The main tab keeps the Workshop Builder, Ascender and Scaling Randomizer. The Randomizer rerolls all unlocked grades. Moonfall raises a single chosen grade.
+[Ancient Discoveries Testing](../../README.md#creative-testing) holds 42 entries. Operators can enable it with **Operator Items Tab**. The main tab keeps the Workshop Builder, Ascender and Scaling Randomizer. The Randomizer rerolls all unlocked grades. Moonfall raises a single chosen grade.
 
 - Eight older workstations now appear in Testing. The six component prototypes also leave Functional Blocks. Placed blocks, stored items and both Survival recipes still work.
+- The vault Ancient Geode and Reconstruction Table move to Testing, leaving Natural Blocks and Functional Blocks respectively. The placeable excavation geodes stay in the main tab. Vault loot and the table recipe are unchanged.
 - All six Ancient Artifact rarities move from the mod and Ingredients tabs to Testing. Sniffer and Cruncher loot stays the same.
 - The test samples include 15 Random Test parts, six Scaling Test Pickaxes and five Ancient Test parts.
 

@@ -16,7 +16,7 @@ Excavate artifacts, hatch a Cruncher and rebuild an ancient workshop. Craft a bo
 
 In a Creative world with commands enabled, switch on **Options → Controls → Operator Items Tab**. Open the inventory and look for **Ancient Discoveries Testing** on the tab with the pickaxe icon. On a server, you need operator permissions.
 
-This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the six Ancient Artifact rarities and 26 sample parts and pickaxes. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
+This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the Reconstruction Table, the vault Ancient Geode, the six Ancient Artifact rarities and 26 sample parts and pickaxes. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
 
 ## Sniffer Head
 
@@ -61,7 +61,7 @@ The geode has a stepped dragon-egg shape with a dark shell and purple crystal.
 Feed Crunchers **Wither Roses** to breed them; they lay a hatchable Cruncher Egg.
 Wither Roses also speed up baby growth, and Crunchers follow players holding them.
 
-Cruncher Egg and Ancient Geode are in Natural Blocks and Ancient Discoveries.
+Cruncher Egg appears in Natural Blocks and Ancient Discoveries. Find the vault Ancient Geode in [Ancient Discoveries Testing](#creative-testing).
 **Cruncher Spawn Egg** is in Spawn Eggs and Ancient Discoveries; using it immediately
 spawns an adult Cruncher. Its Nether-colored icon uses the vanilla magma-cube
 spawn-egg texture. Give it with `/give @s examplemod:cruncher_spawn_egg`.

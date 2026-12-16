@@ -6,7 +6,7 @@
 
 The player is cleaning up Ancient Discoveries before returning to the multiblocks. This is a private development build. If the player retires a feature, flag any effect on current play or their test world. Compatibility with other players’ worlds is not a constraint.
 
-The [eight stations](docs/workflows/cleanup-review.md) are the Unveiler, Locker, Anuller, Restorer, Influencer, Corruptor, Strength Vise and Casting Bench. They move to [Ancient Discoveries Testing](README.md#creative-testing) with all six Ancient Artifact rarities and 26 test stacks. The Ascender and Scaling Randomizer stay in the regular tabs. The vise and bench recipes, Sniffer and Cruncher drops and Archaeology Table remain active. Follow the next batch of feedback before changing those systems.
+The [eight stations](docs/workflows/cleanup-review.md) are the Unveiler, Locker, Anuller, Restorer, Influencer, Corruptor, Strength Vise and Casting Bench. They move to [Ancient Discoveries Testing](README.md#creative-testing) with the vault Ancient Geode, Reconstruction Table, all six Ancient Artifact rarities and 26 test stacks. The Ascender and Scaling Randomizer stay in the regular tabs. The vise and bench recipes, Sniffer and Cruncher drops and Archaeology Table remain active. Follow the next batch of feedback before changing those systems.
 
 ### Multiblock handoff · 16 December 2026
 
