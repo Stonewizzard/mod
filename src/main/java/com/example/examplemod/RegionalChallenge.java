@@ -57,7 +57,7 @@ public enum RegionalChallenge {
   PETRIFIED(0x421d20, 0x773924, 0xb06736, 0xfbc372,
       "Drill the pale end grain from the side • The grain changes direction every layer"),
   FULGURITE(0x343147, 0x524b71, 0x807e99, 0xfff886,
-      "Hammer a lightning vein • The flash follows its branches down to the foot"),
+      "Hammer high on a lightning vein • Gaps stop the flash"),
   LODESTONE(0x292639, 0x565574, 0xa87f78, 0xf89178,
       "Drill forks toward red poles • Bore through red for a straight cut"),
   MYCELIAL(0x40293f, 0x744558, 0xb86b87, 0xf3f7e2,

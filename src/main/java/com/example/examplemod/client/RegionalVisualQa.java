@@ -131,6 +131,13 @@ final class RegionalVisualQa {
       case "regional_tower" -> look(player, foot.add(-.28125, .59375, -2.23), foot.add(-.28125, .59375, 0));
       // Center the cursor on the north lightning fork at cell (8, 10, 0).
       case "regional_fork" -> look(player, foot.add(.03125, .65625, -2.23), foot.add(.03125, .65625, 0));
+      case "regional_lip" -> look(player, foot.add(-.28125, 3.1, -.28125), foot.add(-.28125, 0, -.28125));
+      // Floor is one block below the specimen. Sight the north face of (3, 13, 3)
+      // through the two-cell recess, allowing clearance under the lip from the stand.
+      case "regional_ground", "regional_stand" -> {
+        double height = player.getEyeHeight() - (action.equals("regional_ground") ? 1 : 0);
+        look(player, foot.add(-.28125, height, -4), foot.add(-.28125, .834, -.3125));
+      }
       case "regional_face" -> look(player, foot.add(.03125, .59375, -2.23), foot.add(.03125, .59375, 0));
       case "regional_view" -> look(player, foot.add(1.2, 1.97, -2.1), foot.add(0, .48, 0));
       default -> look(player, foot.add(.02, 2.14, -2.25), foot.add(0, -.1, 0));
@@ -160,6 +167,7 @@ final class RegionalVisualQa {
     int i = be.target(hit);
     var stroke = v.preview(i, hit.getDirection(), SpecimenVolume.Tool.of(ArchaeologyContent.role(held)));
     state.addProperty("fieldHit", i);
+    state.addProperty("fieldFace", hit.getDirection().name());
     state.addProperty("fieldPreview", stroke.cells().cardinality());
     state.addProperty("fieldRisk", stroke.damage());
   }

@@ -64,3 +64,11 @@ The [baseline client run](https://github.com/Stonewizzard/mod/actions/runs/49716
 In a standalone simulation of the Java rules, the same front-face strike cleared 162, 149 and 163 cells for flat, upright and diagonal poses before the fix. It reached six different depth planes. The revised strike cleared exactly 34 marked cells on the near wall in all three poses. All three Fulgurite routes ended at full condition. Replaying the 96 named routes produced identical stroke counts to the original run.
 
 The independent sequence reviewer flagged missing cap wear in the test harness. The updated GameTest carries cap strokes and brush uses into the base solver and checks all three poses of every named sequence. The [route table](sequence-review.md#simulated-routes-before-redesign) records totals from the standalone simulation.
+
+[cc5283a](https://github.com/Stonewizzard/mod/commit/cc5283ad99da7e87680fa28ab790443c320d311b) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49716952853/job/153153148896). The regional client logs confirm [162 before](https://github.com/Stonewizzard/mod/actions/runs/49716310219/job/153148770371) and [34 after](https://github.com/Stonewizzard/mod/actions/runs/49716955224/job/153150914342), matching preview and removal at 100 condition. The design judge accepted the fork rule and flagged the promise that every flash reaches the foot. The revised guide recommends starting high and warns about gaps.
+
+[Before captures](https://github.com/Stonewizzard/mod/actions/runs/49716310219/artifacts/16962655564) · [After captures](https://github.com/Stonewizzard/mod/actions/runs/49716955224/artifacts/16962651133). Pending visual inspection of regional-fulgurite-aim.png and regional-fulgurite-open.png and comparison of the two result files. This run could read job logs but had no shell for extracting the archives.
+
+### Dripstone
+
+Baseline route in regional.py targets the top of the northwest tooth, then its north neck at (3, 13, 3). Test the same preview at both eye heights before striking from ground height. These are Creative camera positions over the fixture floor. Human discovery remains untested (four of five within 30 seconds at each height). Next compare the lip, refusal, stand, ground and open views with the seam and side clue, then revisit Rime and Reef.

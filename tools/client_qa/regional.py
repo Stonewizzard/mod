@@ -151,6 +151,31 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             counts['reeded'] = s['fieldPreview']
             expect(fieldCuts=counts['reeded'], fieldCondition=100)
             clean('reeded-open')
+        if 'dripstone' in trio:
+            command('regional_center')
+            command('regional_lip')
+            key(6)
+            expect(fieldVariant='DRIPSTONE', fieldRole=3, fieldHit=3 + 15 * 16 + 3 * 256,
+                   fieldFace='UP', fieldPreview=0, fieldRisk=0, fieldReady=True)
+            capture('regional-dripstone-lip', .4)
+            use()
+            capture('regional-dripstone-refusal', .5)
+            expect(fieldCuts=0, fieldCondition=100, fieldReady=True)
+            for view in ('stand', 'ground'):
+                command('regional_' + view)
+                s = expect(fieldVariant='DRIPSTONE', fieldRole=3, fieldHit=3 + 13 * 16 + 3 * 256,
+                           fieldFace='NORTH', fieldRisk=0, fieldReady=True, fieldCuts=0)
+                assert s['fieldPreview'] > 80, s
+                if view == 'stand':
+                    counts['dripstone'] = s['fieldPreview']
+                assert s['fieldPreview'] == counts['dripstone'], s
+                capture('regional-dripstone-' + view, .4)
+            use()
+            expect(fieldCuts=counts['dripstone'], fieldCondition=100)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_view')
+            clean('dripstone-open')
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
