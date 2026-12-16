@@ -228,35 +228,30 @@ final class SpiderWorkshops {
     eyes(head+4,-4,active ? 0x98fff2 : 0x53e7ff,0x209bdb);
 
     // The left hook sits behind the tilted handle, the right one curls under
-    // the front. Keep both tips on the pivot while the right wrist draws back.
+    // the front. Both tips stay on the pivot as the wrists take turns pulling.
     for (int side = -1; side <= 1; side += 2) {
-      float tug = side > 0 ? p.pull() : 0;
-      float elbow = 6 - 1.4F*grip + tug;
-      float wrist = 6 - 2.2F*grip + tug;
-      float joint = head - 4 - tug;
-      float knuckle = y + .5F - side*.42F*grip;
-      float depth = z + (-3 + (side < 0 ? 3F : 1.25F)*grip);
+      float tug = p.tug(side);
+      float elbow = 6 - 1.4F*grip + 1.9F*tug;
+      float wrist = 6 - 2.2F*grip + 2.25F*tug;
+      float joint = head - 4 - 1.65F*tug;
+      float winding = SpindlePose.ease(p.tick(),23,27) - SpindlePose.ease(p.tick(),72,76);
+      float knuckle = y + .5F - side*(.42F*grip - .38F*winding + .4F*p.drive());
+      float depth = z + (-3 + (side < 0 ? 2.875F : 1.25F)*grip);
       float shaft = depth + grip;
       box(SHELL,side*elbow-2,joint,-3+z,side*elbow+2,head,2+z);
       box(SILK,side*wrist-1,knuckle,shaft,side*wrist+1,joint,shaft+3);
-      float tip = 4 - 3.75F*grip;
+      float tip = 4 - 3.875F*grip;
       if (side > 0) box(SILK,tip,knuckle-1,depth,wrist+1,knuckle,depth+2);
       else box(SILK,-wrist-1,knuckle-1,depth,-tip,knuckle,depth+2);
     }
 
-    // Feed a single strand from the mouth. The knot only flashes at the pinch,
-    // leaving the head and handle of the real item visible above and below it.
+    // The first vertical line from the mouth seeds the rest of the web.
     float width = 1 - .75F*grip;
     float end = head - 6 + (y - head + 6) * p.stitch();
     box(SILK,-width,end,z,width,head,z+1);
-    if (p.stitch() > 0) {
+    if (active && p.tick() > 16 && p.tick() < 119) {
       m.material(LIGHT);
-      float r = .5F * p.stitch();
-      m.luminousEffect(0x85f6ff,-r,end-r,z-1.25F,r,end+r,z);
-      if (p.pull() > 0) {
-        float x = 3 * p.pull();
-        m.luminousEffect(0xfff8ea,x-.4F,y-.8F,z-2,x+.4F,y,z-1.5F);
-      }
+      m.web(p);
     }
   }
 

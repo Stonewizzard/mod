@@ -29,6 +29,27 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   private float progress;
   @Override public float progress() { return progress; }
 
+  // Measure the emitted silk separately from the solid, pickable cuboids.
+  private int threads;
+  private float left, right, bottom, top, silkArea;
+
+  @Override public void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
+    float dx = X - x, dy = Y - y, dz = Z - z;
+    float length = (float)Math.sqrt(dx*dx + dy*dy + dz*dz);
+    // WorkshopMesh drops beams shorter than .001 model pixels.
+    if (length < .001F || width <= 0 || !Float.isFinite(length * width))
+      throw new IllegalStateException("Invalid Spindle thread at progress " + progress);
+    if (threads++ == 0) {
+      left = right = x;
+      bottom = top = y;
+    }
+    left = Math.min(left, Math.min(x, X));
+    right = Math.max(right, Math.max(x, X));
+    bottom = Math.min(bottom, Math.min(y, Y));
+    top = Math.max(top, Math.max(y, Y));
+    silkArea += length * width;
+  }
+
   private WorkshopSurfaceTests(WorkshopPattern plan, int design) {
     this.design = design;
     name = plan.kind + "/" + plan.layout + " " + (char)('A' + design);
@@ -91,15 +112,31 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       knees.add(at(side * 19, 31, 16));
     }
     var flexed = new HashSet<Box>();
-    boolean lifted = false;
-    for (float tick = 0; tick <= SpindlePose.DURATION; tick += .5F) {
+    boolean lifted = false, boundOnRelease = false;
+    if (threads != 0) throw new IllegalStateException("Spindle must be clear of temporary silk at rest");
+    float step = .5F, wovenTicks = 0, longestRun = 0, fullTicks = 0;
+    float peakArea = 0, largestChange = 0;
+    for (float tick = 0; tick <= SpindlePose.DURATION; tick += step) {
       boxes.clear();
+      float previous = silkArea;
+      silkArea = 0;
+      threads = 0;
       progress = tick / SpindlePose.DURATION;
       model(plan.kind, plan.layout, false, false, tick, true);
       var pose = SpindlePose.sample(progress);
       boolean resting = tick == 0 || tick >= SpindlePose.DURATION - 1;
-      if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0 || !boxes.containsAll(knees)))
+      if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0
+          || threads != 0 || !boxes.containsAll(knees)))
         throw new IllegalStateException("Spindle must start and end at rest");
+      // Measure changes by thread area so tiny segments can shrink away together.
+      peakArea = Math.max(peakArea, silkArea);
+      largestChange = Math.max(largestChange, Math.abs(silkArea - previous));
+      if (pose.lift() > 0 && pose.grip() == 1 && threads >= 25) {
+        wovenTicks += step;
+        longestRun = Math.max(longestRun, wovenTicks);
+        if (threads >= 50 && right - left >= 24 && top - bottom >= 17
+            && left < 0 && right > 0 && bottom < pose.toolY() && top > pose.toolY()) fullTicks += step;
+      } else wovenTicks = 0;
       if (!boxes.containsAll(anchors))
         throw new IllegalStateException("Spindle slipped off a support at tick " + tick);
       if (boxes.stream().anyMatch(b -> b.z < -8 && b.x < 8 && b.X > -8 && b.y < 32))
@@ -113,15 +150,21 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       }
       if (pose.lift() > 0 && pose.grip() < 1)
         throw new IllegalStateException("Spindle released a raised tool at tick " + tick);
+      if (lifted && pose.lift() == 0 && pose.grip() == 0 && threads >= 20 && right-left < 10)
+        boundOnRelease = true;
       lifted |= pose.lift() >= 5;
       if (pose.grip() < 1) continue;
       // The central knot can also cross these two points. Count only one-sided hooks.
-      for (float x : new float[]{-.5F, .5F})
+      for (float x : new float[]{-.25F, .25F})
         if (boxes.stream().noneMatch(b -> (b.x > 0 || b.X < 0) && b.contains(x, pose.toolY(), pose.toolZ())))
           throw new IllegalStateException("Spindle lost contact at x=" + x + " tick " + tick);
     }
     if (flexed.size() != knees.size()) throw new IllegalStateException("Both pairs of Spindle knees must flex");
     if (!lifted) throw new IllegalStateException("Spindle must lift the tool clear of the bed");
+    if (!boundOnRelease) throw new IllegalStateException("Keep the binding until the hooks open");
+    if (longestRun < SpindlePose.DURATION / 6F || fullTicks < 3)
+      throw new IllegalStateException("Spindle must sustain a web around the raised tool");
+    if (largestChange > peakArea / 2) throw new IllegalStateException("Spindle web appeared or vanished abruptly");
   }
 
   @Override public int design() { return design; }

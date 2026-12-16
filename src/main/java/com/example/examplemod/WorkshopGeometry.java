@@ -24,6 +24,13 @@ public interface WorkshopGeometry {
   void wheel(int rgb, float x, float y, float front, float back, float radius);
   void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width);
 
+  /** Temporary, full-bright silk. It never changes the pick or collision shape. */
+  default void web(SpindlePose pose) { SpindleWeb.spin(this, pose); }
+
+  default void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
+    beam(-rgb, x, y, z, X, Y, Z, width);
+  }
+
   /** A rigid leg section in the XY plane. The center line starts at (x,y)
    * and runs along (dx,dy). The perpendicular (wx,wy) spans half its width. */
   record Limb(float x, float y, float z, float dx, float dy, float depth, float wx, float wy) {

@@ -60,7 +60,7 @@ The two straight chains lift the crucible from opposite sides. The open space be
 
 ## 09B · Spindle Hollow
 
-Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The spider closes its hooks around the handle, lifts the tool and tightens a strand of silk. Once the tool is back on the bed and the blue light fades, you can take it or repair it again.
+Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The spider closes its hooks around the handle and lifts the tool. It stretches silk between the side legs and the bed, winds a spiral around the turning tool, then pulls the web tight. Once the tool is back on the bed and the blue light fades, you can take it or repair it again.
 
 | Entrance and tool bed | Cocoon under the cursor |
 | --- | --- |
@@ -70,11 +70,19 @@ Walk up to the bed and place a worn excavation tool. Use the linked rod on the r
 
 ### Repair in motion
 
-Watch the 36-tick repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). The [front knees fold](../visuals/spindle-repair/brace.png) as the spider reaches down. The rear legs brace as it lifts the tool, and the feet stay planted throughout. Compare the [previous pulse](../visuals/workshop-details/9B.mp4?raw=1) from the same entrance view.
+Watch the six-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). Follow the gold knot around the spokes. Three turns of silk draw in around the tool, leaving cyan bands until the hooks open.
 
-| Drill in the hooks | Hammer from the side |
+| Winding the web | Setting the drill down |
 | --- | --- |
-| ![The spider lifting the drill above the bed](../visuals/spindle-repair/drill-front.png) | ![The spider gripping the hammer from the side](../visuals/spindle-repair/hammer-side.png) |
+| ![The spider and its finished spiral](../visuals/spindle-repair/web.png) | ![The drill still wrapped in cyan silk on the bed](../visuals/spindle-repair/landing.png) |
+
+Compare the [original pulse](../visuals/workshop-details/9B.mp4?raw=1) and the [earlier lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1).
+
+#### Contact checks
+
+| Drill in the web | Hammer from the side |
+| --- | --- |
+| ![The web around the drill viewed from the front](../visuals/spindle-repair/drill-front.png) | ![The spider gripping the hammer from the side](../visuals/spindle-repair/hammer-side.png) |
 
 For these close-ups the test world runs at 10 ticks per second, half the usual speed. Each tool starts with 21 points of wear and ends with five.
 
@@ -83,5 +91,13 @@ For these close-ups the test world runs at 10 ticks per second, half the usual s
 | Drill | [Watch](../visuals/spindle-repair/drill-front.mp4?raw=1) | [Watch](../visuals/spindle-repair/drill-side.mp4?raw=1) |
 | Brush | [Watch](../visuals/spindle-repair/brush-front.mp4?raw=1) | [Watch](../visuals/spindle-repair/brush-side.mp4?raw=1) |
 | Hammer | [Watch](../visuals/spindle-repair/hammer-front.mp4?raw=1) | [Watch](../visuals/spindle-repair/hammer-side.mp4?raw=1) |
+
+#### Animation judgement
+
+Each round started with a fresh reviewer seeing the entrance clip without a description of the intended effect. The reviewers then checked the close and side views.
+
+* The first web was recognizable, but it vanished on the way down. The spider now lowers the tool with the coils still on it. The wrists also start each turn two ticks before the tool follows.
+* In the next take the web snapping into bands stood out. The last glint blended into the hooks. The bands now hold until the hooks part, then two gold glints rise above the tool.
+* **Final judgement — pass for motion.** The reviewer could follow the pickup, turn, widening web, binding and release from the entrance. The exact durability gain still comes from the gameplay message. The larger glint briefly crosses the tool, and one cyan loop overlaps the near hook in the slowed side view.
 
 [All operating instructions](workshop-controls.md) · [Previous review](workshop-fittings.md)

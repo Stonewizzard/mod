@@ -382,6 +382,7 @@ final class WorkshopVisualQa {
     if (be.kind() == WorkshopKind.ARRAY) {
       state.addProperty("shopTool", ArchaeologyContent.role(p.target));
       state.addProperty("shopWear", p.target.getDamageValue());
+      state.addProperty("shopDuration", p.duration);
     }
     state.addProperty("shopDonor", !p.donor.isEmpty());
     state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());

@@ -1,8 +1,9 @@
 package com.example.examplemod;
 
-/** Shared repair motion for the Hollow's jaws, held tool and collision boxes. */
-public record SpindlePose(float tick, float reach, float grip, float lift, float stitch, float pull) {
-  public static final int DURATION = 36;
+/** Shared repair motion for the Hollow's legs, held tool, silk and collision boxes. */
+public record SpindlePose(float tick, float reach, float grip, float lift, float stitch,
+                          float wind, float pull) {
+  public static final int DURATION = 120;
 
   public static boolean appliesTo(WorkshopKind kind, int layout, int design) {
     return kind == WorkshopKind.ARRAY && layout == WorkshopPattern.SPINDLE && design == 1;
@@ -10,33 +11,58 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
 
   public static SpindlePose sample(float progress) {
     float t = progress * DURATION;
-    // Seat the hooks before taking the weight. Set it down before spreading them again.
-    float reach = ease(t, 0, 5) - ease(t, 30, 35);
-    float grip = ease(t, 3, 7) - ease(t, 29, 33);
-    float raised = ease(t, 8, 14) - ease(t, 22, 28);
-    float stitch = ease(t, 13, 17) - ease(t, 20, 23);
-    float pull = ease(t, 16, 19) - ease(t, 19, 22);
-    return new SpindlePose(t, reach, grip, 6 * raised - .75F * pull, stitch, pull);
+    // Seat both hooks before lifting. Leave time after the last turn to tension
+    // the web, bind the shaft and show the repaired tool before it lands.
+    float reach = ease(t, 0, 7) - ease(t, 109, 117);
+    float grip = ease(t, 4, 10) - ease(t, 106, 112);
+    float raised = ease(t, 11, 22) - ease(t, 96, 104);
+    float stitch = ease(t, 10, 17) - ease(t, 89, 95);
+    float wind = Math.clamp((t - 29) / 45, 0F, 1F);
+    float pull = ease(t, 78, 85) - ease(t, 85, 92);
+    float lift = 7.25F*raised + .55F*stroke(wind) - 1.25F*pull;
+    return new SpindlePose(t, reach, grip, lift, stitch, wind, pull);
   }
 
-  // The front knees fold on the way down. The opposite rear leg braces
-  // as the tool comes up. Lead with one side, then reverse the lead to land.
+  // One hand-over-hand stroke for each revolution of the laying thread.
+  private static float stroke(float wind) {
+    return wind <= 0 || wind >= 1 ? 0 : (float)Math.sin(6 * Math.PI * wind);
+  }
+
+  // Give the wrists a two-tick lead on the tool's turn.
+  float drive() {
+    return stroke(Math.clamp((tick-27)/45, 0F, 1F));
+  }
+
+  float tug(int side) {
+    return Math.max(0, side*drive()) + pull;
+  }
+
   float spread(int side, boolean rear) {
     float t = tick - (side > 0 ? 1 : 0);
-    float brace = ease(t, 0, 5) - ease(tick + (side > 0 ? 1 : 0), 30, 35);
-    float weight = ease(t, 7, 14) - ease(tick + (side > 0 ? 1 : 0), 22, 29);
-    return rear ? .7F*brace + 1.4F*weight - side*.55F*pull
-                : 4.5F*brace - 3F*weight + side*1.25F*pull;
+    float brace = ease(t, 0, 7) - ease(tick + (side > 0 ? 1 : 0), 109, 117);
+    float weight = ease(t, 10, 22) - ease(tick + (side > 0 ? 1 : 0), 96, 105);
+    float shift = side * (stroke(wind) + pull);
+    return rear ? .7F*brace + 1.4F*weight - .55F*shift
+                : 4.5F*brace - 2.75F*weight + 1.45F*shift;
   }
 
-  private static float ease(float tick, int start, int end) {
+  static float ease(float tick, int start, int end) {
     float u = Math.clamp((tick - start) / (end - start), 0F, 1F);
     return u * u * (3 - 2 * u);
   }
 
   public float toolY() { return 17 + lift; }
-  public float toolZ() { return -.4F * lift; }
-  public float roll() { return 2 * lift - 21 * pull; }
+  public float toolZ() {
+    return -.48F * lift - 1.3F*(ease(tick,80,91) - ease(tick,96,104));
+  }
+  public boolean charged() { return tick >= 80 && tick < 119; }
+  public float roll() {
+    // Turn the tool in three successive pulls, easing into each new purchase.
+    float turns = wind*3;
+    int whole = (int)turns;
+    return 2*lift + 120*(whole + ease(turns-whole, 0, 1)) - 26*pull;
+  }
+
   float jawY() { return toolY() + 7.5F * (1 - reach); }
-  float headY() { return 32 - 6 * reach + lift - pull; }
+  float headY() { return 32 - 6*reach + lift + 1.5F*stitch - 1.75F*pull; }
 }

@@ -5,6 +5,8 @@ import os
 import subprocess
 import time
 
+SPINDLE_TICKS = 120
+
 
 @contextmanager
 def record_clip(qa, name='workshop-temple', fps=12):
@@ -25,11 +27,19 @@ def record_clip(qa, name='workshop-temple', fps=12):
 
 def gallery_cycle(qa, command, expect, number, letter):
     # Keep the camera fixed while the integrated server runs the operation.
+    if number == 9:
+        command('shop_spindle_drill')
+        expect(shopTool=1, shopWear=21, shopPhase=0)
     with record_clip(qa, f'workshop-live-{number}{letter}'):
         time.sleep(.45)
-        command('shop_gallery_cycle')
-        expect(shopScene='shop_gallery_cycle', shopPhase={8: 1, 9: 2}.get(number, 5))
-        expect(shopPhase=0)
+        if number == 9:
+            command('shop_spindle_mend')
+            expect(shopTool=1, shopWear=5, shopPhase=2, shopDuration=SPINDLE_TICKS)
+            expect(shopTool=1, shopWear=5, shopPhase=0, shopTicks=0)
+        else:
+            command('shop_gallery_cycle')
+            expect(shopScene='shop_gallery_cycle', shopPhase=1 if number == 8 else 5)
+            expect(shopPhase=0)
         time.sleep(.25)
     if number != 8:
         command('shop_gallery_cycle')
@@ -114,11 +124,18 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared):
             with record_clip(qa, 'workshop-live-' + name, fps):
                 time.sleep(.55)
                 command('shop_spindle_mend')
+                expect(shopTool=role, shopWear=5, shopPhase=2, shopDuration=SPINDLE_TICKS)
+                # Catch the finished web around tick 78. Allow a little more time
+                # for the state file and window to catch up at normal speed.
+                remaining = SPINDLE_TICKS - (75 if angle == 'view' else 76)
+                wait_for(lambda s: s.get('shopPhase') == 2 and 0 < s.get('shopTicks', 0) <= remaining,
+                         'full web around ' + tool)
+                capture('workshop-' + name, .035)
                 expect(shopTool=role, shopWear=5, shopPhase=2)
-                if angle != 'view':
-                    wait_for(lambda s: 0 < s.get('shopTicks', 36) <= 19, 'lifted ' + tool)
-                    capture('workshop-' + name, .035)
-                expect(shopTool=role, shopWear=5, shopPhase=0)
+                if angle == 'front' and tool == 'drill':
+                    wait_for(lambda s: 0 < s.get('shopTicks', 99) <= 17, 'binding at touchdown')
+                    capture('workshop-spindle-landing', .035)
+                expect(shopTool=role, shopWear=5, shopPhase=0, shopTicks=0, shopDuration=0)
                 time.sleep(.4)
             command('shop_gallery_cycle')
             expect(shopTarget=False)
@@ -135,7 +152,7 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared):
         chat('tick rate 20')
 
 
-def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False):
+def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False, spindle_only=False):
     def key(k):
         process('xdotool', 'key', str(k))
 
@@ -176,6 +193,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         expect(screen='InGame')
         native_chat_command('time set noon')
     spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared)
+    if spindle_only:
+        (qa/'result.json').write_text(json.dumps({'pass': True, 'scope': 'spindle', 'repairTicks': SPINDLE_TICKS}))
+        return
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     if prepared:
         command('shop_spindle_walk')

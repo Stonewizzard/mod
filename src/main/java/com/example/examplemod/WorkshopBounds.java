@@ -113,6 +113,7 @@ final class WorkshopBounds implements WorkshopGeometry {
 
   @Override public void luminousEffect(int rgb, float x, float y, float z, float X, float Y, float Z) {}
   @Override public void effect(int rgb, float x, float y, float z, float X, float Y, float Z) {}
+  @Override public void web(SpindlePose pose) {}
 
   @Override public void limb(int rgb, Limb part) {
     // Bound short sections of an inclined leg so its empty corners stay clear.

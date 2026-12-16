@@ -208,7 +208,7 @@ public final class WorkshopRenderer
       poses.pushPose();
       poses.translate(0, spindle.toolY(), spindle.toolZ());
       poses.rotateDegrees(Axis.ZP, spindle.roll());
-      display(poses, collector, s.target, spindle.pull() > 0 ? BRIGHT : f.light, 0, 0, 10);
+      display(poses, collector, s.target, spindle.charged() ? BRIGHT : f.light, 0, 0, 10);
       poses.popPose();
     } else {
       float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
