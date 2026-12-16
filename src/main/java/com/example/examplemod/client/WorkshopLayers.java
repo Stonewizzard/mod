@@ -134,7 +134,12 @@ final class WorkshopLayers implements WorkshopGeometry {
     var level = Minecraft.getInstance().level;
     int frame = strip.count == 1 || level == null ? 0
         : strip.order[Math.floorMod(level.getGameTime() / strip.duration, strip.order.length)];
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
+    // The charged amethysts need the same brightness on every face, even at noon.
+    // Full block light alone still lets the entity shader darken the upright glass.
+    var type = name.equals("workshop/moon_lit")
+        ? RenderTypes.entityTranslucentEmissive(texture)
+        : RenderTypes.entitySolid(texture);
+    collector.submitCustomGeometry(poses, type, (pose, vertices) -> {
       var mesh = new WorkshopMesh(pose, vertices, light);
       mesh.tile = tile;
       mesh.frameHeight = 1F / strip.count;

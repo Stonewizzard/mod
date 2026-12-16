@@ -329,6 +329,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         expect(shopPhase=0, shopTank=3 * slot, shopDonor=False)
     view('moon_arc', 'detail-moon-full')
     view('crescent', 'detail-moon-charged')
+    native_chat_command('time set midnight')
+    view('moonfall', 'detail-moon-night')
+    native_chat_command('time set noon')
     # Transfer the just-infused target to the forge and verify the grade survives.
     for style, (scene, name, grade) in enumerate([('transfer', 'cinderstamp', 'S'),
                                                   ('brassworks', 'brassworks', 'A'),
