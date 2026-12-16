@@ -610,6 +610,7 @@ public final class RegionalTests extends GameTestInstance {
       verifyLichen(h, seed);
       verifyRosin(h, seed);
       verifyTruffle(h, seed);
+      verifySaltmarsh(h, seed);
       verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
       verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
     }
@@ -701,6 +702,80 @@ public final class RegionalTests extends GameTestInstance {
       var pick = shape.clip(from, aim.add(aim.subtract(from).scale(.05)), BlockPos.ZERO);
       check(h, pick != null && pick.getDirection() == face && SpecimenShape.target(v, pick) == i,
           "See the spore at " + i + " from " + face + " at eye height " + eye);
+    }
+  }
+
+  private static void verifySaltmarsh(GameTestHelper h, int seed) {
+    var up = Direction.UP;
+    var drill = Tool.DRILL;
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.BOG));
+    var sample = RegionalStudies.layered(seed, LayeredGeode.SALTMARSH.recipe);
+    var raw = SpecimenBlockEntity.read(sample);
+    var salt = new BitSet();
+    var strips = new BitSet[] {new BitSet(), new BitSet(), new BitSet(), new BitSet()};
+    // Build masks from the bare skyline, independent of the layer solver.
+    for (int i = 0; i < CELLS; i++) {
+      if (!bare.exposed(i, up)) continue;
+      salt.set(gridCell(x(i), y(i) + 2, z(i)));
+      strips[x(i) / 4].set(gridCell(x(i), y(i) + 1, z(i)));
+    }
+    int top = sheetTarget(raw, 8, 8);
+    var reeds = raw.work(top, up, Tool.BRUSH);
+    check(h, salt.cardinality() == 252 && raw.preview(top, up, Tool.BRUSH).cells().equals(salt)
+        && BitSet.valueOf(reeds.cuts()).equals(salt) && reeds.activeShell() == GeodeShell.REEDED,
+        "One salt sweep must expose four intact reed strips");
+
+    int outlet = cell(8, 2, 0);
+    var drain = new BitSet();
+    for (int x = 6; x <= 9; x++)
+      for (int y = 1; y <= 14; y++) drain.set(cell(x, y, 0));
+    for (int last = 0; last < 4; last++) {
+      var packed = sample.copy();
+      var v = reeds;
+      var expected = (BitSet) salt.clone();
+      for (int n = 1; n <= 3; n++) {
+        int strip = (last + n) % 4;
+        int hit = sheetTarget(v, 4 * strip + 1, 5);
+        check(h, v.preview(hit, up, drill).cells().equals(strips[strip]), "Preview one reed strip");
+        v = v.work(hit, up, drill);
+        expected.or(strips[strip]);
+        check(h, BitSet.valueOf(v.cuts()).equals(expected), "Drill only the selected strip");
+      }
+      SpecimenBlockEntity.write(packed, v);
+      v = SpecimenBlockEntity.read(packed);
+      check(h, v.activeShell() == GeodeShell.REEDED && BitSet.valueOf(v.cuts()).equals(expected)
+          && v.pose() == raw.pose() && v.shells().equals(raw.shells()) && v.deposit() == Deposit.BOG
+          && v.work(outlet, NORTH, drill) == v, "The last strip still locks the drain after packing");
+      expected.or(strips[last]);
+      // Each of four clusters in this strip offers four legal last hits.
+      for (int x = last * 4 + 1; x <= last * 4 + 2; x++)
+        for (int z : new int[] {1, 2, 5, 6, 9, 10, 13, 14}) {
+          int hit = sheetTarget(v, x, z);
+          var open = v.work(hit, up, drill);
+          int roof = sheetTarget(bare, x, z);
+          check(h, v.visibleFrom(hit, up) && v.preview(hit, up, drill).cells().equals(strips[last])
+              && BitSet.valueOf(open.cuts()).equals(expected) && !open.layerActive()
+              && open.remaining() == bare.remaining() && open.condition() == 100
+              && open.visibleFrom(roof, up) && open.material(roof) == Material.ROCK
+              && !open.preview(roof, up, drill).changes() && open.work(roof, up, drill) == open,
+              "Drilling again below stalk " + hit + " must leave the Bog sealed");
+        }
+      var open = v.work(sheetTarget(v, last * 4 + 1, 1), up, drill);
+      SpecimenBlockEntity.write(packed, open);
+      open = SpecimenBlockEntity.read(packed);
+      check(h, BitSet.valueOf(open.cuts()).equals(expected) && open.visibleFrom(outlet, NORTH)
+          && open.pose() == raw.pose() && open.shells().equals(raw.shells()) && open.condition() == 100
+          && open.preview(outlet, NORTH, drill).cells().equals(drain),
+          "The exposed outlet needs its own drill stroke after packing");
+      var drained = open.work(outlet, NORTH, drill);
+      expected.or(drain);
+      SpecimenBlockEntity.write(packed, drained);
+      drained = SpecimenBlockEntity.read(packed);
+      check(h, BitSet.valueOf(drained.cuts()).equals(expected) && drained.cleared() == 560
+          && drained.condition() == 100 && ArtifactProfile.read(packed).equals(ArtifactProfile.read(sample))
+          && ArtifactModifiers.read(packed).equals(ArtifactModifiers.read(sample)),
+          "Preserve the find and cut exactly the 56 outlet cells");
+      if (last == 0) finishCuts(h, new Route(drained, 6, 1), packed);
     }
   }
 
