@@ -608,6 +608,7 @@ public final class RegionalTests extends GameTestInstance {
     for (int seed = 0; seed < 3; seed++) {
       verifyAftershock(h, seed);
       verifyLichen(h, seed);
+      verifyRosin(h, seed);
       verifyPairedSheet(h, seed, LayeredGeode.CALDERA, 10);
       verifyPairedSheet(h, seed, LayeredGeode.METEORITE, 7);
     }
@@ -675,6 +676,46 @@ public final class RegionalTests extends GameTestInstance {
       if (v.material(i) != Material.AIR) return i;
     }
     throw new AssertionError("Missing sheet column " + x + "," + z);
+  }
+
+  private static void verifyRosin(GameTestHelper h, int seed) {
+    var grain = RegionalChallenge.PETRIFIED;
+    var sample = RegionalStudies.layered(seed, LayeredGeode.ROSIN.recipe);
+    var covered = SpecimenBlockEntity.read(sample);
+    var opening = removeLayers(h, sample, covered);
+    var v = opening.volume();
+    var bare = SpecimenBlockEntity.read(RegionalStudies.sample(seed, Deposit.PETRIFIED));
+    var frost = RegionalStudies.layered(seed, LayeredGeode.PERMAFROST.recipe);
+    var sibling = removeLayers(h, frost, SpecimenBlockEntity.read(frost)).volume();
+    check(h, opening.strokes() == 6 && opening.brushes() == 6
+        && grain.hint(v).contains("three rows") && grain.hint(sibling).equals(grain.hint(bare)),
+        "Only Rosin should explain the turn after six brushes");
+
+    for (var face : new Direction[] {Direction.WEST, Direction.EAST, NORTH, Direction.SOUTH}) {
+      boolean alongX = face.getAxis() == Direction.Axis.X;
+      int end = face == Direction.WEST || face == NORTH ? 0 : 15;
+      for (int y = 9; y <= 15; y++) {
+        int hit = alongX ? cell(end, y, 5) : cell(5, y, end);
+        boolean marked = y < 15 && alongX == (y >= 12);
+        check(h, (grain.color(v, hit) == 0xffefc0) == marked
+            && grain.color(covered, hit) == grain.color(bare, hit)
+            && grain.color(sibling, hit) == grain.color(bare, hit),
+            "End marks must follow Rosin's two bands only");
+        if (y != 10 && y != 13) continue;
+        var mask = v.preview(hit, face, Tool.DRILL).cells();
+        var next = v.work(hit, face, Tool.DRILL);
+        var delta = BitSet.valueOf(next.cuts());
+        delta.xor(BitSet.valueOf(v.cuts()));
+        check(h, v.visibleFrom(hit, face) && mask.equals(delta) && next.condition() == 100
+            && mask.equals(bare.preview(hit, face, Tool.DRILL).cells())
+            && mask.equals(sibling.preview(hit, face, Tool.DRILL).cells())
+            && (marked ? mask.cardinality() > 18 : mask.equals(v.ordinary(hit, face, Tool.DRILL).cells())),
+            "A marked end gives the bare bundle and a cross-grain hit stays ordinary");
+      }
+    }
+    var high = v.work(cell(0, 13, 5), Direction.WEST, Tool.DRILL);
+    var low = high.work(cell(5, 10, 0), NORTH, Tool.DRILL);
+    finishCuts(h, new Route(low, 8, 6), sample);
   }
 
   private static void verifyLichen(GameTestHelper h, int seed) {

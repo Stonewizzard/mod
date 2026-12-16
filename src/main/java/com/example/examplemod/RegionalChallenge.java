@@ -4,6 +4,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 
 import java.util.ArrayDeque;
 import java.util.BitSet;
+import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
@@ -163,6 +164,11 @@ public enum RegionalChallenge {
 
   private static boolean outlet(int i) {
     return z(i) == 0 && radius(x(i)) < 2 && y(i) >= 1 && y(i) <= 3;
+  }
+
+  private static boolean rosin(SpecimenVolume v) {
+    return !v.layerActive() && v.deposit() == Deposit.PETRIFIED
+        && v.shells().equals(List.of(GeodeShell.AMBER, GeodeShell.MYCELIAL));
   }
 
   private static boolean grainX(int i) {
@@ -476,6 +482,8 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (this == PETRIFIED && rosin(v))
+      return "Drill pale ends sideways • Grain turns every three rows";
     if (this == MYCELIAL && capped(v)) {
       for (int x : new int[] {4, 11})
         for (int z : new int[] {4, 11})
@@ -535,6 +543,9 @@ public enum RegionalChallenge {
       case PETRIFIED -> {
         int a = grainX(i) ? x : z;
         int b = grainX(i) ? z : x;
+        // One full bundle on either side of the turn, aligned with the drill's 4x3 footprint.
+        if (y >= 9 && y <= 14 && radius(a) == 7 && b / 4 == 1 && rosin(v)
+            && v.material(i) == Material.ROCK) yield 0xffefc0;
         yield radius(a) % 4 == 3 ? (b + y) % 3 == 0 ? ridge : signal
             : (b + a / 6 + y) % 4 == 0 ? shadow : stone;
       }
