@@ -272,6 +272,14 @@ public final class RegionalTests extends GameTestInstance {
         && raw.work(cell(8, 12, 1), Direction.UP, Tool.BRUSH) == raw
         && raw.work(cell(2, 13, 5), Direction.UP, Tool.BRUSH) == raw,
         "Only the active ends accept a brush and the wide end follows the flow");
+    for (int d = 3; d <= 12; d++) {
+      int x = west ? d : 15 - d;
+      for (int z = 0; z < 4; z++) {
+        boolean ripple = river.color(raw, cell(x, 12, z)) == 0x397e82;
+        check(h, ripple == (z == 1 || z == 2 && d < 10),
+            "The turquoise ripple must narrow toward the single-bar end");
+      }
+    }
     var packed = sample.copy();
     SpecimenBlockEntity.write(packed, sweep(h, raw, 0, true, 2));
     var fast = sweep(h, SpecimenBlockEntity.read(packed), 2, true, 2);
@@ -287,6 +295,9 @@ public final class RegionalTests extends GameTestInstance {
     check(h, river.color(broken, point) == river.color(broken, inlet)
         && river.hint(broken).contains("Broken bend"), "A severed turn offers only singles");
     sweep(h, broken, 0, true, 1);
+    var split = BitSet.valueOf(raw.cuts());
+    split.set(cell(7, 12, 5));
+    sweep(h, raw.withCuts(split, 0, true), 0, true, 1);
     finishCuts(h, new Route(fast, route.strokes() + 2, route.brushes() + 2), sample);
     finishCuts(h, new Route(slow, route.strokes() + 4, route.brushes() + 4), sample);
   }

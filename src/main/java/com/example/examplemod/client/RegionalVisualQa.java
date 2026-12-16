@@ -133,6 +133,12 @@ final class RegionalVisualQa {
         double side = action.equals("regional_brood_east") ? 1.15 : -1.15;
         look(player, foot.add(side, height, .03125), foot.add(0, height, .03125));
       }
+      case "regional_river_west", "regional_river_east", "regional_river_next_west", "regional_river_next_east" -> {
+        boolean next = action.startsWith("regional_river_next_");
+        double x = action.endsWith("east") ? .34375 : -.34375;
+        double z = next ? .09375 : -.40625;
+        look(player, foot.add(x, 3.1, z), foot.add(x, 0, z));
+      }
       case "regional_fault_north", "regional_fault_south" -> {
         double offset = action.endsWith("north") ? -.03125 : .03125;
         look(player, foot.add(offset, 3.1, 7 * offset), foot.add(offset, 0, 7 * offset));
@@ -171,6 +177,7 @@ final class RegionalVisualQa {
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
     state.addProperty("fieldVariant", v.deposit().name());
+    state.addProperty("fieldPose", v.pose().name());
     state.addProperty("fieldEyeY", Math.round((mc.player.getEyePosition().y - at.getY()) * 100));
     state.addProperty("fieldCuts", v.cleared());
     state.addProperty("fieldCondition", v.condition());

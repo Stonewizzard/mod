@@ -142,6 +142,36 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldHeld='empty')
             command('regional_view')
             clean('fault-open')
+            command('regional_right')
+            state = expect(fieldVariant='RIVERBED', fieldCuts=0, fieldCondition=100)
+            clean('river-before')
+            key(5)
+            river = {'pose': state['fieldPose'], 'targets': {}}
+            east = state['fieldPose'] == 'UPRIGHT'
+            wide, point = (13, 2) if east else (2, 13)
+            total = 0
+            for label, x, z, y, cells in [('point', point, 1, 12, 62),
+                                          ('wide', wide, 1, 12, 190),
+                                          ('next', wide, 9, 14, 418)]:
+                side = 'east' if x == 13 else 'west'
+                command('regional_river_' + ('next_' if label == 'next' else '') + side)
+                s = expect(fieldRole=2, fieldVariant='RIVERBED', fieldReady=True, fieldFace='UP',
+                           fieldHit=x + y * 16 + z * 256, fieldRisk=0, fieldCuts=total,
+                           fieldPreview=cells)
+                river['targets'][label] = {'hit': s['fieldHit'], 'preview': s['fieldPreview'],
+                                           'cutsBefore': s['fieldCuts']}
+                capture('regional-river-' + label, .4)
+                if label == 'point':
+                    continue
+                use()
+                total += cells
+                expect(fieldCuts=total, fieldCondition=100)
+                counts['river-' + label] = cells
+                time.sleep(3.4)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_view')
+            clean('river-open')
         if group in (4, 7, 8):
             time.sleep(3.4)  # Clear the third specimen's placement hint before the cursor view.
         if group == 4:
@@ -247,7 +277,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             clean('fulgurite-open')
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
-        'scope': 'regional', 'pass': True, 'shells': names, 'previewEqualsRemoval': counts,
+        'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
