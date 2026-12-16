@@ -540,7 +540,7 @@ public enum RegionalChallenge {
       }
       case FULGURITE -> lightning(i) ? signal : base;
       case LODESTONE -> radius(x) >= 5 ? y % 3 == 0 ? ridge : signal : y % 4 == 0 ? shadow : stone;
-      case MYCELIAL -> spores(i) || stump(v, i) ? signal : runner(i) ? 0xeac2ae
+      case MYCELIAL -> spores(i) && capped(v) || stump(v, i) ? signal : runner(i) && capped(v) ? 0xeac2ae
           : y >= 12 ? ridge : base;
       case SALT -> salt(i) ? (x + y / 2 + z) % 4 == 0 ? ridge : signal : base;
       case SHALE -> sheet(i) % 3 == 0 ? signal : sheet(i) % 3 == 1 ? shadow : stone;
@@ -715,7 +715,14 @@ public enum RegionalChallenge {
           i -> y(i) >= 12 && plate(x(i), z(i)) == quadrant);
       case BOG -> select(v, drill && outlet(hit), i -> outlet(i)
           || z(i) == 0 && radius(x(i)) <= 1 && y(i) >= 4);
-      case MYCELIAL -> pull(v, hit, brush);
+      case MYCELIAL -> {
+        // Only the thin exposed riser can be nicked. Never bore into the cap.
+        if (drill && y == 13 && runner(hit)
+            && (x == 1 && face == Direction.WEST || x == 14 && face == Direction.EAST
+                || z == 1 && face == Direction.NORTH || z == 14 && face == Direction.SOUTH))
+          yield select(v, true, i -> i == hit);
+        yield pull(v, hit, brush);
+      }
       case MICA -> {
         int n = petal(v);
         yield select(v, brush && y >= 12 && radius(x, z) / 2 == n,

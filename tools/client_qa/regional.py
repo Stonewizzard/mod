@@ -296,7 +296,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             key(5)
             s = expect(fieldRole=2, fieldVariant='MYCELIAL', fieldFace='NORTH', fieldHit=4 + 9 * 16,
                        fieldReady=True, fieldRisk=0, fieldCuts=0)
-            assert s['fieldPreview'] > 100, s
+            assert s['fieldPreview'] == 207, s
             counts['mycelial'] = s['fieldPreview']
             capture('regional-mycelial-aim', .4)
             use()
@@ -305,6 +305,32 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
             expect(fieldHeld='empty')
             command('regional_view')
             clean('mycelial-open')
+            total = counts['mycelial']
+            pose = s['fieldPose']
+            stump = {'FLAT': 175, 'UPRIGHT': 183, 'DIAGONAL': 179}[pose]
+            mycelial = {'pose': pose, 'intact': {'hit': s['fieldHit'], 'preview': total}}
+            for stage, role, face, x, y, z, size in (
+                ('nick_north', 1, 'NORTH', 11, 13, 1, 1),
+                ('clipped', 2, 'NORTH', 11, 9, 0, 12),
+                ('nick_east', 1, 'EAST', 14, 13, 4, 1),
+                ('stump', 2, 'UP', 11, 15, 4, stump),
+            ):
+                command('regional_' + stage)
+                key(role + 3)
+                s = expect(fieldRole=role, fieldVariant='MYCELIAL', fieldFace=face,
+                           fieldHit=x + y * 16 + z * 256, fieldReady=True, fieldRisk=0, fieldCuts=total)
+                preview = s['fieldPreview']
+                assert preview == size, s
+                capture('regional-mycelial-' + stage + '-aim', .4)
+                use()
+                total += preview
+                expect(fieldCuts=total, fieldCondition=100)
+                mycelial[stage] = {'hit': s['fieldHit'], 'preview': preview, 'cuts': total}
+                key(9)
+                expect(fieldHeld='empty')
+                command('regional_view')
+                clean('mycelial-' + stage + '-after')
+            print('MYCELIAL_ROUTE', mycelial, flush=True)
         if 'fulgurite' in trio:
             command('regional_center')
             command('regional_fork')
@@ -322,7 +348,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder,
-        'previewEqualsRemoval': counts,
+        'mycelial': mycelial, 'previewEqualsRemoval': counts,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)

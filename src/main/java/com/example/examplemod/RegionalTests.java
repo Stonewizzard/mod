@@ -387,6 +387,18 @@ public final class RegionalTests extends GameTestInstance {
     return after;
   }
 
+  private static SpecimenVolume nick(GameTestHelper h, SpecimenVolume v, int hit, Direction face) {
+    var expected = new BitSet();
+    expected.set(hit);
+    var preview = v.preview(hit, face, Tool.DRILL);
+    var after = v.work(hit, face, Tool.DRILL);
+    var delta = BitSet.valueOf(after.cuts());
+    delta.xor(BitSet.valueOf(v.cuts()));
+    check(h, v.visibleFrom(hit, face) && preview.cells().equals(expected) && delta.equals(expected)
+        && preview.damage() == 0 && after.condition() == 100, "Nick only the exposed Mycelial riser");
+    return after;
+  }
+
   private static void verifyMycelial(GameTestHelper h, Route route, ItemStack sample) {
     var v = route.volume();
     var fungus = RegionalChallenge.MYCELIAL;
@@ -397,6 +409,8 @@ public final class RegionalTests extends GameTestInstance {
       check(h, fungus.color(v, cell(4, step[0], step[1])) == 0xeac2ae
           && fungus.color(v, cell(step[1], step[0], 4)) == 0xeac2ae,
           "Both pale runners climb the exposed risers");
+    check(h, v.preview(north, NORTH, Tool.BRUSH).cells().cardinality() == 207,
+        "Check the intact native cursor count");
     var normal = v;
     for (int x : new int[] {4, 11}) {
       for (int z : new int[] {4, 11}) {
@@ -409,17 +423,17 @@ public final class RegionalTests extends GameTestInstance {
     }
     finishCuts(h, new Route(normal, route.strokes() + 4, route.brushes() + 4), sample);
 
-    // The seal rejects tools other than the brush. Model damaged saves directly.
-    var gaps = BitSet.valueOf(v.cuts());
-    gaps.set(cell(4, 13, 1));
-    var one = v.withCuts(gaps, 0, true);
+    check(h, v.work(cell(4, 14, 1), Direction.UP, Tool.DRILL) == v
+        && v.work(cell(5, 13, 1), NORTH, Tool.DRILL) == v
+        && v.work(cell(4, 13, 1), NORTH, Tool.HAMMER) == v,
+        "Keep the rest of the seal closed");
+    var one = nick(h, v, cell(4, 13, 1), NORTH);
     var near = pullCap(h, one, north, NORTH);
     check(h, near.cleared() - one.cleared() == 12 && near.material(cell(4, 14, 1)) == Material.ROCK
         && near.material(top) == Material.ROCK && near.work(top, Direction.UP, Tool.BRUSH) == near
         && pullCap(h, near, west, Direction.WEST).material(top) == Material.AIR,
         "Nine spores and three runner cells stop at the gap, leaving the other feed usable");
-    gaps.set(cell(1, 13, 4));
-    var broken = pullCap(h, v.withCuts(gaps, 0, true), north, NORTH);
+    var broken = nick(h, near, cell(1, 13, 4), Direction.WEST);
     var packed = sample.copy();
     SpecimenBlockEntity.write(packed, broken);
     var restored = SpecimenBlockEntity.read(packed);
@@ -429,9 +443,26 @@ public final class RegionalTests extends GameTestInstance {
         && restored.work(cell(11, 15, 4), Direction.UP, Tool.BRUSH) == restored,
         "Only a stranded stump lights up after packing");
     var recovered = pullCap(h, restored, top, Direction.UP);
-    check(h, recovered.material(cell(3, 12, 3)) == Material.AIR
+    check(h, recovered.cleared() - restored.cleared() == 183
+        && recovered.material(cell(3, 12, 3)) == Material.AIR
         && recovered.material(west) == Material.ROCK, "Recover the cap without crossing the west gap");
-    finishCuts(h, new Route(recovered, route.strokes() + 2, route.brushes() + 2), sample);
+    var open = pullCap(h, recovered, cell(11, 9, 0), NORTH);
+    open = pullCap(h, open, cell(4, 9, 15), Direction.SOUTH);
+    open = pullCap(h, open, cell(11, 9, 15), Direction.SOUTH);
+    check(h, fungus.color(open, west) != fungus.color(v, west)
+        && open.work(west, Direction.WEST, Tool.BRUSH) == open,
+        "A leftover patch stops advertising a brush once the seal is gone");
+    finishCuts(h, new Route(open, route.strokes() + 7, route.brushes() + 5), sample);
+
+    // Replay the client on the northeast cap, where sand interrupts the lower stem.
+    var east = pullCap(h, v, north, NORTH);
+    east = nick(h, east, cell(11, 13, 1), NORTH);
+    east = pullCap(h, east, cell(11, 9, 0), NORTH);
+    east = nick(h, east, cell(14, 13, 4), Direction.EAST);
+    int size = v.pose() == Pose.FLAT ? 175 : v.pose() == Pose.UPRIGHT ? 183 : 179;
+    check(h, east.cleared() - v.cleared() == 221
+        && pullCap(h, east, cell(11, 15, 4), Direction.UP).cleared() - east.cleared() == size,
+        "Check the pose-specific native stump count");
   }
 
   private static void verifyDischarge(GameTestHelper h, SpecimenVolume v) {

@@ -160,6 +160,11 @@ final class RegionalVisualQa {
         double height = player.getEyeHeight() - (action.equals("regional_ground") ? 1 : 0);
         look(player, foot.add(-.28125, height, -4), foot.add(-.28125, .834, -.3125));
       }
+      // Northeast cap, opposite the intact pull. Aim through the air above the low lip.
+      case "regional_nick_north" -> look(player, foot.add(.21875, .84375, -2.23), foot.add(.21875, .84375, 0));
+      case "regional_nick_east" -> look(player, foot.add(1.15, .84375, -.21875), foot.add(0, .84375, -.21875));
+      case "regional_clipped" -> look(player, foot.add(.21875, .59375, -2.23), foot.add(.21875, .59375, 0));
+      case "regional_stump" -> look(player, foot.add(.21875, 3.1, -.21875), foot.add(.21875, 0, -.21875));
       case "regional_spores" -> look(player, foot.add(-.21875, .59375, -2.23), foot.add(-.21875, .59375, 0));
       case "regional_face" -> look(player, foot.add(.03125, .59375, -2.23), foot.add(.03125, .59375, 0));
       case "regional_view" -> look(player, foot.add(1.2, 1.97, -2.1), foot.add(0, .48, 0));
