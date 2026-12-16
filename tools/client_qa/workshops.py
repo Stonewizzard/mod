@@ -24,44 +24,61 @@ def record_clip(qa, name='workshop-temple'):
 
 
 def gallery(qa, process, command, expect, capture):
+    # Use fresh placements and retain the station numbers from earlier reviews.
+    # The independent temple tests below still verify saved shrine styles.
+    stations = ((1, 'foundry', 'A'), (2, 'still', 'C'), (3, 'bath', 'A'),
+                (4, 'unveiler', 'B'), (5, 'transfer', 'A'), (6, 'influence', 'A'),
+                (8, 'circle', 'A'), (9, 'cross', 'B'))
+    details = {1: ('suspension', 'clearance'), 3: ('waterfall', 'basin'),
+               4: ('candle',), 6: ('realms',), 8: ('lantern',), 9: ('spindle',)}
     process('xdotool', 'key', 'F1')
     try:
-        machines = ('foundry', 'still', 'bath', 'unveiler', 'transfer', 'influence', 'sculk', 'circle', 'cross')
-        for i, machine in enumerate(machines):
-            # New placements keep 01A, 05A, 07B and 09B. Old styles retain their saved IDs.
-            for style in {0: (0,), 4: (0,), 6: (1,), 8: (1,)}.get(i, range(3)):
-                index = 3*i + style
-                for second in (False, True):
-                    command('shop_gallery', index=index, second=second)
-                    expect(shopScene=f'gallery_{index}_{str(second).lower()}', shopFormed=True,
-                           shopDesign=style, shopLayout=(11 if i == 8 else 2 if i == 7 else int(i != 5)))
-                    label = f'workshop-{i+1}-{machine}-{"ABC"[style]}-{int(second)+1}'
-                    capture(label, .75 if second else 3.1)
-                    if i in (2, 3, 7, 8) and not second:
-                        # Keep the camera fixed while the integrated server runs the operation.
-                        with record_clip(qa, 'workshop-live-' + str(i+1) + 'ABC'[style]):
-                            time.sleep(.45)
-                            command('shop_gallery_cycle')
-                            expect(shopScene='shop_gallery_cycle', shopPhase={7: 1, 8: 2}.get(i, 5))
-                            expect(shopPhase=0)
-                            time.sleep(.25)
-                        if i != 7:
-                            command('shop_gallery_cycle')
-                            expect(shopTarget=False, shopPhase=0)
-                    if i == 5 and not second and style == 0:
-                        command('shop_river')
-                        expect(shopScene='shop_river', shopFormed=True)
-                        time.sleep(.8)
-                        with record_clip(qa, 'workshop-realms'):
-                            time.sleep(3.3)
-                    if i == 6 and not second:
-                        command('shop_sanctuary')
-                        expect(shopScene='shop_sanctuary')
-                        capture(label[:-1]+'summit', .7)
-                for detail in {3: ('roof', 'axle'), 15: ('realms',)}.get(index, ()):
-                    command('shop_' + detail)
-                    expect(shopScene='shop_' + detail, shopFormed=True)
-                    capture('workshop-detail-' + detail)
+        for number, machine, letter in stations:
+            style = 'ABC'.index(letter)
+            index = 3 * (number - 1) + style
+            for second in (False, True):
+                command('shop_gallery', index=index, second=second)
+                expect(shopScene=f'gallery_{index}_{str(second).lower()}', shopFormed=True,
+                       shopDesign=style, shopLayout={6: 0, 8: 2, 9: 11}.get(number, 1))
+                capture(f'workshop-{number}-{machine}-{letter}-{int(second)+1}', .75 if second else 3.1)
+                if second:
+                    continue
+                if number in (3, 4, 8, 9):
+                    # Keep the camera fixed while the integrated server runs the operation.
+                    with record_clip(qa, f'workshop-live-{number}{letter}'):
+                        time.sleep(.45)
+                        command('shop_gallery_cycle')
+                        expect(shopScene='shop_gallery_cycle', shopPhase={8: 1, 9: 2}.get(number, 5))
+                        expect(shopPhase=0)
+                        time.sleep(.25)
+                    if number != 8:
+                        command('shop_gallery_cycle')
+                        expect(shopTarget=False, shopPhase=0)
+                elif number == 6:
+                    command('shop_river')
+                    expect(shopScene='shop_river', shopFormed=True)
+                    time.sleep(.8)
+                    with record_clip(qa, 'workshop-realms'):
+                        time.sleep(3.3)
+            for detail in details.get(number, ()):
+                command('shop_' + detail)
+                expect(shopScene='shop_' + detail, shopFormed=True)
+                name = 'workshop-detail-' + detail
+                capture(name, .9)
+                if detail in ('waterfall', 'candle'):
+                    with record_clip(qa, 'workshop-live-' + detail):
+                        time.sleep(3)
+                if detail in ('clearance', 'waterfall', 'basin', 'lantern', 'spindle'):
+                    # Check the actual pick after the teleport, with the HUD and outline visible.
+                    process('xdotool', 'key', 'F1')
+                    try:
+                        capture(name + '-hud', .5)
+                        if detail == 'clearance':
+                            expect(shopClear=True)
+                        else:
+                            expect(shopHit=True)
+                    finally:
+                        process('xdotool', 'key', 'F1')
     finally:
         process('xdotool', 'key', 'F1')
 
@@ -329,13 +346,13 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
 
 def previews(qa, process):
     # Keep the original full-colour PNGs with the video. The smaller workflow preview
-    # artifact has a 32 MiB review limit. Preserve the front views at native resolution.
+    # artifact has a 32 MiB review limit. Preserve both angles and the details at native resolution.
     originals = qa / 'full-size'
     originals.mkdir(exist_ok=True)
     for shot in sorted((qa / 'captures').glob('workshop-*.png')):
-        if (shot.name.endswith(('-1.png', '-summit.png')) or
-                shot.name.startswith(('workshop-3-', 'workshop-4-', 'workshop-9-')) or shot.name in (
-                'workshop-temple-2.png', 'workshop-temple-bloom.png', 'workshop-temple-roots.png',
+        if (shot.name.endswith(('-1.png', '-2.png')) or
+                shot.name.startswith('workshop-detail-') or shot.name in (
+                'workshop-temple-bloom.png', 'workshop-temple-roots.png',
                 'workshop-temple-release.png', 'workshop-temple-loaded.png',
                 'workshop-temple-stairlight.png', 'workshop-temple-heartlight.png', 'workshop-temple-night.png')):
             continue

@@ -114,6 +114,15 @@ public final class WorkshopArrayTests {
     WorkshopArray.use(cross, player, MAIN_HAND, WorkshopPort.TARGET);
     check(h, ItemStack.matches(expected, player.getMainHandItem()) && replacement.storedExperience() == 0
         && cross.process().target.isEmpty(), "Final five durability cost two XP, preserving the name");
+
+    // Reuse the rune in place. Spindle's B must not carry over to the Willow.
+    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE).cells)
+      if (cell.symbol() != '@') level.removeBlock(cell.at(at, Direction.NORTH), false);
+    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, 2).cells)
+      if (cell.symbol() != '@') level.setBlockAndUpdate(cell.at(at, Direction.NORTH),
+          cell.state(WorkshopKind.ARRAY, Direction.NORTH));
+    check(h, cross.refresh(level) && cross.layout() == 2 && cross.design() == 0,
+        "Rebuilding a spider as Soul Willow should select Lanternheart");
   }
 
   private static void pull(WorkshopBlockEntity be, ServerPlayer player) {

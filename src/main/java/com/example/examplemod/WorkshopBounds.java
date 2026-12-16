@@ -5,8 +5,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Clip each piece to its own cell before taking the union. Keep air between the grip,
- * upright and bench. Moving parts use their sweep so animation cannot push a player. */
+/** Clip visible geometry to its own cell. Current machines use the synchronized
+ * working pose for picking and collision, never the entire path of a moving part. */
 final class WorkshopBounds implements WorkshopGeometry {
   private final float left, floor, near, scale;
   private final int design;
@@ -19,18 +19,56 @@ final class WorkshopBounds implements WorkshopGeometry {
 
   @Override public int design() { return design; }
 
+  // Each controller keeps at most one pose. Most frames only ever use their
+  // shared resting shapes. During work only cells actually queried get rebuilt.
+  static final class MovingParts {
+    private record Pose(WorkshopPattern plan, Direction front, int design, int phase, int ticks, int duration,
+                        int choice, boolean hot, boolean cold) {
+      float progress() {
+        return phase == WorkshopProcess.IDLE ? 0 : Math.clamp(1F - (float)ticks / Math.max(1, duration), 0F, 1F);
+      }
+    }
+
+    private Pose pose;
+    private final java.util.Map<WorkshopPattern.Cell, VoxelShape> shapes = new java.util.HashMap<>();
+
+    synchronized VoxelShape shape(WorkshopPattern plan, WorkshopPattern.Cell cell,
+        WorkshopBlockEntity be, VoxelShape resting) {
+      if (plan.temple() || plan.retired()) return resting;
+      var p = be.process();
+      boolean hot = plan.guardian() && p.hot.is(net.minecraft.world.item.Items.LAVA_BUCKET);
+      boolean cold = plan.guardian() && p.cold.is(net.minecraft.world.item.Items.WATER_BUCKET);
+      if (p.phase == WorkshopProcess.IDLE && p.choice == 0 && !hot && !cold) return resting;
+      var current = new Pose(plan, be.front(), be.design(), p.phase, p.ticks, p.duration, p.choice, hot, cold);
+      if (!current.equals(pose)) {
+        pose = current;
+        shapes.clear();
+      }
+      return shapes.computeIfAbsent(cell,
+          c -> new WorkshopBounds(plan, c, current.design(), current).shape(current.front()));
+    }
+  }
+
   WorkshopBounds(WorkshopPattern plan, WorkshopPattern.Cell cell, int design) {
+    this(plan, cell, design, null);
+  }
+
+  private WorkshopBounds(WorkshopPattern plan, WorkshopPattern.Cell cell, int design, MovingParts.Pose pose) {
     this.design = design;
     scale = plan.guardian() ? GuardianFoundryModel.SCALE : 1;
     left = 16 * cell.x() - 8;
     floor = 16 * cell.y();
     near = 16 * cell.z() - 8;
-    if (plan.press()) {
-      IronPressModel.bounds(this, design);
-      return;
-    }
-    if (plan.guardian()) {
-      GuardianFoundryModel.bounds(this, design);
+    if (!plan.temple() && !plan.retired()) {
+      int phase = pose == null ? WorkshopProcess.IDLE : pose.phase();
+      if (pose != null) {
+        progress = pose.progress();
+        choice = pose.choice();
+      }
+      if (plan.press()) IronPressModel.bounds(this, design, phase, progress);
+      else if (plan.guardian()) GuardianFoundryModel.bounds(this, design, phase, progress,
+          pose != null && pose.hot(), pose != null && pose.cold());
+      else model(plan.kind, plan.layout, false, false, 0, phase != WorkshopProcess.IDLE);
       return;
     }
     model(plan.kind, plan.layout, false, false, 0, false);
@@ -42,13 +80,7 @@ final class WorkshopBounds implements WorkshopGeometry {
       for (int tick = 0; tick <= 50; tick++)
         SculkTemple.build(this, tick, true, tick / 50F, true);
     }
-    if (plan.fittedForge()) {
-      choice = 16;
-      model(plan.kind, plan.layout, false, false, 0, false);
-      choice = 0;
-    }
-    if (plan.fittedForge() || plan.kind == WorkshopKind.UNVEILER
-        || plan.kind == WorkshopKind.BATH && plan.layout == 1) {
+    if (plan.kind == WorkshopKind.UNVEILER) {
       for (int tick = 0; tick <= 50; tick++) {
         progress = tick / 50F;
         model(plan.kind, plan.layout, false, false, tick, true);
@@ -59,10 +91,6 @@ final class WorkshopBounds implements WorkshopGeometry {
         progress = tick / 24F;
         model(plan.kind, plan.layout, false, false, tick, true);
       }
-    }
-    if (plan.kind == WorkshopKind.INFLUENCE) {
-      choice = 1;
-      model(plan.kind, plan.layout, true, true, 16, true);
     }
     if (plan.kind == WorkshopKind.BATH && plan.layout == 0) {
       // Sample the stroke of the floodgate beyond the resting position.
@@ -82,6 +110,9 @@ final class WorkshopBounds implements WorkshopGeometry {
         (int)Math.max(0, Math.floor(z-near)), (int)Math.min(16, Math.ceil(X-left)),
         (int)Math.min(16, Math.ceil(Y-floor)), (int)Math.min(16, Math.ceil(Z-near))));
   }
+
+  @Override public void luminousEffect(int rgb, float x, float y, float z, float X, float Y, float Z) {}
+  @Override public void effect(int rgb, float x, float y, float z, float X, float Y, float Z) {}
 
   @Override
   public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {

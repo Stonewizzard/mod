@@ -4,6 +4,7 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.WorkshopKind;
 import com.example.examplemod.WorkshopProcess;
+import com.example.examplemod.WorkshopPattern;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -201,7 +202,8 @@ public final class WorkshopRenderer
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
     layers.submit(poses, collector, f.light);
-    if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1) {
+    if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1
+        || WorkshopPattern.fittedValve(f.kind, f.layout, f.design)) {
       poses.popPose();
       return;
     }

@@ -1,7 +1,6 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.GuardianFoundryModel;
-import com.example.examplemod.WorkshopProcess;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -13,8 +12,7 @@ final class GuardianRenderer {
   private GuardianRenderer() {}
 
   static float ease(float t,float a,float b) {
-    float u=Math.clamp((t-a)/(b-a),0F,1F);
-    return u*u*(3-2*u);
+    return GuardianFoundryModel.ease(t, a, b);
   }
 
   static void spin(PoseStack poses,float x,float y,float degrees) {
@@ -28,28 +26,19 @@ final class GuardianRenderer {
       boolean finished, int heat, int chill, int design) {
     float scale = GuardianFoundryModel.SCALE;
     poses.scale(scale,scale,scale);
-    float t = switch (phase) {
-      case WorkshopProcess.MELT -> 2.05F + 7.40F * progress;
-      case WorkshopProcess.QUENCH -> 9.45F + 5.55F * progress;
-      default -> 0;
-    };
-    float left=ease(t,2.86F,3.94F), cross=ease(t,6.52F,9.45F), home=ease(t,12.12F,13.7F);
-    float x = -42*left+72*cross-30*home;
-    // Lift clear before moving sideways. The last part of the return lowers the cup into its socket.
-    float y = 7 + 10*ease(t,2.05F,2.86F) + 18*ease(t,6.25F,7.66F) - 28*ease(t,13.7F,15);
-    float tilt = 44*(ease(t,9.48F,10.35F)-ease(t,11.24F,12.11F));
-    float dip=8*(ease(t,11.64F,12.24F)-ease(t,13.64F,14.51F));
+    var pose = GuardianFoundryModel.pose(phase, progress);
+    float t = pose.time(), x = pose.x(), y = pose.y(), tilt = pose.tilt(), dip = pose.dip();
     for (var layer : GuardianFoundryModel.layers(design)) {
       if (layer.part() == GuardianFoundryModel.Part.WATER && !cold
           || layer.part() == GuardianFoundryModel.Part.LAVA && !hot) continue;
       poses.pushPose();
       switch (layer.part()) {
-        case WINCH -> spin(poses,64,52,-x*5+dip*9);
+        case WINCH -> spin(poses,64,52,pose.winch());
         case TRAY -> poses.translate(0,-dip,0);
         case TROLLEY -> poses.translate(-x,0,0);
         case HOIST -> {
           poses.translate(-x,y,0);
-          poses.scale(1,(61-y)/38,1);
+          poses.scale(1,pose.hoistScale(),1);
         }
         case BUCKET -> {
           poses.translate(-x,y,0);

@@ -137,91 +137,105 @@ public final class WorkshopTests extends GameTestInstance {
       throw h.assertionException("Missing Creative selection");
     for (var design : WorkshopBuilderItem.Design.values()) {
       if (WorkshopBuilderItem.selected(stack) != design) throw h.assertionException("Cycle to " + design);
-      var styles = design.footprint().pattern.buildStyles();
-      for (int style : styles) {
-        if (WorkshopBuilderItem.style(stack) != style) throw h.assertionException("Cannot choose style " + style);
-        var footprint = design.footprint();
-        var plan = footprint.pattern;
-        if (style == styles.getFirst()) WorkshopSurfaceTests.check(plan);
-        for (var front : Direction.Plane.HORIZONTAL) {
-          // Work within a single loaded chunk, above neighboring fixtures and their mock players.
-          var center = middle.relative(front, (footprint.maxZ - footprint.minZ) / 2);
-          level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
-          var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
-          var context = new UseOnContext(player, hand, hit);
-          var eye = Vec3.atBottomCenterOf(center.relative(front, 3));
-          player.snapTo(eye.x, eye.y, eye.z, front.getOpposite().toYRot(), 28);
-          var origin = footprint.origin(center, front);
-          var obstacle = plan.cells.getLast().at(origin, front);
-          for (var cell : plan.cells) {
-            var at = cell.at(origin, front);
-            if (!level.isEmptyBlock(at))
-              throw h.assertionException("Before " + design + " " + style + " " + front
-                  + " found " + level.getBlockState(at) + " at " + at);
-          }
-          level.setBlock(obstacle, Blocks.BARREL.defaultBlockState(), 2);
-          var barrel = level.getBlockEntity(obstacle);
-          if (stack.getItem().useOn(context) != InteractionResult.FAIL || level.getBlockEntity(obstacle) != barrel)
-            throw h.assertionException("Preserve obstructing barrel for " + design);
-          for (var cell : plan.cells) {
-            var at = cell.at(origin, front);
-            if (!at.equals(obstacle) && !level.isEmptyBlock(at))
-              throw h.assertionException("Partial " + design + " " + style + " " + front
-                  + " left " + level.getBlockState(at) + " at " + at);
-          }
-          level.removeBlock(obstacle, false);
-          var placed = stack.getItem().useOn(context);
-          if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
-              || !be.refresh(level) || be.kind() != plan.kind || be.layout() != plan.layout
-              || be.front() != front || stack.getCount() != 1)
-            throw h.assertionException("Builder failed for " + design + " facing " + front
-                + " at " + origin + " result " + placed + " missing " + plan.missing(level, origin, front, player));
-          if (!be.refresh(level) || be.design() != style)
-            throw h.assertionException("Failed design change " + design + " " + style);
-          var state = level.getBlockState(origin);
-          var socket = state.getShape(level, origin);
-          if (!state.getValue(WorkshopBlock.INSET) || socket.isEmpty())
-            throw h.assertionException("Missing work surface on " + design + " " + style);
-          if (plan.guardian() && (socket.bounds().minY != 0 || socket.toAabbs().stream()
-              .anyMatch(box -> box.maxX > .125 && box.minX < .875 && box.maxZ > .125 && box.minZ < .875 && box.maxY > 13 / 16.0)))
-            throw h.assertionException("Crucible must rest at floor level");
-          for (var cell : plan.cells) {
-            if (!cell.frame()) continue;
-            var at = cell.at(origin, front);
-            var actual = level.getBlockState(at);
-            if (actual != WorkshopFrameBlock.formed(plan, cell, front, style)
-                || actual.getShape(level, at).isEmpty())
-              throw h.assertionException("Missing " + design + " " + style + " " + front + " " + cell);
-          }
-          if (plan.spindle()) {
-            for (int distance : new int[] {1, 2}) {
-              var at = origin.relative(front, distance);
-              if (!level.isEmptyBlock(at) || !level.isEmptyBlock(at.above()))
-                throw h.assertionException("Spindle entrance must remain open in " + front);
-            }
-          }
-          if (plan.temple()) {
-            level.setBlockAndUpdate(origin.above(), Blocks.STONE.defaultBlockState());
-            if (be.refresh(level)) throw h.assertionException("Temple operated through a blocked offering");
-            level.removeBlock(origin.above(), false);
-            if (!be.refresh(level)) throw h.assertionException("Clearing the altar should restore the temple");
-            player.setItemInHand(hand, StrengthViseTests.target());
-            be.use(level, player, hand, WorkshopPort.TARGET);
-            if (!be.process().target.isEmpty()) throw h.assertionException("Temple usable from below");
-            player.setItemInHand(hand, stack);
-          }
-          var tag = be.getUpdateTag(level.registryAccess());
-          be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
-          if (!be.refresh(level) || be.design() != style || be.layout() != plan.layout)
-            throw h.assertionException("Lost layout or style on reload for " + design);
-          level.removeBlock(origin, false);
-          for (var cell : plan.cells) level.setBlock(cell.at(origin, front), Blocks.AIR.defaultBlockState(), 2);
-          level.removeBlock(center.below(), false);
+      int style = new int[]{0, 2, 0, 1, 0, 0, 1, 0, 1}[design.ordinal()];
+      if (WorkshopBuilderItem.style(stack) != style) throw h.assertionException("Cannot choose style " + style);
+      var footprint = design.footprint();
+      var plan = footprint.pattern;
+      WorkshopSurfaceTests.check(plan);
+      for (var front : Direction.Plane.HORIZONTAL) {
+        // Work within a single loaded chunk, above neighboring fixtures and their mock players.
+        var center = middle.relative(front, (footprint.maxZ - footprint.minZ) / 2);
+        level.setBlockAndUpdate(center.below(), Blocks.STONE.defaultBlockState());
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(center), Direction.UP, center.below(), false);
+        var context = new UseOnContext(player, hand, hit);
+        var eye = Vec3.atBottomCenterOf(center.relative(front, 3));
+        player.snapTo(eye.x, eye.y, eye.z, front.getOpposite().toYRot(), 28);
+        var origin = footprint.origin(center, front);
+        var obstacle = plan.cells.getLast().at(origin, front);
+        for (var cell : plan.cells) {
+          var at = cell.at(origin, front);
+          if (!level.isEmptyBlock(at))
+            throw h.assertionException("Before " + design + " " + style + " " + front
+                + " found " + level.getBlockState(at) + " at " + at);
         }
-        stack.getItem().use(level, player, hand);
+        level.setBlock(obstacle, Blocks.BARREL.defaultBlockState(), 2);
+        var barrel = level.getBlockEntity(obstacle);
+        if (stack.getItem().useOn(context) != InteractionResult.FAIL || level.getBlockEntity(obstacle) != barrel)
+          throw h.assertionException("Preserve obstructing barrel for " + design);
+        for (var cell : plan.cells) {
+          var at = cell.at(origin, front);
+          if (!at.equals(obstacle) && !level.isEmptyBlock(at))
+            throw h.assertionException("Partial " + design + " " + style + " " + front
+                + " left " + level.getBlockState(at) + " at " + at);
+        }
+        level.removeBlock(obstacle, false);
+        var placed = stack.getItem().useOn(context);
+        if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
+            || !be.refresh(level) || be.kind() != plan.kind || be.layout() != plan.layout
+            || be.front() != front || stack.getCount() != 1)
+          throw h.assertionException("Builder failed for " + design + " facing " + front
+              + " at " + origin + " result " + placed + " missing " + plan.missing(level, origin, front, player));
+        if (!be.refresh(level) || be.design() != style)
+          throw h.assertionException("Failed design change " + design + " " + style);
+        var state = level.getBlockState(origin);
+        var socket = state.getShape(level, origin);
+        if (!state.getValue(WorkshopBlock.INSET) || socket.isEmpty())
+          throw h.assertionException("Missing work surface on " + design + " " + style);
+        if (plan.guardian() && (socket.bounds().minY != 0 || socket.toAabbs().stream()
+            .anyMatch(box -> box.maxX > .125 && box.minX < .875 && box.maxZ > .125 && box.minZ < .875 && box.maxY > 13 / 16.0)))
+          throw h.assertionException("Crucible must rest at floor level");
+        for (var cell : plan.cells) {
+          if (!cell.frame() && !(plan.hasFittedValve() && cell.symbol() == 'P')) continue;
+          var at = cell.at(origin, front);
+          var actual = level.getBlockState(at);
+          if (actual != WorkshopFrameBlock.formed(plan, cell, front, style)
+              || actual.getShape(level, at).isEmpty() != openAtRest(plan, cell)
+              || actual.getCollisionShape(level, at).isEmpty() != openAtRest(plan, cell))
+            throw h.assertionException("Missing " + design + " " + style + " " + front + " " + cell);
+        }
+        if (plan.spindle()) {
+          for (int distance : new int[] {1, 2}) {
+            var at = origin.relative(front, distance);
+            if (!level.isEmptyBlock(at) || !level.isEmptyBlock(at.above()))
+              throw h.assertionException("Spindle entrance must remain open in " + front);
+          }
+        }
+        if (plan.temple()) {
+          level.setBlockAndUpdate(origin.above(), Blocks.STONE.defaultBlockState());
+          if (be.refresh(level)) throw h.assertionException("Temple operated through a blocked offering");
+          level.removeBlock(origin.above(), false);
+          if (!be.refresh(level)) throw h.assertionException("Clearing the altar should restore the temple");
+          player.setItemInHand(hand, StrengthViseTests.target());
+          be.use(level, player, hand, WorkshopPort.TARGET);
+          if (!be.process().target.isEmpty()) throw h.assertionException("Temple usable from below");
+          player.setItemInHand(hand, stack);
+        }
+        var tag = be.getUpdateTag(level.registryAccess());
+        if (plan.kind == WorkshopKind.BATH) {
+          // The front and top of the right ice bank operate the same valve.
+          var rim = origin.relative(front.getCounterClockWise()).above();
+          player.setItemInHand(hand, StrengthViseTests.target());
+          be.use(level, player, hand, WorkshopPort.TARGET);
+          WorkshopBlock.interact(level, rim.relative(front), player, hand);
+          if (be.process().phase != WorkshopProcess.IDLE)
+            throw h.assertionException("Tapping the ice should only preview " + front);
+          player.setShiftKeyDown(true);
+          WorkshopBlock.interact(level, rim, player, hand);
+          player.setShiftKeyDown(false);
+          if (be.process().phase != WorkshopProcess.TREAT)
+            throw h.assertionException("Sneak-use on the ice should confirm " + front);
+          player.setItemInHand(hand, stack);
+        }
+        be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        if (!be.refresh(level) || be.design() != style || be.layout() != plan.layout)
+          throw h.assertionException("Lost layout or style on reload for " + design);
+        level.removeBlock(origin, false);
+        for (var cell : plan.cells) level.setBlock(cell.at(origin, front), Blocks.AIR.defaultBlockState(), 2);
+        level.removeBlock(center.below(), false);
       }
-      if (WorkshopBuilderItem.style(stack) != styles.getFirst())
-        throw h.assertionException("Builder style did not wrap for " + design);
+      stack.getItem().use(level, player, hand);
+      if (WorkshopBuilderItem.style(stack) != style)
+        throw h.assertionException("Use in air changed the selected design for " + design);
       player.setShiftKeyDown(true);
       stack.getItem().use(level, player, hand);
       player.setShiftKeyDown(false);
@@ -244,6 +258,7 @@ public final class WorkshopTests extends GameTestInstance {
             throw h.assertionException("Fresh loom must form the compact layout");
           retired.process().target = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
           for (int original : new int[]{0, 2, 1}) {
+            WorkshopPattern.of(WorkshopKind.ARRAY, retired.layout()).assemble(level, pos, Direction.NORTH, false);
             var data = retired.getUpdateTag(level.registryAccess());
             data.putInt("Layout", 7);
             data.putInt("Design", original);
@@ -276,7 +291,7 @@ public final class WorkshopTests extends GameTestInstance {
         var be = WorkshopPattern.build(level, pos, front, pattern.kind, pattern.layout);
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
-        if (be.design() != pattern.buildStyles().getFirst()) throw h.assertionException("Wrong hand-built style " + label);
+        if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
         if (pattern.guardian()) guardian(h, be, pattern);
         if (pattern.press()) press(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
@@ -285,7 +300,7 @@ public final class WorkshopTests extends GameTestInstance {
           throw h.assertionException("Frame must replace the raw stone " + label);
         level.removeBlock(gap, false);
         if (be.refresh(level) || be.formed()) throw h.assertionException("Missing stone " + label);
-        for (var c : pattern.cells) if (c.frame() && !c.equals(cell)
+        for (var c : pattern.cells) if ((c.frame() || pattern.addedFrame(c)) && !c.equals(cell)
             && level.getBlockState(c.at(pos, front)) != c.state(pattern.kind, front))
           throw h.assertionException("Dismantle restores " + c + " in " + label);
         level.setBlockAndUpdate(gap, cell.state(pattern.kind, front));
@@ -385,6 +400,11 @@ public final class WorkshopTests extends GameTestInstance {
       throw h.assertionException("Repair must distill one donor exactly once");
   }
 
+  private static boolean openAtRest(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    return plan.guardian() && (cell.y() == 1 && Math.abs(cell.x()) == 1 && cell.z() == 0
+        || cell.y() == 2 && (cell.x() == 3 || cell.x() == 5) && cell.z() == -1);
+  }
+
   private void guardian(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern pattern) {
     var level = h.getLevel();
     var pos = be.getBlockPos();
@@ -394,18 +414,25 @@ public final class WorkshopTests extends GameTestInstance {
       var at = cell.at(pos, front);
       var state = level.getBlockState(at);
       if (!WorkshopFrameBlock.matches(state, pattern, cell, front)
-          || state.getShape(level, at).isEmpty())
+          || state.getShape(level, at).isEmpty() != openAtRest(pattern, cell))
         throw h.assertionException("Unreachable guardian part " + cell + " facing " + front);
     }
     var batch = be.process();
+    var shaft = pos.above(2);
+    var chain = level.getBlockState(shaft);
+    if (chain.getShape(level, shaft).toAabbs().size() < 2)
+      throw h.assertionException("Missing suspension in the open shaft " + front);
     batch.hot = new ItemStack(Items.LAVA_BUCKET);
     batch.cold = new ItemStack(Items.WATER_BUCKET);
     batch.target = new ItemStack(AncientAnvilContent.INGOT.get());
     batch.donor = new ItemStack(Items.COPPER_INGOT);
     batch.phase = WorkshopProcess.MELT;
     batch.heat = batch.chill = 1;
-    batch.ticks = 2;
     batch.duration = 100;
+    batch.ticks = 50;
+    if (!chain.getShape(level, shaft).isEmpty() || !chain.getCollisionShape(level, shaft).isEmpty())
+      throw h.assertionException("The ladle left a solid wall behind " + front);
+    batch.ticks = 2;
     var gap = pattern.cells.stream().filter(c -> c.symbol() == '_' && c.y() == 2)
         .findFirst().orElseThrow().at(pos, front);
     level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());

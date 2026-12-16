@@ -90,24 +90,35 @@ final class WorkshopBuilderItem extends BlockItem {
   }
 
   static int style(ItemStack stack) {
-    var choices = selected(stack).footprint().pattern.buildStyles();
-    if (choices.size() == 1) return choices.getFirst();
-    var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-    return Math.clamp(data.getIntOr("examplemod:workshop_design", 0), 0, 2);
+    return selected(stack).footprint().pattern.buildDesign();
   }
 
   private static String label(ItemStack stack) {
-    return selected(stack).footprint().label() + " • " + letter(stack);
+    return selected(stack).footprint().label() + " • " + designName(stack);
   }
 
-  private static char letter(ItemStack stack) {
-    return (char)('A' + style(stack));
+  private static String designName(ItemStack stack) {
+    var selection = selected(stack);
+    int style = style(stack);
+    String name = switch (selection) {
+      case GUARDIAN -> "Basalt Wyrm";
+      case PRESS -> "Moonfall";
+      case BATH -> "Bluefall Weir";
+      case UNVEILER -> "Cartographer’s Archive";
+      case TRANSFER -> "Cinderstamp";
+      case INFLUENCE -> "Far Kingdoms";
+      case TEMPLE -> "First Scream";
+      case CIRCLE -> "Lanternheart";
+      case CROSS -> "";
+    };
+    return String.format(java.util.Locale.ROOT, "%02d%c", selection.ordinal() + 1, 'A' + style)
+        + (name.isEmpty() ? "" : " " + name);
   }
 
   @Override
   public Component getName(ItemStack stack) {
     return Component.translatable("block.examplemod.workshop_builder")
-        .append(" • " + selected(stack).footprint().title + " " + letter(stack));
+        .append(" • " + selected(stack).footprint().title + " • " + designName(stack));
   }
 
   private static boolean allowed(Player player) {
@@ -121,7 +132,7 @@ final class WorkshopBuilderItem extends BlockItem {
       var next = designs[(selected(stack).ordinal() + 1) % designs.length];
       var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
       data.putString(KEY, next.name());
-      data.putInt("examplemod:workshop_design", next.footprint().pattern.buildStyles().getFirst());
+      data.remove("examplemod:workshop_design");
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
@@ -135,11 +146,6 @@ final class WorkshopBuilderItem extends BlockItem {
     var stack = player.getItemInHand(hand);
     if (player.isShiftKeyDown()) return cycle(player, stack);
     if (player instanceof ServerPlayer server) {
-      var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-      var choices = selected(stack).footprint().pattern.buildStyles();
-      int next = (choices.indexOf(style(stack)) + 1) % choices.size();
-      data.putInt("examplemod:workshop_design", choices.get(next));
-      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       AnvilWork.message(server, label(stack));
       server.getCooldowns().addCooldown(stack, 4);
     }

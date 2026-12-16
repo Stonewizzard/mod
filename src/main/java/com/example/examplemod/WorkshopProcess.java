@@ -103,10 +103,10 @@ public final class WorkshopProcess {
       return "Need " + infusionCost() + " Runic Distillate • Stored " + fluid;
     if (!player.isShiftKeyDown()) {
       arm(player, port);
-      return action.hint() + (kind == WorkshopKind.SCULK
+      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
-    if (!approved(player, port)) return kind == WorkshopKind.SCULK
+    if (!approved(player, port)) return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
         ? "Stand and tap the right control to review" : "Pull standing to review before confirming";
     preview = null;
     // Charge XP and apply irreversible legacy actions together. A broken structure returns
@@ -156,8 +156,11 @@ public final class WorkshopProcess {
 
   private String describe() {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
-    if (option != null) return option.hint() + (kind == WorkshopKind.SCULK
-        ? " • Use right control to review" : " • Pull to review");
+    if (option != null) return option.hint() + switch (kind) {
+      case BATH -> " • Tap the right bank to review";
+      case SCULK -> " • Use right control to review";
+      default -> " • Pull to review";
+    };
     if (target.isEmpty()) return "Place a recovered component on the work surface";
     return switch (kind) {
       case BATH -> "Already at maximum quality";

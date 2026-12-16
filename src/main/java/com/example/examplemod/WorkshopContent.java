@@ -25,10 +25,10 @@ public final class WorkshopContent {
       "workshop_builder", p -> new WorkshopBuilderItem(BUILDER.get(), p),
       p -> p.stacksTo(1).component(DataComponents.LORE, new ItemLore(List.of(
           Component.literal("Creative only • Sneak + use to cycle layouts"),
-          Component.literal("Use in air for A / B / C • One foundry"),
+          Component.literal("Use in air to check the design and size"),
           Component.literal("Place at the front center on clear ground")))));
   static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
-      "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).randomTicks());
+      "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).dynamicShape().randomTicks());
   static final DeferredBlock<WorkshopFitting> INTAKE = fitting("runic_intake");
   static final DeferredBlock<WorkshopFitting> VALVE = fitting("runic_valve");
   static final DeferredBlock<WorkshopFitting> DIAL = fitting("runic_dial");
