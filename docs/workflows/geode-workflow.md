@@ -36,7 +36,7 @@ The 18 follow-ups below use the tests in the sequence review. Keep the other 14 
 - [ ] Snowfield
 - [ ] Permafrost
 - [x] Rosin
-- [ ] Sundew
+- [x] Sundew
 - [ ] Kiln
 - [ ] Thunderhead
 - [ ] Aftershock
@@ -274,4 +274,24 @@ The log confirms regional_environment ran. Independent code review found no bloc
 
 ### Sundew
 
-**Decision under test.** The design judge chose two blue Y forks on the Reeded sheet, one per half. Each joins two strips without replacing a gold key. Taking a single extinguishes only its own fork. The independent reviewer checked the 16 new targets and advised confirming old misses in post-click views. Check all three poses, both orders, six to eight cap strokes, partial packing, a broken fork, a separate drain and the original reward. Compare the two native routes against Saltmarsh and bare Bog before acceptance.
+**Decision.** The design judge chose two blue Y forks on the Reeded sheet, one per half. Each joins two strips without replacing a gold key. Taking a single extinguishes only its own fork. The independent reviewer checked the 16 new targets and advised confirming old misses in post-click views. The driver captures both refusal prompts and retries the roof in the east fork column.
+
+**Server pass.** [Paired reeds, tests and native driver](https://github.com/Stonewizzard/mod/commit/1877ff8604b6f5235a3fb86924c041e16699c806) · [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49849903294/job/153606011252). The log confirms regional_environment ran. Both orders and every combination of single and paired cuts were tested across three poses. The tests compare the ordinary targets with a reordered stack, chip each of the sixteen fork cells, check a chip outside the fork, repack between drills and finish a six, seven and eight stroke opening per pose through the reward check.
+
+[Before PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49849903305/artifacts/17024966361) · [Revised PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49849903305/artifacts/17024244830)
+
+**Native comparison.** The [original client](https://github.com/Stonewizzard/mod/actions/runs/49849903305/job/153606011781) restored GeodeLayers and RegionalTests from 704dbf8. The [revised client](https://github.com/Stonewizzard/mod/actions/runs/49849903305/job/153606012630) used the new rules. Both logged SUNDEW_ROUTE and REGIONAL_NATIVE_PASS. Both regional JSON files show four 126-cell brush strokes, then these drill results on a flat Creative specimen with seed 123.
+
+| Target | Original | Revised |
+| --- | ---: | ---: |
+| West fork 2291 | 0 | 126 |
+| East fork 2283 | 0 | 126 |
+| Gold singles | 62, 64, 64, 62 | Skipped |
+| Roof 2267 | 0 | 0 |
+| Outlet 40 | 56 | 56 |
+
+The original probes are misses, excluded from the eight productive cap strokes. The revised route needs six. Both finish the comparison at 812 cuts and 100 condition. Every drill preview matched the actual change. The mixed and all-single routes under the new rules have server coverage.
+
+**Visual pass for paired cuts.** The judge checked all 57 reduced views including Saltmarsh controls. Compare `regional-sundew-reeds.png`, `-fork_w-aim.png`, `-after-west.png` and `-fork_e-aim.png`. The original probes bring back the golden stalk instruction. Overhead, the new junctions look like small blue ties. They flatten into dashes from high behind and disappear behind the rim at level height. The gold preview covers only the selected half. The opposite blue mark survives the west cut. The separate roof click restores the low outlet prompt. Both aim heights land inside the outlet. Only the low click opens it. The bare Bog layout still shows the outlet only from the front. Saltmarsh retains its green route and 560 cuts. The two runs differ in lighting. Human discovery, including recognition of the fork shape, remains open.
+
+**Next.** Return to Amber. Test both thread preparation orders and preserve the tool routes for named layers. Keep the player puzzle separate from the Sapwing landing and one-shot release. Follow with Cindercoil and the Orbit ray. The earlier Riverbed and Cinder comparisons and pending named routes still need native evidence. The temporary paired workflow has been restored to its original configuration.
