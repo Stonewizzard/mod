@@ -29,8 +29,7 @@ def gallery(qa, process, command, expect, capture):
     stations = ((1, 'foundry', 'A'), (2, 'still', 'C'), (3, 'bath', 'A'),
                 (4, 'unveiler', 'B'), (5, 'transfer', 'A'), (6, 'influence', 'A'),
                 (8, 'circle', 'A'), (9, 'cross', 'B'))
-    details = {1: ('suspension', 'clearance'), 3: ('waterfall', 'basin'),
-               4: ('candle',), 6: ('realms',), 8: ('lantern',), 9: ('spindle',)}
+    from workshop_builder import DETAILS
     process('xdotool', 'key', 'F1')
     try:
         for number, machine, letter in stations:
@@ -60,23 +59,27 @@ def gallery(qa, process, command, expect, capture):
                     time.sleep(.8)
                     with record_clip(qa, 'workshop-realms'):
                         time.sleep(3.3)
-            for detail in details.get(number, ()):
+            for detail in DETAILS.get(number, ()):
                 command('shop_' + detail)
                 expect(shopScene='shop_' + detail, shopFormed=True)
                 name = 'workshop-detail-' + detail
                 capture(name, .9)
-                if detail in ('waterfall', 'candle'):
+                if detail in ('waterfall', 'candle', 'trough', 'ice'):
                     with record_clip(qa, 'workshop-live-' + detail):
                         time.sleep(3)
-                if detail in ('clearance', 'waterfall', 'basin', 'lantern', 'spindle'):
+                if detail in ('clearance', 'waterfall', 'basin', 'lantern', 'spindle',
+                              'lens', 'stamp', 'key', 'nether', 'end'):
                     # Check the actual pick after the teleport, with the HUD and outline visible.
                     process('xdotool', 'key', 'F1')
                     try:
                         capture(name + '-hud', .5)
                         if detail == 'clearance':
                             expect(shopClear=True)
-                        else:
+                        elif detail in ('waterfall', 'lantern'):
                             expect(shopHit=True)
+                        else:
+                            port = {'nether': 'LEFT', 'end': 'RIGHT', 'lens': 'SELECT'}.get(detail, 'PULL')
+                            expect(shopHit=True, shopControl=port)
                     finally:
                         process('xdotool', 'key', 'F1')
     finally:

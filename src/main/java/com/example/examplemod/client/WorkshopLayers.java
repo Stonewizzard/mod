@@ -44,6 +44,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     current.add(m -> m.box(rgb, x, y, z, X, Y, Z));
   }
 
+  @Override public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    current.add(m -> m.flowToFront(rgb, x, y, z, X, Y, Z));
+  }
+
   @Override public void glow(int rgb, float x, float y, float z, float X, float Y, float Z) {
     current.add(m -> m.glow(rgb, x, y, z, X, Y, Z));
   }
@@ -136,6 +140,7 @@ final class WorkshopLayers implements WorkshopGeometry {
       mesh.frameHeight = 1F / strip.count;
       mesh.frame = frame;
       mesh.flow = name.endsWith("_flow");
+      mesh.printedMap = name.equals("workshop/archive_island") || name.equals("workshop/reveal3_atlas");
       draw.accept(mesh);
     });
   }

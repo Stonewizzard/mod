@@ -3,7 +3,7 @@ package com.example.examplemod;
 /**
  * The donor's heat travels from the high socket at (-48, 0) to the lower
  * receiving anvil at (0, 0). The adjacent eyelets select a roll and the
- * projecting grip confirms it. Red on the grip itself warns of annulment.
+ * center key confirms it. Red warns of annulment.
  */
 final class TransferDesigns {
   private static final String
@@ -69,7 +69,10 @@ final class TransferDesigns {
       if (i == m.choice()%8 && !annul) glow(mark, x,y,z-1, x+2,y+2,z);
       else part(stud, x,y,z-1, x+2,y+2,z);
     }
-    if (annul) glow(mark, 14,22,z-1, 18,26,z);
+    if (m.design() == 0) {
+      part(BELL, 13,20,z-1, 19,28,z);
+      glow(mark, 14,21,z-2, 18,27,z-1);
+    } else if (annul) glow(mark, 14,22,z-1, 18,26,z);
     else part(stud, 15,19,z-1, 17,29,z);
   }
 
@@ -186,18 +189,12 @@ final class TransferDesigns {
     part(ASH, 25,12,-2, 32,16,6);
     part(ASH, 32,12,-1, 37,14,7);
 
-    // The actuator stand wraps the valve. Its handle visibly moves on pull.
+    // The dial carries both the selector contacts and a recessed confirmation key.
     part(BRICK, -11,9,21, 9,16,36);
     part(ROCK, -11,16,21, 9,32,36);
     part(ROCK, 9,9,24, 23,32,36);
     part(BASALT, 9,19,8, 24,54,24);
-    part(STRAP, 10,32,-20, 22,37,8);
-    part(BELL, 10,32,-22, 22,37,-20);
-    int pull = Math.round(2*(ramp(0,.08F)-ramp(.15F,.25F)));
-    part(STEEL, 15,23-pull,-18, 17,32,-14);
-    part(DARK, 11,20-pull,-19, 21,23-pull,-13);
-    part(COPPER, 10,19-pull,-20, 22,20-pull,-12);
-    glow(mark, 14,20-pull,-20, 18,23-pull,-19);
+    part(STRAP, 10,32,-3, 22,37,8);
 
     // The stoker's side has a lower ash hatch and a shuttered inlet.
     part(STRAP, -40,10,38, -24,24,39);

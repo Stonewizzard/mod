@@ -114,6 +114,16 @@ public final class WorkshopProcessTests {
     tap(altar, p, SELECT, false);
     execute(h, altar, p);
     check(h, ComponentInfluences.current(altar.target) == ModifierInfluence.END, "The chosen End influence applies");
+    var realms = new WorkshopProcess(WorkshopKind.INFLUENCE);
+    load(realms, p, TARGET, StrengthViseTests.target());
+    tap(realms, p, LEFT, false);
+    tap(realms, p, RIGHT, false);
+    tap(realms, p, LEFT, true);
+    tap(realms, survival(h), RIGHT, true);
+    check(h, realms.phase == WorkshopProcess.IDLE, "Only the same player and latest realm can confirm");
+    tap(realms, p, RIGHT, true);
+    check(h, realms.phase == WorkshopProcess.TREAT && ComponentInfluences.current(realms.target) == ModifierInfluence.END,
+        "The lower right button applies End");
     var sculk = new WorkshopProcess(WorkshopKind.SCULK);
     load(sculk, p, TARGET, StrengthViseTests.target());
     tap(sculk, p, PULL, false);

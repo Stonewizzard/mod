@@ -262,7 +262,7 @@ public final class WorkshopPattern {
     return press() ? 2 : 0;
   }
 
-  // These three existing construction plans all put a valve under a support.
+  // These existing construction plans put a valve under a support.
   // The valve still costs the same block and returns to it when dismantled.
   boolean hasFittedValve() {
     return kind == WorkshopKind.BATH && layout == 1 || kind == WorkshopKind.ARRAY && layout == 2 || spindle();
@@ -278,8 +278,6 @@ public final class WorkshopPattern {
 
   boolean valveSupport(Cell cell) {
     if (!hasFittedValve() || cell.x != 1) return false;
-    // Bluefall's ice rim straddles the front edge of the basin.
-    if (kind == WorkshopKind.BATH && cell.z == 0) return cell.y == 1 || cell.y == 2;
     return cell.z == -1 && cell.y == 2;
   }
 
@@ -305,8 +303,14 @@ public final class WorkshopPattern {
     };
   }
 
+  // Append both fittings to the saved piece table. Only Far Kingdoms conceals
+  // the freestanding controls when the altar is assembled.
+  boolean realmFitting(Cell cell) {
+    return kind == WorkshopKind.INFLUENCE && (cell.symbol == 'P' || cell.symbol == 'D');
+  }
+
   boolean addedFrame(Cell cell) {
-    return cell.symbol == 'P' && hasFittedValve() || extension(cell);
+    return realmFitting(cell) || cell.symbol == 'P' && hasFittedValve() || extension(cell);
   }
 
   boolean spindle() { return kind == WorkshopKind.ARRAY && layout == SPINDLE; }
@@ -369,7 +373,7 @@ public final class WorkshopPattern {
       var framed = WorkshopFrameBlock.formed(this, cell, front, design);
       var state = level.getBlockState(pos);
       boolean matches = WorkshopFrameBlock.matches(state, this, cell, front);
-      boolean cover = assemble && (cell.symbol != 'P' || fittedValve(design));
+      boolean cover = assemble && (realmFitting(cell) ? design == 0 : cell.symbol != 'P' || fittedValve(design));
       if (cover && (state == raw || matches && state != framed))
         level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
       else if (!cover && matches)

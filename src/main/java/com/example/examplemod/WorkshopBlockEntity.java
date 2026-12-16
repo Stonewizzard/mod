@@ -200,7 +200,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
             at.getZ() + .5, 16, .2, .2, .2, .01);
       return;
     }
-    if (WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), player) != null) return;
+    var plan = WorkshopPattern.of(kind, layout);
+    if (plan.missing(server, worldPosition, front(), player) != null) return;
     boolean temple = kind == WorkshopKind.SCULK && layout == 1;
     if (temple) {
       double height = player.getY() - worldPosition.getY();
@@ -213,7 +214,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     }
     boolean vacant = process.target.isEmpty();
     String hint = kind == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
-        : temple ? process.offer(player, hand, port) : process.use(player, hand, port);
+        : temple ? process.offer(player, hand, port)
+        : process.use(player, hand, port, !plan.retired() && design == plan.buildDesign());
     if (hint != null) AnvilWork.message(player, hint);
     if (temple) {
       if (vacant && !process.target.isEmpty())

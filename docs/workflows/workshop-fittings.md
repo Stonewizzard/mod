@@ -1,5 +1,7 @@
 # Ancient Discoveries · Workshop fittings
 
+> This gallery records PR #126. See the [updated workshops and controls](workshop-details.md) for the next round of changes.
+
 In Creative, select **Workshop Builder** and sneak-right-click once from the Alloy Foundry to reach **Scaling Still • 02C Moonfall**. [See it in the hotbar](../visuals/workshop-fittings/builder-cycle.webp). Use the Builder on clear ground to place the Still. Right-click in air to see the current design and its size.
 
 [Placement and dimensions](../playtest/README.md) · [Construction plans](workshop-plans.md) · [Controls](workshop-controls.md) · [Array plans](workshop-arrays.md)

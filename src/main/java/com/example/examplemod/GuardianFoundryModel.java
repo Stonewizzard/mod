@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 public final class GuardianFoundryModel {
   public static final float SCALE = 1;
 
-  public enum Part { FIXED, WATER, LAVA, WINCH, TRAY, TROLLEY, HOIST, BUCKET }
+  public enum Part { FIXED, WATER, LAVA, TRAY, TROLLEY, HOIST, BUCKET }
   public record Layer(Part part, String texture, Consumer<WorkshopGeometry> draw) {}
 
   private record Skin(Part part, String texture) {}
@@ -175,7 +175,7 @@ public final class GuardianFoundryModel {
     rim(lining,-71,14,-5,-57,17,7,2);
     box(IRON,-69,9,-6,-59,12,-5);
     box(lining,58,0,-15,79,6,0);
-    box(beam,60,6,-4,68,47,0);
+    box(beam,60,6,-4,68,60,0);
     box(beam,10,0,-8,18,2,8);
     box(lining,27,8,-12,58,9,12);
     rim(beam,27,9,-12,59,16,12,4);
@@ -194,8 +194,6 @@ public final class GuardianFoundryModel {
     box(IRON,58,31,-12,70,34,-11);
     chain(-64,25,38,-2,band,pin);
     chain(64,23,28,-10,band,pin);
-    box(band,60,47,-9,68,57,-4);
-    box(lining,62,50,-11,66,54,-9);
     // Roof beams and return brackets carry the rail to the rear of the furnace.
     box(beam,-26,52,14,-18,62,15);
     box(lining,-26,62,9,-16,66,15);
@@ -206,16 +204,6 @@ public final class GuardianFoundryModel {
     box("lava_still",-69,14,-3,-59,16,5);
     part=Part.WATER;
     add("water_still", new Box(0x479cdf,32,10,-8,54,16,8));
-
-    // Cross-headed winch on the right, driving the crane along the rail.
-    part=Part.WINCH;
-    box(beam,54,50,-14,74,54,-11);
-    box(beam,62,42,-14,66,50,-11);
-    box(beam,62,54,-14,66,62,-11);
-    box(lining,60,48,-16,68,56,-14);
-    box(pin,62,50,-17,66,54,-16);
-    box(band,70,50,-16,74,54,-14);
-    box(pin,71,51,-20,73,53,-16);
 
     part=Part.TRAY;
     box(IRON,33,17,-6,53,19,6);
@@ -233,26 +221,17 @@ public final class GuardianFoundryModel {
     }
     box(beam,-5,59,-6,5,61,1);
 
-    // Match the two pivot pins. The rear lift steps aside to clear the incoming lava.
+    // A rigid pair of bearings keeps the same pivot as the cup tips. The rear
+    // cheek steps out beside the incoming stream and hooks over the rim.
     part=Part.HOIST;
-    box(IRON,-1,0,-8,1,38,-7);
-    for (int y=3; y<38; y+=5) {
-      box(lining,-2,y,-8, -1,y+3,-7);
-      box(lining,1,y,-8, 2,y+3,-7);
-    }
-
-    box(IRON,-1,0,6,1,3,7);
-    box(lining,-2,3,6,6,5,7);
-    box(IRON,4,5,6,6,9,7);
-    box(lining,4,9,1,6,11,7);
-    box(IRON,4,11,1,6,38,3);
-    for (int y=13; y<38; y+=5) {
-      box(lining,3,y,1,4,y+3,3);
-      box(lining,6,y,1,7,y+3,3);
-    }
-
-    box(IRON,-2,-2,-8,2,0,-6);
-    box(IRON,-2,-2,6,2,0,7);
+    box(IRON,-2,-2,-8,2,2,-6);
+    box(IRON,-2,-2,6,2,2,7);
+    box(IRON,-1,2,6,3,4,7);
+    box(IRON,1,4,6,5,6,8);
+    box(IRON,3,6,6,7,8,8);
+    box(lining,4,8,6,6,9,8);
+    box(lining,4,9,4,6,11,8);
+    box(lining,4,11,1,6,13,6);
 
     part=Part.BUCKET;
     box(IRON,-8,-7,-5,8,-4,5);
@@ -286,9 +265,27 @@ public final class GuardianFoundryModel {
 
   // Rendering and picking use the same clock. In particular, stopping either
   // valve freezes the actual assembly instead of filling the whole rail path.
-  public record Pose(float time, float x, float y, float tilt, float dip) {
-    public float winch() { return -x * 5 + dip * 9; }
-    public float hoistScale() { return (61 - y) / 38; }
+  public record Pose(float time, float x, float y, float tilt, float dip) {}
+
+  // Reel whole links into the trolley instead of stretching the links and
+  // their attachment brackets. The same cut-off feeds drawing and collision.
+  public static void suspension(WorkshopGeometry g, Pose p) {
+    links(g, p.x, p.y + 2, -8);
+    links(g, p.x + 5, p.y + 13, 1);
+  }
+
+  private static void links(WorkshopGeometry g, float x, float bottom, int z) {
+    for (float y = bottom; y < 61; y += 7) {
+      g.material(IRON);
+      g.box(0xffffff, x-1,y,z, x+1,Math.min(61,y+2),z+2);
+      if (y+2 >= 61) break;
+      g.material(ROCK);
+      g.box(0xffffff, x-2,y+2,z, x+2,Math.min(61,y+3),z+1);
+      if (y+3 >= 61) break;
+      g.box(0xffffff, x-2,y+3,z, x-1,Math.min(61,y+6),z+1);
+      g.box(0xffffff, x+1,y+3,z, x+2,Math.min(61,y+6),z+1);
+      if (y+6 < 61) g.box(0xffffff, x-2,y+6,z, x+2,Math.min(61,y+7),z+1);
+    }
   }
 
   public static float ease(float t, float a, float b) {
@@ -316,16 +313,15 @@ public final class GuardianFoundryModel {
 
   static void bounds(WorkshopGeometry g, int design, int phase, float progress, boolean hot, boolean cold) {
     var p = pose(phase, progress);
+    suspension(g, p);
     for (var entry : WYRM.entrySet()) {
       var part = entry.getKey().part;
       if (part == Part.WATER && !cold || part == Part.LAVA && !hot) continue;
       for (Box b : entry.getValue()) {
         switch (part) {
-          case WINCH -> spin(g, 64, 52, p.winch(), b.x,b.y,b.z, b.X,b.Y,b.Z);
           case TRAY -> g.box(0, b.x,b.y-p.dip,b.z, b.X,b.Y-p.dip,b.Z);
           case TROLLEY -> g.box(0, b.x+p.x,b.y,b.z, b.X+p.x,b.Y,b.Z);
-          case HOIST -> g.box(0, b.x+p.x,b.y*p.hoistScale()+p.y,b.z,
-              b.X+p.x,b.Y*p.hoistScale()+p.y,b.Z);
+          case HOIST -> g.box(0, b.x+p.x,b.y+p.y,b.z, b.X+p.x,b.Y+p.y,b.Z);
           case BUCKET -> spin(g, p.x, p.y, p.tilt, b.x+p.x,b.y+p.y,b.z, b.X+p.x,b.Y+p.y,b.Z);
           default -> b.draw(g);
         }

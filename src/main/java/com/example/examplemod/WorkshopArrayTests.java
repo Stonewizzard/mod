@@ -12,10 +12,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Rearrange a real structure and spend precisely what the first layout gathered. */
@@ -80,7 +82,7 @@ public final class WorkshopArrayTests {
     var cross = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
     check(h, cross.refresh(level) && cross.layout() == WorkshopPattern.SPINDLE && cross.design() == 1,
         "Form Spindle Hollow directly without a rail");
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 6 && cross.process().ticks == 0, "No tool, no charge");
     var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
     drill.set(DataComponents.CUSTOM_NAME, Component.literal("Flint"));
@@ -91,24 +93,30 @@ public final class WorkshopArrayTests {
     check(h, player.getMainHandItem().isEmpty() && cross.process().target.getDamageValue() == 21,
         "Center holds exactly one worn field tool");
     player.setItemInHand(MAIN_HAND, rod);
-    pull(cross, player);
-    pull(cross, player);
+    var oldValve = at.north().west().above();
+    var oldHit = new BlockHitResult(Vec3.atBottomCenterOf(oldValve).add(0, 14.0 / 16, -6.0 / 16),
+        Direction.NORTH, oldValve, false);
+    player.gameMode.useItemOn(player, level, rod, MAIN_HAND, oldHit);
+    check(h, cross.process().ticks == 0 && bank.storedExperience() == 6
+        && cross.process().target.getDamageValue() == 21, "The removed hanging knot cannot start a repair");
+    tapCocoon(h, cross, player);
+    tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
         "One pulse repairs sixteen for four XP, including on a repeated click");
     finish(cross, level);
     bank.extractExperience(1, false);
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 1 && cross.process().target.getDamageValue() == 5
         && AnvilExperience.available(player) == 30, "Never fall back to player XP for a short bank");
     bank.insertExperience(1, false);
     level.removeBlock(core, false);
     var replacement = bank(level, core);
     replacement.insertExperience(2, false);
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     check(h, replacement.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
         "A new anvil at the same coordinates cannot inherit a binding");
     RunicLink.select(player, core).write(rod);
-    pull(cross, player);
+    tapCocoon(h, cross, player);
     finish(cross, level);
     player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     WorkshopArray.use(cross, player, MAIN_HAND, WorkshopPort.TARGET);
@@ -123,6 +131,16 @@ public final class WorkshopArrayTests {
           cell.state(WorkshopKind.ARRAY, Direction.NORTH));
     check(h, cross.refresh(level) && cross.layout() == 2 && cross.design() == 0,
         "Rebuilding a spider as Soul Willow should select Lanternheart");
+  }
+
+  private static void tapCocoon(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player) {
+    var cell = be.getBlockPos().west(2).above();
+    var button = Vec3.atCenterOf(cell).add(0, 0, -0.5);
+    var hit = player.level().clip(new ClipContext(player.getEyePosition(), button.add(0, 0, 0.02),
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(cell)
+        && hit.getLocation().distanceToSqr(button) < 0.001, "Reach the blue cocoon button from the front");
+    player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
   }
 
   private static void pull(WorkshopBlockEntity be, ServerPlayer player) {

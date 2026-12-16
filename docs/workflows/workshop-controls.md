@@ -34,15 +34,15 @@ For example, a donor with D and S yields three measures. That pays for one A →
 
 ## Other component workshops
 
-Place a recovered component on the central work surface. Turn the dial where present. With both hands empty, **tap the right control while standing to preview, then sneak and tap it again to confirm**. Only the player who saw the preview can confirm it. Changing a piece or selection cancels the preview. It also expires after 15 seconds. Wait for the chime and lift the piece with an empty hand.
+Place a recovered component on the central work surface. Use the [controls shown in Minecraft](workshop-details.md). With both hands empty, **tap the control while standing to preview, then sneak and tap the same control to confirm**. Only the player who saw the preview can confirm it. Changing a piece or selection cancels the preview. It also expires after 15 seconds. Wait for the chime and lift the piece with an empty hand.
 
 | Workshop | What to try |
 | --- | --- |
-| Restoration Bath | Place the piece in the lower bowl. Use the **ice rim to the right of the bowl** to preview and confirm. Each cycle restores 10 quality points, up to 120%. |
-| Unveiling Table | Use the left selector to pick a saved ancient offer or permanently lock a revealed modifier. Each component can have one lock. Preview and confirm with the right pull. The candle on the ledgers is decorative. |
-| Transfer Forge with donor | Put a revealed, unlocked donor in the intake. Choose a stronger shared tier or extract a compatible roll into a free slot. A tier upgrade keeps the target’s grade. Extraction carries the donor roll and grade over at the target’s quality. Both destroy the donor. An empty hand on the intake retrieves it before confirmation. |
-| Transfer Forge without donor | **Random annulment.** Watch for a red mark on the pull. Confirming will permanently remove one unlocked roll, potentially including a hidden ancient choice. |
-| Influence Altar | Choose Nether or End. This permanently sets the influence and rerolls unlocked modifiers. |
+| Restoration Bath | Place the piece in the lower bowl. Use the **copper button to the right of the bowl** to preview and confirm. Each cycle restores 10 quality points, up to 120%. |
+| Unveiling Table | Tap the reading lens beside the desk map to pick a saved ancient offer or permanently lock a revealed modifier. Each component can have one lock. Preview and confirm with the red wax stamp. The candle on the ledgers is decorative. |
+| Transfer Forge with donor | Put a revealed, unlocked donor in the intake. Tap the outer studs to choose a stronger shared tier or extract a compatible roll into a free slot. Use the lit center key to preview and confirm. A tier upgrade keeps the target’s grade. Extraction carries the donor roll and grade over at the target’s quality. Both destroy the donor. An empty hand on the intake retrieves it before confirmation. |
+| Transfer Forge without donor | **Random annulment.** The center key turns red. Confirming will permanently remove one unlocked roll, potentially including a hidden ancient choice. |
+| Influence Altar | Tap the lower left button for Nether or the lower right for End. Sneak-use the same button to confirm. This permanently sets the influence and rerolls unlocked modifiers. |
 
 ## Sculk Temple
 
@@ -59,6 +59,6 @@ An unconfirmed offering saved in an earlier build can still be lifted safely wit
 Use a Linking Rod on an expanded Ancient Anvil first. Keep the anvil loaded within 64 blocks. Hold the linked rod in your main hand and use it on the front-right control. See the [two plans](workshop-arrays.md) for each arrangement around the Rune of Resonance. Keep only one pattern complete at a time.
 
 - **Soul Willow** · Leave the center empty. Tap the **gold-rimmed lantern** with the linked rod to bank the nearest eligible XP orb over the array.
-- **Spindle Hollow** · Place a worn excavation drill, hammer or brush on the center. Tap the **blue silk knot on the spider’s front leg** with the linked rod. Each use restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
+- **Spindle Hollow** · Place a worn excavation drill, hammer or brush on the center. Tap the **right cocoon or its blue button** with the linked rod. Each use restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
 
 See [the earlier single-block trials](workshop-review.md) for the existing Strength Vise and Casting Bench.
