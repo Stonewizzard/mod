@@ -17,8 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -27,9 +29,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** One physical study. The table's 28 by 12 records and its reward logic are independent. */
 public final class SpecimenBlockEntity extends BlockEntity {
@@ -121,6 +126,120 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
+  /** One temporary invitation. The helper keeps this only until completion or cancellation. */
+  static final class SapwingLanding {
+    private final Mob helper;
+    private final SapwingPull pull = new SapwingPull();
+
+    private final ServerPlayer caller;
+    private final InteractionHand hand;
+
+    SapwingLanding(Mob helper, ServerPlayer caller, InteractionHand hand) {
+      this.helper = helper;
+      this.caller = caller;
+      this.hand = hand;
+    }
+
+    int contactTicks() {
+      return pull.ticks;
+    }
+
+    void cancel() {
+      pull.cancel();
+    }
+
+    boolean tick(SpecimenBlockEntity study) {
+      var offer = caller.getItemInHand(hand);
+      if (!(helper.level() instanceof ServerLevel server) || study.level != server
+          || !helper.isAlive() || helper.isPassenger() || !helper.onGround()
+          || caller.level() != server || !caller.isAlive() || caller.isSpectator()
+          || !caller.getAbilities().mayBuild || !offer.is(Items.HONEYCOMB)
+          || caller.distanceToSqr(helper) > 64 || !EventHooks.canEntityGrief(server, helper)) {
+        cancel();
+        return false;
+      }
+      var body = helper.getBoundingBox();
+      var feet = new Vec3((body.minX + body.maxX) / 2, body.minY, (body.minZ + body.maxZ) / 2);
+      if (!study.canPullAmber(feet) || !study.accessible(server, caller)
+          || !clearDescent(server, study, body)) {
+        cancel();
+        return false;
+      }
+      if (!pull.advance(study, server.getGameTime())) return false;
+      if (!caller.getAbilities().instabuild) offer.shrink(1);
+      return true;
+    }
+
+    private boolean clearDescent(ServerLevel server, SpecimenBlockEntity study, AABB body) {
+      // Sweep from just above the footprint down to the exposed resin, including peeled caps.
+      double rise = study.getBlockPos().getY() + study.span() - body.minY;
+      var path = body.expandTowards(0, rise, 0);
+      for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
+          BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
+        if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+            || !server.getWorldBorder().isWithinBounds(pos)) return false;
+      return server.noCollision(helper, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
+    }
+  }
+
+  /** One transient attempt per Sapwing. Only a successful tick may trigger payment. */
+  static final class SapwingPull {
+    static final int HOLD = 10;
+    private SpecimenBlockEntity target;
+    private SpecimenVolume prepared;
+    private long lastTick;
+    private int ticks;
+
+    void cancel() {
+      target = null;
+      prepared = null;
+      ticks = 0;
+    }
+
+    boolean tick(SpecimenBlockEntity study, Vec3 feet, long gameTime) {
+      if (!study.canPullAmber(feet)) {
+        cancel();
+        return false;
+      }
+      return advance(study, gameTime);
+    }
+
+    private boolean advance(SpecimenBlockEntity study, long gameTime) {
+      if (target != study || prepared != study.volume || gameTime != lastTick + 1) {
+        if (target == study && prepared == study.volume && gameTime == lastTick) return false;
+        target = study;
+        prepared = study.volume;
+        ticks = 0;
+      }
+      lastTick = gameTime;
+      if (++ticks < HOLD) return false;
+      var opened = RegionalChallenge.AMBER.release(prepared);
+      cancel();
+      if (opened == study.volume) return false;
+      study.update(opened);
+      return true;
+    }
+  }
+
+  private boolean canPullAmber(Vec3 feet) {
+    if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
+        || server.getBlockEntity(worldPosition) != this || !RegionalChallenge.AMBER.ready(volume))
+      return false;
+    int n = span();
+    double x = (feet.x - worldPosition.getX()) * SIZE / n;
+    double z = (feet.z - worldPosition.getZ()) * SIZE / n;
+    double surface = worldPosition.getY() + 14.0 * n / volume.height();
+    if (!(x >= 6 && x < 10 && z >= 6 && z < 10 && Math.abs(feet.y - surface) <= 1.0 / 64))
+      return false;
+    int low = 6 * n / SIZE, high = (10 * n - 1) / SIZE;
+    for (var pos : BlockPos.betweenClosed(worldPosition.offset(low, n, low),
+        worldPosition.offset(high, n, high)))
+      if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+          || !server.getWorldBorder().isWithinBounds(pos) || !server.getBlockState(pos).isAir())
+        return false;
+    return accessible(server, null);
+  }
+
   static SpecimenVolume read(ItemStack stack) {
     var data =
         stack
@@ -148,7 +267,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     write(stack, volume, 0);
   }
 
-  private static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
+  static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
     var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var data = new CompoundTag();
     data.putInt("Version", 1);
@@ -238,6 +357,21 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
   }
 
+  // Leave a two-block-high approach immediately outside the entire gold lip.
+  // A large study can straddle two columns even when the clicked pixel is clear.
+  private boolean clearBroodApproach(ServerLevel server, Direction side) {
+    int n = span();
+    int x = side == Direction.WEST ? -1 : n;
+    int y = 11 * n / volume.height();
+    var from = worldPosition.offset(x, y, 6 * n / SIZE);
+    var to = worldPosition.offset(x, y + 1, (10 * n - 1) / SIZE);
+    for (var pos : BlockPos.betweenClosed(from, to))
+      if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+          || !server.getWorldBorder().isWithinBounds(pos) || !server.getBlockState(pos).isAir())
+        return false;
+    return true;
+  }
+
   void interact(Player player, InteractionHand hand, BlockHitResult hit) {
     if (!(level instanceof ServerLevel server)
         || !(player instanceof ServerPlayer p)
@@ -273,7 +407,20 @@ public final class SpecimenBlockEntity extends BlockEntity {
     var challenge = volume.deposit().challenge;
     // Until the creatures land, Creative can stand in for one prepared animal interaction.
     if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
-        && player.getOffhandItem().isEmpty() && challenge.ready(volume)) {
+        && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
+      if (challenge == RegionalChallenge.BROOD) {
+        var side = hit.getDirection();
+        if (!player.getMainHandItem().isEmpty() || !RegionalChallenge.broodLip(i, side)
+            || first.getDirection() != side || target(first) != i
+            || (eye.x - hit.getLocation().x) * side.getStepX() <= 0) {
+          AnvilWork.message(p, hint());
+          return;
+        }
+        if (!clearBroodApproach(server, side)) {
+          AnvilWork.message(p, "Clear two blocks high beside the opening or drill the other side");
+          return;
+        }
+      }
       update(challenge.release(volume));
       server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
           SoundSource.BLOCKS, 1F, .65F);
@@ -285,11 +432,18 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
     if (player.getCooldowns().isOnCooldown(held)) return;
+    if (challenge == RegionalChallenge.BROOD && !volume.layerActive() && tool == Tool.DRILL
+        && first.getDirection() != hit.getDirection()) return;
     var previous = volume;
     var next = previous.work(i, hit.getDirection(), tool);
     if (next == volume) {
       if (volume.layerActive()) {
         AnvilWork.message(p, hint());
+        return;
+      }
+      if (challenge == RegionalChallenge.DRIPSTONE && tool == Tool.HAMMER
+          && hit.getDirection() == Direction.UP && y(i) >= 14) {
+        AnvilWork.message(p, "Step back • Hammer the pale neck sideways under the lip");
         return;
       }
       AnvilWork.message(

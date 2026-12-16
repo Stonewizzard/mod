@@ -2,7 +2,9 @@ package com.example.examplemod;
 
 import static com.example.examplemod.SpecimenVolume.*;
 
+import java.util.ArrayDeque;
 import java.util.BitSet;
+import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
@@ -18,21 +20,21 @@ public enum RegionalChallenge {
   MICA(0x783b63, 0xbd6785, 0xee99a4, 0xffdfcf,
       "Brush the shining petal edges from the outside in"),
   FAULTED(0x68352b, 0xce6d42, 0xed9151, 0xffee9d,
-      "Hammer the four gold keystones to lift cracked plates"),
+      "Hammer a blue seam for two plates or a gold key for one"),
   FROSTBOUND(0x215399, 0x458adb, 0x8ce1ff, 0xf3ffff,
       "Drill white bubbles on the four sides to vent the ice"),
   RIVERBED(0x364e54, 0x627575, 0xa49175, 0x9be8da,
-      "Brush the turquoise ends • Switch banks as the river turns"),
+      "Brush the wide end for two bars • The point lifts one"),
   AMBER(0x753928, 0xb6541a, 0xf39a20, 0xffed81,
       "Brush both gold bands to expose the resin for a Sapwing"),
   BASALT(0x25253a, 0x48455d, 0x8c8999, 0xff8245,
       "Drill each hot pillar from above • Hammer its exposed silver collar"),
   CINDER(0x4a1e2a, 0x892732, 0xe64a1c, 0xffcc42,
-      "Hammer each rim half • Drill its glowing floor"),
+      "Hammer either rim • Drill its floor to cool the other rim"),
   WHISPERING(0x38283a, 0x695766, 0xd7bda0, 0x75fff3,
       "Hammer the singing pipes from shortest to tallest • Follow the blue note"),
   BROOD(0x321529, 0x731941, 0xd74862, 0xffbc74,
-      "Drill into the gold nest from above to open a vent for a Cindercoil"),
+      "Drill the bright gold square from above"),
   MIRROR(0x352956, 0x6c5f9a, 0x949bd6, 0xe0ffff,
       "The drill also bores from the opposite face • Hammer for a single strike"),
   ORBIT(0x261d41, 0x55437d, 0xb072e5, 0xffd7ff,
@@ -56,12 +58,13 @@ public enum RegionalChallenge {
   PETRIFIED(0x421d20, 0x773924, 0xb06736, 0xfbc372,
       "Drill the pale end grain from the side • The grain changes direction every layer"),
   FULGURITE(0x343147, 0x524b71, 0x807e99, 0xfff886,
-      "Hammer a lightning vein • The flash follows its branches down to the foot"),
+      "Hammer high on a lightning vein • Gaps stop the flash"),
   LODESTONE(0x292639, 0x565574, 0xa87f78, 0xf89178,
       "Drill forks toward red poles • Bore through red for a straight cut"),
   MYCELIAL(0x40293f, 0x744558, 0xb86b87, 0xf3f7e2,
-      "Brush white spores on the walls • Each patch pulls out its connected cap");
+      "Brush white wall spores • Follow pale runners to the cap");
 
+  private static final int BROOD_GOLD = 0xffeda1;
   private final int shadow, stone, ridge, signal;
   private final String guide;
 
@@ -163,6 +166,51 @@ public enum RegionalChallenge {
     return z(i) == 0 && radius(x(i)) < 2 && y(i) >= 1 && y(i) <= 3;
   }
 
+  private boolean saltmarsh(SpecimenVolume v) {
+    return this == BOG && !v.layerActive() && GeodeLayers.saltmarsh(v) && capped(v);
+  }
+
+  // A stalk bends over the lip. The rear splits toward both side walls.
+  private static int reedTrail(SpecimenVolume v, int i, int base) {
+    if (v.material(i) != Material.ROCK) return base;
+    int x = x(i), y = y(i), z = z(i), dx = radius(x), dy = Math.abs(y - 10);
+    if (z == 0 && y >= 4 && dx <= 2 && (dx == 0 || y == 4 + dx || y == 9 + dx))
+      return dx == 0 ? REEDED.ridge : GeodeLayers.REED_LEAF;
+    if (dy <= 2 && (z == 15 && (dy == 0 ? inward(x) >= 2 : inward(x) == 2 + dy)
+        || dx == 7 && (dy == 0 ? z >= 2 : z == 2 + dy || z == 9 + dy)))
+      return dy == 0 ? REEDED.ridge : GeodeLayers.REED_LEAF;
+    if ((dx == 0 || dx <= 6 && (z == dx + 1 || z == dx + 7)) && v.exposed(i, Direction.UP))
+      return dx == 0 ? REEDED.ridge : GeodeLayers.REED_LEAF;
+    return base;
+  }
+
+  private boolean truffle(SpecimenVolume v) {
+    return this == BOG && !v.layerActive() && v.deposit() == Deposit.BOG && capped(v)
+        && v.shells().size() == 1 && v.shells().get(0) == GeodeShell.MYCELIAL;
+  }
+
+  private static int sporeTrail(SpecimenVolume v, int i, int base) {
+    int x = x(i), y = y(i), z = z(i);
+    if (v.material(i) != Material.ROCK) return base;
+    // From below the rim, either way around the back leads to the outlet wall.
+    int dy = Math.abs(y - 11);
+    if (dy <= 2 && (z == 15 && inward(x) == 2 + dy
+        || radius(x) == 7 && (z == 3 + dy || z == 10 + dy)))
+      return dy == 0 ? MYCELIAL.signal : 0xeac2ae;
+    // Follow the actual roof over the beveled lip, then drop to the turquoise.
+    int dx = radius(x);
+    if (z == 0 && dx == 0 && y >= 4 && y % 3 != 0)
+      return y % 3 == 1 ? MYCELIAL.signal : 0xeac2ae;
+    if (dx <= 2 && (z == 15 && dx == 0 || (z - 1) % 5 == dx) && v.exposed(i, Direction.UP))
+      return dx == 0 ? MYCELIAL.signal : 0xeac2ae;
+    return base;
+  }
+
+  private static boolean rosin(SpecimenVolume v) {
+    return !v.layerActive() && v.deposit() == Deposit.PETRIFIED
+        && v.shells().equals(List.of(GeodeShell.AMBER, GeodeShell.MYCELIAL));
+  }
+
   private static boolean grainX(int i) {
     return y(i) / 3 % 2 == 0;
   }
@@ -173,8 +221,91 @@ public enum RegionalChallenge {
         && (radius(z(i)) == 7 || radius(z(i)) == 0);
   }
 
-  private static boolean stem(int i) {
-    return y(i) >= 3 && pillar(x(i), z(i)) == 0 || spores(i);
+  private static Stroke discharge(SpecimenVolume v, int hit) {
+    var cuts = new BitSet(CELLS);
+    var pending = new ArrayDeque<Integer>();
+    cuts.set(hit);
+    pending.add(hit);
+    while (!pending.isEmpty()) {
+      int i = pending.removeFirst();
+      // The zigzags step diagonally down in X. Follow horizontal junctions and
+      // the thickness of the central vein, but never climb or bridge a gap.
+      for (int dx = -1; dx <= 1; dx++) {
+        conduct(v, cell(x(i) + dx, y(i) - 1, z(i)), cuts, pending);
+        if (dx != 0) conduct(v, cell(x(i) + dx, y(i), z(i)), cuts, pending);
+      }
+      conduct(v, cell(x(i), y(i), z(i) - 1), cuts, pending);
+      conduct(v, cell(x(i), y(i), z(i) + 1), cuts, pending);
+    }
+    return new Stroke(cuts, 0);
+  }
+
+  private static void conduct(SpecimenVolume v, int i, BitSet cuts, ArrayDeque<Integer> pending) {
+    if (i != OUTSIDE && !cuts.get(i) && lightning(i) && v.material(i) == Material.ROCK) {
+      cuts.set(i);
+      pending.addLast(i);
+    }
+  }
+
+  // Fold all four caps onto the northwest one. The runner climbs each stair
+  // of the roof on its exposed face, including the riser at height 13.
+  private static int inward(int a) {
+    return Math.min(a, 15 - a);
+  }
+
+  private static boolean runner(int i) {
+    int a = inward(x(i)), b = inward(z(i));
+    if (a != 4 && b != 4) return false;
+    return switch (Math.min(a, b)) {
+      case 0 -> y(i) == 11 || y(i) == 12;
+      case 1 -> y(i) >= 12 && y(i) <= 14;
+      case 2 -> y(i) == 14 || y(i) == 15;
+      case 3 -> y(i) == 15;
+      default -> false;
+    };
+  }
+
+  private static boolean crown(int i) {
+    return y(i) == 15 && pillar(x(i), z(i)) == 0;
+  }
+
+  // Only face-connected living tissue conducts a pull. Cap rock must not
+  // short-circuit a broken runner, even where the two touch on the steps.
+  private static BitSet network(SpecimenVolume v, int hit) {
+    var seen = new BitSet(CELLS);
+    var pending = new ArrayDeque<Integer>();
+    seen.set(hit);
+    pending.add(hit);
+    while (!pending.isEmpty()) {
+      int i = pending.removeFirst();
+      for (var face : Direction.values()) {
+        int j = step(i, face);
+        if (j == OUTSIDE || seen.get(j)) continue;
+        if ((spores(j) || runner(j) || y(j) >= 3 && pillar(x(j), z(j)) == 0)
+            && v.material(j) == Material.ROCK) {
+          seen.set(j);
+          pending.addLast(j);
+        }
+      }
+    }
+    return seen;
+  }
+
+  private static boolean stump(SpecimenVolume v, int i) {
+    return crown(i) && v.material(i) == Material.ROCK
+        && network(v, i).stream().noneMatch(RegionalChallenge::spores);
+  }
+
+  private static Stroke pull(SpecimenVolume v, int hit, boolean brush) {
+    if (!brush || !(spores(hit) || stump(v, hit))) return new Stroke(new BitSet(), 0);
+    var cuts = network(v, hit);
+    if (cuts.stream().anyMatch(RegionalChallenge::crown)) {
+      int cap = plate(x(hit), z(hit));
+      for (int i = 0; i < CELLS; i++)
+        if (y(i) >= 12 && plate(x(i), z(i)) == cap && v.material(i) == Material.ROCK)
+          cuts.set(i);
+    }
+    return new Stroke(cuts, 0);
   }
 
   private static boolean spores(int i) {
@@ -184,6 +315,21 @@ public enum RegionalChallenge {
 
   private static boolean band(int x) {
     return x == 3 || x == 4 || x == 11 || x == 12;
+  }
+
+  private static boolean brushed(SpecimenVolume v, int x) {
+    return !rock(v, x < 8 ? 4 : 11, 14, 8);
+  }
+
+  private int amberColor(SpecimenVolume v, int x, int y, int z, int base) {
+    if (y >= 14) return signal;
+    if (y == 13 && capped(v) && !v.layerActive() && !v.hardened()) {
+      int edge = Math.min(x, 15 - x);
+      if ((edge == 4 && radius(z) <= 5 || edge == 5 && radius(z) == 0) && brushed(v, x))
+        return 0xfffad6;
+      if (radius(x, z) <= 1 && ready(v)) return signal;
+    }
+    return band(x) ? ridge : base;
   }
 
   private static boolean pipe(int x, int z) {
@@ -202,8 +348,35 @@ public enum RegionalChallenge {
         || (dz == 0 && Math.abs(dx) == 3);
   }
 
-  private static boolean bankTip(int x, int z) {
-    return z / 4 % 2 == 0 ? x <= 2 : x >= 13;
+  // Measure from the wide end. Packing already preserves the pose and the cut bars.
+  private static int along(SpecimenVolume v, int n, int x) {
+    return (n % 2 == 0) != (v.pose() == Pose.UPRIGHT) ? x : 15 - x;
+  }
+
+  // Trace the gravel spine across both bars and around the turn at the far bank.
+  private static boolean bendIntact(SpecimenVolume v, int n) {
+    if (n >= 3) return false;
+    int z = 4 * n + 1;
+    for (int x = 2; x <= 13; x++)
+      if (!rock(v, x, 12, z) || !rock(v, x, 12, z + 4)) return false;
+    int turn = along(v, n, 2) == 2 ? 13 : 2;
+    for (int dz = 1; dz <= 3; dz++)
+      if (!rock(v, turn, 12, z + dz)) return false;
+    return true;
+  }
+
+  private int riverColor(SpecimenVolume v, int x, int z) {
+    int n = z / 4;
+    int gravel = (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
+    if (v.layerActive() || n != bank(v)) return gravel;
+    int d = along(v, n, x);
+    boolean end = d <= 2 || d >= 13;
+    if (!bendIntact(v, n)) return end ? signal : gravel;
+    // A broad inlet narrows to a two-cell ripple and then a single bright point.
+    int row = z % 4;
+    boolean ripple = d <= 2 || row == 1 || d <= 9 && row == 2;
+    if (end) return ripple ? signal : 0x46b8af;
+    return ripple ? 0x397e82 : gravel;
   }
 
   private static boolean salt(int i) {
@@ -218,8 +391,42 @@ public enum RegionalChallenge {
     return y(i) + x(i) / 3;
   }
 
+  private static boolean rim(SpecimenVolume v, int x) {
+    return rock(v, x < 8 ? 3 : 12, 14, 8);
+  }
+
+  private static boolean cooled(SpecimenVolume v, int x) {
+    // Only a surviving rim can turn brittle. Two exposed floors still need two drills.
+    return rim(v, x) && !rim(v, 15 - x) && !rock(v, x < 8 ? 11 : 4, 12, 8);
+  }
+
+  private int cinderColor(SpecimenVolume v, int x, int y, int z, int base) {
+    if (y < 12) return base;
+    boolean channel = !v.layerActive() && radius(z) == 0 && x >= 2 && x <= 13;
+    if (y >= 13) {
+      if (cooled(v, x)) return channel ? 0xe5ffff : 0x82c8db;
+      return channel ? ridge : signal;
+    }
+    if (!rim(v, x)) return signal;
+    if (cooled(v, x)) return channel ? 0x82c8db : shadow;
+    return channel ? ridge : shadow;
+  }
+
   private static int vent(int x, int z) {
     return radius(x) > radius(z) ? (x < 8 ? 0 : 1) : (z < 8 ? 2 : 3);
+  }
+
+  // Each seam follows the stepped roof between the inner edges of two gold keys.
+  private boolean linked(SpecimenVolume v, int z) {
+    int row = z < 8 ? 4 : 11;
+    if (!rock(v, 4, 12, row) || !rock(v, 11, 12, row)) return false;
+    for (int x = 5; x <= 10; x++)
+      if (!rock(v, x, height(x, z), z)) return false;
+    return true;
+  }
+
+  private boolean seam(SpecimenVolume v, int x, int y, int z) {
+    return x >= 6 && x <= 9 && radius(z % 8 + 4) == 0 && y == height(x, z) && linked(v, z);
   }
 
   private static boolean fault(int x, int y, int z) {
@@ -266,11 +473,47 @@ public enum RegionalChallenge {
     };
   }
 
+  // The original center cut opens a 4x4 shaft. Each passage joins it from one
+  // outer wall. Check the entire route again at contact, including after packing.
+  private static boolean nestOpen(SpecimenVolume v) {
+    for (int x = 6; x <= 9; x++)
+      for (int z = 6; z <= 9; z++)
+        if (v.material(cell(x, 12, z)) != Material.AIR) return false;
+    return true;
+  }
+
+  private static boolean airwayOpen(SpecimenVolume v, Direction side) {
+    if (side.getAxis() != Direction.Axis.X) return false;
+    int start = side == Direction.WEST ? 0 : 10;
+    for (int x = start; x < start + 6; x++)
+      for (int y = 12; y <= 13; y++)
+        for (int z = 6; z <= 9; z++)
+          if (v.material(cell(x, y, z)) != Material.AIR) return false;
+    return true;
+  }
+
+  private static boolean airwayEdge(int i, Direction face) {
+    return radius(z(i)) < 2 && (face == Direction.WEST && x(i) == 0
+        || face == Direction.EAST && x(i) == 15);
+  }
+
+  private static boolean airwayMouth(int i, Direction face) {
+    return (y(i) == 12 || y(i) == 13) && airwayEdge(i, face);
+  }
+
+  static boolean broodLip(int i, Direction face) {
+    return y(i) == 11 && airwayEdge(i, face);
+  }
+
+  boolean ready(SpecimenVolume v, Direction side) {
+    return ready(v) && (this != BROOD || airwayOpen(v, side));
+  }
+
   boolean ready(SpecimenVolume v) {
     if (v.layerActive() || v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
     return switch (this) {
-      case AMBER -> !rock(v, 4, 14, 8) && !rock(v, 11, 14, 8);
-      case BROOD -> !rock(v, 8, 12, 8);
+      case AMBER -> brushed(v, 4) && brushed(v, 11);
+      case BROOD -> nestOpen(v) && (airwayOpen(v, Direction.WEST) || airwayOpen(v, Direction.EAST));
       case STARFALL -> !rock(v, 8, 15, 4) && !rock(v, 4, 15, 11) && !rock(v, 11, 15, 11);
       default -> false;
     };
@@ -294,8 +537,40 @@ public enum RegionalChallenge {
   }
 
   String hint(SpecimenVolume v) {
+    if (saltmarsh(v)) return "Follow the leaves down • Drill the low turquoise outlet";
+    if (truffle(v)) return "Follow the spores over the rim • Drill the low turquoise outlet";
+    if (this == PETRIFIED && rosin(v))
+      return "Drill pale ends sideways • Grain turns every three rows";
+    if (this == MYCELIAL && capped(v)) {
+      for (int x : new int[] {4, 11})
+        for (int z : new int[] {4, 11})
+          if (stump(v, cell(x, 15, z))) return "Broken runners • Brush the white stump on top";
+    }
+    if (this == CINDER && capped(v)) {
+      boolean west = rim(v, 3), east = rim(v, 12);
+      if (!west && !east) return "Drill each remaining gold floor";
+      if (cooled(v, 3) || cooled(v, 12)) return "Hammer the pale rim to break through its floor";
+      if (!west || !east) return "Drill the gold floor now to cool the other rim";
+    }
+    if (this == RIVERBED && capped(v)) {
+      int n = bank(v);
+      if (n == 3) return "Last bar • Brush either turquoise end";
+      if (!bendIntact(v, n)) return "Broken bend • Brush either turquoise end for one bar";
+    }
+    if (this == FAULTED && capped(v) && !linked(v, 3) && !linked(v, 4)
+        && !linked(v, 11) && !linked(v, 12)) return "Hammer the remaining gold keys";
+    if (this == BROOD && capped(v) && nestOpen(v)) {
+      boolean west = airwayOpen(v, Direction.WEST), east = airwayOpen(v, Direction.EAST);
+      if (!west && !east) return "Drill a gold airway from the east or west side";
+      String lip = west && east ? "either gold lip" : west ? "the west gold lip" : "the east gold lip";
+      return "Creative Cindercoil test • Empty hands on " + lip;
+    }
+    if (this == AMBER && capped(v) && !v.layerActive() && !v.hardened()) {
+      boolean west = brushed(v, 4), east = brushed(v, 11);
+      if (west != east) return "One thread exposed • Brush the " + (west ? "east" : "west") + " gold band";
+    }
     if (ready(v)) {
-      String helper = this == AMBER ? "Sapwing" : this == BROOD ? "Cindercoil" : "Orbit ray";
+      String helper = this == AMBER ? "Sapwing" : "Orbit ray";
       return helper + " needed • Creative test: use with empty hands";
     }
     return switch (this) {
@@ -319,29 +594,56 @@ public enum RegionalChallenge {
       case CORAL -> branch(i) ? y >= 11 ? signal : ridge : y % 3 == 0 ? shadow : stone;
       case HONEYCOMB -> nectar(i) ? signal : comb(x, z) ? shadow : y % 3 == 0 ? ridge : stone;
       case TUFA -> pore(i) ? shadow : y % 5 == 1 ? signal : ridge;
-      case DRIPSTONE -> y == 13 ? signal : y > 13 ? ridge : base;
-      case BOG -> outlet(i) ? signal : y >= 12 ? capped(v) ? shadow : ridge : base;
+      case DRIPSTONE -> {
+        if (y < 13) yield base;
+        if (y == 13) yield signal;
+        // Bend over both outward lips. Keep the recessed neck brighter than the seam.
+        yield Math.min(radius(x), radius(z)) == 4 ? 0xf6ce9b : ridge;
+      }
+      case BOG -> {
+        if (outlet(i)) yield signal;
+        int mud = y >= 12 ? capped(v) ? shadow : ridge : base;
+        if (saltmarsh(v)) yield reedTrail(v, i, mud);
+        yield truffle(v) ? sporeTrail(v, i, mud) : mud;
+      }
       case PETRIFIED -> {
         int a = grainX(i) ? x : z;
         int b = grainX(i) ? z : x;
+        // One full bundle on either side of the turn, aligned with the drill's 4x3 footprint.
+        if (y >= 9 && y <= 14 && radius(a) == 7 && b / 4 == 1 && rosin(v)
+            && v.material(i) == Material.ROCK) yield 0xffefc0;
         yield radius(a) % 4 == 3 ? (b + y) % 3 == 0 ? ridge : signal
             : (b + a / 6 + y) % 4 == 0 ? shadow : stone;
       }
       case FULGURITE -> lightning(i) ? signal : base;
       case LODESTONE -> radius(x) >= 5 ? y % 3 == 0 ? ridge : signal : y % 4 == 0 ? shadow : stone;
-      case MYCELIAL -> stem(i) ? signal : y >= 12 ? ridge : base;
+      case MYCELIAL -> spores(i) && capped(v) || stump(v, i) ? signal : runner(i) && capped(v) ? 0xeac2ae
+          : y >= 12 ? ridge : base;
       case SALT -> salt(i) ? (x + y / 2 + z) % 4 == 0 ? ridge : signal : base;
       case SHALE -> sheet(i) % 3 == 0 ? signal : sheet(i) % 3 == 1 ? shadow : stone;
       case MICA -> y < 12 ? base : r / 2 == petal(v) ? signal : r % 2 == 0 ? ridge : stone;
       case FAULTED -> y < 12 ? fault(x, y, z) ? shadow : base
+          : seam(v, x, y, z) ? 0x57dcff
           : pillar(x, z) <= 1 ? signal : pillar(x, z) == 3 ? shadow : ridge;
       case FROSTBOUND -> bubble(i) ? signal : y > 10 ? ridge : base;
-      case RIVERBED -> y < 12 ? base : z / 4 == bank(v) && bankTip(x, z) ? signal : (x / 3 + z / 2) % 2 == 0 ? ridge : stone;
-      case AMBER -> y >= 14 || ready(v) && y == 13 && r <= 2 ? signal : band(x) ? ridge : base;
+      case RIVERBED -> y < 12 ? base : riverColor(v, x, z);
+      case AMBER -> amberColor(v, x, y, z, base);
       case BASALT -> y >= 14 ? signal : y == 13 && pillar(x, z) < 3 ? 0xe6f3ff : base;
-      case CINDER -> y >= 13 || y == 12 && !rock(v, x < 8 ? 3 : 12, 14, 8) ? signal : y == 12 ? shadow : base;
+      case CINDER -> cinderColor(v, x, y, z, base);
       case WHISPERING -> y <= 12 ? base : (x - 2) / 4 == note(v) ? signal : ridge;
-      case BROOD -> y == 12 && (r < 2 || z < 7 && radius(x) == 1) ? signal : y >= 14 ? ridge : base;
+      case BROOD -> {
+        if (y == 12 && r < 2) yield BROOD_GOLD;
+        if (y == 12 && z < 6 && radius(x) == 1) yield 0xc47556;
+        if (y >= 11 && radius(z) < 2 && radius(x) >= 2 && !v.layerActive()
+            && capped(v) && nestOpen(v)) {
+          var side = x < 8 ? Direction.WEST : Direction.EAST;
+          boolean clear = airwayOpen(v, side);
+          if (clear ? broodLip(i, side) : airwayMouth(i, side)) yield BROOD_GOLD;
+          // Carry a dimmer trail over the rim to each remaining side target.
+          if (!clear && radius(z) == 0 && y == height(x, z)) yield 0xdf885c;
+        }
+        yield y >= 14 ? ridge : base;
+      }
       case MIRROR -> radius(x) <= 1 || y == 7 || y == 8 ? signal : radius(z) % 2 == 0 ? stone : ridge;
       case ORBIT -> r % 3 == 0 ? (y % 4 == 0 ? signal : ridge) : base;
       case VOID -> island(i) ? y % 4 == 3 ? signal : ridge : x % 4 == 0 ? shadow : stone;
@@ -375,8 +677,7 @@ public enum RegionalChallenge {
     if (this == BOG && y(hit) >= 12)
       return select(v, tool == Tool.BRUSH, i -> y(i) == y(hit));
     if (this == FULGURITE && lightning(hit) && tool == Tool.HAMMER)
-      return select(v, true, i -> y(i) <= y(hit) && (lightning(i)
-          || lightning(cell(x(i), y(i), Math.min(15, z(i) + 1)))));
+      return discharge(v, hit);
     if (this == REEDED && face == Direction.UP && tool == Tool.DRILL && reed(x(hit), z(hit)))
       return bundles(v, hit, face);
     if (this == PETRIFIED && tool == Tool.DRILL
@@ -491,20 +792,33 @@ public enum RegionalChallenge {
           i -> y(i) >= 12 && plate(x(i), z(i)) == quadrant);
       case BOG -> select(v, drill && outlet(hit), i -> outlet(i)
           || z(i) == 0 && radius(x(i)) <= 1 && y(i) >= 4);
-      case MYCELIAL -> select(v, brush && spores(hit), i ->
-          (stem(i) || y(i) >= 12) && plate(x(i), z(i)) == quadrant);
+      case MYCELIAL -> {
+        // Only the thin exposed riser can be nicked. Never bore into the cap.
+        if (drill && y == 13 && runner(hit)
+            && (x == 1 && face == Direction.WEST || x == 14 && face == Direction.EAST
+                || z == 1 && face == Direction.NORTH || z == 14 && face == Direction.SOUTH))
+          yield select(v, true, i -> i == hit);
+        yield pull(v, hit, brush);
+      }
       case MICA -> {
         int n = petal(v);
         yield select(v, brush && y >= 12 && radius(x, z) / 2 == n,
             i -> y(i) >= 12 && radius(x(i), z(i)) / 2 == n);
       }
-      case FAULTED -> select(v, hammer && y >= 12 && pillar(x, z) <= 1,
-          i -> (y(i) >= 12 || fault(x(i), y(i), z(i))) && plate(x(i), z(i)) == quadrant);
+      case FAULTED -> {
+        boolean pair = seam(v, x, y, z);
+        yield select(v, hammer && (pair || y >= 12 && pillar(x, z) <= 1),
+            i -> (y(i) >= 12 || fault(x(i), y(i), z(i)))
+                && (pair ? z(i) / 8 == z / 8 : plate(x(i), z(i)) == quadrant));
+      }
       case FROSTBOUND -> select(v, drill && bubble(hit) && face.getAxis() != Direction.Axis.Y,
           i -> (y(i) >= 12 || bubble(i)) && vent(x(i), z(i)) == vent(x, z));
       case RIVERBED -> {
         int n = bank(v);
-        yield select(v, brush && y >= 12 && z / 4 == n && bankTip(x, z), i -> y(i) >= 12 && z(i) / 4 == n);
+        int d = along(v, n, x);
+        boolean end = brush && y >= 12 && z / 4 == n && (d <= 2 || d >= 13);
+        int last = end && d <= 2 && bendIntact(v, n) ? n + 1 : n;
+        yield select(v, end, i -> y(i) >= 12 && z(i) / 4 >= n && z(i) / 4 <= last);
       }
       case AMBER -> select(v, brush && y >= 14, i -> y(i) >= 14 && x(i) / 8 == x / 8);
       case BASALT -> {
@@ -514,17 +828,24 @@ public enum RegionalChallenge {
             i -> y(i) >= (hot ? 14 : 12) && plate(x(i), z(i)) == quadrant);
       }
       case CINDER -> {
-        boolean rim = rock(v, x < 8 ? 3 : 12, 14, 8);
-        yield select(v, rim ? hammer && y >= 13 : drill && y == 12,
-            i -> y(i) >= (rim ? 13 : 12) && x(i) / 8 == x / 8);
+        boolean intact = rim(v, x);
+        int bottom = intact && !cooled(v, x) ? 13 : 12;
+        yield select(v, intact ? hammer && y >= 13 : drill && y == 12,
+            i -> y(i) >= bottom && x(i) / 8 == x / 8);
       }
       case WHISPERING -> {
         int next = note(v);
         yield select(v, hammer && y >= 13 && (x - 2) / 4 == next,
             i -> next == 2 ? y(i) >= 12 : y(i) >= 13 && (x(i) - 2) / 4 == next);
       }
-      case BROOD -> select(v, drill && face == Direction.UP && y == 12 && radius(x, z) < 2,
-          i -> y(i) >= 12 && radius(x(i), z(i)) < 2);
+      case BROOD -> {
+        if (face == Direction.UP)
+          yield select(v, drill && y == 12 && radius(x, z) < 2,
+              i -> y(i) == 12 && radius(x(i), z(i)) < 2);
+        yield select(v, drill && airwayMouth(hit, face) && nestOpen(v),
+            i -> (face == Direction.WEST ? x(i) < 6 : x(i) > 9)
+                && (y(i) == 12 || y(i) == 13) && radius(z(i)) < 2);
+      }
       case STARFALL -> select(v, hammer && y >= 13,
           i -> y(i) >= 13 && star(x(i), z(i)) == star(x, z));
       default -> throw new IllegalStateException("No cap for " + this);

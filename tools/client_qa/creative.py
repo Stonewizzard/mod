@@ -113,7 +113,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
     capture("creative-layered-brine")
     key("q")
     capture("creative-brine-dropped", 1.1)
-    (qa / "result.json").write_text(json.dumps({
+    (qa / "creative-result.json").write_text(json.dumps({
         "pass": True, "scope": "creative", "normal": len(normal["creativeContents"][MOD]),
         "geodes": len(normal["creativeContents"][GEODES]), "testing": len(testing["creativeContents"][TEST]), "operatorToggle": [False, True, False]
     }))
