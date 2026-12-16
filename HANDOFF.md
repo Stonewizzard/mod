@@ -2,14 +2,33 @@
 
 ## Pick up here
 
-### Workshop fittings · 15 December 2026
+### Multiblock handoff · 16 December 2026
 
-[PR #125](https://github.com/Stonewizzard/mod/pull/125) merged. Continue on [draft #126](https://github.com/Stonewizzard/mod/pull/126) and wait for a new merge request. Check the [Minecraft gallery](docs/workflows/workshop-fittings.md), including the views with the cursor visible.
+Start from the latest `main` including [PR #126](https://github.com/Stonewizzard/mod/pull/126). The [Minecraft gallery](docs/workflows/workshop-fittings.md) shows the current designs and cursor targets. The older review galleries below record discarded alternatives. Use a new PR for the next batch and wait for the player to request each merge.
 
-- The player chose **02C Moonfall** over the Still in the lineup photo. New builds also use **01A Basalt Wyrm**, **03A Bluefall Weir**, **04B Cartographer’s Archive**, **05A Cinderstamp**, **06A Far Kingdoms**, **08A Lanternheart** and **09B Spindle Hollow**. Leave the sculk pyramid for a separate review.
-- The [Workshop Builder](docs/playtest/README.md) shows one named design per workshop. Sneak-use cycles workshops. Plain use in air shows the size. Retain old design IDs for existing machines and append new frame pieces after the current groups.
-- Check both hoist chains and the gap next to the cup. The bath uses the ice rim to the right of the bowl, the willow uses the gold-rimmed lantern and the spider uses the blue silk knot. The [controls](docs/workflows/workshop-controls.md) still use the same ingredients, costs and Linking Rod. Preserve the flowing water, beeswax candle and clear path to the spider.
-- Finish texture and fit feedback before revisiting animation. The player wants to refine Moonfall’s motion and later have the spider lift a tool with its arms.
+**Next conversation.** Follow the player’s next screenshots or instructions. Finish any remaining texture and hitbox feedback before changing animations. Preserve everything outside the request. Give candid design feedback and show real Minecraft captures, including a view with the cursor for interaction changes. **Leave 07B, the sculk pyramid, for a separate review.**
+
+| Selected workshop | What to preserve |
+| --- | --- |
+| 01A Alloy Foundry · Basalt Wyrm | Floor-level loading, both hoist chains and the open gap beside the cup. The rear chain clears the molten stream. |
+| 02C Scaling Still · Moonfall | The crescent with twelve charge indicators is the chosen Still. The earlier lineup photo showed a different one. |
+| 03A Restoration Bath · Bluefall Weir | The droplet panel and hanging handle are gone. Tap the ice to the right of the bowl to preview, then sneak-use to confirm. The waterfall and spray let the cursor through. |
+| 04B Unveiling Table · Cartographer’s Archive | Beeswax candle with a steady wick and Minecraft flame on the ledgers. |
+| 05A Transfer Forge · Cinderstamp | Keep the selected forge and its donor intake. |
+| 06A Influence Altar · Far Kingdoms | Keep the Nether fortress, flowing lava and End city. |
+| 08A Soul Willow · Lanternheart | Use the linked rod on the gold-rimmed lantern to bank XP. |
+| 09B Tool repair · Spindle Hollow | Keep the track-free approach. Place the tool on the bed and tap the blue silk knot with the linked rod. |
+
+**Animation ideas still open**
+
+- [Moonfall distillation in game](docs/visuals/workshop-fittings/moonfall.mp4?raw=1). The player wants to refine the motion. The exact change is open. Start with `IronPressModel.moonfall` and `client/IronPressRenderer`. Check both distillation and infusion.
+- [Spindle Hollow repair in game](docs/visuals/workshop-fittings/spindle.mp4?raw=1). The player wants the spider to lift and work on the actual tool with its arms. The tool currently stays on the bed. Coordinate `SpiderWorkshops.hollow` with the item transform in `client/WorkshopRenderer`. Current Spindle Hollow uses array layout 11, design 1. `WorkshopArray` applies the repair and charges the linked bank once at activation, then runs a 24-tick pulse.
+
+**Reproduce and verify**
+
+- The [Creative Builder](docs/playtest/README.md) starts on the Foundry. Sneak-use once for Moonfall. Plain use in air shows the current name and size. New builds have one design per plan. Preserve older saved designs, frame IDs and [control costs](docs/workflows/workshop-controls.md).
+- In the [Java sources](src/main/java/com/example/examplemod), keep moving parts and `WorkshopBounds` aligned. Check all four facings, empty space, obstruction recovery and dismantling. Use Minecraft-scale pixels and purposeful materials. Avoid generic handles, badges, smooth cylinders and overlapping faces.
+- The reviewed code at `2c8d567` passed [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/49702080097) and the [Minecraft window run](https://github.com/Stonewizzard/mod/actions/runs/49702080078). Use `./gradlew runGameTestServer` for the full suite. The [workshop driver](tools/client_qa/workshops.py) records interactions in a real client. The `workshop_builder` scope includes the gallery. Check the [workflow path filters](.github/workflows/client-visual-qa.yml) for renderer-only changes.
 
 ## Earlier reviews
 
@@ -175,4 +194,4 @@ Refresh the checkpoint, next decision and links when the project changes directi
 
 ## Copy into a new chat
 
-> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read HANDOFF.md and AGENTS.md, then check for changes since the checkpoint. Use only the relevant deeper references. Preserve existing systems and saves. Check the parallel development briefs, open PRs and latest in-game evidence. Keep unfinished changes isolated. Treat the roadmap as context. My next request is …
+> We’re continuing Ancient Discoveries in Stonewizzard/mod on main after PR #126. Read AGENTS.md and the multiblock handoff at the top of HANDOFF.md first. Check the latest in-game gallery and preserve the selected designs and existing saves. Keep the sculk pyramid separate. Be critical of my ideas, show actual Minecraft screenshots or clips, and use GitHub PRs. Wait for me to request each merge. My next request is …

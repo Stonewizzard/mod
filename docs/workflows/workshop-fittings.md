@@ -37,7 +37,7 @@ All three new controls use the Runic Valve in the existing construction plan. Di
 
 ## Eight workshops in Minecraft
 
-These are daytime captures from the running Minecraft client. Each pair below opens at the original 1280 × 720 resolution. The Moonfall cycle and the spider’s arm movements are unchanged.
+These are daytime captures from the running Minecraft client. Each pair below opens at the original 1280 × 720 resolution. Watch the current [Moonfall distillation](../visuals/workshop-fittings/moonfall.mp4?raw=1) and [Spindle Hollow repair](../visuals/workshop-fittings/spindle.mp4?raw=1) before comparing future animation changes.
 
 ![Eight selected workshops in daylight](../visuals/workshop-fittings/lineup.jpg)
 
