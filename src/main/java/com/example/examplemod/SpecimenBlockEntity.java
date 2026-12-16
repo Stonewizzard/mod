@@ -292,6 +292,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
         AnvilWork.message(p, hint());
         return;
       }
+      if (challenge == RegionalChallenge.DRIPSTONE && tool == Tool.HAMMER
+          && hit.getDirection() == Direction.UP && y(i) >= 14) {
+        AnvilWork.message(p, "Step back • Hammer the pale neck sideways under the lip");
+        return;
+      }
       AnvilWork.message(
           p,
           switch (volume.material(i)) {

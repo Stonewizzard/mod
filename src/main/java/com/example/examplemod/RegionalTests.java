@@ -144,6 +144,17 @@ public final class RegionalTests extends GameTestInstance {
   private static void verifyDripstone(GameTestHelper h, SpecimenVolume v) {
     for (int x : new int[] {3, 12}) for (int z : new int[] {3, 12}) {
       int top = cell(x, 15, z), neck = cell(x, 13, z);
+      var tooth = RegionalChallenge.DRIPSTONE;
+      int dx = x == 3 ? -1 : 1, dz = z == 3 ? -1 : 1;
+      int seam = tooth.color(v, top);
+      check(h, seam != tooth.color(v, neck) && seam != tooth.color(v, cell(x - dx, 15, z - dz)),
+          "Distinguish the guide from the neck and plain ridge");
+      for (int y = 14; y <= 15; y++) for (int n = 0; n <= 2; n++) {
+        int a = cell(x + n * dx, y, z), b = cell(x, y, z + n * dz);
+        check(h, v.material(a) == Material.ROCK && v.material(b) == Material.ROCK
+            && tooth.color(v, a) == seam && tooth.color(v, b) == seam,
+            "Carry the guide over both lips");
+      }
       var face = z == 3 ? NORTH : Direction.SOUTH;
       check(h, v.visibleFrom(top, Direction.UP) && !v.preview(top, Direction.UP, Tool.HAMMER).changes()
           && v.work(top, Direction.UP, Tool.HAMMER) == v, "An overhead strike must leave the tooth intact");

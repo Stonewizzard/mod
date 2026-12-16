@@ -346,7 +346,12 @@ public enum RegionalChallenge {
       case CORAL -> branch(i) ? y >= 11 ? signal : ridge : y % 3 == 0 ? shadow : stone;
       case HONEYCOMB -> nectar(i) ? signal : comb(x, z) ? shadow : y % 3 == 0 ? ridge : stone;
       case TUFA -> pore(i) ? shadow : y % 5 == 1 ? signal : ridge;
-      case DRIPSTONE -> y == 13 ? signal : y > 13 ? ridge : base;
+      case DRIPSTONE -> {
+        if (y < 13) yield base;
+        if (y == 13) yield signal;
+        // Bend over both outward lips. Keep the recessed neck brighter than the seam.
+        yield Math.min(radius(x), radius(z)) == 4 ? 0xf6ce9b : ridge;
+      }
       case BOG -> outlet(i) ? signal : y >= 12 ? capped(v) ? shadow : ridge : base;
       case PETRIFIED -> {
         int a = grainX(i) ? x : z;
