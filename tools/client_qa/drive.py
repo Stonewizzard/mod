@@ -380,7 +380,12 @@ def run():
         click('row:0')
         expect(selected='corruption', section=0)
         capture('creative-manual')
-        return creative.run(QA, WINDOW, process, command, expect, capture, wait_for, physical)
+        creative.run(QA, WINDOW, process, command, expect, capture, wait_for, physical)
+        # Test the geodes we just checked in the catalog. The inventory is still open,
+        # so the regional driver's first Escape returns to the same test world.
+        (QA / 'result.json').replace(QA / 'creative-result.json')
+        import regional
+        return regional.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
         workshop_builder.run(QA, process, native_chat_command, expect, capture)
