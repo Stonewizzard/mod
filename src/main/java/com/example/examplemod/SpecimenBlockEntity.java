@@ -539,7 +539,70 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return owner != null && owner.current(now);
   }
 
-  /** Server-side contact phase. Movement and animation belong to the helper. */
+  /** Held by the helper for one invitation, including the paid trip back. */
+  static final class CindercoilSlide {
+    enum Phase { APPROACH, CONTACT, RETURN, DONE, CANCELLED }
+
+    private static final double STEP = 0.125;
+    private final CindercoilContact attempt;
+    private final Vec3 start;
+    private Vec3 expected;
+    private long last;
+    private boolean started;
+    private Phase phase = Phase.APPROACH;
+
+    CindercoilSlide(CindercoilContact attempt) {
+      this.attempt = attempt;
+      start = expected = attempt.helper.position();
+    }
+
+    Phase tick(long now) {
+      if (phase == Phase.DONE || phase == Phase.CANCELLED || started && now == last) return phase;
+      var mob = attempt.helper;
+      boolean returning = phase == Phase.RETURN;
+      if (!mob.isAlive() || mob.isPassenger() || mob.level() != attempt.study.level
+          || mob.position().distanceToSqr(expected) > 1e-12
+          || started && !returning && now != last + 1) return stop();
+      started = true;
+      last = now;
+      int sign = attempt.side.getStepX();
+      if (returning) {
+        double remaining = (start.x - mob.getX()) * sign;
+        if (remaining <= 1e-6) return phase = Phase.DONE;
+        double dx = sign * Math.min(STEP, remaining);
+        // Payment is final. Wait for a safe step without consulting the caller or nest.
+        if (!attempt.clearSlide(dx)) return phase;
+        if (!move(dx)) return stop();
+        if (remaining <= STEP + 1e-6) phase = Phase.DONE;
+      } else {
+        var box = mob.getBoundingBox();
+        double gap = sign < 0 ? attempt.study.worldPosition.getX() - box.maxX
+            : box.minX - (attempt.study.worldPosition.getX() + attempt.study.span());
+        if (phase == Phase.APPROACH && gap > 1.0 / 32) {
+          double dx = -sign * Math.min(STEP, gap - 1.0 / 64);
+          if (!attempt.approach(now, dx) || !move(dx)) return stop();
+        } else {
+          phase = Phase.CONTACT;
+          if (attempt.tick(now)) phase = Phase.RETURN;
+          else if (attempt.curl.finished) return stop();
+        }
+      }
+      return phase;
+    }
+
+    private boolean move(double dx) {
+      var mob = attempt.helper;
+      expected = mob.position().add(dx, 0, 0);
+      mob.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(dx, 0, 0));
+      return mob.position().distanceToSqr(expected) <= 1e-12;
+    }
+
+    private Phase stop() {
+      attempt.cancel();
+      return phase = Phase.CANCELLED;
+    }
+  }
+
   static final class CindercoilContact {
     static final int REST = 20 * 20;
     private static final String REST_UNTIL = "examplemod:cindercoil_rest_until";

@@ -2430,6 +2430,50 @@ public final class RegionalTests extends GameTestInstance {
             && ItemStack.matches(packed, be.pickup()), "Rest expires at the recorded tick");
         now = ready;
       }
+      fungus.setCount(2);
+      var start = feet.add(side.getStepX() * 1.5, 0, 0);
+      var edge = pos.relative(side, 2).south();
+      var prior = level.getBlockState(edge);
+      player.setGameMode(GameType.SURVIVAL);
+      pig.setPos(start);
+      var interrupted = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+      var slide = new SpecimenBlockEntity.CindercoilSlide(interrupted);
+      try {
+        slide.tick(now);
+        var moved = pig.position();
+        slide.tick(now++);
+        check(h, moved.distanceTo(start) == .125 && pig.position().equals(moved),
+            "Exactly one inward step per tick");
+        for (int i = 0; i < 3; i++) slide.tick(now++);
+        moved = pig.position();
+        player.setItemInHand(hand, fungus.copy());
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.CANCELLED
+            && !be.coilReserved(now) && pig.position().equals(moved) && fungus.getCount() == 2
+            && ItemStack.matches(packed, be.pickup()), "Changing offers during motion cancels before another step");
+        player.setItemInHand(hand, fungus);
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.CANCELLED,
+            "Restoring the offer alone cannot revive a cancelled invitation");
+        var retry = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        slide = new SpecimenBlockEntity.CindercoilSlide(retry);
+        for (int i = 0; i < 8 + hold - 1; i++) slide.tick(now++);
+        check(h, retry.contactTicks() == hold - 1 && fungus.getCount() == 2,
+            "Approach time does not count toward the squeeze");
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.RETURN
+            && fungus.getCount() == 1 && !RegionalChallenge.BROOD.awaitingRelease(be.volume()),
+            "Vent and pay on the last contact");
+        var paid = pig.position();
+        level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+        for (int i = 0; i < 4; i++) slide.tick(now++);
+        check(h, pig.position().equals(paid) && fungus.getCount() == 1,
+            "Pause at a blocked return without refunding or charging again");
+        level.setBlockAndUpdate(edge, prior);
+        for (int i = 0; i < 8; i++) slide.tick(now++);
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.DONE
+            && pig.position().distanceToSqr(moved) < 1e-12 && fungus.getCount() == 1,
+            "Return to the retry position exactly once");
+      } finally {
+        level.setBlockAndUpdate(edge, prior);
+      }
     } finally {
       pig.discard();
       player.setItemInHand(hand, ItemStack.EMPTY);
