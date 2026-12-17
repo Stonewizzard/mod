@@ -97,6 +97,9 @@ public final class WorkshopProcessTests {
     execute(h, transfer, p);
     check(h, transfer.donor.isEmpty() && ArtifactModifiers.read(transfer.target).size() == 2,
         "Extraction fills one vacancy and destroys one donor");
+    cinderstamp(h, 0, 10.5F, 13.5F);
+    cinderstamp(h, 8, 10.5F, 13.5F);
+    cinderstamp(h, 16, 12);
 
     var bath = new WorkshopProcess(WorkshopKind.BATH);
     load(bath, p, TARGET, StrengthViseTests.target());
@@ -171,6 +174,33 @@ public final class WorkshopProcessTests {
     player.setGameMode(GameType.SURVIVAL);
     player.getInventory().clearContent();
     return player;
+  }
+
+  private static void cinderstamp(GameTestHelper h, int choice, float... strikeZ) {
+    int hits = 0;
+    boolean touching = false;
+    for (float tick = 0; tick <= 50; tick += .25F) {
+      var pose = CinderstampMotion.sample(tick / 50, choice);
+      String at = "Cinderstamp choice " + choice + " at tick " + tick + " • ";
+      if (tick == 0 || tick == 50)
+        check(h, pose.targetZ() == 0 && pose.targetY() == 20 && pose.targetTilt() == 30
+            && pose.dieY() == 31, at + "Match the idle pose");
+      // A flat generated item is one texel thick across a sixteen-texel face.
+      float half = pose.targetSize() / 32;
+      check(h, pose.targetSize() == 10 && pose.dieY() >= pose.targetY() + half,
+          at + "The die must clear the target");
+      boolean contact = pose.dieY() == 16 + 2 * half;
+      if (contact) {
+        if (!touching) hits++;
+        check(h, hits <= strikeZ.length && pose.targetZ() == strikeZ[hits - 1]
+            && pose.targetTilt() == 90 && pose.targetY() == 16 + half,
+            at + "Hold the target flat on the bed under the die");
+        check(h, tick >= (choice == 16 ? 21 : hits == 1 ? 29 : 38) && pose.donorSize() == 0,
+            at + "No early strike");
+      }
+      touching = contact;
+    }
+    check(h, hits == strikeZ.length, "Cinderstamp choice " + choice + " needs " + strikeZ.length + " strikes");
   }
 
   private static void load(WorkshopProcess process, ServerPlayer player, WorkshopPort port, ItemStack item) {

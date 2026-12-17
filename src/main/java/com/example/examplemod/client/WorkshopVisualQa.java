@@ -14,7 +14,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Disposable scene. Only the player's real inputs load, activate or collect from a machine. */
+/** Disposable gallery with fixed-camera demonstrations and native player input checks. */
 final class WorkshopVisualQa {
   private static volatile BlockPos at;
   private static volatile BlockPos aim;
@@ -105,6 +105,15 @@ final class WorkshopVisualQa {
       case "shop_lens" -> detail(p, c.add(-1.52,2.31,1.33), c.add(-18./16,18./16,0), at.offset(-1,1,0));
       case "shop_stamp" -> detail(p, c.add(1.75,2.10,1.78), c.add(1,1.5,-.03), at.offset(1,1,0));
       case "shop_key" -> detail(p, c.add(1.35,1.88,2.14), c.add(1,1.5,7./16), at.offset(1,1,0));
+      case "shop_cinder_view" -> {
+        p.level().tickRateManager().setTickRate(20);
+        RegionalVisualQa.look(p, c.add(-1.3,3.16,3.68), c.add(-1,2.29,0));
+      }
+      case "shop_cinder_oblique" -> {
+        p.level().tickRateManager().setTickRate(10);
+        RegionalVisualQa.look(p, c.add(-2.22,2.79,2.39), c.add(-1.46,1.72,-.13));
+      }
+      case "shop_cinder_side" -> RegionalVisualQa.look(p, c.add(-.91,2.07,.87), c.add(0,1.38,-.52));
       case "shop_nether", "shop_end" -> {
         int side = action.equals("shop_nether") ? -1 : 1;
         detail(p, c.add(side*.42,1.68,2.84), c.add(side*15./16,9./16,7./16), at.offset(side,0,0));
@@ -155,6 +164,23 @@ final class WorkshopVisualQa {
     if (at != null && galleryDetail(p, action)) return;
     galleryTemple = false;
     var level = p.level();
+    if (action.equals("shop_cinder_confirm")) {
+      // Leave the camera fixed while the integrated server previews and confirms the selected roll.
+      if (level.getBlockEntity(at) instanceof WorkshopBlockEntity be && be.formed()
+          && be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design() == 0) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        try {
+          p.setShiftKeyDown(false);
+          be.process().use(p, hand, WorkshopPort.PULL);
+          p.setShiftKeyDown(true);
+          be.process().use(p, hand, WorkshopPort.PULL);
+        } finally {
+          p.setShiftKeyDown(false);
+        }
+        scene = action;
+      }
+      return;
+    }
     if (action.equals("shop_temple")) {
       level.removeBlock(at, false);
       for (var cell : BlockPos.betweenClosed(at.offset(-7,0,-7), at.offset(7,7,7)))
@@ -221,7 +247,8 @@ final class WorkshopVisualQa {
       scene = action;
       return;
     }
-    if (action.equals("shop_setup") || action.equals("shop_guardian") || action.equals("shop_press")) {
+    if (action.equals("shop_setup") || action.equals("shop_guardian") || action.equals("shop_press")
+        || action.equals("shop_cinder")) {
       guardian = action.equals("shop_guardian");
       at = p.blockPosition().above(5);
       for (int x = -12; x <= 12; x++)
@@ -235,7 +262,10 @@ final class WorkshopVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
-      if (action.equals("shop_press")) {
+      if (action.equals("shop_cinder")) {
+        // Three independent upgrades, then a matching donor to fill the annulled slot.
+        for (int i = 0; i < 7; i++) inv.setItem(i, i % 2 == 0 ? StrengthViseTests.target() : StrengthViseTests.donor());
+      } else if (action.equals("shop_press")) {
         for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.donor());
       } else {
         inv.setItem(0, new ItemStack(Items.LAVA_BUCKET));
@@ -243,10 +273,12 @@ final class WorkshopVisualQa {
         inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get()));
         inv.setItem(3, new ItemStack(Items.COPPER_INGOT));
       }
-      inv.setItem(4, StrengthViseTests.donor());
-      inv.setItem(5, StrengthViseTests.target());
-      inv.setItem(6, StrengthViseTests.donor());
-      inv.setItem(7, new ItemStack(AncientAnvilContent.RUNESTONE_ITEM.get()));
+      if (!action.equals("shop_cinder")) {
+        inv.setItem(4, StrengthViseTests.donor());
+        inv.setItem(5, StrengthViseTests.target());
+        inv.setItem(6, StrengthViseTests.donor());
+        inv.setItem(7, new ItemStack(AncientAnvilContent.RUNESTONE_ITEM.get()));
+      }
       p.inventoryMenu.broadcastChanges();
     }
     var kind = switch (action) {
@@ -254,7 +286,7 @@ final class WorkshopVisualQa {
       case "shop_still", "shop_press" -> WorkshopKind.STILL;
       case "shop_bath" -> WorkshopKind.BATH;
       case "shop_unveil" -> WorkshopKind.UNVEILER;
-      case "shop_transfer", "shop_brassworks", "shop_wraith" -> WorkshopKind.TRANSFER;
+      case "shop_cinder", "shop_transfer", "shop_brassworks", "shop_wraith" -> WorkshopKind.TRANSFER;
       case "shop_influence" -> WorkshopKind.INFLUENCE;
       case "shop_sculk" -> WorkshopKind.SCULK;
       case "shop_ring", "shop_cross" -> WorkshopKind.ARRAY;
@@ -268,7 +300,7 @@ final class WorkshopVisualQa {
       int layout = switch (action) {
         case "shop_ring" -> 2;
         case "shop_cross" -> 11;
-        case "shop_guardian", "shop_press", "shop_transfer", "shop_brassworks", "shop_wraith", "shop_sculk", "shop_bath", "shop_unveil" -> 1;
+        case "shop_guardian", "shop_press", "shop_cinder", "shop_transfer", "shop_brassworks", "shop_wraith", "shop_sculk", "shop_bath", "shop_unveil" -> 1;
         default -> 0;
       };
       var machine = WorkshopPattern.build(level, at, Direction.SOUTH, kind, layout);
@@ -347,6 +379,8 @@ final class WorkshopVisualQa {
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
     state.addProperty("shopScene", scene);
+    state.addProperty("shopTps", mc.level.tickRateManager().tickrate());
+    state.addProperty("shopHudHidden", mc.gui.hud.isHidden());
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
     state.addProperty("shopAltitude", mc.player.getY() - at.getY());
     state.addProperty("shopAtBed", mc.player.onGround() && Math.abs(mc.player.getY()-at.getY()) < .01
@@ -378,6 +412,14 @@ final class WorkshopVisualQa {
     state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));
     var rolls = ArtifactModifiers.read(p.target);
+    if (be.kind() == WorkshopKind.TRANSFER) {
+      var hand = mc.player.getMainHandItem();
+      state.addProperty("shopTargetCount", p.target.getCount());
+      state.addProperty("shopDonorCount", p.donor.getCount());
+      state.addProperty("shopRolls", rolls.size());
+      state.addProperty("shopHandCount", hand.getCount());
+      state.addProperty("shopHandRolls", ArtifactModifiers.read(hand).size());
+    }
     if (!rolls.isEmpty()) {
       state.addProperty("shopGrade", rolls.getFirst().scaling().name());
       state.addProperty("shopTier", rolls.getFirst().tierRank());

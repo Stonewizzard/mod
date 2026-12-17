@@ -29,7 +29,7 @@ Search **Workshop Builder** in Creative. It starts on the Foundry. Sneak-use onc
 | 02C Scaling Still · Moonfall | White crescent with amethyst edging, twelve glowing sockets, restrained Ancient Crystal inlays, angled telescope and open donor tray. Keep the rear ivory and free of backing and stars. The three phases sit on the pool. |
 | 03A Restoration Bath · Bluefall Weir | Water runs toward the bowl. Stepped ice stays still. The waterfall and spray let the cursor through. Tap the copper button on the right to preview, then sneak-use to confirm. |
 | 04B Unveiling Table · Cartographer’s Archive | Lit candle, both maps and [brass reading glass with jade grip](docs/visuals/workshop-optics/overhead.webp). Select with the lens, preview and confirm with the red stamp. |
-| 05A Transfer Forge · Cinderstamp | Donor intake, outer selection studs and center key for confirmation. Red warns of annulment. |
+| 05A Transfer Forge · Cinderstamp | [Two transfer blows and one annulment blow](docs/workflows/workshop-details.md#05a--cinderstamp). Keep the donor intake, selector studs and center key. Red warns of annulment. |
 | 06A Influence Altar · Far Kingdoms | Nether fortress, flowing lava and End city. Use the lower left button for Nether or lower right for End. Sneak-use the same button to confirm. |
 | 07B Sculk Temple · First Scream | Separate review. Placement commits permanent corruption immediately and costs 100 XP points in Survival. The sensor previews the risk. |
 | 08A Soul Willow · Lanternheart | Use the linked rod on the [gold-rimmed lantern](docs/workflows/workshop-fittings.md) to bank XP. |

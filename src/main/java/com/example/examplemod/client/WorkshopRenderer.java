@@ -196,7 +196,13 @@ public final class WorkshopRenderer
       poses.popPose();
       return;
     }
-    if (f.kind == WorkshopKind.FOUNDRY) {
+    if (f.kind == WorkshopKind.TRANSFER && f.layout == 1 && f.design == 0 && f.phase == WorkshopProcess.TREAT) {
+      var press = com.example.examplemod.CinderstampMotion.sample(f.progress, f.choice);
+      display(poses, collector, s.target, BRIGHT, 0, press.targetY(), press.targetZ(),
+          press.targetTilt(), press.targetSize(), OverlayTexture.pack(press.sheen(), false));
+      display(poses, collector, s.donor, BRIGHT, -48, press.donorY(), press.donorZ(),
+          press.donorTilt(), press.donorSize(), OverlayTexture.NO_OVERLAY);
+    } else if (f.kind == WorkshopKind.FOUNDRY) {
       float remaining = f.phase == WorkshopProcess.QUENCH ? 0 : 1 - smooth(f.progress);
       float x = s.donor == null || s.target == null ? 0 : 2.8F;
       float size = (x == 0 ? 10 : 6) * remaining;
@@ -239,13 +245,18 @@ public final class WorkshopRenderer
 
   static void display(PoseStack poses, SubmitNodeCollector collector,
       ItemStackRenderState item, int light, float x, float y, float size) {
+    display(poses, collector, item, light, x, y, 0, 30, size, OverlayTexture.NO_OVERLAY);
+  }
+
+  private static void display(PoseStack poses, SubmitNodeCollector collector, ItemStackRenderState item,
+      int light, float x, float y, float z, float tilt, float size, int overlay) {
     if (item == null || size < .2F) return;
     poses.pushPose();
     // From the front of a north-facing workshop, the player's right points west.
-    poses.translate(-x, y, 0);
-    poses.rotateDegrees(Axis.XP, 30);
+    poses.translate(-x, y, z);
+    poses.rotateDegrees(Axis.XP, tilt);
     poses.scale(size, size, size);
-    item.submit(poses, collector, light, OverlayTexture.NO_OVERLAY, 0);
+    item.submit(poses, collector, light, overlay, 0);
     poses.popPose();
   }
 
