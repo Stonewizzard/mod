@@ -1,5 +1,7 @@
 # Creaking Heart Bell · Annulment
 
+[Compare three animated variations of this bell](heart-bell-variants.md)
+
 ![The illuminated heart of a wooden bell suspended from a split pale oak at night](../visuals/creaking-heart-bell/grove.png)
 
 [Watch in the grove at night](../visuals/creaking-heart-bell/heart-at-night.mp4?raw=1) · [Daylight view](../visuals/creaking-heart-bell/heart-in-daylight.mp4?raw=1) · [Close-up of the strike](../visuals/creaking-heart-bell/heart-detail.mp4?raw=1)
