@@ -516,6 +516,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             command('regional_top')
             targets = [('north', 8, 4), ('west', 4, 11), ('east', 11, 11)]
             starts = {}
+            expected_sizes = {1272: 43, 3060: 31, 3067: 31}
+            reference_masks = {}
             for offset, (first, _, _) in enumerate(targets):
                 prefix = 'star-' if not offset else f'star-first-{first}-'
                 if offset:
@@ -538,6 +540,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                                  starArrival=first if cuts else 'none')
                     mask = set(aim['fieldPreviewCells'])
                     assert mask.isdisjoint(cuts) and hit in mask and len(mask) == aim['fieldPreview'], aim
+                    assert len(mask) == expected_sizes[hit], (first, hit, len(mask))
+                    if offset:
+                        assert mask == reference_masks[hit], (first, hit, mask ^ reference_masks[hit])
+                    else:
+                        reference_masks[hit] = mask
                     capture('regional-' + prefix + side, .4)
                     use()
                     cuts.update(mask)
