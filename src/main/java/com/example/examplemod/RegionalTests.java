@@ -2137,6 +2137,86 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos, false);
   }
 
+  // Simulate the point of contact and the server clock independently of a live creature.
+  private static void verifySingleAirway(GameTestHelper h, SpecimenBlockEntity be, Direction side) {
+    var lip = Vec3.atBottomCenterOf(be.getBlockPos()).add(.5 * side.getStepX(), 11.5 / 16, 0);
+    var other = side.getOpposite();
+    var saved = be.pickup();
+    var expected = RegionalChallenge.BROOD.release(be.volume());
+    var closed = new SpecimenBlockEntity.CindercoilCurl(be, other);
+    var stale = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < 43; i++) {
+      check(h, !closed.tick(lip.add(other.getStepX(), 0, 0), i) && !stale.tick(lip, i),
+          "No early vent on the two-drill route");
+    }
+    check(h, !closed.tick(lip.add(other.getStepX(), 0, 0), 43), "The sealed side refuses contact");
+    be.place(saved);
+    check(h, !stale.tick(lip, 43) && ItemStack.matches(saved, be.pickup()),
+        "Replacing the same study invalidates an unfinished curl");
+
+    var cuts = BitSet.valueOf(be.volume().cuts());
+    cuts.set(cell(side == Direction.WEST ? 0 : 15, 11, 8));
+    var damaged = saved.copy();
+    SpecimenBlockEntity.write(damaged, be.volume().withCuts(cuts, 0, false), 2);
+    be.place(damaged);
+    var missing = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < 44; i++)
+      check(h, !missing.tick(lip, i), "A missing lip cannot support a curl");
+
+    be.place(saved);
+    var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < 43; i++)
+      check(h, !curl.tick(lip, i), "Hold the lip through contact 43");
+    check(h, curl.tick(lip, 43) && Arrays.equals(be.volume().cuts(), expected.cuts())
+        && be.strokes() == 2 && be.volume().condition() == 100,
+        "Contact 44 releases a single prepared airway on " + side);
+  }
+
+  private static void verifyCindercoilCurl(GameTestHelper h, SpecimenBlockEntity be, Direction side) {
+    var pos = be.getBlockPos();
+    var other = side.getOpposite();
+    var lip = Vec3.atBottomCenterOf(pos).add(.5 * side.getStepX(), 11.5 / 16, 0);
+    var opposite = lip.add(other.getStepX(), 0, 0);
+    var saved = be.pickup();
+    var prepared = be.volume();
+    var nest = RegionalChallenge.BROOD;
+    check(h, nest.ready(prepared, side) && nest.ready(prepared, other), "Both passages prepared");
+    int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+    var obstruction = pos.relative(side).above();
+    var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold - 1; i++) {
+      check(h, !curl.tick(lip, i) && !curl.tick(lip, i), "Count contact once per tick");
+    }
+    h.getLevel().setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+    check(h, !curl.tick(lip, hold - 1), "An open opposite passage cannot rescue a blocked curl");
+    h.getLevel().removeBlock(obstruction, false);
+    for (int i = 0; i < hold; i++)
+      check(h, !curl.tick(lip, hold + i), "Clearing the approach needs a fresh invitation");
+
+    for (var miss : new Vec3[] {opposite, lip.add(0, 1.0 / 16, 0), lip.add(0, 0, .125),
+        lip.add(.1 * side.getStepX(), 0, 0), lip.add(-.01 * side.getStepX(), 0, 0)}) {
+      var misplaced = new SpecimenBlockEntity.CindercoilCurl(be, side);
+      for (int i = 0; i < hold; i++)
+        check(h, !misplaced.tick(miss, i), "Only outside contact with the chosen lip counts");
+    }
+    var interrupted = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold - 1; i++)
+      check(h, !interrupted.tick(lip, i), "No early release");
+    check(h, !interrupted.tick(lip, hold) && ItemStack.matches(saved, be.pickup()),
+        "A skipped tick preserves the packed study");
+
+    var retry = new SpecimenBlockEntity.CindercoilCurl(be, other);
+    var rival = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold - 1; i++)
+      check(h, !retry.tick(opposite, i) && !rival.tick(lip, i), "Separate curls cannot pool contact");
+    check(h, retry.tick(opposite, hold - 1) && !rival.tick(lip, hold - 1)
+        && !retry.tick(opposite, hold) && Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
+        && be.strokes() == 3 && be.volume().condition() == 100
+        && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(saved))
+        && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(saved)),
+        "Only the winning curl authorizes payment and the sealed find survives");
+  }
+
   private static void verifyPreparedNest(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
@@ -2187,6 +2267,7 @@ public final class RegionalTests extends GameTestInstance {
       useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared, "The Creative stand-in needs an empty offhand");
       player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+      var packedAirway = be.pickup();
       // Block the approach above the eye ray so the lip remains clickable.
       var obstruction = pos.relative(side).above();
       level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
@@ -2199,6 +2280,15 @@ public final class RegionalTests extends GameTestInstance {
           && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(sample))
           && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(sample)),
           "Creative release from " + side + " preserves work, condition and the sealed find");
+
+      be.place(packedAirway);
+      verifySingleAirway(h, be, side);
+      be.place(packedAirway);
+      player.setGameMode(GameType.SURVIVAL);
+      player.setItemInHand(MAIN_HAND, drill);
+      for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
+      useRegionalTarget(h, player, be, cell(15 - x, 12, 8), side.getOpposite());
+      verifyCindercoilCurl(h, be, side);
       level.removeBlock(pos, false);
     }
   }

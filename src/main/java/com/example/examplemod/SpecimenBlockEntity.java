@@ -525,6 +525,58 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
   }
 
+  /** One attempt from first contact. Only a true result authorizes spending the offering and charge. */
+  static final class CindercoilCurl {
+    static final int HOLD = 44;
+    private final SpecimenBlockEntity study;
+    private final SpecimenVolume prepared;
+    private final Direction side;
+    private int contacts;
+    private long lastTick;
+    private boolean finished;
+
+    CindercoilCurl(SpecimenBlockEntity study, Direction side) {
+      this.study = study;
+      this.prepared = study.volume;
+      this.side = side;
+    }
+
+    void cancel() {
+      finished = true;
+    }
+
+    boolean tick(Vec3 contact, long now) {
+      if (finished) return false;
+      if (study.volume != prepared || !study.canVentBrood(side, contact)
+          || contacts > 0 && now != lastTick && now != lastTick + 1) {
+        cancel();
+        return false;
+      }
+      if (contacts > 0 && now == lastTick) return false;
+      lastTick = now;
+      if (++contacts < HOLD) return false;
+      cancel();
+      var opened = RegionalChallenge.BROOD.release(prepared);
+      if (opened == prepared) return false;
+      study.update(opened);
+      return true;
+    }
+  }
+
+  private boolean canVentBrood(Direction side, Vec3 contact) {
+    if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
+        || server.getBlockEntity(worldPosition) != this || !RegionalChallenge.BROOD.ready(volume, side)
+        || !clearBroodApproach(server, side) || !accessible(server, null)) return false;
+    // The contact point on the animal must touch the outer face of the bright lip.
+    int n = span();
+    double face = worldPosition.getX() + (side == Direction.WEST ? 0 : n);
+    double gap = (contact.x - face) * side.getStepX();
+    double y = (contact.y - worldPosition.getY()) * volume.height() / n;
+    double z = (contact.z - worldPosition.getZ()) * SIZE / n;
+    return gap >= 0 && gap <= 1.0 / 32 && y >= 11 && y < 12 && z >= 6 && z < 10
+        && volume.material(cell(side == Direction.WEST ? 0 : 15, 11, (int) z)) == Material.ROCK;
+  }
+
   // Leave a two-block-high approach immediately outside the entire gold lip.
   // A large study can straddle two columns even when the clicked pixel is clear.
   private boolean clearBroodApproach(ServerLevel server, Direction side) {
