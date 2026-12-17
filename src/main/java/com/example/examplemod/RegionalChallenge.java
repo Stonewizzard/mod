@@ -509,8 +509,12 @@ public enum RegionalChallenge {
     return ready(v) && (this != BROOD || airwayOpen(v, side));
   }
 
+  boolean awaitingRelease(SpecimenVolume v) {
+    return !v.layerActive() && !v.hardened() && v.deposit().challenge == this && capped(v);
+  }
+
   boolean ready(SpecimenVolume v) {
-    if (v.layerActive() || v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
+    if (!awaitingRelease(v)) return false;
     return switch (this) {
       case AMBER -> brushed(v, 4) && brushed(v, 11);
       case BROOD -> nestOpen(v) && (airwayOpen(v, Direction.WEST) || airwayOpen(v, Direction.EAST));

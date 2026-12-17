@@ -125,11 +125,15 @@ public final class SpecimenBlock extends BaseEntityBlock {
       Player player,
       InteractionHand hand,
       BlockHitResult hit) {
-    if (stack.is(Items.HONEYCOMB) || stack.isEmpty() && player.getOffhandItem().is(Items.HONEYCOMB)) {
-      var amber = study(level, pos);
-      if (amber != null && RegionalChallenge.AMBER.ready(amber.volume())) {
+    var offering = stack.isEmpty() ? player.getOffhandItem() : stack;
+    // Even a rejected Brood offer can plant on the adjacent block if it reaches BlockItem.
+    boolean fungus = offering.is(Items.CRIMSON_FUNGUS) && !player.isShiftKeyDown();
+    if (fungus || offering.is(Items.HONEYCOMB)) {
+      var owner = study(level, pos);
+      if (owner != null && (fungus ? RegionalChallenge.BROOD.awaitingRelease(owner.volume())
+          : RegionalChallenge.AMBER.ready(owner.volume()))) {
         if (stack.isEmpty()) return InteractionResult.PASS;
-        amber.interact(player, hand, hit);
+        owner.interact(player, hand, hit);
         return InteractionResult.SUCCESS;
       }
     }

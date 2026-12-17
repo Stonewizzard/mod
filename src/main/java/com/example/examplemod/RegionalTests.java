@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,6 +30,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -2060,6 +2063,11 @@ public final class RegionalTests extends GameTestInstance {
 
   private static void useRegionalTarget(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
       int cell, Direction face) {
+    be.interact(player, MAIN_HAND, regionalTarget(h, player, be, cell, face));
+  }
+
+  private static BlockHitResult regionalTarget(GameTestHelper h, ServerPlayer player,
+      SpecimenBlockEntity be, int cell, Direction face) {
     var aim = Vec3.atLowerCornerOf(be.getBlockPos()).add(
         (x(cell) + .5) / SIZE, (y(cell) + .5) / be.volume().height(), (z(cell) + .5) / SIZE);
     var from = aim.add(2.5 * face.getStepX(), 2.5 * face.getStepY(), 2.5 * face.getStepZ());
@@ -2067,7 +2075,7 @@ public final class RegionalTests extends GameTestInstance {
     var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), aim,
         ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the regional target from " + face);
-    be.interact(player, MAIN_HAND, hit);
+    return hit;
   }
 
   // Exercise the server contract with simulated foot positions and ticks, without spawning a mob.
@@ -2260,6 +2268,45 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos, false);
   }
 
+  private static void verifyBroodOffer(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
+      int cell, Direction face) {
+    var level = h.getLevel();
+    var patch = be.getBlockPos().relative(face);
+    var ground = level.getBlockState(patch.below());
+    level.setBlockAndUpdate(patch.below(), Blocks.CRIMSON_NYLIUM.defaultBlockState());
+    var hit = regionalTarget(h, player, be, cell, face);
+    var packed = be.pickup();
+    var offer = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    for (var hand : new InteractionHand[] {MAIN_HAND, OFF_HAND}) {
+      player.setItemInHand(hand, offer.copy());
+      if (hand == OFF_HAND) {
+        var main = player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, hit);
+        check(h, main == InteractionResult.PASS, "Empty main hand must defer to the fungus");
+      }
+      var result = player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit);
+      check(h, result.consumesAction() && level.getBlockState(patch).isAir()
+          && level.getBlockState(patch.below()).is(Blocks.CRIMSON_NYLIUM)
+          && ItemStack.matches(offer, player.getItemInHand(hand))
+          && !player.getCooldowns().isOnCooldown(offer) && ItemStack.matches(packed, be.pickup()),
+          "Rejected " + hand + " offer on " + face + " must preserve the ground, fungus and nest");
+      player.setItemInHand(hand, ItemStack.EMPTY);
+    }
+
+    // Sneaking on the very same hit must still let vanilla plant here in Survival.
+    if (!player.getAbilities().instabuild) {
+      player.setItemInHand(MAIN_HAND, offer);
+      player.setShiftKeyDown(true);
+      player.gameMode.useItemOn(player, level, offer, MAIN_HAND, hit);
+      player.setShiftKeyDown(false);
+      check(h, level.getBlockState(patch).is(Blocks.CRIMSON_FUNGUS)
+          && player.getMainHandItem().getCount() == 1 && ItemStack.matches(packed, be.pickup()),
+          "Sneak-use must plant exactly one crimson fungus beside the " + face + " side");
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      level.removeBlock(patch, false);
+    }
+    level.setBlockAndUpdate(patch.below(), ground);
+  }
+
   private static void verifyPreparedNest(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
@@ -2292,6 +2339,7 @@ public final class RegionalTests extends GameTestInstance {
           "A packed center hole needs a side even in Creative");
 
       player.setGameMode(GameType.SURVIVAL);
+      verifyBroodOffer(h, player, be, lip, side);
       player.setItemInHand(MAIN_HAND, drill);
       for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
       useRegionalTarget(h, player, be, cell(x, 12, 8), side);
@@ -2299,9 +2347,13 @@ public final class RegionalTests extends GameTestInstance {
       check(h, be.strokes() == 2 && drill.getDamageValue() == 2 && prepared.cleared() == 64
           && nest.ready(prepared, side), "A second drill stroke opens the " + side + " airway");
       player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      verifyBroodOffer(h, player, be, lip, side);
+      verifyBroodOffer(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
+      verifyBroodOffer(h, player, be, cell(x, 10, 8), side);
       useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared, "Survival cannot stand in for the missing creature");
       player.setGameMode(GameType.CREATIVE);
+      verifyBroodOffer(h, player, be, lip, side);
       useRegionalTarget(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
       check(h, be.volume() == prepared, "A shut side cannot release the nest");
       useRegionalTarget(h, player, be, cell(x, 10, 8), side);
@@ -2319,7 +2371,8 @@ public final class RegionalTests extends GameTestInstance {
       level.removeBlock(obstruction, false);
       useRegionalTarget(h, player, be, lip, side);
       check(h, Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
-          && !nest.ready(be.volume()) && be.strokes() == 2 && be.volume().condition() == 100
+          && !nest.ready(be.volume()) && !nest.awaitingRelease(be.volume())
+          && be.strokes() == 2 && be.volume().condition() == 100
           && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(sample))
           && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(sample)),
           "Creative release from " + side + " preserves work, condition and the sealed find");

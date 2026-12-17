@@ -637,6 +637,12 @@ public final class SpecimenBlockEntity extends BlockEntity {
           : "A rested Sapwing needs a nearby log and a clear flight to the resin");
       return;
     }
+    if (held.is(Items.CRIMSON_FUNGUS) && challenge == RegionalChallenge.BROOD) {
+      var side = hit.getDirection();
+      AnvilWork.message(p, challenge.ready(volume, side) && RegionalChallenge.broodLip(i, side)
+          ? "No Cindercoil available • You keep the fungus" : hint());
+      return;
+    }
     // Keep the Creative shortcut available for puzzle testing.
     if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
         && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
