@@ -347,45 +347,71 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             capture('regional-brood-stripe-response', .5)
             expect(fieldVariant='BROOD', fieldCuts=0, fieldCondition=100, fieldReady=True)
             time.sleep(3.4)
-            command('regional_top')
-            s = expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16,
-                       fieldHit=8 + 12 * 16 + 8 * 256, fieldFace='UP', fieldRisk=0, fieldCuts=0)
-            capture('regional-brood-center', .4)
-            use()
-            counts['brood'] = s['fieldPreview']
-            expect(fieldVariant='BROOD', fieldCuts=counts['brood'], fieldCondition=100)
-            capture('regional-brood-drilled', .5)
-            key(9)
-            expect(fieldHeld='empty')
-            command('regional_view')
-            capture('regional-brood-ready')
-            use()
-            capture('regional-brood-center-only', .5)
-            expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
-            time.sleep(3.4)
-            command('regional_brood_mouth')
-            key(4)
-            s = expect(fieldVariant='BROOD', fieldRole=1, fieldFace='WEST', fieldReady=True,
-                       fieldHit=12 * 16 + 8 * 256, fieldPreview=48, fieldRisk=0, fieldCuts=16)
-            capture('regional-brood-mouth', .4)
-            use()
-            counts['broodWest'] = s['fieldPreview']
-            expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
-            key(9)
-            for side, x in (('east', 15), ('west', 0)):
-                command('regional_brood_' + side)
-                expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=side.upper(),
-                       fieldHit=x + 11 * 16 + 8 * 256, fieldCuts=64, fieldCondition=100)
-                capture('regional-brood-' + side, .4)
+            brood = {}
+            for opened, x in (('west', 0), ('east', 15)):
+                prefix = 'brood' if opened == 'west' else 'brood-east-first'
+                if opened == 'east':
+                    command('regional_brood_reset')
+                    key(2)
+                    expect(fieldHeld='find', fieldModel='examplemod:brood_geode', fieldFloor=True)
+                    use()
+                    expect(fieldVariant='BROOD', fieldCuts=0, fieldCondition=100)
+                    time.sleep(3.4)
+                    key(4)
+                command('regional_top')
+                s = expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16,
+                           fieldHit=8 + 12 * 16 + 8 * 256, fieldFace='UP', fieldRisk=0, fieldCuts=0)
+                capture('regional-' + prefix + '-center', .4)
+                center = set(s['fieldPreviewCells'])
                 use()
-                if side == 'east':
-                    capture('regional-brood-wrong-side', .5)
-                    expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
-            released = wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
-                     and t.get('fieldCondition') == 100, 'Creative Cindercoil stand-in')
-            print('BROOD_CREATIVE_WEST', released['fieldCuts'], flush=True)
-            command('regional_view')
-            clean('brood-open')
+                drilled = expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
+                assert set(drilled['fieldCutCells']) == center
+                counts['brood'] = len(center)
+                capture('regional-' + prefix + '-drilled', .5)
+                key(9)
+                expect(fieldHeld='empty')
+                command('regional_view')
+                capture('regional-' + prefix + '-ready')
+                use()
+                capture('regional-' + prefix + '-center-only', .5)
+                refused = expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
+                assert set(refused['fieldCutCells']) == center
+                time.sleep(3.4)
+                command('regional_brood_mouth' if x == 0 else 'regional_brood_mouth_east')
+                key(4)
+                s = expect(fieldVariant='BROOD', fieldRole=1, fieldFace=opened.upper(), fieldReady=True,
+                           fieldHit=x + 12 * 16 + 8 * 256, fieldPreview=48, fieldRisk=0, fieldCuts=16)
+                capture('regional-' + prefix + '-mouth', .4)
+                prepared = center | set(s['fieldPreviewCells'])
+                use()
+                after = expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
+                assert set(after['fieldCutCells']) == prepared
+                counts['brood' + opened.title()] = s['fieldPreview']
+                # Preserve the find and lower core. Each sample has its own rock mask.
+                expected = prepared.copy()
+                for cell in after['broodRock']:
+                    cx, cy, cz = cell % 16, cell // 16 % 16, cell // 256
+                    if cy >= 12 or (cy >= 4 and (cx < 2 or cx >= 14 or cz < 2 or cz >= 14)):
+                        expected.add(cell)
+                assert len(expected) > 416
+                key(9)
+                closed = 'east' if opened == 'west' else 'west'
+                for side, edge in ((closed, 15 - x), (opened, x)):
+                    command('regional_brood_' + side)
+                    expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=side.upper(),
+                           fieldHit=edge + 11 * 16 + 8 * 256, fieldCuts=64, fieldCondition=100)
+                    capture('regional-' + prefix + '-' + side, .4)
+                    use()
+                    if side == closed:
+                        capture('regional-' + prefix + '-wrong-side', .5)
+                        refused = expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
+                        assert set(refused['fieldCutCells']) == prepared
+                released = expect(fieldVariant='BROOD', fieldCuts=len(expected), fieldCondition=100)
+                assert set(released['fieldCutCells']) == expected
+                brood[opened] = {'closed': closed, 'prepared': sorted(prepared), 'released': sorted(expected)}
+                print('BROOD_CREATIVE_' + opened.upper(), len(expected), flush=True)
+                command('regional_view')
+                clean(prefix + '-open')
         if group == 5:
             command('regional_left')
             command('regional_top')
@@ -659,7 +685,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
-        'sapwing': trip, 'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
+        'broodCreative': brood, 'sapwing': trip, 'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
         'condition': 100, 'refusalFree': True,

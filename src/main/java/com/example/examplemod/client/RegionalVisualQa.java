@@ -130,6 +130,12 @@ final class RegionalVisualQa {
         nextBatch(player);
         return;
       }
+      case "regional_brood_reset" -> {
+        current = origin;
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(1, GeodeShell.unopened(SpecimenVolume.Deposit.BROOD));
+        player.inventoryMenu.broadcastChanges();
+      }
       case "regional_rosin" -> {
         current = origin;
         player.level().removeBlock(current, false);
@@ -219,10 +225,10 @@ final class RegionalVisualQa {
       case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
       // Look straight down at the gold approach stripe (9, 12, 3), outside the nest.
       case "regional_brood_stripe" -> look(player, foot.add(.09375, 3.1, -.28125), foot.add(.09375, 0, -.28125));
-      // Stay in the gap between samples. Sight the west channel or the lip below either exit.
-      case "regional_brood_mouth", "regional_brood_west", "regional_brood_east" -> {
-        double height = action.equals("regional_brood_mouth") ? .78125 : .71875;
-        double side = action.equals("regional_brood_east") ? 1.15 : -1.15;
+      // Stay in the gap between samples. Sight either channel or the lip below either exit.
+      case "regional_brood_mouth", "regional_brood_mouth_east", "regional_brood_west", "regional_brood_east" -> {
+        double height = action.startsWith("regional_brood_mouth") ? .78125 : .71875;
+        double side = action.endsWith("_east") ? 1.15 : -1.15;
         look(player, foot.add(side, height, .03125), foot.add(0, height, .03125));
       }
       case "regional_river_west", "regional_river_east", "regional_river_next_west", "regional_river_next_east" -> {
@@ -329,12 +335,13 @@ final class RegionalVisualQa {
     state.addProperty("fieldFloor", hit != null && hit.getBlockPos().equals(at.below()));
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
-    if (actorId >= 0 && v.deposit() == SpecimenVolume.Deposit.AMBER && v.cleared() == 120
-        && held.is(Items.HONEYCOMB)) {
+    boolean brood = v.deposit() == SpecimenVolume.Deposit.BROOD;
+    if ((brood && v.cleared() == 64) || (actorId >= 0 && v.deposit() == SpecimenVolume.Deposit.AMBER && v.cleared() == 120
+        && held.is(Items.HONEYCOMB))) {
       var rock = new java.util.BitSet();
       for (int i = 0; i < SpecimenVolume.CELLS; i++)
         if (v.material(i) == SpecimenVolume.Material.ROCK) rock.set(i);
-      state.add("sapRock", cells(rock));
+      state.add(brood ? "broodRock" : "sapRock", cells(rock));
     }
     state.addProperty("fieldVariant", v.deposit().name());
     state.addProperty("fieldPose", v.pose().name());
@@ -343,7 +350,7 @@ final class RegionalVisualQa {
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
-    boolean traceCells = v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
+    boolean traceCells = brood || v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
     if (traceCells) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);
