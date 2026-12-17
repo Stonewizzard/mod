@@ -433,3 +433,23 @@ The design judge called for separate preflight and airborne responses. The movin
 The prepared study stayed at 120 cleared cells and two honeycomb through the interruption on contact seven and the retry through contact nine. Release spent exactly one. Original PNGs are under `captures/sapwing-*`. The window shows one-block Amber. The server exercised a live adult on two blocks and stand-ins on three. No human discovery test. Next review Brood and its Cindercoil interaction, then Starfall and the Orbit ray. Keep the remaining comparisons open.
 
 **Repeatability.** The [next window run](https://github.com/Stonewizzard/mod/actions/runs/49981540196/job/154063532590) exposed a QA mistake. The two separately placed specimens finished at 912 and 892 cells. Their rock layouts can differ. The regression now reads each prepared rock mask before inviting the Sapwing, independently computes the expected crown and four band ends, and checks exact cell identities before and after release for each route. Gameplay is unchanged.
+
+## Brood airways and Cindercoil contact · draft #136
+
+**Player puzzle passes automated review.** [Client driver](https://github.com/Stonewizzard/mod/commit/9a632e139dac4aa2903698a2deccc7f8d1a0986e) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/49991282809/job/154095433488) · [216 original PNGs, video and result.json](https://github.com/Stonewizzard/mod/actions/runs/49991282809/artifacts/17087788145). The regional route placed two fresh Brood geodes. Each center preview and cut covered 16 cells. Each side drill added 48. The empty-hand Creative test refused the center alone and the closed side. Both releases preserved condition 100. West cleared 1,408 cells and east 1,406. The two rock masks differ at y 4. Neither release touched the lower four rows or the protected middle below the roof.
+
+The reviewer spotted that an overview click could miss the lip. The driver now checks the face and cell at y 11 before each attempt and waits for the drill hint to expire before trying the wrong side. The judge checked 22 reduced window captures. The center-only response refreshes the airway prompt. The wrong-side response names the correct lip. The opening narrows the shoulder from sixteen cells to twelve above the broad foot. The exact masks are in `broodCreative`. A human discovery test remains open.
+
+| Center target | Both choices after drilling | Center alone refused |
+| --- | --- | --- |
+| ![Cursor over the gold center](brood/center.jpg) | ![Two trails exposed](brood/drilled.jpg) | ![Prompt at the sealed lip](brood/center-only.jpg) |
+| **West drill** | **East refused** | **West lip** |
+| ![West mouth](brood/mouth.jpg) | ![West prompt at east](brood/wrong-side.jpg) | ![West contact](brood/west.jpg) |
+| **East drill** | **West refused** | **East lip** |
+| ![East mouth](brood/east-first-mouth.jpg) | ![East prompt at west](brood/east-first-wrong-side.jpg) | ![East contact](brood/east-first-east.jpg) |
+| **Before either passage** | **West release** | **East release** |
+| ![Broad shoulder](brood/ready.jpg) | ![West opened](brood/open.jpg) | ![East opened](brood/east-first-open.jpg) |
+
+**Server contact passes with simulated points.** [Curl implementation and tests](https://github.com/Stonewizzard/mod/commit/2721ae83696cdc2dbd7519b79990c9a1ee0798b2) · [all 78 required GameTests passed after removing the temporary frame export](https://github.com/Stonewizzard/mod/actions/runs/49992746523/job/154100094360). The design judge required keeping the chosen side when both passages are available. An obstruction on contact 44 ends that attempt even when the other side remains clear. A fresh attempt on the opposite side works. Only one competing curl can signal success. Independent review added single-airway wins from both sides, a missing lip, and replacement of the packed study. Duplicate ticks, skipped ticks and misplaced contact cannot advance a release. These fixtures exercise one-block specimens with simulated timing. They have no actor, inventory payment or charge.
+
+**Next** — Keep Brood unchecked until live Cindercoil integration passes. Test crimson fungus through the actual block interaction in both hands, including a rejected offering above plantable ground. Check for accidental planting or consumption. Bind the caller and adult to the chosen lip, check safe access including lava and larger footprints, and verify interruption, retry, one payment and cooldown. Capture approach, tail hook, squeeze, vent and uncurl. Then review Starfall and the Orbit ray. No change to distribution, random Layered, named routes or the other shells.
