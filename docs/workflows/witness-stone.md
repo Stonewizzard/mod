@@ -1,10 +1,39 @@
-# Creaking Heart Bell · Witness Stone
+# Creaking Heart Bell · W5 selected for Annulment
 
-**Start with the [angled comparison](../visuals/witness-stone/angled.mp4?raw=1), then [watch from the front](../visuals/witness-stone/axis.mp4?raw=1).** Both bells hang from H2. On the left, W1 strikes the stone. On the right, W5 swings toward the player and rings against its own clapper. The three eyes on the stone wake in both versions.
+[Watch W5 from player height](../visuals/witness-stone/w5-player.mp4?raw=1) · [Three-quarter view](../visuals/witness-stone/sway-h2-day.mp4?raw=1) · [Under the rim](../visuals/witness-stone/sway-under.mp4?raw=1) · [At night](../visuals/witness-stone/sway-h2-night.mp4?raw=1)
+
+![W5 at the forward limit of its swing, seen from player height in the pale oak grove](../visuals/witness-stone/w5-player.png)
+
+**W5 pairs the H2 Weeping Bough with the original R5 Witness Stone.** The bell swings front to back. Its clapper strikes the inside of the near lip once. The stone stays to the right, clear of the swing, with no striking pad. Its three eyes wake and light travels down the fissure.
+
+The component stays on the stump. A single rune rises just to its right, turns red and shatters as the bell rings. This keeps the loss of a random unlocked modifier distinct from the loss of the component.
+
+The selection covers the design and motion. The [Transfer Forge controls and Annulment rules](workshop-controls.md) remain in place.
+
+<details>
+<summary>Motion reference for W5</summary>
+
+The study runs for 188 poses at 32 samples per second. The times below start at the first pose, after the recording lead-in. They describe the mockup only.
+
+| Time | Motion |
+| --- | --- |
+| 0 s | The bell and clapper hang upright. The axle runs left to right. |
+| 1.31 s | The bell tips 4.5° toward the player as the heart wakes. |
+| 2.19 s | The shell rocks back 7.2°. The clapper trails behind. |
+| 3.06 s | The shell swings forward 21.5°. The clapper reaches 24° relative to the shell and its iron shoulder catches the inner lip. Poses 98–101 hold one strike. |
+| 3.66 s | The shell rebounds 6.8° away from the player. Successive swings diminish until both parts hang upright again. |
+
+</details>
+
+## Swing comparison
+
+[Watch from an angle](../visuals/witness-stone/angled.mp4?raw=1) · [Watch from the front](../visuals/witness-stone/axis.mp4?raw=1)
+
+Both bells hang from H2. On the left, W1 strikes the stone. On the right, W5 swings toward the player and rings against its own clapper. The three eyes on the stone wake in both versions.
 
 ![W1 swinging into the stone and W5 swinging toward the player, seen from the same angle](../visuals/witness-stone/angled.png)
 
-**I’d keep W5 for the movement.** The lip lifts toward the player, the weight inside catches up and the two swing apart on the rebound. The [view from underneath](../visuals/witness-stone/sway-under.mp4?raw=1) shows the contact around 3.3 seconds into the recording. **W1 is easier to read head-on.** Even at a distance you can see the gap close between the rim and the stone.
+**W5 shows the weight of the bell.** The lip lifts toward the player, the weight inside catches up and the two swing apart on the rebound. The [view from underneath](../visuals/witness-stone/sway-under.mp4?raw=1) shows the contact around 3.3 seconds into the recording. **W1 is easier to read head-on.** Even at a distance you can see the gap close between the rim and the stone.
 
 [Compare the two at impact from the front](../visuals/witness-stone/axis.png) · [Return to the original R5](heart-bell-ringing.md#r5--witness-stone)
 

@@ -1,6 +1,6 @@
 # Hollow Bell · three designs for Annulment
 
-[See the second round of Ossuary Bell designs and animated strikes](ossuary-bells.md)
+**[Selected for Annulment · W5 Creaking Heart Bell](witness-stone.md)** · [Second round of Ossuary Bell designs](ossuary-bells.md)
 
 ![Three Minecraft mockups with the same component, from left to right, A under timber eaves, B between ivory tusks and C inside a sun wheel](../visuals/annulment-studies/lineup.png)
 
