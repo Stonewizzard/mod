@@ -641,3 +641,15 @@ The invitation retains the placed owner and its study. A changed result updates 
 The design judge reviewed 24 reduced frames and three roof crops against the previous run. All nine cursors centered on their stars. The client checked exact cut sets and 100 condition again after the prepared view. All three STARFALL_PREPARED traces retained the starting side through 43 cells at 1272 and 31 each at 3060 and 3067. REGIONAL_NATIVE_PASS confirmed 105 cuts. A fragment partly covered the east chevron but the filled socket remained clear. This route ends at preparation. No human playtest ran.
 
 **Next** — Draw the curved trail and StarfallArc preview. Connect the socket and center pad controls to StarfallInvitation, preserving reach and permission checks. Creative still has the unrestricted shortcut and Survival lacks the controls. Capture the legacy choice, late obstruction, free redirect and single release with cursor and before/after views. Keep live Orbit ray work separate.
+
+## Starfall damaged studies and missing corners · draft #136
+
+**Server checks passed. Starfall remains open.** [09c3d2f](https://github.com/Stonewizzard/mod/commit/09c3d2f4e2a1cbd61b7cb44a8eba19ab88bb736b) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50172624522/job/154724526393). No player controls or gameplay rules changed.
+
+The regional test now places each tip pose on two- and three-block footprints with condition 88 and seven strokes. The far upper corner starts empty because mining a part would destroy the owner. Even with a clear north arc, the incomplete study refused confirmation and westward redirection. Both refusals kept the same live study and packed item. Adding just that corner enabled a free redirect and one release. The test checks condition, wear and the sealed find. Independent review prompted separate checks for the packed size and a distinct release result.
+
+**Minecraft preparation regression** · [North](starfall/preparation-north.jpg) · [West](starfall/preparation-west.jpg) · [East](starfall/preparation-east.jpg) · [Client log](https://github.com/Stonewizzard/mod/actions/runs/50172624493/job/154724487635) · [Original captures](https://github.com/Stonewizzard/mod/actions/runs/50172624493/artifacts/17170893745)
+
+The design judge compared 24 reduced frames and three roof crops with the previous sheets. All nine cursors centered on their stars. The filled socket, matching rim and gold pad stayed clear after the hint faded. Debris partly hid an unselected socket on north and west. All three STARFALL_PREPARED traces kept the first side through 43 + 31 + 31 cuts. REGIONAL_NATIVE_PASS confirmed 105. The client ended at preparation. Damaged and incomplete studies, redirect and release have server coverage only. No human playtest ran.
+
+**Next** — Show the curved trail and flight preview. Connect the sockets and center pad to the placed invitation with reach and permission checks. Capture legacy selection, late obstruction, free redirect and single release with before, cursor and after views. Keep the live Orbit ray separate.
