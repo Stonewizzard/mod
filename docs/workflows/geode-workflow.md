@@ -538,3 +538,15 @@ The design judge recommended one adult per study across both lips. The first val
 ![Brood preparation, cursor and refusal on both lips](brood/offers/slide.jpg)
 
 **Next** — Brood remains open. Give a live adult Cindercoil ownership of the slide, require a hit on the chosen lip and keep the no-helper refusal. Capture the hook, squeeze, payment, vent and uncurl from an oblique angle that shows the flank and held count. Verify interruption and retry in the live client before Starfall. No human playtest ran.
+
+### Brood adult selection and caller ownership · draft #136
+
+[Selection](https://github.com/Stonewizzard/mod/commit/1f45e864b9bc51c191204140c5e4b310efe5a0c0) · [Reviewed tests](https://github.com/Stonewizzard/mod/commit/2d4660ec71c4d4ed84558754e56fb2754ad2c583) · [78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50075597962/job/154384455590) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50075598036/job/154382508555) · [Capture archive](https://github.com/Stonewizzard/mod/actions/runs/50075598036/artifacts/17127253015)
+
+**Server verdict** — The invitation selects the nearest eligible flank on the offered side. The design judge flagged an adult aligned with a missing contact cell and a blocked lane beyond the first step. Selection checks the projected support cell and the full sweep before reserving. An adult already at the lip earns no free contact. Pig stand-ins exercised opposite sides, a blocked lane, a nearer juvenile, interruption and a second invitation. The independent reviewer found that the caller test also reused the adult or study. The revised test uses a different adult, second study and offhand, then repeats the invitation after expiry. The first build of the reviewed tests failed only in sculk_collar. All 78 passed on the same revision without changing sculk.
+
+**Client verdict** — REGIONAL_NATIVE_PASS. The reviewer caught an empty main hand masking an offhand cooldown. The fixture now remembers any observed cooldown on the fungus itself. West main hand hit 2224 and east offhand hit 2239. Both refusals kept two fungi, 64 cuts, condition 100 and bare soil with no observed cooldown. Both Creative masks matched 1,408 cells. Compared with the [previous run](brood/offers/slide.jpg), the cursor still sits on gold and both refusal messages are legible. The rows show preparation, aim and refusal, with west on the left. Reviewed the six window captures through the Actions montage and checked the route log. The original PNGs and result.json remain in the archive and were not separately extracted.
+
+![West and east Brood offers after the invitation checks](brood/offers/selection.jpg)
+
+**Next** — Brood stays open. The live offer now checks the first visible face, cell and outside eye position. Only the tests supply candidates. Bind the selector to nearby adult Cindercoils, store the winning slide on that adult, tell the player to keep holding the fungus and preserve the no-helper refusal. Verify interruption, retry, hook, squeeze, payment, vent and return with an oblique client view before Starfall. No human playtest ran.
