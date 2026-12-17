@@ -32,6 +32,10 @@ public interface WorkshopGeometry {
     beam(-rgb, x, y, z, X, Y, Z, width);
   }
 
+  /** One corner of the folding cobweb, with coordinates in model pixels and texels. */
+  record SilkVertex(float x, float y, float z, float u, float v) {}
+  default void sheet(SilkVertex a, SilkVertex b, SilkVertex c, SilkVertex d) {}
+
   /** A rigid leg section in the XY plane. The center line starts at (x,y)
    * and runs along (dx,dy). The perpendicular (wx,wy) spans half its width. */
   record Limb(float x, float y, float z, float dx, float dy, float depth, float wx, float wy) {

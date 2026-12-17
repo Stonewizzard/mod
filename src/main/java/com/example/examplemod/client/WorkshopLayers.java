@@ -70,6 +70,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     current.add(m -> m.thread(rgb, x, y, z, X, Y, Z, w));
   }
 
+  @Override public void sheet(SilkVertex a, SilkVertex b, SilkVertex c, SilkVertex d) {
+    current.add(m -> m.sheet(a, b, c, d));
+  }
+
   @Override public void limb(int rgb, Limb part) {
     current.add(m -> m.limb(rgb, part));
   }
@@ -148,9 +152,11 @@ final class WorkshopLayers implements WorkshopGeometry {
     var level = Minecraft.getInstance().level;
     int frame = strip.count == 1 || level == null ? 0
         : strip.order[Math.floorMod(level.getGameTime() / strip.duration, strip.order.length)];
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
+    var type = name.equals("cobweb") ? RenderTypes.entityCutout(texture) : RenderTypes.entitySolid(texture);
+    collector.submitCustomGeometry(poses, type, (pose, vertices) -> {
       var mesh = new WorkshopMesh(pose, vertices, light);
       mesh.tile = tile;
+      mesh.spindleWrap = name.equals("workshop/spindle_wrap");
       mesh.frameHeight = 1F / strip.count;
       mesh.frame = frame;
       mesh.flow = name.endsWith("_flow");

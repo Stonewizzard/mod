@@ -31,7 +31,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
 
   // Measure the emitted silk separately from the solid, pickable cuboids.
   private int threads;
-  private float left, right, bottom, top, silkArea;
+  private float left, right, bottom, top, silkArea, texels;
+  private SilkVertex center, upper, lower;
   private boolean wrapped, binding;
   @Override public boolean cocoon() { return wrapped; }
   private SpindlePose pose;
@@ -86,15 +87,38 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       if (nearKnot(i,x,y,z,.01F) && atTool(X,Y,Z)) anchorsOnTool[i] = new SpindleWeave.Point(X,Y,Z);
       if (nearKnot(i,X,Y,Z,.01F) && atTool(x,y,z)) anchorsOnTool[i] = new SpindleWeave.Point(x,y,z);
     }
-    if (threads++ == 0) {
-      left = right = x;
-      bottom = top = y;
-    }
-    left = Math.min(left, Math.min(x, X));
-    right = Math.max(right, Math.max(x, X));
-    bottom = Math.min(bottom, Math.min(y, Y));
-    top = Math.max(top, Math.max(y, Y));
+    threads++;
     silkArea += length * width;
+  }
+
+  @Override public void sheet(SilkVertex a, SilkVertex b, SilkVertex c, SilkVertex d) {
+    if (!"cobweb".equals(material) || a.u() >= b.u() || a.v() >= d.v()
+        || a.u() != d.u() || b.u() != c.u() || a.v() != b.v() || c.v() != d.v())
+      throw new IllegalStateException("Invalid Spindle web patch at " + pose.tick());
+    for (var p : List.of(a,b,c,d)) {
+      if (!Float.isFinite(p.x()+p.y()+p.z()+p.u()+p.v()) || p.u()<0 || p.u()>16 || p.v()<0 || p.v()>16)
+        throw new IllegalStateException("Spindle cobweb exceeded its texture at " + pose.tick());
+      // A fully extended mandible housing reaches 5.65 pixels below the
+      // head. Before winding, the upper web passes behind both housings.
+      if (p.y() < 15 || p.y() > pose.headY() || pose.tick() <= 86
+          && p.y() >= pose.headY()-5.65F && p.z() <= pose.toolZ()+2)
+        throw new IllegalStateException("Spindle web lost clearance at " + pose.tick() + " on " + p);
+      left = Math.min(left,p.x());
+      right = Math.max(right,p.x());
+      bottom = Math.min(bottom,p.y());
+      top = Math.max(top,p.y());
+      if (p.u() == 8) {
+        if (p.v() == 0) upper = p;
+        if (p.v() == 8) center = p;
+        if (p.v() == 16) lower = p;
+      }
+    }
+    texels += (b.u()-a.u())*(d.v()-a.v());
+    // Measure the area swept out by the diagonals, including folded patches.
+    float x = c.x()-a.x(), y = c.y()-a.y(), z = c.z()-a.z();
+    float u = d.x()-b.x(), v = d.y()-b.y(), w = d.z()-b.z();
+    float nx = y*w-z*v, ny = z*u-x*w, nz = x*v-y*u;
+    silkArea += .5F*(float)Math.sqrt(nx*nx+ny*ny+nz*nz);
   }
 
   private WorkshopSurfaceTests(WorkshopPattern plan, int design) {
@@ -179,14 +203,18 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     int pulls = 0, lastSide = 0;
     boolean sharedGrip = false;
     var flexed = new HashSet<Box>();
-    boolean lifted = false, boundOnRelease = false;
+    boolean lifted = false, folded = false, boundOnRelease = false;
     if (threads != 0) throw new IllegalStateException("Spindle must be clear of temporary silk at rest");
     float step = .5F, wovenTicks = 0, longestRun = 0, fullTicks = 0;
     float peakArea = 0, largestChange = 0;
     for (float tick = 0; tick <= SpindlePose.DURATION; tick += step) {
       boxes.clear();
       float previous = silkArea;
-      silkArea = 0;
+      silkArea = texels = 0;
+      left = right = 0;
+      bottom = Float.POSITIVE_INFINITY;
+      top = Float.NEGATIVE_INFINITY;
+      center = upper = lower = null;
       threads = 0;
       progress = tick / SpindlePose.DURATION;
       pose = SpindlePose.sample(progress,wrapped);
@@ -201,7 +229,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       model(plan.kind, plan.layout, false, false, tick, true);
       boolean resting = tick == 0 || tick >= SpindlePose.DURATION - 1;
       if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0
-          || threads != 0 || !boxes.containsAll(knees) || !boxes.containsAll(frontKnees)
+          || threads != 0 || texels != 0 || !boxes.containsAll(knees) || !boxes.containsAll(frontKnees)
           || !boxes.containsAll(feet)))
         throw new IllegalStateException("Spindle must start and end at rest");
       if (weave.knot() == null) sharedGrip = false;
@@ -225,14 +253,24 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           pulls++;
         }
       }
-      // Measure changes by thread area so tiny segments can shrink away together.
+      // Check the extent and orientation of the actual folding web. Counting
+      // individual leads would miss a detached or invisible cobweb.
       peakArea = Math.max(peakArea, silkArea);
       largestChange = Math.max(largestChange, Math.abs(silkArea - previous));
-      if (pose.lift() > 0 && pose.grip() == 1 && threads >= 25) {
+      if (pose.lift() > 0 && pose.grip() == 1 && texels >= 128 && center != null) {
         wovenTicks += step;
         longestRun = Math.max(longestRun, wovenTicks);
-        if (threads >= 50 && right - left >= 24 && top - bottom >= 17
-            && left < 0 && right > 0 && bottom < pose.toolY() && top > pose.toolY()) fullTicks += step;
+        if (texels == 256 && left < -9 && right > 9 && top-bottom >= 16
+            && center.z() > pose.toolZ()+4 && bottom < pose.toolY() && top > pose.toolY()) fullTicks += step;
+        if (upper != null && lower != null && tick >= 86 && tick < 105 && pose.cover() > 0) {
+          double angle = Math.toRadians(pose.spin());
+          // In the tool's frame the two hems meet in front while the back stays taut.
+          double s = Math.sin(angle), c = Math.cos(angle);
+          if ((upper.z()-pose.toolZ())*c-(upper.y()-pose.toolY())*s < -4
+              && (lower.z()-pose.toolZ())*c-(lower.y()-pose.toolY())*s < -4
+              && (center.z()-pose.toolZ())*c-(center.y()-pose.toolY())*s > 4)
+            folded = true;
+        }
       } else wovenTicks = 0;
       if (!boxes.containsAll(anchors))
         throw new IllegalStateException("Spindle slipped off a support at tick " + tick);
@@ -271,9 +309,10 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         }
       }
       if (lifted && pose.lift() == 0 && pose.grip() == 0) {
-        bundle.at(0,0,-4.05F); // Center of the amber catch.
-        bundle.at(-1,0,-3.96F);
-        bundle.at(1,0,-3.96F);
+        // Both ends tuck into the same continuous face when the hands open.
+        bundle.at(0,0,-3.65F);
+        if (!"workshop/spindle_wrap".equals(bundle.material) || bundle.boxes.stream().anyMatch(b -> b.z < -3.65F))
+          throw new IllegalStateException("Spindle knot must sit flush with the wrap");
         if (pose.cover() != 1 || pose.toolY()+bundle.at(0,0,0).y != 15)
           throw new IllegalStateException("Spindle must leave a sealed cocoon on the bed at tick " + tick);
         boundOnRelease = true;
@@ -297,7 +336,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     if (flexed.size() != knees.size()) throw new IllegalStateException("Both rear Spindle knees must flex");
     if (!lifted) throw new IllegalStateException("Spindle must lift the tool clear of the bed");
     if (!boundOnRelease) throw new IllegalStateException("Keep the binding until the hooks open");
-    if (longestRun < SpindlePose.DURATION / 6F || fullTicks < 3)
+    if (!folded || longestRun < SpindlePose.DURATION / 6F || fullTicks < 5)
       throw new IllegalStateException("Spindle must sustain a web around the raised tool");
     if (largestChange > peakArea / 2) throw new IllegalStateException("Spindle web appeared or vanished abruptly");
   }

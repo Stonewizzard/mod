@@ -22,6 +22,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   boolean flow;
   boolean printedMap;
   boolean litGlass;
+  boolean spindleWrap;
 
   WorkshopMesh(PoseStack.Pose pose, VertexConsumer vertices, int light) {
     this.pose = pose;
@@ -30,6 +31,7 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private record Point(float x, float y, float z) {
+    Point(SilkVertex v) { this(v.x(), v.y(), v.z()); }
     Point add(Point b) { return new Point(x + b.x, y + b.y, z + b.z); }
     Point sub(Point b) { return new Point(x - b.x, y - b.y, z - b.z); }
     Point scale(float k) { return new Point(x * k, y * k, z * k); }
@@ -102,6 +104,24 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   private static final Point SKY = new Point(0,1,0);
+
+  @Override public void sheet(SilkVertex a, SilkVertex b, SilkVertex c, SilkVertex d) {
+    // Shade the fold equally from either side, even when it rolls over.
+    var normal = new Point(c).sub(new Point(a)).cross(new Point(d).sub(new Point(b))).unit();
+    float shade = 1 - .09F*Math.abs(normal.y);
+    int tint = 0xff000000 | scale(214,shade)<<16 | scale(236,shade)<<8 | scale(255,shade);
+    silkVertex(a, tint);
+    silkVertex(d, tint);
+    silkVertex(c, tint);
+    silkVertex(b, tint);
+  }
+
+  private void silkVertex(SilkVertex v, int tint) {
+    // A horizontal world normal balances the cutout shader's two opposing
+    // lights on both sides of the silk, independent of the machine's facing.
+    vertices.addVertex(pose, -v.x(), v.y(), v.z()).setColor(tint).setUv(v.u()/16, v.v()/16)
+        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL).setNormal(0, 0, 1);
+  }
 
   private void fiber(Point center, Point u, Point v, int rgb) {
     var a = center.sub(u).sub(v);
@@ -197,6 +217,16 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     float T = t + Math.clamp(v.length(), 1F, 39F) / 64;
     float shade = value == FULL ? 1F : .88F + .12F * normal.y - .07F * normal.x - .035F * normal.z;
     int tint = 0xff000000 | scale(rgb >> 16, shade) << 16 | scale(rgb >> 8, shade) << 8 | scale(rgb, shade);
+    if (spindleWrap) {
+      // Two texels per model pixel. Grow the crop continuously about the center
+      // so the strands stay in place as the cocoon expands.
+      float halfU = u.length()/16, halfV = v.length()/16;
+      vertex(a, normal, value, tint, .5F-halfU, .5F-halfV);
+      vertex(d, normal, value, tint, .5F-halfU, .5F+halfV);
+      vertex(c, normal, value, tint, .5F+halfU, .5F+halfV);
+      vertex(b, normal, value, tint, .5F+halfU, .5F-halfV);
+      return;
+    }
     if (tile) {
       // One vanilla texel per model pixel, with a new patch after every block.
       float w = u.length(), h = v.length();

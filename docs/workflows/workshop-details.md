@@ -70,7 +70,9 @@ Walk up to the bed and place a worn excavation tool. Use the linked rod on the r
 
 ### Repair in motion
 
-Watch the nine-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). In the [front view at half speed](../visuals/spindle-repair/drill-front.mp4?raw=1), watch for a small tuft of white silk between the two pincers. They briefly grip it together. One lets go as the other pulls across the drill. Six alternating pulls build the web. The tool turns sideways as the web draws in, and both arms guide the silk out to the ends and back to the middle. A small amber clasp with teal stitches marks the finished bundle.
+[Compare the materials side by side](../visuals/spindle-repair/materials.mp4?raw=1). The previous pull request revision is on the left and the new weave is on the right. Both views are cropped from the two half-speed Minecraft recordings and played back at normal speed. Pause on the [open web](../visuals/spindle-repair/web-comparison.png) or [finished silk](../visuals/spindle-repair/silk-comparison.png).
+
+Watch the nine-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). In the [front view at half speed](../visuals/spindle-repair/drill-front.mp4?raw=1), watch for a small tuft of white silk between the two pincers. They briefly grip it together. One lets go as the other pulls across the drill. Six alternating pulls open a cobweb behind the drill. As the tool turns sideways, one pincer pulls the top edge down and the other pulls the bottom edge up. They wind silk out to the ends and tuck the knot into the crossing at the center.
 
 | Passing the knot | Pulling the silk taut |
 | --- | --- |
@@ -78,11 +80,11 @@ Watch the nine-second repair at normal speed in Minecraft from the [entrance](..
 
 | Winding the web | Wrapping the tool |
 | --- | --- |
-| ![The spider stretching the stepped web around the drill](../visuals/spindle-repair/web.png) | ![The silk building outward from the middle of the drill](../visuals/spindle-repair/wrap.png) |
+| ![The spider opening a cobweb behind the drill](../visuals/spindle-repair/web.png) | ![The silk building outward from the middle of the drill](../visuals/spindle-repair/wrap.png) |
 
-| Setting the cocoon down | [Ready to collect · clasp up close](../visuals/spindle-repair/clasp.png) |
+| Setting the cocoon down | [Ready to collect · close-up](../visuals/spindle-repair/finish.png) |
 | --- | --- |
-| ![The spider lowering the wrapped drill](../visuals/spindle-repair/landing.png) | ![A sealed cocoon with a small amber and teal clasp on the center bed](../visuals/spindle-repair/shell.png) |
+| ![The spider lowering the wrapped drill](../visuals/spindle-repair/landing.png) | ![A sealed cocoon with diagonal layers of pale silk on the center bed](../visuals/spindle-repair/shell.png) |
 
 [Watch a second repair and the player opening the finished cocoon](../visuals/spindle-repair/repeat.mp4?raw=1). The first pass restores 16 durability. The second restores the last five. The cocoon stays on the bed until a player hits it. In the fixed-camera demonstrations the test player punches the shell after a short pause.
 
@@ -90,7 +92,7 @@ Watch the nine-second repair at normal speed in Minecraft from the [entrance](..
 | --- | --- |
 | ![The drill popping out as the silk breaks](../visuals/spindle-repair/burst.png) | ![The repaired drill after the second pass](../visuals/spindle-repair/released.png) |
 
-Compare the [earlier web and raised bands](https://github.com/Stonewizzard/mod/blob/e1e7e29702b6f4de482083df629d1d156e52c58a/docs/visuals/spindle-repair/repair.mp4?raw=1), [previous return to the bed](https://github.com/Stonewizzard/mod/blob/f46fb9c6d46c692e9ee2c90503b93ec96fdd2948/docs/visuals/spindle-repair/repair.mp4?raw=1), [original pulse](../visuals/workshop-details/9B.mp4?raw=1), [early lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1) and [first spiral with the feet planted](https://github.com/Stonewizzard/mod/blob/440802afaa767ba8de35e0ea6fb925d85599bcf3/docs/visuals/spindle-repair/repair.mp4?raw=1).
+Compare the [previous open web and clasp](https://github.com/Stonewizzard/mod/blob/bf10fea15fd08757ea1d1eb8a1cde15fd459d8ba/docs/visuals/spindle-repair/repair.mp4?raw=1), [earlier web and raised bands](https://github.com/Stonewizzard/mod/blob/e1e7e29702b6f4de482083df629d1d156e52c58a/docs/visuals/spindle-repair/repair.mp4?raw=1), [previous return to the bed](https://github.com/Stonewizzard/mod/blob/f46fb9c6d46c692e9ee2c90503b93ec96fdd2948/docs/visuals/spindle-repair/repair.mp4?raw=1), [original pulse](../visuals/workshop-details/9B.mp4?raw=1), [early lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1) and [first spiral with the feet planted](https://github.com/Stonewizzard/mod/blob/440802afaa767ba8de35e0ea6fb925d85599bcf3/docs/visuals/spindle-repair/repair.mp4?raw=1).
 
 #### Contact checks
 
@@ -116,6 +118,10 @@ Each round started with a fresh reviewer seeing the entrance clip without a desc
 * The next viewer saw the drill bit cross the white hook twice in the slow side view. The hook now slides around the back of the bundle once the central layers can take its weight. The contact test follows the tip against the rotating silk.
 * From the entrance a viewer recognized the first sealed cocoon. The player pointed out that the regular spiral looked too smooth and the raised bands looked rigid. The new pulls follow uneven corners. Small, crossed white pixels form the web, and shallow folds lie against the silk on the turning tool.
 * A fresh reviewer saw both arms stretching the web and cinching the bundle. In slow motion the web briefly vanished before the first wrap took hold. We extended the last part of the draw so the web closes over the first layer. We also flattened the lighting on the loose strands so they look less like individual beads.
-* **Final review passed.** A new viewer identified the lift, alternating pulls, wrapping, landing and release from the entrance. The strongest moment was the web growing one pull at a time. The first turn remains the hardest to read. Around five seconds into the close view the white hooks blend into the first layer and the near leg briefly blocks the side view. Both views show the pincers keeping hold of the silk. In the slow front view, the tip of the dropped drill can appear just before the shell clears at about 20 seconds. Opening the shell still releases one tool.
+* The stepped strands passed the visual review, but the player still found the materials unconvincing. We changed the open web to Minecraft’s cobweb and gave the center bundle its own woven silk. The hanging cocoon on the right keeps its original material.
+* In the first recording the lower corners of the web looked stretched. A viewer described a bright checkerboard hanging below the drill. The sheet now opens flatter, with softer lighting and a visible thread from each pincer to the hem it folds. We removed the raised fastener and strengthened the diagonal folds on the new silk.
+* In the second recording a viewer spotted the web passing through the dark jaw supports from the side. We drew the edges inward sooner and routed the top edge down behind the supports before the tool turns. Sampling the folded surface 512 times per tick confirmed it clears both supports, the face and the bed on first and repeat repairs.
+* **Final review passed.** From the entrance a fresh viewer recognized the lift, alternating pulls, wrap, set-down and drop. The angled and slow views showed the hooks supporting the bundle until it landed. The weakest moment is 4.8–5.6 seconds into the close clip. The drill looks almost bare just before the first thick band goes on. The viewer could see the tool return but could not tell how much wear had changed.
+* In some earlier takes the released tool appeared one frame before the cocoon cleared. The last drill recording shows a clean break. The material changes leave release timing alone.
 
 [All operating instructions](workshop-controls.md) · [Previous review](workshop-fittings.md)

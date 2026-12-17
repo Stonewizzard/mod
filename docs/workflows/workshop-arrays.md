@@ -58,7 +58,7 @@ A merged orb goes into the bank in full. For example, a pair of three-point pick
 
 1. Place one worn field drill, brush or archaeology hammer on the Rune of Resonance. Precision and Resonant tools work too.
 2. Read the quote. Each point repairs up to four durability. Each use repairs up to 16 durability, so a tool missing 21 takes two uses costing four XP and two XP.
-3. Tap the **right cocoon or its blue button** with the linked rod. The spider lifts the tool in its hooks and [passes the silk between its side claws](workshop-details.md#repair-in-motion). The tool spins inside a growing silk cocoon. The spider ties a gold knot and sets the bundle down.
+3. Tap the **right cocoon or its blue button** with the linked rod. The spider lifts the tool in its hooks and [passes the silk between its side claws](workshop-details.md#repair-in-motion). The tool spins inside a growing silk cocoon. The spider tucks the ends into the wrap and sets the bundle down.
 4. Right-click the **center cocoon** to check remaining wear. To repair more, leave it wrapped and use the linked rod on the right cocoon again. **Hit the center cocoon once** to release the tool when you’re done. A bare hand works. Pick up the dropped item.
 
 The station preserves the tool’s name, enchantments and tier. Only the selected anvil pays, even if the player carries enough points. An empty bank leaves the tool unchanged. You can retrieve a tool from the center after rearranging the array into a willow.
