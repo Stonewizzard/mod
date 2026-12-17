@@ -400,6 +400,26 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 assert len(expected) > 416
                 key(9)
                 time.sleep(3.4)  # Let the drill prompt expire before testing the sealed side.
+                command('regional_view')
+                capture('regional-' + prefix + '-prepared', .5)
+                command('regional_offer_' + opened)
+                if opened == 'west':
+                    key(7)
+                offer = dict(fieldVariant='BROOD', fieldFace=opened.upper(), fieldCuts=64,
+                             fieldHit=x + 11 * 16 + 8 * 256, fieldCondition=100, broodPlantable=True,
+                             broodMain=2 if x == 0 else 0, broodOff=0 if x == 0 else 2,
+                             fieldHeld='tool' if x == 0 else 'empty')
+                expect(**offer)
+                capture('regional-' + prefix + '-offer', .5)
+                use()
+                capture('regional-' + prefix + '-refused', .65)
+                refused = expect(**offer)
+                assert set(refused['fieldCutCells']) == prepared
+                print('BROOD_OFFER', opened, offer, flush=True)
+                command('regional_offer_clear')
+                key(9)
+                expect(fieldHeld='empty', broodMain=0, broodOff=0, broodPlantable=False)
+                time.sleep(3.4)
                 closed = 'east' if opened == 'west' else 'west'
                 for side, edge in ((closed, 15 - x), (opened, x)):
                     command('regional_brood_' + side)
@@ -413,10 +433,20 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                         assert set(refused['fieldCutCells']) == prepared
                 released = expect(fieldVariant='BROOD', fieldCuts=len(expected), fieldCondition=100)
                 assert set(released['fieldCutCells']) == expected
-                brood[opened] = {'closed': closed, 'prepared': sorted(prepared), 'released': sorted(expected)}
+                brood[opened] = {'closed': closed, 'offer': offer, 'prepared': sorted(prepared), 'released': sorted(expected)}
                 print('BROOD_CREATIVE_' + opened.upper(), len(expected), flush=True)
                 command('regional_view')
                 clean(prefix + '-open')
+            # Temporary review copies of the six matching X11 views. Keep original PNGs in the artifact.
+            import base64
+            import subprocess
+            for stem in ('prepared', 'offer', 'refused', 'east-first-prepared', 'east-first-offer', 'east-first-refused'):
+                path = qa / 'captures' / ('regional-brood-' + stem + '.png')
+                data = subprocess.check_output(['convert', str(path), '-resize', '640x360>',
+                                                '-quality', '85', 'jpg:-'])
+                encoded = base64.b64encode(data).decode('ascii')
+                for offset in range(0, len(encoded), 4000):
+                    print('BROOD_FRAME', path.stem, offset, encoded[offset:offset + 4000], flush=True)
         if group == 5:
             command('regional_left')
             command('regional_top')

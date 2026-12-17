@@ -130,6 +130,24 @@ final class RegionalVisualQa {
         nextBatch(player);
         return;
       }
+      case "regional_offer_west", "regional_offer_east", "regional_offer_clear" -> {
+        boolean clear = action.endsWith("_clear");
+        boolean east = action.endsWith("_east");
+        var hand = net.minecraft.world.InteractionHand.OFF_HAND;
+        player.getInventory().setItem(6, clear || east ? ItemStack.EMPTY : new ItemStack(Items.CRIMSON_FUNGUS, 2));
+        player.setItemInHand(hand, east ? new ItemStack(Items.CRIMSON_FUNGUS, 2) : ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+        if (clear) {
+          player.level().removeBlock(current.west().below(), false);
+          player.level().removeBlock(current.east().below(), false);
+        } else {
+          var target = Vec3.atBottomCenterOf(current).add(0, .71875, .03125);
+          look(player, target.add(east ? 2.1 : -2.1, 0, 0), target);
+          player.level().setBlockAndUpdate((east ? current.east() : current.west()).below(),
+              Blocks.CRIMSON_NYLIUM.defaultBlockState());
+        }
+        return;
+      }
       case "regional_brood_reset" -> {
         current = origin;
         player.level().removeBlock(current, false);
@@ -336,6 +354,14 @@ final class RegionalVisualQa {
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
     boolean brood = v.deposit() == SpecimenVolume.Deposit.BROOD;
+    if (brood) {
+      var off = mc.player.getOffhandItem();
+      state.addProperty("broodMain", held.is(Items.CRIMSON_FUNGUS) ? held.getCount() : 0);
+      state.addProperty("broodOff", off.is(Items.CRIMSON_FUNGUS) ? off.getCount() : 0);
+      var lip = off.is(Items.CRIMSON_FUNGUS) ? at.east() : at.west();
+      state.addProperty("broodPlantable", mc.level.isEmptyBlock(lip)
+          && mc.level.getBlockState(lip.below()).is(Blocks.CRIMSON_NYLIUM));
+    }
     if ((brood && v.cleared() == 64) || (actorId >= 0 && v.deposit() == SpecimenVolume.Deposit.AMBER && v.cleared() == 120
         && held.is(Items.HONEYCOMB))) {
       var rock = new java.util.BitSet();
