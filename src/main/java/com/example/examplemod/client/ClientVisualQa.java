@@ -59,6 +59,7 @@ public final class ClientVisualQa {
                              "regional_river_west","regional_river_east","regional_river_next_west","regional_river_next_east",
                              "regional_rosin","regional_amber_reset","regional_sapwing","regional_sapwing_aim","regional_continuous","regional_close","regional_threads","regional_wide","regional_resume","regional_done","regional_resin_w","regional_resin_e","regional_rosin_high","regional_rosin_low","regional_rosin_view",
                              "regional_coil","regional_coil_aim","regional_coil_wide","regional_coil_close","regional_coil_done",
+                             "regional_star_north","regional_star_west","regional_star_east",
                              "regional_bog","regional_saltmarsh","regional_sundew",
                              "regional_fan_n","regional_fan_s",
                              "regional_truffle","regional_truffle_roof","regional_truffle_north","regional_truffle_south",
