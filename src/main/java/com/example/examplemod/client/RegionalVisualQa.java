@@ -329,6 +329,13 @@ final class RegionalVisualQa {
     state.addProperty("fieldFloor", hit != null && hit.getBlockPos().equals(at.below()));
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
+    if (actorId >= 0 && v.deposit() == SpecimenVolume.Deposit.AMBER && v.cleared() == 120
+        && held.is(Items.HONEYCOMB)) {
+      var rock = new java.util.BitSet();
+      for (int i = 0; i < SpecimenVolume.CELLS; i++)
+        if (v.material(i) == SpecimenVolume.Material.ROCK) rock.set(i);
+      state.add("sapRock", cells(rock));
+    }
     state.addProperty("fieldVariant", v.deposit().name());
     state.addProperty("fieldPose", v.pose().name());
     state.addProperty("fieldEyeY", Math.round((mc.player.getEyePosition().y - at.getY()) * 100));

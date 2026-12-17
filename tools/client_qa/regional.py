@@ -220,10 +220,21 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 return route
 
             amber = brush_amber('we', 'amber-')
+            def expected_release(state):
+                # Each placement rolls its own interior. Peel only this specimen's
+                # rock in the top four rows or the ends of the two brushed bands.
+                result = set(state['fieldCutCells'])
+                for cell in state['sapRock']:
+                    x, y, z = cell % 16, cell // 16 % 16, cell // 256
+                    if y >= 12 or (x in (3, 4, 11, 12) and (z <= 2 or z >= 13)):
+                        result.add(cell)
+                assert len(result) > 120
+                return result
+
             # Run the first order at normal speed for the session video.
             command('regional_continuous')
             key(7)
-            expect(sapFrame=-1, sapHoney=2, fieldName='Honeycomb', fieldCuts=120)
+            first_mask = expected_release(expect(sapFrame=-1, sapHoney=2, fieldName='Honeycomb', fieldCuts=120))
             key('f')
             expect(fieldHeld='empty', sapOffhand=2)
             time.sleep(.5)
@@ -233,6 +244,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             live = wait_for(lambda s: s.get('sapOffhand') == 1 and s.get('fieldCuts', 0) > 120
                             and not s.get('sapFlying') and s.get('sapPull') == 0
                             and abs(s.get('sapX', 0) - 2.5) < .02, 'Sapwing paid and back on the log')
+            assert set(live['fieldCutCells']) == first_mask and live['fieldCondition'] == 100, live
             capture('sapwing-continuous-return', .3)
             key('F1')
             key('f')
@@ -249,6 +261,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             command('regional_sapwing')
             key(7)
             start = expect(sapFrame=0, sapHoney=2, fieldName='Honeycomb', fieldCuts=120)
+            retry_mask = expected_release(start)
             assert start.get('fieldHit', -1) >= 0, start
             capture('sapwing-invite-cursor', .6)
             use()
@@ -256,7 +269,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
 
             def photo(frame, label, pull, *, wide=False, paid=False):
                 s = expect(sapFrame=frame, sapPull=pull, sapHoney=1 if paid else 2, fieldCondition=100)
-                assert s['fieldCuts'] > 120 if paid else s['fieldCuts'] == 120, s
+                assert set(s['fieldCutCells']) == (retry_mask if paid else set(start['fieldCutCells'])), label
                 command('regional_wide' if wide else 'regional_threads' if paid else 'regional_close')
                 key('F1')
                 capture('sapwing-' + label, .55)
@@ -291,7 +304,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             photo(7, 'release', 10, paid=True)
             command('regional_resume')
             photo(8, 'return', 0, wide=True, paid=True)
-            assert trip[-1][3] == trip[-2][3] == live['fieldCuts'] and live['fieldCondition'] == 100, trip
+            assert trip[-1][3] == trip[-2][3] == len(retry_mask), trip
             print('SAPWING_PASS', trip, flush=True)
             command('regional_done')
             key(9)

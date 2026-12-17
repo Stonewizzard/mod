@@ -431,3 +431,5 @@ The design judge called for separate preflight and airborne responses. The movin
 | ![Contact nine](sapwing/east-pull.jpg) | ![Crown off](sapwing/release.jpg) | ![Back on the log](sapwing/return.jpg) |
 
 The prepared study stayed at 120 cleared cells and two honeycomb through the interruption on contact seven and the retry through contact nine. Release spent exactly one. Original PNGs are under `captures/sapwing-*`. The window shows one-block Amber. The server exercised a live adult on two blocks and stand-ins on three. No human discovery test. Next review Brood and its Cindercoil interaction, then Starfall and the Orbit ray. Keep the remaining comparisons open.
+
+**Repeatability.** The [next window run](https://github.com/Stonewizzard/mod/actions/runs/49981540196/job/154063532590) exposed a QA mistake. The two separately placed specimens finished at 912 and 892 cells. Their rock layouts can differ. The regression now reads each prepared rock mask before inviting the Sapwing, independently computes the expected crown and four band ends, and checks exact cell identities before and after release for each route. Gameplay is unchanged.
