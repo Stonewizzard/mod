@@ -14,7 +14,7 @@ Use [the original review and its twelve acceptance tests](https://github.com/Sto
 - [ ] Cinder — let a vent cool the opposite rim.
 - [x] Mycelial — follow connected runners and offer a fallback at a severed stump.
 - [ ] Starfall — let the player choose and redirect the arrival path.
-- [ ] Amber — prepare two visible threads and test a Sapwing pulling the crown.
+- [x] Amber — [prepare two threads and pull the crown with a Sapwing](#live-sapwing-on-amber--draft-136).
 - [ ] Mirror — give local feedback only for a successful far-side bore.
 - [ ] Coral — direct a low brush stroke toward the working tip.
 - [ ] Lodestone — teach the difference between drilling from an end and from above.
@@ -413,3 +413,21 @@ The design judge called for separate preflight and airborne responses. The movin
 **Visual scope.** The new run reported the route and counts without embedding images. The visual judge inspected all 18 [earlier window previews](https://github.com/Stonewizzard/mod/actions/runs/49966802204/job/154015238735) of the unchanged preparation route at 800×450. Each cursor selected one ridge, the hint identified the remaining side and the first thread stayed visible during the second aim. Overhead and angled finishes matched across orders. No human trial.
 
 **Next.** Amber remains open. Only the test creates a flight. Connect the adult Sapwing and invitation, show two pulls over ten supported ticks, and capture live interruption, retry, release and return. Brood, Starfall and pending comparisons remain open. No changes to distribution, random Layered or tool routes.
+
+## Live Sapwing on Amber · draft #136
+
+**How to try it.** Put a log beside the study. On a one-block Amber geode, place the log two blocks to the side with its top level with the crown. Stand on the log and run `/summon examplemod:sapwing ~ ~ ~`, then step away. Brush both gold bands in either order and use honeycomb on the prepared Amber once. Keep the same stack in hand as the Sapwing flies over and pulls west, then east. Switching away before the second pull finishes sends it home for a free retry. Success costs one honeycomb in Survival and starts a 20-second rest. The adult is summonable. No new Survival distribution, Creative tab entries or changes to Layered selection and named tool routes.
+
+**First live pass.** [8966a33](https://github.com/Stonewizzard/mod/commit/8966a33edea7bfafd807b7e09a0742b9d8c78c42) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49978572819/job/154053980826). After the bat collision cases, a registered Sapwing flew to a two-block layered study. The test interrupted after five contacts, checked the packed contents, retried, checked ten consecutive contacts, one payment and the resting animal's refusal. [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/49978572805/job/154053884529) · [201 original PNGs, state and video](https://github.com/Stonewizzard/mod/actions/runs/49978572805/artifacts/17082525847). A Survival click and hotbar change interrupted the second pull. The judge could distinguish the two leans but the head hid much of the raised resin in the [first attempt](https://github.com/Stonewizzard/mod/actions/runs/49978572805/artifacts/17082525847). The independent reviewer also requested real click coverage for the offhand.
+
+**Verdict.** [0f4d5c0](https://github.com/Stonewizzard/mod/commit/0f4d5c0f09e631834ffddfcd1df8eb59da9b6212) passed [all 78 required tests on rerun](https://github.com/Stonewizzard/mod/actions/runs/49979901768/job/154059321741) after an unrelated pickaxe fittings failure. [Native client](https://github.com/Stonewizzard/mod/actions/runs/49979901724/job/154058254903) · [205 PNGs, session video and state](https://github.com/Stonewizzard/mod/actions/runs/49979901724/artifacts/17082382768). West then east ran continuously with offhand honeycomb. East then west used the main hand and paused the game clock at observed milestones for screenshots. Both completed at 912 cleared cells and condition 100. The actor now reaches wider and raises its head. The attachment points scale with the footprint. The visual judge inspected all 14 reduced Sapwing captures. Both views show the first thread held through the second pull.
+
+| Second pull before switching slots | Interrupted, both threads released | Back on the log, crown intact |
+| --- | --- | --- |
+| ![Both threads lifted](sapwing/before-interruption.jpg) | ![Wings open and threads down](sapwing/interrupted.jpg) | ![No charge or damage](sapwing/reset.jpg) |
+| **Retry with two honeycomb** | **Approach** | **West rises on screen right** |
+| ![Aim at prepared Amber](sapwing/retry-cursor.jpg) | ![Retry in flight](sapwing/retry.jpg) | ![Contact four](sapwing/west-pull.jpg) |
+| **East joins west** | **Crown opens on contact ten** | **Return during rest** |
+| ![Contact nine](sapwing/east-pull.jpg) | ![Crown off](sapwing/release.jpg) | ![Back on the log](sapwing/return.jpg) |
+
+The prepared study stayed at 120 cleared cells and two honeycomb through the interruption on contact seven and the retry through contact nine. Release spent exactly one. Original PNGs are under `captures/sapwing-*`. The window shows one-block Amber. The server exercised a live adult on two blocks and stand-ins on three. No human discovery test. Next review Brood and its Cindercoil interaction, then Starfall and the Orbit ray. Keep the remaining comparisons open.

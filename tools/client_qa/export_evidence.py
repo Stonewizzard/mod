@@ -19,9 +19,3 @@ if log.exists():
     print('CLIENT_QA_RUNTIME_DIAGNOSTICS\n'+'\n'.join(lines[i] for i in sorted(selected)))
 print('CLIENT_QA_RESULT', (root/'result.json').read_text() if (root/'result.json').exists() else 'No result')
 print('CLIENT_QA_CAPTURES',len(list((root/'captures').glob('*.png'))),'PNG files in the workflow artifact; binary image payloads are not embedded in logs.')
-
-# Temporary reduced window previews for review of the Sapwing trip.
-import subprocess
-for path in sorted((root/'captures').glob('sapwing-*.png')):
-    preview = subprocess.check_output(['convert',str(path),'-resize','864x486','-quality','88','jpeg:-'])
-    print('SAP_PREVIEW',path.stem,base64.b64encode(preview).decode('ascii'))
