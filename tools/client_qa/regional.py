@@ -557,6 +557,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 command('regional_top')
                 expect(fieldHeld='empty', fieldVariant='STARFALL', fieldCuts=len(cuts), starArrival=first)
                 clean(prefix + 'ready')
+                settled = expect(fieldHeld='empty', fieldVariant='STARFALL', fieldCuts=105,
+                                 fieldCondition=100, starArrival=first)
+                assert set(settled['fieldCutCells']) == cuts, (first, settled)
                 assert len(cuts) == 105, (first, len(cuts))
                 if offset:
                     assert cuts == reference, first

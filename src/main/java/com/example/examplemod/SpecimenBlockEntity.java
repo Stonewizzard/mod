@@ -134,6 +134,40 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
+  // Keep the owner and the exact study shown at invitation time. Never persist this handle.
+  static final class StarfallInvitation {
+    private final SpecimenBlockEntity study;
+    private final SpecimenVolume invited;
+
+    StarfallInvitation(SpecimenBlockEntity study) {
+      this.study = study;
+      invited = study.volume;
+    }
+
+    private ServerLevel liveLevel() {
+      if (!(study.level instanceof ServerLevel server) || study.isRemoved()
+          || !server.hasChunkAt(study.worldPosition) || server.getBlockEntity(study.worldPosition) != study
+          || !GeodeFootprint.accessible(server, study.worldPosition, study.span(), null)) return null;
+      return server;
+    }
+
+    boolean redirect(Direction side) {
+      return liveLevel() != null && study.volume == invited && apply(invited.redirectStarfall(side));
+    }
+
+    boolean confirm() {
+      var server = liveLevel();
+      return server != null && apply(StarfallArc.confirm(server, study.worldPosition, study.span(),
+          study.volume, invited));
+    }
+
+    private boolean apply(SpecimenVolume next) {
+      if (next == study.volume) return false;
+      study.update(next);
+      return true;
+    }
+  }
+
   Vec3 amberHover() {
     int n = span();
     return Vec3.atLowerCornerOf(worldPosition).add(n * .5, n + .125, n * .5);

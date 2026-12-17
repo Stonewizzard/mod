@@ -5,6 +5,7 @@ import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 import static net.minecraft.world.InteractionHand.OFF_HAND;
 
+import com.example.examplemod.SpecimenBlockEntity.StarfallInvitation;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -142,6 +143,50 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyPlacedStarfall(GameTestHelper h, ItemStack sample, SpecimenVolume prepared) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 1, 4));
+    var bend = pos.offset(1, 2, -1);
+    var state = ExampleMod.SPECIMEN.get().defaultBlockState();
+    var legacy = sample.copy();
+    SpecimenBlockEntity.write(legacy, prepared, 3);
+    try {
+      level.setBlockAndUpdate(pos, state);
+      var study = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      study.place(legacy);
+      var unassigned = new StarfallInvitation(study);
+      check(h, !unassigned.confirm() && unassigned.redirect(NORTH), "Choose a side on an old roof");
+      var north = new StarfallInvitation(study);
+      var saved = study.pickup();
+      check(h, study.volume().arrival() == NORTH && !north.redirect(NORTH)
+          && north.redirect(Direction.WEST) && new StarfallInvitation(study).redirect(NORTH)
+          && !north.confirm() && !north.redirect(Direction.EAST) && ItemStack.matches(saved, study.pickup()),
+          "Returning to the same side leaves the first invitation stale");
+      var stale = new StarfallInvitation(study);
+      level.removeBlock(pos, false);
+      level.setBlockAndUpdate(pos, state);
+      var replacement = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      replacement.place(saved);
+      check(h, !stale.confirm() && !stale.redirect(Direction.EAST) && ItemStack.matches(saved, replacement.pickup()),
+          "Repacking at the same position invalidates the old owner");
+      var blocked = new StarfallInvitation(replacement);
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+      check(h, !blocked.confirm() && ItemStack.matches(saved, replacement.pickup())
+          && blocked.redirect(Direction.WEST), "A late obstruction preserves the roof and allows a free redirect");
+      var expected = legacy.copy();
+      SpecimenBlockEntity.write(expected, prepared.redirectStarfall(Direction.WEST), 3);
+      check(h, ItemStack.matches(expected, replacement.pickup()), "Only the selected side changed");
+      var west = new StarfallInvitation(replacement);
+      var rival = new StarfallInvitation(replacement);
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(prepared), 3);
+      check(h, west.confirm() && !west.confirm() && !rival.confirm()
+          && ItemStack.matches(expected, replacement.pickup()), "One release preserves wear and the sealed find");
+    } finally {
+      level.removeBlock(bend, false);
+      level.removeBlock(pos, false);
+    }
+  }
+
   private static void verifyStarfallRoof(GameTestHelper h, SpecimenVolume v) {
     var seal = RegionalChallenge.STARFALL;
     int[] sockets = {cell(8, 12, 4), cell(4, 12, 11), cell(11, 12, 11)};
@@ -177,6 +222,7 @@ public final class RegionalTests extends GameTestInstance {
         "An old pair cannot tell us which star came first");
     verifyStarfallRoof(h, prepared);
     verifyStarfallArc(h, pair, prepared);
+    verifyPlacedStarfall(h, sample, prepared);
     check(h, pair.redirectStarfall(Direction.EAST) == pair
         && prepared.redirectStarfall(Direction.SOUTH) == prepared
         && prepared.redirectStarfall(null) == prepared, "Only prepared studies accept a star side");
