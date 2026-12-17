@@ -22,6 +22,15 @@ record StarfallArc(Vec3 entry, Vec3 control, Vec3 hover) {
         roof.add(0, .5, 0));
   }
 
+  // Call with the current study and the side selected when the approach began.
+  // A redirect or a new obstruction invalidates that attempt without spending the stars.
+  static SpecimenVolume confirm(ServerLevel level, BlockPos origin, int span,
+                                SpecimenVolume current, Direction expected) {
+    var seal = RegionalChallenge.STARFALL;
+    if (expected == null || current.arrival() != expected || !seal.ready(current)) return current;
+    return from(origin, span, expected).clear(level) ? seal.release(current) : current;
+  }
+
   Vec3 point(int step) {
     double t = (double) step / SEGMENTS;
     return entry.lerp(control, t).lerp(control.lerp(hover, t), t);

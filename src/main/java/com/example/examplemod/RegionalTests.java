@@ -75,14 +75,13 @@ public final class RegionalTests extends GameTestInstance {
         finish(h, new Route(raw, 0, 0), sample);
       }
     }
-    verifyStarfallArc(h);
     verifyLayers(h);
     verifyPreparedNest(h);
     verifyTreatment(h);
     verifyLanding(h, 3, GameType.SURVIVAL);
   }
 
-  private static void verifyStarfallArc(GameTestHelper h) {
+  private static void verifyStarfallArc(GameTestHelper h, SpecimenVolume pair, SpecimenVolume prepared) {
     var level = h.getLevel();
     var origin = h.absolutePos(new BlockPos(3, 1, 4));
     for (int span = 1; span <= 3; span++) {
@@ -96,6 +95,11 @@ public final class RegionalTests extends GameTestInstance {
             && arc.clear(level), "Clear Starfall approach " + side + " at span " + span);
       }
     }
+    var selected = prepared.redirectStarfall(NORTH);
+    check(h, StarfallArc.confirm(level, origin, 1, pair, pair.arrival()) == pair
+        && StarfallArc.confirm(level, origin, 1, prepared, null) == prepared
+        && StarfallArc.confirm(level, origin, 1, prepared, NORTH) == prepared,
+        "Incomplete stars and unassigned old saves cannot release");
     var north = StarfallArc.from(origin, 1, NORTH);
     var west = StarfallArc.from(origin, 1, Direction.WEST);
     var bend = origin.offset(1, 2, -1);
@@ -109,7 +113,17 @@ public final class RegionalTests extends GameTestInstance {
       check(h, north.clear(level), "Unused corner of the enclosing box remains buildable");
       level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
       check(h, !north.clear(level) && west.clear(level), "Late obstruction blocks only the chosen bend");
+      check(h, StarfallArc.confirm(level, origin, 1, selected, NORTH) == selected,
+          "Stone placed after preview preserves the prepared stars");
+      var redirected = selected.redirectStarfall(Direction.WEST);
+      var opened = StarfallArc.confirm(level, origin, 1, redirected, Direction.WEST);
+      check(h, opened != redirected && opened.condition() == prepared.condition()
+          && Arrays.equals(opened.cuts(), RegionalChallenge.STARFALL.release(prepared).cuts())
+          && StarfallArc.confirm(level, origin, 1, opened, Direction.WEST) == opened,
+          "A free redirect around stone releases the original roof exactly once");
       level.removeBlock(bend, false);
+      check(h, StarfallArc.confirm(level, origin, 1, redirected, NORTH) == redirected,
+          "A stale north approach cannot finish a west invitation even after repairs");
       check(h, north.clear(level), "The same approach recovers without repacking");
       level.setBlockAndUpdate(wing, Blocks.STONE.defaultBlockState());
       check(h, !north.clear(level), "Lower edge clips stone while the center line misses");
@@ -138,6 +152,7 @@ public final class RegionalTests extends GameTestInstance {
     var prepared = ambiguous.work(stars[2], Direction.UP, Tool.HAMMER);
     check(h, ambiguous.arrival() == null && prepared.arrival() == null && seal.ready(prepared),
         "An old pair cannot tell us which star came first");
+    verifyStarfallArc(h, pair, prepared);
     check(h, pair.redirectStarfall(Direction.EAST) == pair
         && prepared.redirectStarfall(Direction.SOUTH) == prepared
         && prepared.redirectStarfall(null) == prepared, "Only prepared studies accept a star side");
