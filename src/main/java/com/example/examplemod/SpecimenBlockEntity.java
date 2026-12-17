@@ -530,7 +530,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return safeBounds(server, path, false);
   }
 
-  private static boolean safeBounds(ServerLevel server, AABB path, boolean rejectLava) {
+  static boolean safeBounds(ServerLevel server, AABB path, boolean rejectLava) {
     for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
         BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
       if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
