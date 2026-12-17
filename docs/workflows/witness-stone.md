@@ -1,5 +1,32 @@
 # Creaking Heart Bell · W5 selected for Annulment
 
+## Longer ring · W5 revision
+
+[Compare both cycles with sound](../visuals/witness-stone/peal-compare.mp4?raw=1) · [Player height](../visuals/witness-stone/peal-player.mp4?raw=1) · [Three-quarter view](../visuals/witness-stone/peal-side.mp4?raw=1) · [Under the rim](../visuals/witness-stone/peal-under.mp4?raw=1) · [Night](../visuals/witness-stone/peal-night.mp4?raw=1)
+
+![Original W5 at left and revised W5 at right, seen from the same player position](../visuals/witness-stone/peal-compare.png)
+
+**Original on the left, revision on the right.** Both reach the first strike together. The original settles after a single toll. The revised bell rings twice more, each time with less force, then swings quietly to rest. The motion lasts 8.375 seconds, up from 5.875. The comparison holds the old clip’s final frame once it ends.
+
+**Only the first strike breaks the rune.** The two quieter strikes carry the sound without suggesting the loss of another modifier. The component remains on the stump throughout.
+
+| Near lip · 3.06 s | Far lip · 3.91 s | Near lip · 4.75 s |
+| --- | --- | --- |
+| ![Forward swing to 21.5 degrees](../visuals/witness-stone/peal-strike.png) | ![Return swing to 16.8 degrees](../visuals/witness-stone/peal-return.png) | ![Last contact at 11.9 degrees](../visuals/witness-stone/peal-last.png) |
+
+The H2 oak now has a continuous bend from its trunk into the bough. Its roots run into the stump and under the original Witness Stone. The ends taper into moss. The bell’s shoulders slope into the rim, and the supports beside the heart tuck under the collar.
+
+| Player height | Heart and shoulder |
+| --- | --- |
+| ![The joined root and the clear approach to the stump](../visuals/witness-stone/peal-player.png) | ![The inset heart between the collar and the flared rim](../visuals/witness-stone/peal-fit.png) |
+| ![The clapper approaching the inside of the near lip](../visuals/witness-stone/peal-rim.png) | ![The heart and eyes of the Witness Stone at night](../visuals/witness-stone/peal-night.png) |
+
+The close-up check found that the old heart backing intruded into the clapper’s path. The backing now follows the inner wall. Checks across 268 poses at 32 samples per second, with additional samples near each impact, found three contacts and no overlap with the backing, oak, stone or displayed component.
+
+These are Minecraft client mockups. The times above start with the motion. Each video uses the same clean recording of Minecraft’s bell from a separate take of this cycle, synchronized to the strike with the returns mixed progressively quieter. The night grove includes a light in front. The draft leaves the mod’s controls, processing times, sounds and assets unchanged.
+
+## Original W5 · Single strike
+
 [Watch W5 from player height](../visuals/witness-stone/w5-player.mp4?raw=1) · [Three-quarter view](../visuals/witness-stone/sway-h2-day.mp4?raw=1) · [Under the rim](../visuals/witness-stone/sway-under.mp4?raw=1) · [At night](../visuals/witness-stone/sway-h2-night.mp4?raw=1)
 
 ![W5 at the forward limit of its swing, seen from player height in the pale oak grove](../visuals/witness-stone/w5-player.png)
@@ -11,7 +38,7 @@ The component stays on the stump. A single rune rises just to its right, turns r
 The selection covers the design and motion. The [Transfer Forge controls and Annulment rules](workshop-controls.md) remain in place.
 
 <details>
-<summary>Motion reference for W5</summary>
+<summary>Motion reference for the original single strike</summary>
 
 The study runs for 188 poses at 32 samples per second. The times below start at the first pose, after the recording lead-in. They describe the mockup only.
 
@@ -74,10 +101,10 @@ The hinge runs across the bell from left to right. The bell rocks back, swings f
 | ![W4 clapper at the near wall](../visuals/witness-stone/sway-contact.png) | ![W5 clapper at the near wall from the other side](../visuals/witness-stone/sway-h2-contact.png) |
 | ![W4 in the grove](../visuals/witness-stone/sway-night.png) | ![W5 in the grove](../visuals/witness-stone/sway-h2-night.png) |
 
-## Review and scope
+## Original study review and scope
 
 The review covered the front, three-quarter and low camera angles. I trimmed the hanging moss above W2 after the first pass so the taller shard has a clear silhouette. I also reduced the forward arc to 21.5° to keep the rim inside the study area.
 
 The contact checks covered 188 poses per version plus extra samples around the strike. In W1–W3 the bell rim meets the basalt face. In W4 and W5 the clapper meets the inner wall of the hollow bell. Contact starts 3.06 seconds into the motion and lasts four poses. The component stays on the stand, clear of the bell and clapper throughout.
 
-These are silent captures from an isolated Minecraft client. The night set has a light in front of the model. This draft adds footage and notes only. All five studies use existing materials and leave gameplay unchanged.
+The original W1–W5 comparisons are silent captures from an isolated Minecraft client. The night set has a light in front of the model. This draft adds footage and notes only. All five studies use existing materials and leave gameplay unchanged.
