@@ -1,6 +1,9 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.SpindleBinding;
+import com.example.examplemod.SpindlePose;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.WorkshopKind;
 import com.example.examplemod.WorkshopProcess;
@@ -76,12 +79,13 @@ public final class WorkshopRenderer
   /** Snapshot all mutable process data before the deferred geometry pass. */
   private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
       float time, float progress, float leftPull, float rightPull, float level,
-      boolean hot, boolean cold, int light) {}
+      boolean hot, boolean cold, boolean cocoon, int light) {}
 
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
     private boolean finished, corrupted;
+    private float drillSeat;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
   }
@@ -117,7 +121,7 @@ public final class WorkshopRenderer
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
       return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill, now % 65536 + partial,
           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
-          p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), light);
+          p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), p.cocoon, light);
     }
 
     private static float tug(float age) {
@@ -148,6 +152,9 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.drillSeat = 0;
+    if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
+      s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
     s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
@@ -202,6 +209,28 @@ public final class WorkshopRenderer
       float size = (x == 0 ? 10 : 6) * remaining;
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
       display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
+    } else if (SpindlePose.appliesTo(f.kind, f.layout, f.design)) {
+      var spindle = SpindlePose.sample(f.progress,f.cocoon);
+      poses.pushPose();
+      poses.translate(0, spindle.toolY(), spindle.toolZ());
+      poses.rotateDegrees(Axis.XP, spindle.spin());
+      if (spindle.cover() > 0) {
+        var silk = new WorkshopLayers(f.design,0);
+        SpindleBinding.draw(silk, spindle);
+        silk.submit(poses, collector, f.light);
+      }
+      if (s.target != null && spindle.cover() < 1) {
+        // Fit the crossbar along the diagonal of the wrapping. The field
+        // drill and its upgrades carry their cranks on opposite sides.
+        float seat = smooth(spindle.cover()*5);
+        poses.rotateDegrees(Axis.XP, 37*seat);
+        poses.translate(0, s.drillSeat*seat, 0);
+        poses.rotateDegrees(Axis.ZP, spindle.roll());
+        poses.rotateDegrees(Axis.XP, spindle.tilt());
+        poses.scale(10, 10, 10);
+        s.target.submit(poses, collector, f.light, OverlayTexture.NO_OVERLAY, 0);
+      }
+      poses.popPose();
     } else {
       float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
       poses.pushPose();
@@ -216,6 +245,7 @@ public final class WorkshopRenderer
           fitted ? 32 : 29 + 3 * mass, 9 * mass);
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
+    layers.wrapped = f.cocoon;
     layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
     layers.submit(poses, collector, f.light);
     if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1

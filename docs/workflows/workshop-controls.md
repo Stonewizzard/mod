@@ -65,6 +65,6 @@ An unconfirmed offering saved in an earlier build can still be lifted safely wit
 Use a Linking Rod on an expanded Ancient Anvil first. Keep the anvil loaded within 64 blocks. Hold the linked rod in your main hand and use it on the front-right control. See the [two plans](workshop-arrays.md) for each arrangement around the Rune of Resonance. Keep only one pattern complete at a time.
 
 - **Soul Willow** · Leave the center empty. Tap the **gold-rimmed lantern** with the linked rod to bank the nearest eligible XP orb over the array.
-- **Spindle Hollow** · Place a worn excavation drill, hammer or brush on the center. Tap the **right cocoon or its blue button** with the linked rod. Each use restores up to 16 durability at one banked XP point per four durability, rounded up. Take the tool with an empty hand.
+- **Spindle Hollow** · Place a worn excavation drill, hammer or brush on the center. Tap the **right cocoon or its blue button** with the linked rod. Each use restores up to 16 durability at one banked XP point per four durability, rounded up. Once the spider steps back, hit the **center cocoon** once to drop the tool. For another repair, leave it wrapped and use the rod on the right again.
 
 See [the earlier single-block trials](workshop-review.md) for the existing Strength Vise and Casting Bench.

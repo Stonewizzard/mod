@@ -1,6 +1,6 @@
-"""Warm workshop materials with a native 16-texel-per-block art grid.
+"""Workshop materials from native 16px art.
 
-The forge uses palette-only native tiles. The anvil top has its own indexed source.
+The forge uses palette-only native tiles. The anvil top and spidersilk have indexed sources.
 Source layouts and explicit palettes are versioned; this is not a noise generator.
 Run with --check in CI to catch stale material exports.
 """
@@ -24,6 +24,16 @@ MATERIALS = {
 }
 # Keep the established steel, with the same muted bronze already used on the base.
 WORKFACE_PALETTE = ['41423e','4d4f49','5a5c55','676b62','767b70','878c80','9a9f91','795a34','ad874c']
+SILK_PALETTE = ['80889e','9da8ba','bbc6d3','d3dce3','e5ebed','f5f6f3','fffffd']
+
+def indexed(source, height, palette):
+    rows = [r for r in (SOURCE/source).read_text().splitlines() if r and not r.startswith('#')]
+    assert len(rows) == height and all(len(r) == 16 for r in rows), source
+    colours = [tuple(bytes.fromhex(c)) for c in palette]
+    assert all(c in '0123456789'[:len(colours)] for row in rows for c in row), source
+    result = Image.new('RGB', (16,height))
+    result.putdata([colours[int(c)] for row in rows for c in row])
+    return result
 
 def exports():
     for name, (source, palette) in MATERIALS.items():
@@ -38,30 +48,29 @@ def exports():
         yield name, result
     # Three blocks long, still 16 texels per block. This is a continuous top skin,
     # not a 16px patch stretched over the whole head or repeated at each cell seam.
-    rows = [r for r in (SOURCE/'anvil-workface.pixels').read_text().splitlines() if r and not r.startswith('#')]
-    assert len(rows) == 48 and all(len(r) == 16 for r in rows), 'workface must be 16x48 native pixels'
-    colours = [tuple(bytes.fromhex(c)) for c in WORKFACE_PALETTE]
-    assert all(c in '012345678' for row in rows for c in row), 'unknown workface colour'
-    result = Image.new('RGB', (16,48))
-    result.putdata([colours[int(c)] for row in rows for c in row])
-    yield 'anvil_workface', result
+    yield 'anvil_workface', indexed('anvil-workface.pixels', 48, WORKFACE_PALETTE)
     from generate_runic_anvil_assets import exports as runic_exports
     yield from runic_exports()
     from generate_smithing_assets import block_exports
     yield from block_exports()
 
+def textures():
+    for name, im in exports():
+        yield OUTPUT / (name + '.png'), im
+    yield OUTPUT.parent / 'workshop/spindle_wrap.png', indexed('spindle-wrap.pixels', 16, SILK_PALETTE)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    OUTPUT.mkdir(parents=True, exist_ok=True)
     stale = []
-    for name, im in exports():
-        path = OUTPUT / (name + '.png')
+    for path, im in textures():
         buffer = io.BytesIO(); im.save(buffer, format='PNG')
         if args.check:
-            if not path.exists() or path.read_bytes() != buffer.getvalue(): stale.append(name)
-        else: path.write_bytes(buffer.getvalue())
+            if not path.exists() or path.read_bytes() != buffer.getvalue(): stale.append(path.stem)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(buffer.getvalue())
     from generate_runic_anvil_assets import metadata
     for name,value in metadata():
         path=OUTPUT/(name+'.png.mcmeta');data=(json.dumps(value,indent=2)+'\n').encode()

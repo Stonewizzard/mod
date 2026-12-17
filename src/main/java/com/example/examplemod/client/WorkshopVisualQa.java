@@ -6,15 +6,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Disposable scene. Only the player's real inputs load, activate or collect from a machine. */
+/** Disposable gallery with fixed-camera demonstrations and native player input checks. */
 final class WorkshopVisualQa {
   private static volatile BlockPos at;
   private static volatile BlockPos aim;
@@ -117,13 +121,61 @@ final class WorkshopVisualQa {
           c.add(1,37.0/16,20.0/16), at.offset(1,2,1));
       case "shop_spindle" -> detail(p, c.add(2.32,1.665,2.5),
           c.add(2,1.5,.5), at.offset(2,1,0));
+      case "shop_spindle_view" -> {
+        // Keep the close cameras from picking up the drop between frames.
+        p.setGameMode(GameType.SPECTATOR);
+        RegionalVisualQa.look(p, c.add(.92,2.08,2.42), c.add(0,1.74,0));
+      }
+      case "shop_spindle_collect" -> detail(p, c.add(.65,2.06,2.9), c.add(0,1.17,0), at);
+      case "shop_spindle_front" -> RegionalVisualQa.look(p, c.add(0,1.94,1.66), c.add(0,1.60,0));
+      // Look past the planted foreleg at the working tips and the edge of the tool.
+      case "shop_spindle_side" -> RegionalVisualQa.look(p, c.add(-1.37,2.01,.97), c.add(0,1.53,0));
       default -> { return false; }
     }
     scene = action;
     return true;
   }
 
+  private static AABB bed() {
+    return new AABB(at).inflate(1.5);
+  }
+
+  private static boolean repairDrop(ItemEntity drop) {
+    int role = ArchaeologyContent.role(drop.getItem());
+    return role >= 1 && role <= 3;
+  }
+
+  // The gallery cameras look above the bed. Keep their framing through the
+  // release by attacking with the actual player on the integrated server.
+  private static void openCocoon(ServerPlayer p) {
+    var shells = p.level().getEntitiesOfClass(SpindleCocoon.class, bed());
+    if (shells.size() != 1) throw new IllegalStateException("Expected one cocoon on the bed");
+    var mode = p.gameMode.getGameModeForPlayer();
+    var held = p.getMainHandItem();
+    try {
+      p.setGameMode(GameType.CREATIVE);
+      p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+      p.attack(shells.getFirst());
+    } finally {
+      p.setItemInHand(InteractionHand.MAIN_HAND, held);
+      p.setGameMode(mode);
+    }
+  }
+
   static void command(ServerPlayer p, String action) {
+    if (action.equals("shop_spindle_break")) {
+      openCocoon(p);
+      scene = action;
+      return;
+    }
+    if (action.equals("shop_spindle_clear")) {
+      // Clear only the verified tool after its drop has been recorded.
+      var drops = p.level().getEntitiesOfClass(ItemEntity.class, bed(), WorkshopVisualQa::repairDrop);
+      if (drops.size() != 1) throw new IllegalStateException("Expected one repaired tool on the bed");
+      drops.getFirst().discard();
+      scene = action;
+      return;
+    }
     if (action.equals("shop_spindle_walk")) {
       // Start beyond the former track. The player must reach the bed on foot.
       p.setGameMode(GameType.SURVIVAL);
@@ -141,8 +193,9 @@ final class WorkshopVisualQa {
       scene = action;
       return;
     }
-    if (action.equals("shop_gallery_cycle")) {
-      WorkshopTests.galleryCycle(p, at);
+    if (action.equals("shop_gallery_cycle") || action.equals("shop_spindle_mend")
+        || action.equals("shop_spindle_drill") || action.equals("shop_spindle_brush") || action.equals("shop_spindle_hammer")) {
+      WorkshopTests.galleryCycle(p, at, action);
       scene = action;
       return;
     }
@@ -374,6 +427,25 @@ final class WorkshopVisualQa {
     state.addProperty("shopHot", p.hot.is(Items.LAVA_BUCKET));
     state.addProperty("shopCold", p.cold.is(Items.WATER_BUCKET));
     state.addProperty("shopTarget", !p.target.isEmpty());
+    if (be.kind() == WorkshopKind.ARRAY) {
+      state.addProperty("shopTool", ArchaeologyContent.role(p.target));
+      state.addProperty("shopWear", p.target.getDamageValue());
+      state.addProperty("shopDuration", p.duration);
+      if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design())) {
+        state.addProperty("shopCocoon", p.cocoon);
+        state.addProperty("shopShells", mc.level.getEntitiesOfClass(SpindleCocoon.class, bed()).size());
+        state.addProperty("shopAimShell", mc.hitResult instanceof EntityHitResult hit
+            && hit.getEntity() instanceof SpindleCocoon);
+        var drops = mc.level.getEntitiesOfClass(ItemEntity.class, bed(), WorkshopVisualQa::repairDrop);
+        state.addProperty("shopDrops", drops.size());
+        if (drops.size() == 1) {
+          var drop = drops.getFirst().getItem();
+          state.addProperty("shopDropTool", ArchaeologyContent.role(drop));
+          state.addProperty("shopDropWear", drop.getDamageValue());
+          state.addProperty("shopDropCount", drop.getCount());
+        }
+      }
+    }
     state.addProperty("shopDonor", !p.donor.isEmpty());
     state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));

@@ -1,6 +1,7 @@
 package com.example.examplemod;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 /** Regression for the flickering caps and straps. Adjacent blocks can touch, but two
@@ -8,6 +9,10 @@ import java.util.List;
  * cuboids before batching by material, including the hanging parts in their rest pose. */
 final class WorkshopSurfaceTests implements WorkshopGeometry {
   private record Box(float x, float y, float z, float X, float Y, float Z) {
+    boolean contains(float px, float py, float pz) {
+      return x <= px && px <= X && y <= py && py <= Y && z <= pz && pz <= Z;
+    }
+
     boolean fights(Box b) {
       return x < b.X && b.x < X && y < b.Y && b.y < Y && z < b.Z && b.z < Z
           && (x == b.x || y == b.y || z == b.z || X == b.X || Y == b.Y || Z == b.Z);
@@ -23,6 +28,98 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   private int choice, offset;
   private float progress;
   @Override public float progress() { return progress; }
+
+  // Measure the emitted silk separately from the solid, pickable cuboids.
+  private int threads;
+  private float left, right, bottom, top, silkArea, texels;
+  private SilkVertex center, upper, lower;
+  private boolean wrapped, binding;
+  @Override public boolean cocoon() { return wrapped; }
+  private SpindlePose pose;
+  private final SpindleWeave.Point[] held = new SpindleWeave.Point[2];
+  private final SpindleWeave.Point[] anchorsOnTool = new SpindleWeave.Point[2];
+  private final int[] tipsAtKnot = new int[2];
+
+  private boolean nearKnot(int hand, float x, float y, float z, float margin) {
+    var knot = held[hand];
+    if (knot == null) return false;
+    float dx = x-knot.x(), dy = y-knot.y(), dz = z-knot.z();
+    return dx*dx + dy*dy + dz*dz <= margin*margin;
+  }
+
+  private boolean atTool(float x, float y, float z) {
+    if (Math.abs(y-pose.toolY()) > .01F) return false;
+    return pose.tick() <= SpindleWeave.LAST
+        ? Math.abs(x) <= .01F && Math.abs(z-pose.toolZ()) <= 1
+        : Math.abs(x) <= 7 && Math.abs(z-pose.toolZ()) <= 5;
+  }
+
+  @Override public void link(int rgb, Link part) {
+    float rx = Math.abs(part.wx()) + Math.abs(part.vx());
+    float ry = Math.abs(part.wy()) + Math.abs(part.vy());
+    // Even the outermost bounds of each moving link should clear the bed.
+    if (part.x() + Math.min(0, part.dx()) - rx < 8 && part.x() + Math.max(0, part.dx()) + rx > -8) {
+      float low = part.y() + Math.min(0, part.dy()) - ry;
+      float front = part.z() + Math.min(0, part.dz()) - Math.abs(part.vz());
+      if (low < 32 && front < -8.001F)
+        throw new IllegalStateException("Spindle arm blocked the entrance at progress " + progress);
+      if (low < 15 && front < 8 && part.z() + Math.max(0, part.dz()) + Math.abs(part.vz()) > -8)
+        throw new IllegalStateException("Spindle arm hit the bed at progress " + progress);
+    }
+    // Each pincer is drawn from two narrow fingertips back to its wrist.
+    // The wrist identifies which hand reached across the workpiece.
+    int hand = part.x() + part.dx() < 0 ? 0 : 1;
+    if (part.wx()*part.wx() + part.wy()*part.wy() > .75F*.75F
+        || !nearKnot(hand,part.x(), part.y(), part.z(), .9F)) return;
+    var knot = held[hand];
+    if (part.contains(knot.x(), knot.y(), knot.z(), .6F))
+      tipsAtKnot[hand]++;
+  }
+
+  @Override public void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
+    float dx = X - x, dy = Y - y, dz = Z - z;
+    float length = (float)Math.sqrt(dx*dx + dy*dy + dz*dz);
+    // WorkshopMesh drops beams shorter than .001 model pixels.
+    if (length < .001F || width <= 0 || !Float.isFinite(length * width))
+      throw new IllegalStateException("Invalid Spindle thread at progress " + progress);
+    // Require the live strand from tool to claw, independent of the knot marker.
+    for (int i = 0; i < 2; i++) {
+      if (nearKnot(i,x,y,z,.01F) && atTool(X,Y,Z)) anchorsOnTool[i] = new SpindleWeave.Point(X,Y,Z);
+      if (nearKnot(i,X,Y,Z,.01F) && atTool(x,y,z)) anchorsOnTool[i] = new SpindleWeave.Point(x,y,z);
+    }
+    threads++;
+    silkArea += length * width;
+  }
+
+  @Override public void sheet(SilkVertex a, SilkVertex b, SilkVertex c, SilkVertex d) {
+    if (!"cobweb".equals(material) || a.u() >= b.u() || a.v() >= d.v()
+        || a.u() != d.u() || b.u() != c.u() || a.v() != b.v() || c.v() != d.v())
+      throw new IllegalStateException("Invalid Spindle web patch at " + pose.tick());
+    for (var p : List.of(a,b,c,d)) {
+      if (!Float.isFinite(p.x()+p.y()+p.z()+p.u()+p.v()) || p.u()<0 || p.u()>16 || p.v()<0 || p.v()>16)
+        throw new IllegalStateException("Spindle cobweb exceeded its texture at " + pose.tick());
+      // A fully extended mandible housing reaches 5.65 pixels below the
+      // head. Before winding, the upper web passes behind both housings.
+      if (p.y() < 15 || p.y() > pose.headY() || pose.tick() <= 86
+          && p.y() >= pose.headY()-5.65F && p.z() <= pose.toolZ()+2)
+        throw new IllegalStateException("Spindle web lost clearance at " + pose.tick() + " on " + p);
+      left = Math.min(left,p.x());
+      right = Math.max(right,p.x());
+      bottom = Math.min(bottom,p.y());
+      top = Math.max(top,p.y());
+      if (p.u() == 8) {
+        if (p.v() == 0) upper = p;
+        if (p.v() == 8) center = p;
+        if (p.v() == 16) lower = p;
+      }
+    }
+    texels += (b.u()-a.u())*(d.v()-a.v());
+    // Measure the area swept out by the diagonals, including folded patches.
+    float x = c.x()-a.x(), y = c.y()-a.y(), z = c.z()-a.z();
+    float u = d.x()-b.x(), v = d.y()-b.y(), w = d.z()-b.z();
+    float nx = y*w-z*v, ny = z*u-x*w, nz = x*v-y*u;
+    silkArea += .5F*(float)Math.sqrt(nx*nx+ny*ny+nz*nz);
+  }
 
   private WorkshopSurfaceTests(WorkshopPattern plan, int design) {
     this.design = design;
@@ -46,6 +143,12 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         for (var layer : IronPressModel.layers(style)) layer.draw(test);
       } else {
         test.model(plan.kind, plan.layout, false, false, 0, false);
+        if (plan.spindle()) {
+          test.spindle(plan);
+          test.wrapped = true;
+          test.spindle(plan);
+          continue;
+        }
         if (plan.kind == WorkshopKind.BATH && plan.layout == 1 && style == 0) {
           if (!test.trough || test.frozenSteps != 3)
             throw new IllegalStateException("Bluefall needs a forward current and three fixed ice steps");
@@ -61,6 +164,181 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         }
       }
     }
+  }
+
+  private Box at(float x, float y, float z) {
+    return boxes.stream().filter(b -> b.contains(x, y, z)).findFirst()
+        .orElseThrow(() -> new IllegalStateException("Missing Spindle part at " + x + "," + y + "," + z));
+  }
+
+  // The bed opening is air. Check both moving tips against the tool in model space,
+  // including the interpolated frames between server ticks.
+  private void spindle(WorkshopPattern plan) {
+    // Fractional ticks can round the length up before the receiver has
+    // changed hands. The receiving tip must still reach the right tuft.
+    for (int cast = 1; cast <= SpindleWeave.PULLS; cast++) {
+      float t = SpindleWeave.FIRST + cast*SpindleWeave.SWEEP - 1.001F;
+      var p = SpindlePose.sample(t/SpindlePose.DURATION,wrapped);
+      var weave = SpindleWeave.at(p);
+      for (int side : new int[]{-1,1}) {
+        var tip = weave.arm(p,side).tip();
+        if (Math.abs(tip.y()-weave.knot().y()) > .01F || Math.abs(tip.x()-weave.knot().x()) > .01F)
+          throw new IllegalStateException("Spindle missed the end of pull " + cast);
+      }
+    }
+    // Rear feet and lintel grips stay planted. The fronts lift to catch the silk.
+    var bundle = new WorkshopSurfaceTests(plan, design);
+    bundle.binding = true;
+    var anchors = new ArrayList<Box>();
+    var knees = new ArrayList<Box>();
+    var feet = new ArrayList<Box>();
+    for (int side : new int[]{-1, 1}) {
+      feet.add(at(side * 14, 7, 2));
+      anchors.add(at(side * 19, 7, 16));
+      anchors.add(at(side * 19, 61, 15.5F));
+      knees.add(at(side * 19, 31, 16));
+    }
+    var frontKnees = List.of(at(-14, 29, 2), at(14, 29, 2));
+    float[] caughtAt = {Float.NaN, Float.NaN};
+    int pulls = 0, lastSide = 0;
+    boolean sharedGrip = false;
+    var flexed = new HashSet<Box>();
+    boolean lifted = false, folded = false, boundOnRelease = false;
+    if (threads != 0) throw new IllegalStateException("Spindle must be clear of temporary silk at rest");
+    float step = .5F, wovenTicks = 0, longestRun = 0, fullTicks = 0;
+    float peakArea = 0, largestChange = 0;
+    for (float tick = 0; tick <= SpindlePose.DURATION; tick += step) {
+      boxes.clear();
+      float previous = silkArea;
+      silkArea = texels = 0;
+      left = right = 0;
+      bottom = Float.POSITIVE_INFINITY;
+      top = Float.NEGATIVE_INFINITY;
+      center = upper = lower = null;
+      threads = 0;
+      progress = tick / SpindlePose.DURATION;
+      pose = SpindlePose.sample(progress,wrapped);
+      var weave = SpindleWeave.at(pose);
+      boolean tying = pose.tick() > SpindleWeave.LAST && pose.tick() <= 143;
+      for (int i = 0; i < 2; i++) {
+        int side = i == 0 ? -1 : 1;
+        held[i] = tying ? SpindleWeave.feed(pose,side) : weave.holding(side) ? weave.knot() : null;
+        anchorsOnTool[i] = null;
+        tipsAtKnot[i] = 0;
+      }
+      model(plan.kind, plan.layout, false, false, tick, true);
+      boolean resting = tick == 0 || tick >= SpindlePose.DURATION - 1;
+      if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0
+          || threads != 0 || texels != 0 || !boxes.containsAll(knees) || !boxes.containsAll(frontKnees)
+          || !boxes.containsAll(feet)))
+        throw new IllegalStateException("Spindle must start and end at rest");
+      if (weave.knot() == null) sharedGrip = false;
+      else if (weave.holding(-1) && weave.holding(1)) sharedGrip = true;
+      for (int i = 0; i < 2; i++) {
+        int side = i == 0 ? -1 : 1;
+        if (held[i] != null && (anchorsOnTool[i] == null || tipsAtKnot[i] != 2 || boxes.contains(feet.get(i))))
+          throw new IllegalStateException("Spindle arm " + side + " missed the silk at tick " + tick);
+        if (!weave.holding(side)) {
+          caughtAt[i] = Float.NaN;
+          continue;
+        }
+        // Count an outward draw only while that hand keeps its grip.
+        float outward = side * weave.knot().x();
+        if (Float.isNaN(caughtAt[i])) caughtAt[i] = outward;
+        if (side != lastSide && outward >= 3 && outward - caughtAt[i] >= 3) {
+          if (lastSide != 0 && !sharedGrip)
+            throw new IllegalStateException("Spindle changed hands without a handoff at tick " + tick);
+          sharedGrip = false;
+          lastSide = side;
+          pulls++;
+        }
+      }
+      // Check the extent and orientation of the actual folding web. Counting
+      // individual leads would miss a detached or invisible cobweb.
+      peakArea = Math.max(peakArea, silkArea);
+      largestChange = Math.max(largestChange, Math.abs(silkArea - previous));
+      if (pose.lift() > 0 && pose.grip() == 1 && texels >= 128 && center != null) {
+        wovenTicks += step;
+        longestRun = Math.max(longestRun, wovenTicks);
+        if (texels == 256 && left < -9 && right > 9 && top-bottom >= 16
+            && center.z() > pose.toolZ()+4 && bottom < pose.toolY() && top > pose.toolY()) fullTicks += step;
+        if (upper != null && lower != null && tick >= 86 && tick < 105 && pose.cover() > 0) {
+          double angle = Math.toRadians(pose.spin());
+          // In the tool's frame the two hems meet in front while the back stays taut.
+          double s = Math.sin(angle), c = Math.cos(angle);
+          if ((upper.z()-pose.toolZ())*c-(upper.y()-pose.toolY())*s < -4
+              && (lower.z()-pose.toolZ())*c-(lower.y()-pose.toolY())*s < -4
+              && (center.z()-pose.toolZ())*c-(center.y()-pose.toolY())*s > 4)
+            folded = true;
+        }
+      } else wovenTicks = 0;
+      if (!boxes.containsAll(anchors))
+        throw new IllegalStateException("Spindle slipped off a support at tick " + tick);
+      if (boxes.stream().anyMatch(b -> b.z < -8 && b.x < 8 && b.X > -8 && b.y < 32))
+        throw new IllegalStateException("Spindle blocked the entrance at tick " + tick);
+      for (var knee : knees) {
+        // The band stays on the same side and depth, dipping as the shank pivots.
+        var band = boxes.stream().filter(b -> b.x * knee.x > 0 && b.z == knee.z && b.Z == knee.Z
+            && b.y >= knee.y - 1 && b.Y <= knee.Y).findFirst()
+            .orElseThrow(() -> new IllegalStateException("Missing Spindle knee " + knee));
+        if (Math.abs((band.x + band.X) / 2 - (knee.x + knee.X) / 2) >= 1) flexed.add(knee);
+      }
+      if (pose.lift() > 0 && pose.grip() < 1)
+        throw new IllegalStateException("Spindle released a raised tool at tick " + tick);
+      // The binding is rendered in the turning tool's local frame. Require
+      // actual solid silk around the shaft and both tips on the growing ends.
+      bundle.boxes.clear();
+      bundle.threads = 0;
+      SpindleBinding.draw(bundle, pose);
+      if (pose.cover() > .02F) {
+        bundle.at(0,0,0);
+        for (int side : new int[]{-1,1})
+          bundle.at(side*pose.grasp(),0,0);
+      }
+      if (tying && pose.cover() > .02F) {
+        double angle = Math.toRadians(pose.spin());
+        for (var anchor : anchorsOnTool) {
+          // The inside edge touches a solid face and the outside edge is
+          // clear. Test in the local frame, including the stepped shoulders.
+          float z = anchor.z()-pose.toolZ();
+          float s = (float)Math.sin(angle), c = (float)Math.cos(angle);
+          bundle.at(anchor.x(),(z+.01F)*s,(z+.01F)*c);
+          // The fingers tuck the ends under the catch as it closes.
+          if (tick >= 85 && tick < 135 && bundle.boxes.stream().anyMatch(b -> b.contains(anchor.x(),(z-.25F)*s,(z-.25F)*c)))
+            throw new IllegalStateException("Spindle buried thread at " + tick);
+        }
+      }
+      if (lifted && pose.lift() == 0 && pose.grip() == 0) {
+        // Both ends tuck into the same continuous face when the hands open.
+        bundle.at(0,0,-3.65F);
+        if (!"workshop/spindle_wrap".equals(bundle.material) || bundle.boxes.stream().anyMatch(b -> b.z < -3.65F))
+          throw new IllegalStateException("Spindle knot must sit flush with the wrap");
+        if (pose.cover() != 1 || pose.toolY()+bundle.at(0,0,0).y != 15)
+          throw new IllegalStateException("Spindle must leave a sealed cocoon on the bed at tick " + tick);
+        boundOnRelease = true;
+      }
+      lifted |= pose.lift() >= 5;
+      if (pose.grip() < 1) continue;
+      // Check the same contact point on each hook and on the spinning
+      // silk. Undo the rotation to test against the bundle's local boxes.
+      float target = .17F + pose.grasp();
+      for (float x : new float[]{-target, target}) {
+        float back = x < 0 ? pose.hookBack() : 0;
+        if (boxes.stream().noneMatch(b -> (b.x > 0 || b.X < 0) && b.contains(x, pose.toolY(), pose.toolZ()+back)))
+          throw new IllegalStateException("Spindle lost contact at x=" + x + " tick " + tick);
+        if (pose.cover() >= .12F) {
+          double angle = Math.toRadians(pose.spin());
+          bundle.at(x, back*(float)Math.sin(angle), back*(float)Math.cos(angle));
+        }
+      }
+    }
+    if (pulls != 6) throw new IllegalStateException("Spindle arms must take turns pulling the silk");
+    if (flexed.size() != knees.size()) throw new IllegalStateException("Both rear Spindle knees must flex");
+    if (!lifted) throw new IllegalStateException("Spindle must lift the tool clear of the bed");
+    if (!boundOnRelease) throw new IllegalStateException("Keep the binding until the hooks open");
+    if (!folded || longestRun < SpindlePose.DURATION / 6F || fullTicks < 5)
+      throw new IllegalStateException("Spindle must sustain a web around the raised tool");
+    if (largestChange > peakArea / 2) throw new IllegalStateException("Spindle web appeared or vanished abruptly");
   }
 
   @Override public int design() { return design; }
@@ -90,6 +368,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     throw new IllegalStateException(name + " needs a disc surface check");
   }
   @Override public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width) {
+    if (binding && width > 0 && Math.abs(x) <= 7 && Math.abs(X) <= 7 && (z != Z || y != Y)) return;
     throw new IllegalStateException(name + " needs an oriented surface check");
   }
 }

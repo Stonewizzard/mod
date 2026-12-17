@@ -6,13 +6,15 @@
 
 Read [AGENTS.md](AGENTS.md) first. Work through GitHub PRs and wait for an explicit merge request for each batch. Keep #101, #109 and #120 as historical review snapshots. Preserve unmarked parts, controls, costs and timing. Give candid feedback when a motion would hide the item, miss the point of contact or put a control out of reach. Earlier annotations used red for removal, blue for rework and green for loading. Follow each new caption first. Use **GPT‑6.3 Astra with Ultra reasoning** for any agent creating, editing, reviewing or troubleshooting textures.
 
-### Two open animation requests
+### Animation review
 
-**09B · Spindle Hollow** is the clearest place to start if the player gives no other priority. Watch the [current repair](docs/visuals/workshop-details/9B.mp4?raw=1) and check the [cocoon control](docs/visuals/workshop-details/spindle-hud.webp). The spider should pick up the actual tool with its arms, work on it and set it back on the bed. Check the grip from the front and side with a drill, brush and hammer. The tool should stay visible and touch the arms throughout the lift.
+Apply the [independent judgement round](AGENTS.md#multiblock-animation-review) to each animation revision. Show the full cycle from playing distance first, then check the moving parts up close. Record the verdict and any revisions beside the gameplay clips.
 
-- In [WorkshopRenderer](src/main/java/com/example/examplemod/client/WorkshopRenderer.java), `Motion.sample` interpolates the server phase. The current repair tool uses the shared `s.target` display at (0, 17, 0). Move that single item together with the arms. [SpiderWorkshops](src/main/java/com/example/examplemod/SpiderWorkshops.java) rounds progress to 24 ticks. Share the pose with the item and check the swept shapes in [WorkshopBounds](src/main/java/com/example/examplemod/WorkshopBounds.java).
-- Limit this pass to `ARRAY`, layout 11 (`SPINDLE`), design 1, `hollow(false)`. Keep the floor clear. Legacy layout 7 uses `hollow(true)`.
-- [WorkshopArray.mend](src/main/java/com/example/examplemod/WorkshopArray.java) repairs and debits once at activation. Each linked XP point restores up to four durability, up to 16 per use. The following 24 ticks provide feedback and prevent a second activation. Keep that transaction intact through interruptions and repeated clicks.
+**09B · Spindle Hollow** now wraps the loaded tool in a breakable cocoon. Watch [the entrance](docs/visuals/spindle-repair/entrance.mp4?raw=1), [the wrapping up close](docs/visuals/spindle-repair/repair.mp4?raw=1) and [another repair while wrapped](docs/visuals/spindle-repair/repeat.mp4?raw=1). The [right cocoon](docs/visuals/workshop-details/spindle-hud.webp) still triggers the repair with a linked rod. Hit the finished center cocoon once to release the tool. See the [review and contact checks](docs/workflows/workshop-details.md#repair-in-motion).
+
+- [SpindlePose](src/main/java/com/example/examplemod/SpindlePose.java) drives the small hooks, the loaded tool and the turning [silk bundle](src/main/java/com/example/examplemod/SpindleBinding.java). [SpindleWeave](src/main/java/com/example/examplemod/SpindleWeave.java) gives the long front legs and [SpindleWeb](src/main/java/com/example/examplemod/SpindleWeb.java) the same thread endpoints. The rear feet and upper grips stay planted. The six pulls open a single vanilla cobweb behind the tool. Each pincer then draws one edge forward. [WorkshopMesh](src/main/java/com/example/examplemod/client/WorkshopMesh.java) renders the folded cutout and the loose silk. Only the center output uses [the woven silk material](tools/asset_sources/workshop-materials/spindle-wrap.pixels). Regenerate it with `python3 tools/generate_workshop_materials.py` and check it with `--check`. The hanging control and spider keep their original silk.
+- [WorkshopArray.mend](src/main/java/com/example/examplemod/WorkshopArray.java) charges the linked bank once at activation. Each XP point restores up to four durability, up to 16 per use. Only array layout 11, design 1 runs for 180 ticks (9 seconds). Other arrays still take 24 ticks.
+- The workshop saves the repaired stack in `target` and records the seal in `cocoon`. The [SpindleCocoon](src/main/java/com/example/examplemod/SpindleCocoon.java) entity handles hits and the workshop draws the wrapping. A reload restores the hitbox from the controller. During a repeat repair the sealed stack stays in place and the hitbox goes away until the spider sets it down.
 
 **02C · Moonfall** needs a motion review. The exact change is still open. Compare the [earlier distillation clip](docs/visuals/workshop-optics/moonfall.mp4?raw=1) with the current [front](docs/visuals/moonfall-lights/front.webp), [rear](docs/visuals/moonfall-lights/back.webp), [three charges](docs/visuals/moonfall-lights/three.webp), [full arc](docs/visuals/moonfall-lights/charged.webp) and [night view](docs/visuals/moonfall-lights/night.webp). The clip predates the new lights. The [latest Minecraft run](https://github.com/Stonewizzard/mod/actions/runs/49891500073) records `captures/workshop-live-moonfall.mp4` in the full visual QA artifact while available.
 
@@ -33,7 +35,7 @@ Search **Workshop Builder** in Creative. It starts on the Foundry. Sneak-use onc
 | 06A Influence Altar · Far Kingdoms | Nether fortress, flowing lava and End city. Use the lower left button for Nether or lower right for End. Sneak-use the same button to confirm. |
 | 07B Sculk Temple · First Scream | Separate review. Placement commits permanent corruption immediately and costs 100 XP points in Survival. The sensor previews the risk. |
 | 08A Soul Willow · Lanternheart | Use the linked rod on the [gold-rimmed lantern](docs/workflows/workshop-fittings.md) to bank XP. |
-| 09B Tool repair · Spindle Hollow | Walk straight up to the bed, place the tool, then use the linked rod on the right cocoon or its blue button. |
+| 09B Tool repair · Spindle Hollow | Place the tool on the bed, then use the linked rod on the right cocoon or its blue button. Hit the finished center cocoon to release the tool. |
 
 ### Capture and test the motion
 
@@ -48,6 +50,7 @@ CLIENT_QA_SCOPE=workshop_builder xvfb-run -a -s '-screen 0 1280x720x24 +extensio
 ```
 
 - The [client driver](tools/client_qa/drive.py) routes `workshop_builder` through [placement](tools/client_qa/workshop_builder.py), the [live gallery and interactions](tools/client_qa/workshops.py) and the yard pack. Inspect `build/client-qa/captures/workshop-live-9B.mp4`. The gallery uses a seeded repair cycle. Check the linked rod and real bank debit separately.
+- Use `CLIENT_QA_SCOPE=spindle` for the entrance, close-up, six half-speed views and a second repair with a player click. Check the released item's wear and count. The [review notes](docs/workflows/workshop-details.md#animation-judgement) cover the hook clearance and the final seal.
 - Use `CLIENT_QA_SCOPE=workshops` for the shorter Moonfall route. It records `workshop-live-moonfall.mp4`, captures infusion and checks the count at 0, 3 and 12, including a night view. Use `workshop_pack` for the yard distance check.
 - [WorkshopArrayTests](src/main/java/com/example/examplemod/WorkshopArrayTests.java) checks the linked bank and repeated activation. [WorkshopProcessTests](src/main/java/com/example/examplemod/WorkshopProcessTests.java) covers distillation, capacity and infusion. [WorkshopTests](src/main/java/com/example/examplemod/WorkshopTests.java) exercises formation and persistence.
 
