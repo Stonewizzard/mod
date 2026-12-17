@@ -2217,6 +2217,47 @@ public final class RegionalTests extends GameTestInstance {
         "Only the winning curl authorizes payment and the sealed find survives");
   }
 
+  private static void verifyLargeCurl(GameTestHelper h, ItemStack packed, Direction side, int span) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(1, 1, 1));
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState()
+        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(span)));
+    GeodeFootprint.fill(level, pos, span);
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(GeodeItem.sized(packed.copy(), span));
+    var saved = be.pickup();
+    var expected = saved.copy();
+    SpecimenBlockEntity.write(expected, RegionalChallenge.BROOD.release(be.volume()), 2);
+    check(h, be.span() == span && GeodeItem.span(saved) == span && !ItemStack.matches(saved, expected),
+        "A full-size prepared nest must have a distinct release");
+
+    boolean west = side == Direction.WEST;
+    var lip = new Vec3(pos.getX() + (west ? 0 : span), pos.getY() + 11.5 * span / 16,
+        pos.getZ() + 8.5 * span / 16);
+    // On span two the animal touches z=1 but the lip reaches across z=0 too.
+    var edge = pos.offset(west ? -1 : span, span - 1, span - 2);
+    int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+    for (var hazard : new BlockPos[] {edge.above(), edge, edge.below()}) {
+      var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
+      for (int i = 0; i < hold - 1; i++)
+        check(h, !curl.tick(lip, i), "No early release on a large nest");
+      level.setBlockAndUpdate(hazard, Blocks.LAVA.defaultBlockState());
+      check(h, !curl.tick(lip, hold - 1) && ItemStack.matches(saved, be.pickup()),
+          "Lava at " + hazard + " interrupts the final contact on " + side + " span " + span);
+      level.setBlockAndUpdate(hazard, Blocks.AIR.defaultBlockState());
+      for (int i = hold; i < 2 * hold; i++)
+        check(h, !curl.tick(lip, i), "Cooling the passage cannot resume a cancelled curl");
+    }
+    var opposite = pos.offset(west ? span : -1, span - 1, span - 2);
+    level.setBlockAndUpdate(opposite, Blocks.LAVA.defaultBlockState());
+    var retry = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold; i++)
+      check(h, retry.tick(lip, i) == (i == hold - 1), "Only the selected lip needs clear access");
+    check(h, ItemStack.matches(expected, be.pickup()), "Release keeps the footprint, find and drill wear");
+    level.setBlockAndUpdate(opposite, Blocks.AIR.defaultBlockState());
+    level.removeBlock(pos, false);
+  }
+
   private static void verifyPreparedNest(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
@@ -2290,6 +2331,7 @@ public final class RegionalTests extends GameTestInstance {
       useRegionalTarget(h, player, be, cell(15 - x, 12, 8), side.getOpposite());
       verifyCindercoilCurl(h, be, side);
       level.removeBlock(pos, false);
+      for (int span = 2; span <= 3; span++) verifyLargeCurl(h, packedAirway, side, span);
     }
   }
 

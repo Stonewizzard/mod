@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -566,7 +567,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private boolean canVentBrood(Direction side, Vec3 contact) {
     if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
         || server.getBlockEntity(worldPosition) != this || !RegionalChallenge.BROOD.ready(volume, side)
-        || !clearBroodApproach(server, side) || !accessible(server, null)) return false;
+        || !clearBroodApproach(server, side, true) || !accessible(server, null)) return false;
     // The contact point on the animal must touch the outer face of the bright lip.
     int n = span();
     double face = worldPosition.getX() + (side == Direction.WEST ? 0 : n);
@@ -579,16 +580,21 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   // Leave a two-block-high approach immediately outside the entire gold lip.
   // A large study can straddle two columns even when the clicked pixel is clear.
-  private boolean clearBroodApproach(ServerLevel server, Direction side) {
+  private boolean clearBroodApproach(ServerLevel server, Direction side, boolean animal) {
     int n = span();
     int x = side == Direction.WEST ? -1 : n;
     int y = 11 * n / volume.height();
     var from = worldPosition.offset(x, y, 6 * n / SIZE);
     var to = worldPosition.offset(x, y + 1, (10 * n - 1) / SIZE);
-    for (var pos : BlockPos.betweenClosed(from, to))
+    for (var pos : BlockPos.betweenClosed(from, to)) {
       if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
           || !server.getWorldBorder().isWithinBounds(pos) || !server.getBlockState(pos).isAir())
         return false;
+      // A curl wraps the full lip. Check the footing even under its far edge.
+      if (animal && pos.getY() == from.getY() && (!server.isInWorldBounds(pos.below())
+          || server.getFluidState(pos.below()).is(FluidTags.LAVA)))
+        return false;
+    }
     return true;
   }
 
@@ -644,7 +650,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
           AnvilWork.message(p, hint());
           return;
         }
-        if (!clearBroodApproach(server, side)) {
+        if (!clearBroodApproach(server, side, false)) {
           AnvilWork.message(p, "Clear two blocks high beside the opening or drill the other side");
           return;
         }
