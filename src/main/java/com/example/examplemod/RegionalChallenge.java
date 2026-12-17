@@ -8,8 +8,8 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
- * Geological rules for the experimental shells. Every cue and latch derives from the rock still
- * present. Nothing depends on the player's current biome, world time or order of packet delivery.
+ * Geological rules for the experimental shells. Starfall also saves its first approach because
+ * striking all three stars erases their order. Nothing depends on the player's current biome, world time or order of packet delivery.
  * The top four layers are clear of the protective sand for every supported pickaxe pose.
  */
 public enum RegionalChallenge {
@@ -334,6 +334,15 @@ public enum RegionalChallenge {
 
   private static boolean pipe(int x, int z) {
     return x >= 2 && x <= 13 && x % 4 != 1 && radius(z) <= 2;
+  }
+
+  static Direction arrivalSide(int hit) {
+    return switch (star(x(hit), z(hit))) {
+      case 0 -> Direction.NORTH;
+      case 1 -> Direction.WEST;
+      case 2 -> Direction.EAST;
+      default -> null;
+    };
   }
 
   private static int star(int x, int z) {

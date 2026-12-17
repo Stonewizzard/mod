@@ -81,6 +81,36 @@ public final class RegionalTests extends GameTestInstance {
     verifyLanding(h, 3, GameType.SURVIVAL);
   }
 
+  private static void verifyStarfall(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+    var seal = RegionalChallenge.STARFALL;
+    int[] stars = {cell(8, 15, 4), cell(4, 15, 11), cell(11, 15, 11)};
+    Direction[] sides = {NORTH, Direction.WEST, Direction.EAST};
+    check(h, raw.arrival() == null, "No arrival before striking a star");
+    for (int first = 0; first < 3; first++) {
+      for (int step : new int[] {1, 2}) {
+        var v = raw;
+        var expected = new BitSet();
+        for (int n = 0; n < 3; n++) {
+          int hit = stars[(first + step * n) % 3];
+          check(h, seal.release(v) == v && v.work(hit, Direction.UP, Tool.DRILL) == v,
+              "No early release or drill selection");
+          var shot = v.preview(hit, Direction.UP, Tool.HAMMER);
+          check(h, shot.changes() && !expected.intersects(shot.cells()), "One fresh star per stroke");
+          expected.or(shot.cells());
+          var packed = sample.copy();
+          SpecimenBlockEntity.write(packed, v.work(hit, Direction.UP, Tool.HAMMER), n + 1);
+          v = SpecimenBlockEntity.read(packed);
+          check(h, v.arrival() == sides[first] && v.condition() == 100
+              && BitSet.valueOf(v.cuts()).equals(expected) && seal.ready(v) == (n == 2),
+              "Packed Starfall keeps the first approach and exact preview after stroke " + (n + 1));
+        }
+        var opened = seal.release(v);
+        check(h, opened != v && opened.arrival() == null && seal.release(opened) == opened,
+            "One lift consumes the approach");
+      }
+    }
+  }
+
   private static void verifyChallenge(GameTestHelper h, SpecimenVolume v, ItemStack sample) {
     var up = Direction.UP;
     var drill = Tool.DRILL;
@@ -143,6 +173,7 @@ public final class RegionalTests extends GameTestInstance {
       case MYCELIAL -> v.work(cell(4, 9, 0), NORTH, brush).material(cell(4, 15, 4)) == Material.AIR;
       default -> false;
     };
+    if (v.deposit() == Deposit.STARFALL) verifyStarfall(h, v, sample);
     if (v.deposit() == Deposit.ORBIT && v.pose() == Pose.FLAT) {
       var chipped = v.work(cell(3, 13, 6), up, hammer)
           .work(cell(10, 11, 1), up, hammer).work(cell(7, 6, 12), up, hammer);

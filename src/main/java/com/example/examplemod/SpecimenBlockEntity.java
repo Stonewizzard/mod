@@ -422,7 +422,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
         data.getBooleanOr("Hardened", false),
         "badlands".equals(data.getStringOr("Crust", "")) ? Crust.BADLANDS : Crust.STANDARD, pose,
         deposit, data.getBooleanOr("BraidReleased", false),
-        RegionalStudies.parseLayers(data.getStringOr("Layers", "")));
+        RegionalStudies.parseLayers(data.getStringOr("Layers", "")),
+        switch (data.getStringOr("StarfallArrival", "")) {
+          case "north" -> Direction.NORTH;
+          case "west" -> Direction.WEST;
+          case "east" -> Direction.EAST;
+          default -> null;
+        });
   }
 
   static void write(ItemStack stack, SpecimenVolume volume) {
@@ -436,6 +442,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     data.putByteArray("Removed", volume.cuts());
     if (!volume.shells().isEmpty())
       data.putString("Layers", String.join("/", volume.shells().stream().map(Enum::name).toList()));
+    if (volume.arrival() != null) data.putString("StarfallArrival", volume.arrival().getSerializedName());
     data.putInt("Damage", 100 - volume.condition());
     data.putBoolean("Hardened", volume.hardened());
     if (volume.crust() == Crust.BADLANDS) data.putString("Crust", "badlands");

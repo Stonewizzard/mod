@@ -301,6 +301,11 @@ final class RegionalVisualQa {
       case "regional_wide" -> look(player, foot.add(.94, 2.07, -2.07), foot.add(.91, .89, 0));
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
+      case "regional_star_north", "regional_star_west", "regional_star_east" -> {
+        double dx = action.endsWith("north") ? .03125 : action.endsWith("west") ? -.21875 : .21875;
+        double dz = action.endsWith("north") ? -.21875 : .21875;
+        look(player, foot.add(dx, 3.1, dz), foot.add(dx, 0, dz));
+      }
       case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
       // Look straight down at the gold approach stripe (9, 12, 3), outside the nest.
       case "regional_brood_stripe" -> look(player, foot.add(.09375, 3.1, -.28125), foot.add(.09375, 0, -.28125));
@@ -450,7 +455,9 @@ final class RegionalVisualQa {
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
-    boolean traceCells = brood || v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
+    boolean starfall = v.deposit() == SpecimenVolume.Deposit.STARFALL;
+    if (starfall) state.addProperty("starArrival", v.arrival() == null ? "none" : v.arrival().getSerializedName());
+    boolean traceCells = starfall || brood || v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
     if (traceCells) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);

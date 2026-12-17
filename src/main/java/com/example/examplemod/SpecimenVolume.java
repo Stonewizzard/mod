@@ -238,6 +238,12 @@ public final class SpecimenVolume {
   private final int active, sequence;
   private final BitSet removed;
   private final int damage;
+  // Strike order cannot be reconstructed from the union of the three star cuts.
+  private final Direction arrival;
+
+  public Direction arrival() {
+    return arrival;
+  }
   private final boolean hardened;
 
   public SpecimenVolume() {
@@ -263,6 +269,11 @@ public final class SpecimenVolume {
 
   SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose,
       Deposit deposit, boolean released, List<GeodeShell> shells) {
+    this(cuts, damage, hardened, crust, pose, deposit, released, shells, null);
+  }
+
+  SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose,
+      Deposit deposit, boolean released, List<GeodeShell> shells, Direction side) {
     this.crust = crust;
     this.pose = pose;
     this.deposit = crust == Crust.BADLANDS && pose != Pose.CORE ? deposit : Deposit.PLAIN;
@@ -281,6 +292,13 @@ public final class SpecimenVolume {
     if (braided) removed.andNot(layout.braid());
     this.damage = Math.clamp(damage, 0, 100);
     this.hardened = hardened;
+    arrival = this.deposit == Deposit.STARFALL && !layerActive() && !hardened
+        && !removed.get(cell(8, 12, 8)) && side != null && switch (side) {
+          case NORTH -> removed.get(cell(8, 15, 4));
+          case WEST -> removed.get(cell(4, 15, 11));
+          case EAST -> removed.get(cell(11, 15, 11));
+          default -> false;
+        } ? side : null;
   }
 
   List<GeodeShell> shells() {
@@ -552,11 +570,15 @@ public final class SpecimenVolume {
     if (!stroke.changes()) return this;
     var next = (BitSet) removed.clone();
     next.or(stroke.cells());
+    if (deposit == Deposit.STARFALL && arrival == null && !layerActive()
+        && tool == Tool.HAMMER && y(hit) >= 13 && RegionalChallenge.STARFALL.awaitingRelease(this))
+      return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), hardened,
+          crust, pose, deposit, true, shells(), RegionalChallenge.arrivalSide(hit));
     return withCuts(next, stroke.damage(), !braided);
   }
 
   SpecimenVolume withCuts(BitSet next, int penalty, boolean released) {
     return new SpecimenVolume(next.toByteArray(), damage + penalty, hardened,
-        crust, pose, deposit, released, shells());
+        crust, pose, deposit, released, shells(), arrival);
   }
 }
