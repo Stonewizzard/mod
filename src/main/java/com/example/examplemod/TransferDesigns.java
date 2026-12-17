@@ -174,7 +174,8 @@ final class TransferDesigns {
     part(HEARTH, 24,19,8, 38,35,24);
     part(ROCK, 24,35,8, 39,39,24);
     part(TIMBER, 25,39,10, 38,42,21);
-    float squeeze = ramp(.02F,.24F) - ramp(.45F,.89F);
+    var press = CinderstampMotion.sample(t, m.choice());
+    float squeeze = press.squeeze();
     for (int i=0; i<6; i++) {
       float pleat = 2-squeeze;
       int d=i%2;
@@ -230,8 +231,8 @@ final class TransferDesigns {
     part(STRAP, 10,37,-3, 22,48,8);
     part(COPPER, -20,49,-1, -13,53,0);
     part(COPPER, 13,49,-1, 20,53,0);
-    // The fork guides the ram. The actual die descends behind the item,
-    // leaving its open interaction cell clear through the whole stroke.
+    // The guide stays above the loading opening. Only the rear die strikes
+    // the anvil, where the item lies flat during both blows.
     part(STEEL, -12,45,-4, -9,48,8);
     part(STEEL, 9,45,-4, 10,48,8);
     part(STRAP, -12,33,-4, -9,45,8);
@@ -241,41 +242,20 @@ final class TransferDesigns {
     part(COPPER, -7,48,-4, 7,54,0);
     part(STRAP, -8,54,-5, 8,57,-2);
     part(STEEL, -5,49,-5, 5,53,-4);
-    for (int x=-4; x<4; x+=3)
-      glow(active && t>.55F ? 0xffdf57 : 0xe47527, x,49,-6, x+2,52,-5);
-    int down = Math.round(15 * (ramp(.60F,.75F) - ramp(.8F,.97F)));
-    part(STEEL, -5,45-down*3/5,-4, 5,48,8);
-    part(STRAP, -8,41-down*3/5,-6, 8,45-down*3/5,8);
-    part(BELL, -6,41-down*3/5,-7, 6,43-down*3/5,-6);
-    part(STEEL, -6,31-down,8, 6,33-down,19);
-    light(FLOW, 0xffffff, -6,33-down,8, 6,35-down,19);
-    part(SLATE, -6,35-down,8, 6,45,19);
+    for (int i=0; i<3; i++) {
+      int x = -4+3*i;
+      glow(press.squeeze() > .2F+.3F*i ? 0xffdf57 : 0xe47527, x,49,-6, x+2,52,-5);
+    }
+    float die = press.dieY();
+    float guide = 41 + (die-31)*.6F;
+    part(STEEL, -5,guide+4,-4, 5,48,8);
+    part(STRAP, -8,guide,-6, 8,guide+4,8);
+    part(BELL, -6,guide,-7, 6,guide+2,-6);
+    part(STEEL, -6,die,8, 6,die+2,19);
+    light(FLOW, 0xffffff, -6,die+2,8, 6,die+4,19);
+    part(SLATE, -6,die+4,8, 6,45,19);
     part(STEEL, -6,45,8, 6,54,19);
-    if (active) strike();
-  }
-
-  private void strike() {
-    if (!annul) {
-      if (t > .17F && t < .63F) {
-        if (t < .375F) {
-          float x = -39 + 15*ramp(.18F,.375F);
-          glow(0xffe27e, x,31,-2, x+2,32,4);
-        } else if (t < .48F) {
-          float h = 27 - 11 * ramp(.375F,.47F);
-          glow(0xffe27e, -26,h,-3, -22,h+4,-2);
-        } else {
-          float x = -22 + 9*ramp(.48F,.60F);
-          glow(0xffe27e, x,16,-2, x+2,17,4);
-        }
-      }
-    }
-    int flash = Math.round(6 * (ramp(.70F,.75F) - ramp(.79F,.94F)));
-    if (flash > 0) {
-      for (int s : new int[]{-1,1}) {
-        float x = s<0 ? -9 : 7;
-        glow(annul ? mark : 0xffc431, x,16,8, x+2,16+flash,9);
-      }
-    }
+    if (active) press.draw(m, m.choice(), mark);
   }
 
   /**
