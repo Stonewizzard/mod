@@ -613,3 +613,19 @@ Prepared studies can now change their saved side through the volume API. All six
 The design judge reviewed all 24 frames from the client log. Read each sheet across rows from intact roof through three cursor and result pairs to the prepared roof. The upper stars touch, yet striking either first leaves the other intact. All nine strikes center correctly. Once the hint fades the three roofs look alike. The judge also recovered and inspected the previous eight north-first frames from job 154554631192. No human playtest ran.
 
 **Next** — Keep Starfall unchecked. Show spent sockets, the chosen edge and curved approach, with a distinct center pad. Wire redirect and confirmation to the live study and retained invitation. Repeat these views plus legacy selection, a blocked bend, free redirect and one release. The live Orbit ray remains separate.
+
+## Starfall prepared roof · draft #136
+
+**Visual markers passed. Starfall remains open.** [ee05d1a](https://github.com/Stonewizzard/mod/commit/ee05d1a2c213efe1b41c5d2064505aa2aa6b2183) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50148934557/job/154641186821) and the [regional Minecraft route](https://github.com/Stonewizzard/mod/actions/runs/50148934576/job/154641031288). The independent reviewer found no new defect. The tests sample socket centers, outlines, rim and pad across all six orders, packed redirects and an ambiguous old save. They do not check every pixel.
+
+![Prepared roofs from left to right, north, west and east](starfall/roof-comparison.jpg)
+
+| First strike | Previous roof and cursors | New roof and cursors |
+| --- | --- | --- |
+| North | [Before](starfall/north-first.jpg) | [After](starfall/roof-north.jpg) |
+| West | [Before](starfall/west-first.jpg) | [After](starfall/roof-west.jpg) |
+| East | [Before](starfall/east-first.jpg) | [After](starfall/roof-east.jpg) |
+
+The design judge inspected all 24 new frames and three crops from the client log. After the third strike the filled mint socket matches the rim chevron at the bottom for north, right for west and left for east in this camera. The hollow lilac sockets remain separate and the gold center stays distinct after the hint fades. Each STARFALL_PREPARED trace retained its first side through 43 cells at 1272 and 31 each at 3060 and 3067. REGIONAL_NATIVE_PASS confirmed 105 cuts. [Original captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50148934576/artifacts/17160871961) remain archived. This session could inspect the log sheets only. No human playtest ran.
+
+**Next** — Draw the curved approach from StarfallArc and connect the sockets and pad to free redirect and confirmation. Creative still releases anywhere and Survival lacks those controls. Check the live study against the retained invitation and apply only a changed result. Capture an ambiguous save, a blocked bend, redirect and one release with cursor views. Keep the live Orbit ray separate.
