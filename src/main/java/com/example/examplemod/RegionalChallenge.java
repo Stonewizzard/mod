@@ -336,15 +336,6 @@ public enum RegionalChallenge {
     return x >= 2 && x <= 13 && x % 4 != 1 && radius(z) <= 2;
   }
 
-  static Direction arrivalSide(int hit) {
-    return switch (star(x(hit), z(hit))) {
-      case 0 -> Direction.NORTH;
-      case 1 -> Direction.WEST;
-      case 2 -> Direction.EAST;
-      default -> null;
-    };
-  }
-
   private static int star(int x, int z) {
     if (spark(x - 8, z - 4)) return 0;
     if (spark(x - 4, z - 11)) return 1;

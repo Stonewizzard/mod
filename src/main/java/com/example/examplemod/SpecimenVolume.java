@@ -293,12 +293,19 @@ public final class SpecimenVolume {
     this.damage = Math.clamp(damage, 0, 100);
     this.hardened = hardened;
     arrival = this.deposit == Deposit.STARFALL && !layerActive() && !hardened
-        && !removed.get(cell(8, 12, 8)) && side != null && switch (side) {
-          case NORTH -> removed.get(cell(8, 15, 4));
-          case WEST -> removed.get(cell(4, 15, 11));
-          case EAST -> removed.get(cell(11, 15, 11));
-          default -> false;
-        } ? side : null;
+        && !removed.get(cell(8, 12, 8)) ? starArrival(side) : null;
+  }
+
+  private Direction starArrival(Direction saved) {
+    boolean north = removed.get(cell(8, 15, 4));
+    boolean west = removed.get(cell(4, 15, 11));
+    boolean east = removed.get(cell(11, 15, 11));
+    // A single cut also identifies the first strike in a legacy study. With two
+    // or more, keep only a witnessed choice and let the player resolve ambiguity.
+    if (north && (saved == Direction.NORTH || !west && !east)) return Direction.NORTH;
+    if (west && (saved == Direction.WEST || !north && !east)) return Direction.WEST;
+    if (east && (saved == Direction.EAST || !north && !west)) return Direction.EAST;
+    return null;
   }
 
   List<GeodeShell> shells() {
@@ -570,10 +577,6 @@ public final class SpecimenVolume {
     if (!stroke.changes()) return this;
     var next = (BitSet) removed.clone();
     next.or(stroke.cells());
-    if (deposit == Deposit.STARFALL && arrival == null && !layerActive()
-        && tool == Tool.HAMMER && y(hit) >= 13 && RegionalChallenge.STARFALL.awaitingRelease(this))
-      return new SpecimenVolume(next.toByteArray(), damage + stroke.damage(), hardened,
-          crust, pose, deposit, true, shells(), RegionalChallenge.arrivalSide(hit));
     return withCuts(next, stroke.damage(), !braided);
   }
 

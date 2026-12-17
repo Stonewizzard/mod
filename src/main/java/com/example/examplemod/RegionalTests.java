@@ -86,6 +86,15 @@ public final class RegionalTests extends GameTestInstance {
     int[] stars = {cell(8, 15, 4), cell(4, 15, 11), cell(11, 15, 11)};
     Direction[] sides = {NORTH, Direction.WEST, Direction.EAST};
     check(h, raw.arrival() == null, "No arrival before striking a star");
+    var west = raw.work(stars[1], Direction.UP, Tool.HAMMER);
+    var legacy = new SpecimenVolume(west.cuts(), 0, false, raw.crust(), raw.pose(), raw.deposit(), false);
+    check(h, legacy.work(stars[0], Direction.UP, Tool.HAMMER).arrival() == Direction.WEST,
+        "One old star identifies the original choice");
+    var pair = west.work(stars[0], Direction.UP, Tool.HAMMER);
+    var ambiguous = new SpecimenVolume(pair.cuts(), 0, false, raw.crust(), raw.pose(), raw.deposit(), false);
+    var prepared = ambiguous.work(stars[2], Direction.UP, Tool.HAMMER);
+    check(h, ambiguous.arrival() == null && prepared.arrival() == null && seal.ready(prepared),
+        "An old pair cannot tell us which star came first");
     for (int first = 0; first < 3; first++) {
       for (int step : new int[] {1, 2}) {
         var v = raw;

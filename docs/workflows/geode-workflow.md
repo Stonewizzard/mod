@@ -568,3 +568,11 @@ Read across each row for setup and cursor, interruption and retry, hook and sque
 ![Live Brood invitation, free retry, contact, payment and return](brood/live/retry.jpg)
 
 **Next** — Review Starfall and its Orbit ray before implementation. Keep the named sequences and random Layered entry tool-completable. No human playtest ran. Check whether a first-time player finds the notch, chooses a side and understands the retry cue without coaching.
+
+## Starfall first approach and baseline · draft #136
+
+**In progress.** The [first approach](https://github.com/Stonewizzard/mod/commit/e9ba1003bd5b0ffc8f905ec9f9efcfaae11fdc2f) is north for (8,4), west for (4,11) and east for (11,11). Both orders of the other two stars remain legal. The six orders converge on the same cuts. Save the choice only while sealed and check it against the struck star on reload. Independent review caught a legacy ambiguity. Recover a lone strike, leave an unordered old pair or triple unselected and clear the choice on release.
+
+**Review and tests.** The design judge recommends using spent stars for redirection and a separate center target for confirmation to avoid accidental releases. The regional GameTest packs after each of 18 routes’ three strikes and checks legacy saves. The [client dispatcher](https://github.com/Stonewizzard/mod/commit/270dd1e3e05b6f9ef419844895425aa570a41534) now recognizes all three cursor views. Look for STARFALL_PREPARED, exact preview masks, a north arrival through the last strike and REGIONAL_NATIVE_PASS. Client and server results pending. No human playtest.
+
+**Next** — Compare the unchanged baseline against the curved route preview. Give old prepared studies a choice. Test on-path, off-path and late obstructions, free redirects, packing and one release before developing the Orbit ray separately.
