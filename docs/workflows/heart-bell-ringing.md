@@ -1,5 +1,7 @@
 # Creaking Heart Bell · Five ways to ring it
 
+[Next round · Witness Stone variations and swing directions](witness-stone.md)
+
 [Watch the five cycles together](../visuals/heart-bell-ringing/ringing.mp4?raw=1) · [Compare H and H2](../visuals/heart-bell-variants/all-four.png) · [Previous striker studies](heart-bell-strikers.md)
 
 ![R1 through R5 in the Minecraft test yard, each at a different point in its cycle](../visuals/heart-bell-ringing/ringing.png)
