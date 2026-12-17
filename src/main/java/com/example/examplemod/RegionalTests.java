@@ -2268,6 +2268,62 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos, false);
   }
 
+  private static void verifyCoilPayment(GameTestHelper h, SpecimenBlockEntity be, Direction side,
+      ServerPlayer player, ItemStack packed) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var hand = side == Direction.WEST ? MAIN_HAND : OFF_HAND;
+    var pig = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 3));
+    pig.setNoAi(true);
+    player.setPos(Vec3.atBottomCenterOf(pos.south(3)));
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    var fungus = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    player.setItemInHand(hand, fungus);
+    var feet = Vec3.atBottomCenterOf(pos).add(
+        side.getStepX() * (.51 + pig.getBbWidth() / 2), 0, .10);
+    pig.setPos(feet);
+    int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+    long now = level.getGameTime();
+    try {
+      for (boolean swap : new boolean[] {true, false}) {
+        var attempt = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        for (int i = 1; i < hold; i++) check(h, !attempt.tick(now++), "No early payment");
+        // The pig extends just past the checked air column while its flank touches gold.
+        var edge = pos.relative(side).south();
+        var prior = level.getBlockState(edge);
+        if (swap) player.setItemInHand(hand, fungus.copy());
+        else level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+        check(h, !attempt.tick(now++) && player.getItemInHand(hand).getCount() == 2,
+            "A substituted offer or clipped body must cancel on the last tick");
+        if (swap) player.setItemInHand(hand, fungus);
+        else level.setBlockAndUpdate(edge, prior);
+        for (int i = 0; i < hold; i++) check(h, !attempt.tick(now++), "Cancelled contact stays cancelled");
+        check(h, fungus.getCount() == 2 && ItemStack.matches(packed, be.pickup())
+            && !SpecimenBlockEntity.CindercoilContact.resting(pig, now), "Cancellation costs nothing");
+      }
+      for (var mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
+        player.setGameMode(mode);
+        var retry = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        for (int i = 1; i < hold; i++) check(h, !retry.tick(now++), "Hold the entire curl");
+        check(h, retry.tick(now) && !retry.tick(now) && player.getItemInHand(hand) == fungus
+            && fungus.getCount() == 1 && !RegionalChallenge.BROOD.awaitingRelease(be.volume()),
+            "Pay once in Survival and keep the remaining fungus in Creative");
+        be.place(packed.copy());
+        var tired = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        long ready = now + SpecimenBlockEntity.CindercoilContact.REST;
+        for (long t = ready - hold; t < ready; t++) check(h, !tired.tick(t), "No release during rest");
+        check(h, SpecimenBlockEntity.CindercoilContact.resting(pig, ready - 1)
+            && !SpecimenBlockEntity.CindercoilContact.resting(pig, ready)
+            && ItemStack.matches(packed, be.pickup()), "Rest expires at the recorded tick");
+        now = ready;
+      }
+    } finally {
+      pig.discard();
+      player.setItemInHand(hand, ItemStack.EMPTY);
+    }
+  }
+
   private static void verifyBroodOffer(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
       int cell, Direction face) {
     var level = h.getLevel();
@@ -2385,6 +2441,8 @@ public final class RegionalTests extends GameTestInstance {
       for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
       useRegionalTarget(h, player, be, cell(15 - x, 12, 8), side.getOpposite());
       verifyCindercoilCurl(h, be, side);
+      be.place(packedAirway.copy());
+      verifyCoilPayment(h, be, side, player, be.pickup());
       level.removeBlock(pos, false);
       for (int span = 2; span <= 3; span++) verifyLargeCurl(h, packedAirway, side, span);
     }

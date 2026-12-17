@@ -332,14 +332,6 @@ public final class SpecimenBlockEntity extends BlockEntity {
     private boolean clearSpace(ServerLevel server, AABB path) {
       return insideWorld(server, path) && server.noCollision(helper, path);
     }
-
-    private boolean insideWorld(ServerLevel server, AABB path) {
-      for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
-          BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
-        if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
-            || !server.getWorldBorder().isWithinBounds(pos)) return false;
-      return true;
-    }
   }
 
   /** One transient attempt per Sapwing. Only a successful tick may trigger payment. */
@@ -524,6 +516,72 @@ public final class SpecimenBlockEntity extends BlockEntity {
     String clue =
         depth < 0 ? "No trace here" : depth == 0 ? findNoun() + " exposed" : "Find depth: " + depth + " px";
     return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
+  }
+
+  private static boolean insideWorld(ServerLevel server, AABB path) {
+    for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
+        BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
+      if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+          || !server.getWorldBorder().isWithinBounds(pos)) return false;
+    return true;
+  }
+
+  /** Server-side contact phase. Movement and animation belong to the helper. */
+  static final class CindercoilContact {
+    static final int REST = 20 * 20;
+    private static final String REST_UNTIL = "examplemod:cindercoil_rest_until";
+    private final SpecimenBlockEntity study;
+    private final Direction side;
+    private final Mob helper;
+    private final ServerPlayer caller;
+    private final InteractionHand hand;
+    private final ItemStack offer;
+    private final CindercoilCurl curl;
+
+    CindercoilContact(SpecimenBlockEntity study, Direction side, Mob helper,
+        ServerPlayer caller, InteractionHand hand) {
+      this.study = study;
+      this.side = side;
+      this.helper = helper;
+      this.caller = caller;
+      this.hand = hand;
+      this.offer = caller.getItemInHand(hand);
+      this.curl = new CindercoilCurl(study, side);
+    }
+
+    static boolean resting(Mob helper, long now) {
+      return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
+    }
+
+    void cancel() {
+      curl.cancel();
+    }
+
+    boolean tick(long now) {
+      if (!(study.level instanceof ServerLevel server) || study.isRemoved()
+          || !server.hasChunkAt(study.worldPosition) || helper.level() != server
+          || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || resting(helper, now)
+          || caller.level() != server || !caller.isAlive() || caller.isSpectator()
+          || !caller.getAbilities().mayBuild || caller.distanceToSqr(helper) > 64
+          || caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)
+          || !study.accessible(server, caller) || !EventHooks.canEntityGrief(server, helper)) {
+        cancel();
+        return false;
+      }
+      // The near flank must reach the lip without pushing the body into the nest.
+      var body = helper.getBoundingBox();
+      double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
+      if (y < body.minY || y >= body.maxY || !insideWorld(server, body)
+          || !server.noCollision(helper, body) || helper.isInLava()) {
+        cancel();
+        return false;
+      }
+      var contact = new Vec3(side == Direction.WEST ? body.maxX : body.minX, y, body.getCenter().z);
+      if (!curl.tick(contact, now)) return false;
+      helper.getPersistentData().putLong(REST_UNTIL, now + REST);
+      if (!caller.getAbilities().instabuild) offer.shrink(1);
+      return true;
+    }
   }
 
   /** One attempt from first contact. Only a true result authorizes spending the offering and charge. */
