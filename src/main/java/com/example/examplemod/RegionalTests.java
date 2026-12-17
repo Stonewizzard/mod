@@ -151,6 +151,11 @@ public final class RegionalTests extends GameTestInstance {
   }
 
   // A bat supplies a real bounding box and server clock. Neither bat has helper AI.
+  private static void stationCaller(ServerPlayer player, BlockPos feet) {
+    player.setDeltaMovement(Vec3.ZERO);
+    player.setPos(Vec3.atBottomCenterOf(feet));
+  }
+
   private static void verifyLanding(GameTestHelper h, int span, GameType mode) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(1, 1, 1));
@@ -180,7 +185,7 @@ public final class RegionalTests extends GameTestInstance {
     other.setNoGravity(true);
     var caller = h.makeMockServerPlayerInLevel();
     caller.setGameMode(mode);
-    caller.setPos(Vec3.atCenterOf(pos.north()));
+    stationCaller(caller, pos.north());
     var offer = new ItemStack(Items.HONEYCOMB, 2);
     caller.setItemInHand(MAIN_HAND, offer);
     if (span == 2) caller.setItemInHand(OFF_HAND, new ItemStack(Items.HONEYCOMB));
@@ -188,7 +193,7 @@ public final class RegionalTests extends GameTestInstance {
     var second = span == 3 ? h.makeMockServerPlayerInLevel() : caller;
     if (span == 3) {
       second.setGameMode(GameType.SURVIVAL);
-      second.setPos(Vec3.atCenterOf(pos.north().east(2)));
+      stationCaller(second, pos.north().east(2));
       second.setItemInHand(MAIN_HAND, new ItemStack(Items.HONEYCOMB));
     }
     var rival = new SpecimenBlockEntity.SapwingLanding(other, second, MAIN_HAND);
@@ -283,6 +288,9 @@ public final class RegionalTests extends GameTestInstance {
     for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
       h.runAfterDelay(tick + delay + (span == 2 && tick > 3 * hold ? 1 : 0), () -> {
+        // Control caller positions just like the bats, leaving hands and ownership untouched.
+        stationCaller(caller, pos.north());
+        if (span == 3) stationCaller(second, pos.north().east(2));
         if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE_SLAB.defaultBlockState()
             .setValue(SlabBlock.TYPE, SlabType.TOP));
         if (tick == hold + 1) level.removeBlock(obstruction, false);
@@ -324,8 +332,10 @@ public final class RegionalTests extends GameTestInstance {
               "Only the successful caller pays");
         if (tick % hold == 0 && tick < 4 * hold)
           check(h, landing.contactTicks() == 0, "An interruption clears progress in " + mode);
-        if (tick % hold == hold - 1)
-          check(h, landing.contactTicks() == hold - 1, "Reach nine ticks before each interruption in " + mode);
+        String context = " (span " + span + ", " + mode + ", tick " + tick
+            + ", distance² " + caller.distanceToSqr(bat) + ", contact " + landing.contactTicks() + ")";
+        if (tick % hold != 0)
+          check(h, landing.contactTicks() == tick % hold, "Lost uninterrupted Amber contact" + context);
         if (span == 2)
           check(h, ItemStack.matches(caller.getItemInHand(OFF_HAND), new ItemStack(Items.HONEYCOMB)),
               "The other hand cannot authorize or pay for a pull");
@@ -336,9 +346,11 @@ public final class RegionalTests extends GameTestInstance {
               "A clipped wing, wrong surface or withdrawn offer resets the entire hold at tick " + tick);
         } else {
           int remaining = mode == GameType.CREATIVE ? 2 : 1;
-          check(h, opened && ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, remaining))
-              && ItemStack.matches(expected, be.pickup()),
-              "Ten fresh server ticks on layered Amber must open exactly the crown in " + mode);
+          check(h, opened, "Amber did not release" + context + ", caller alive " + caller.isAlive()
+              + ", helper alive " + bat.isAlive() + ", grounded " + bat.onGround());
+          check(h, ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, remaining)),
+              "Expected " + remaining + " honeycomb, got " + caller.getMainHandItem() + context);
+          check(h, ItemStack.matches(expected, be.pickup()), "Only the Amber crown should change" + context);
           if (span == 2) level.removeBlock(perch, false);
           bat.discard();
           other.discard();
