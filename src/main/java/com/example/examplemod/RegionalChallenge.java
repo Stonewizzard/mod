@@ -344,6 +344,33 @@ public enum RegionalChallenge {
     return Math.abs(x - 11) <= 1 ? Direction.EAST : null;
   }
 
+  // Trace only the two arcs incident to the first star. The raised gold arms
+  // hide the ends until struck. A spent branch then joins the mint origin.
+  private int starTrail(SpecimenVolume v, int i, int background) {
+    var from = v.arrival();
+    if (from == null) return background;
+    if (starSocket(i) == from) return 0x65ffdb;
+    int x = x(i), z = z(i);
+    Direction other;
+    if (x == 7 && z == 5 || x == 6 && z == 6 || x == 5 && (z == 7 || z == 8) || x == 4 && z >= 9 && z <= 11) {
+      if (from == Direction.EAST) return background;
+      other = from == Direction.WEST ? Direction.NORTH : Direction.WEST;
+    } else if (x == 9 && z == 5 || x == 10 && z == 6 || x == 11 && z >= 7 && z <= 11) {
+      if (from == Direction.WEST) return background;
+      other = from == Direction.EAST ? Direction.NORTH : Direction.EAST;
+    } else if (z == 9 && x >= 6 && x <= 9 || z == 10 && (x == 5 || x == 10)) {
+      if (from == Direction.NORTH) return background;
+      other = from == Direction.WEST ? Direction.EAST : Direction.WEST;
+    } else return background;
+    boolean raised = switch (other) {
+      case NORTH -> rock(v, 8, 15, 4);
+      case WEST -> rock(v, 4, 15, 11);
+      case EAST -> rock(v, 11, 15, 11);
+      default -> false;
+    };
+    return raised ? 0xead6ff : 0x65ffdb;
+  }
+
   // The spent stars expose a flat roof. Keep the chosen socket and its rim visible
   // even with an empty hand, leaving old ambiguous studies without a lit approach.
   private int starRoof(Direction arrival, int i, int background) {
@@ -684,7 +711,7 @@ public enum RegionalChallenge {
       case VOID -> island(i) ? y % 4 == 3 ? signal : ridge : x % 4 == 0 ? shadow : stone;
       case STARFALL -> {
         int background = r == 6 ? ridge : base;
-        if (y == 12 && ready(v)) yield starRoof(v.arrival(), i, background);
+        if (y == 12) yield ready(v) ? starRoof(v.arrival(), i, background) : starTrail(v, i, background);
         yield y >= 13 ? signal : background;
       }
     };

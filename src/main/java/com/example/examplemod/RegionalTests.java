@@ -255,6 +255,19 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyStarTrail(GameTestHelper h, SpecimenVolume v, int first, int second) {
+    // Each sample lies opposite the star of the same index (north, west, east).
+    int[] arcs = {cell(7, 12, 9), cell(11, 12, 7), cell(5, 12, 7)};
+    for (int opposite = 0; opposite < arcs.length; opposite++) {
+      int i = arcs[opposite];
+      int color = RegionalChallenge.STARFALL.color(v, i);
+      boolean active = first >= 0 && opposite != first;
+      boolean spent = second >= 0 && opposite != second;
+      check(h, v.exposed(i, Direction.UP) && (active ? color == (spent ? 0x65ffdb : 0xead6ff)
+          : color != 0x65ffdb && color != 0xead6ff), "Star trail opposite " + opposite);
+    }
+  }
+
   private static void verifyStarfall(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
     var seal = RegionalChallenge.STARFALL;
     int[] stars = {cell(8, 15, 4), cell(4, 15, 11), cell(11, 15, 11)};
@@ -269,6 +282,8 @@ public final class RegionalTests extends GameTestInstance {
     var prepared = ambiguous.work(stars[2], Direction.UP, Tool.HAMMER);
     check(h, ambiguous.arrival() == null && prepared.arrival() == null && seal.ready(prepared),
         "An old pair cannot tell us which star came first");
+    verifyStarTrail(h, raw, -1, -1);
+    verifyStarTrail(h, ambiguous, -1, -1);
     verifyStarfallRoof(h, prepared);
     verifyStarfallArc(h, pair, prepared);
     verifyPlacedStarfall(h, sample, prepared);
@@ -300,6 +315,7 @@ public final class RegionalTests extends GameTestInstance {
           var packed = sample.copy();
           SpecimenBlockEntity.write(packed, v.work(hit, Direction.UP, Tool.HAMMER), n + 1);
           v = SpecimenBlockEntity.read(packed);
+          verifyStarTrail(h, v, n == 2 ? -1 : first, n == 1 ? (first + step) % 3 : -1);
           check(h, v.arrival() == sides[first] && v.condition() == 100
               && BitSet.valueOf(v.cuts()).equals(expected) && seal.ready(v) == (n == 2),
               "Packed Starfall keeps the first approach and exact preview after stroke " + (n + 1));
