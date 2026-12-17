@@ -2,6 +2,7 @@ package com.example.examplemod;
 
 /** Shared by the tessellator and the server-side collision calculations. No client references. */
 public interface WorkshopGeometry {
+  default boolean cocoon() { return false; }
   default float progress() { return 0; }
   default int design() { return 0; }
   default int choice() { return 0; }

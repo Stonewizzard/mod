@@ -20,6 +20,8 @@ final class WorkshopLayers implements WorkshopGeometry {
   private List<Consumer<WorkshopMesh>> current;
   private final int design, choice;
   private final float progress;
+  boolean wrapped;
+  @Override public boolean cocoon() { return wrapped; }
   @Override public float progress() { return progress; }
 
   WorkshopLayers(int design, int choice) {

@@ -45,20 +45,31 @@ record SpindleWeave(float laid, Point knot, int carrier, float phase) {
 
   record Arm(Point shoulder, Point elbow, Point wrist, Point tip, float open, float lift) {}
 
+  // Split the final knot into two working ends. Pay out silk from the
+  // middle to the ends of the shaft, cross back and pinch the seam shut.
+  static Point feed(SpindlePose p, int side) {
+    float t = p.tick();
+    float spread = ease(t,79,88), out = ease(t,86,126), tie = ease(t,126,140);
+    float wave = (float)Math.sin(Math.toRadians(p.spin())) * side;
+    float x = (2.2F + 7.4F*out + 1.6F*wave)*(1-tie);
+    float y = p.toolY() + (2.8F*wave + side*1.6F)*(1-tie);
+    Point guided = new Point(side*x,y,FRONT);
+    return stitch(STITCHES).to(guided,spread).to(new Point(side*10,21,FRONT),ease(t,143,150));
+  }
+
   // Each free hand lets go, swings clear of the other claw, then closes on
   // the *same* knot before the carrier releases it.
   Arm arm(SpindlePose p, int side) {
     float t = p.tick();
-    float lift = ease(t,8,FIRST) - ease(t,83,97);
+    float lift = ease(t,8,FIRST) - ease(t,149,163);
     float spread = p.spread(side,false);
     float shoulderY = 13 + (float)Math.sqrt(256-spread*spread) + (float)Math.sqrt(121-spread*spread);
     Point shoulder = new Point(14*side,shoulderY,2.5F);
     Point target;
     float open;
     if (knot == null) {
-      float release = ease(t,LAST,84);
-      target = trace(laid).to(new Point(side*10,21,FRONT),release);
-      open = 1 - ease(t,16,FIRST) + ease(t,LAST,82);
+      target = t < FIRST ? stitch(0) : feed(p,side);
+      open = 1 - ease(t,16,FIRST) + ease(t,143,146);
     } else if (holding(side)) {
       target = knot;
       open = 0;
@@ -81,7 +92,7 @@ record SpindleWeave(float laid, Point knot, int carrier, float phase) {
     float arc = (float)Math.sin(Math.PI*lift);
     wristX += side*5.5F*arc;
     wristY += 1.6F*arc;
-    float forward = ease(t,8,16) - ease(t,87,97);
+    float forward = ease(t,8,16) - ease(t,153,163);
     Point wrist = new Point(wristX,wristY,2.5F-6.8F*forward);
     Point tip = new Point(wrist.x-side*7.85F*(float)Math.sin(turn),
         wrist.y-7.85F*(float)Math.cos(turn),wrist.z-1.65F*lift);

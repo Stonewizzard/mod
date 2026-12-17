@@ -145,7 +145,7 @@ final class SpiderWorkshops {
     box(SILK, -3,48,9, 3,57,10);
     pair(SILK,3,51,9,7,54,10);
     lit(0x7ffbff,-1,51,8,1,54,9);
-    var pose = !legacy && m.design() == 1 ? SpindlePose.sample(active ? m.progress() : 0) : null;
+    var pose = !legacy && m.design() == 1 ? SpindlePose.sample(active ? m.progress() : 0,m.cocoon()) : null;
     var weave = pose == null ? null : SpindleWeave.at(pose);
     for (int side = -1; side <= 1; side += 2) {
       brace(side, true, pose == null ? 0 : pose.spread(side, true));
@@ -272,28 +272,29 @@ final class SpiderWorkshops {
     box(SHELL,-8,head,-4,8,head+14,9);
     eyes(head+4,-4,active ? 0x98fff2 : 0x53e7ff,0x209bdb);
 
-    // The left hook sits behind the tilted handle, the right one curls under
-    // the front. Both tips stay on the pivot as the wrists take turns pulling.
+    // The left hook follows the back of the forming bundle and the right
+    // one curls under the front. The two wrists take turns pulling.
+    float tip = (.125F+p.grasp())*grip + (4+3.65F*p.splay())*(1-grip);
     for (int side = -1; side <= 1; side += 2) {
       float tug = p.tug(side);
-      float elbow = 6 - 1.4F*grip + 1.9F*tug;
-      float wrist = 6 - 2.2F*grip + 2.25F*tug;
+      float elbow = Math.max(6 - 1.4F*grip + 1.9F*tug,tip+.75F);
+      float wrist = Math.max(6 - 2.2F*grip + 2.25F*tug,tip+1.25F);
       float joint = head - 4 - 1.65F*tug;
       float knuckle = y + .5F - side*(.42F*grip - .38F*p.winding() + .4F*p.drive());
-      float depth = z + (-3 + (side < 0 ? 2.875F : 1.25F)*grip);
+      float back = side < 0 ? p.hookBack() : 0;
+      float depth = z + (-3 + (side < 0 ? 2.875F : 1.25F)*grip) + back;
       float shaft = depth + grip;
-      box(SHELL,side*elbow-2,joint,-3+z,side*elbow+2,head,2+z);
+      box(SHELL,side*elbow-2,joint,-3+z+back,side*elbow+2,head,2+z+back);
       box(SILK,side*wrist-1,knuckle,shaft,side*wrist+1,joint,shaft+3);
-      float tip = 4 - 3.875F*grip;
       if (side > 0) box(SILK,tip,knuckle-1,depth,wrist+1,knuckle,depth+2);
       else box(SILK,-wrist-1,knuckle-1,depth,-tip,knuckle,depth+2);
     }
 
     // The first vertical line from the mouth seeds the rest of the web.
     float width = 1 - .75F*grip;
-    float end = head - 6 + (y - head + 6) * p.stitch();
+    float end = head - 6 + (y + 3.75F*p.cover() - head + 6) * p.stitch();
     box(SILK,-width,end,z,width,head,z+1);
-    if (active && p.tick() > 16 && p.tick() < 119) {
+    if (m.cocoon() || active && p.tick() > 16) {
       m.material(LIGHT);
       m.web(p);
     }

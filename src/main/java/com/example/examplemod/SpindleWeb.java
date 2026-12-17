@@ -20,15 +20,10 @@ final class SpindleWeb {
 
   static void spin(WorkshopGeometry m, SpindlePose p) {
     float tick = p.tick();
-    float close = ease(tick, 80, 90);
+    float close = ease(tick, 79, 96);
     Point hub = new Point(0,p.toolY(),p.toolZ()+1.2F*(1-close));
     if (tick > 16 && close < 1) weave(m,p,SpindleWeave.at(p),hub,close);
-    if (tick > 79 && tick < 116) bind(m,p);
-    // Let the pincers part before the repair glints rise off the tool.
-    if (tick > 109) {
-      glint(m, p, -2, 109, 1.55F);
-      glint(m, p, 1, 111, 2.7F);
-    }
+    if (tick > SpindleWeave.LAST && tick < 147) bind(m,p);
   }
 
   // Only the silk left behind the pincers settles back against the work.
@@ -86,40 +81,22 @@ final class SpindleWeb {
     }
   }
 
-  // Wind around the handle in item space. The display tilts 30 degrees away
-  // from the player, then rolls in the two hooks. Follow both rotations.
-  private static Point wrap(SpindlePose p, float u, float radius) {
-    double turn = u*6*Math.PI;
-    float along = u*5.8F-1.6F, across = radius*(float)Math.cos(turn);
-    float x = (along-across)*.707107F, v = (along+across)*.707107F;
-    float w = radius*(float)Math.sin(turn);
-    float y = v*.8660254F-w*.5F, z = v*.5F+w*.8660254F;
-    float angle = (float)Math.toRadians(p.roll());
-    float c = (float)Math.cos(angle), s = (float)Math.sin(angle);
-    return new Point(c*x+s*y,p.toolY()+c*y-s*x,p.toolZ()+z);
-  }
-
+  // The last loop splits into two taut strands. Feed them onto the
+  // rotating shaft from opposite sides, then bring both ends to the seam.
   private static void bind(WorkshopGeometry m, SpindlePose p) {
-    float t = p.tick(), finish = ease(t,111,116);
-    float turns = 24*ease(t,79,88);
-    float radius = 1.6F - 1.35F*finish;
-    Point a = wrap(p,0,radius);
-    for (int i = 0; i < turns; i++) {
-      Point b = wrap(p,Math.min(i+1,turns)/24,radius);
-      line(m,a,b,.58F*(1-finish),i+2 > turns ? GOLD : 0x56faff);
-      a = b;
+    float tick = p.tick();
+    float out = ease(tick,86,126), tie = ease(tick,126,140);
+    float seal = ease(tick,143,147);
+    float x = 6.65F*out*(1-tie);
+    float r = Math.min(1,.26F+3.15F*p.cover());
+    float radius = r*(3.8F - .95F*ease(x,3,4) - ease(x,5,6));
+    float z = p.toolZ() - radius;
+    for (int side : new int[]{-1,1}) {
+      Point tip = SpindleWeave.feed(p,side);
+      Point anchor = new Point(side*x,p.toolY(),z);
+      Point knot = tip.to(anchor,seal);
+      line(m,anchor,knot,.58F*(1-seal),side < 0 ? SILK : ICE);
+      if (side == 1 || tick < 140) knot(m,knot,1.55F*(1-seal),GOLD);
     }
-    knot(m,a,1.1F*(1-finish),GOLD);
-  }
-
-  private static void glint(WorkshopGeometry m, SpindlePose p, float along, int start, float radius) {
-    float rise = ease(p.tick(),start,start+7);
-    float size = radius*(ease(p.tick(),start,start+2) - ease(p.tick(),start+4,start+8));
-    if (size < .05F) return;
-    float x = along*(.707107F+rise), y = p.toolY()+.612372F*along+6*rise;
-    float z = p.toolZ()+.353553F*along-2.3F;
-    line(m,new Point(x-size,y,z),new Point(x+size,y,z),.33F*size,GOLD);
-    line(m,new Point(x,y-size,z),new Point(x,y+size,z),.33F*size,GOLD);
-    knot(m,new Point(x,y,z),.7F*size,0xffffff);
   }
 }

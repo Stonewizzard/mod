@@ -1,11 +1,11 @@
-"""Native inputs only. Check inventory, valve phases and grade while recording the still and other workshops."""
+"""Check live workshop operations from fixed cameras and through native player inputs."""
 from contextlib import contextmanager
 import json
 import os
 import subprocess
 import time
 
-SPINDLE_TICKS = 120
+SPINDLE_TICKS = 180
 
 
 @contextmanager
@@ -25,6 +25,37 @@ def record_clip(qa, name='workshop-temple', fps=12):
         raise RuntimeError('Could not save ' + name)
 
 
+def mend(command, expect, role, repeat=False):
+    command('shop_spindle_mend')
+    expect(shopTool=role, shopWear=0 if repeat else 5, shopPhase=2,
+           shopCocoon=repeat, shopShells=0, shopDuration=SPINDLE_TICKS)
+
+
+def wrapped(expect, role, wear=5):
+    expect(shopTool=role, shopWear=wear, shopPhase=0, shopTicks=0, shopDuration=0,
+           shopCocoon=True, shopShells=1, shopDrops=0)
+
+
+def break_shell(command, expect, role, wear=5, punch=None):
+    # The repeated repair ends with a real mouse click aimed at the cocoon.
+    # Fixed-camera shots use a server-side punch to keep the tool in frame.
+    wrapped(expect, role, wear)
+    time.sleep(.9)
+    if punch:
+        expect(shopAimShell=True, shopHandEmpty=True)
+        punch()
+    else:
+        command('shop_spindle_break')
+    expect(shopTarget=False, shopCocoon=False, shopShells=0, shopPhase=0,
+           shopDrops=1, shopDropCount=1, shopDropTool=role, shopDropWear=wear)
+    time.sleep(1.15)
+
+
+def clear_drop(command, expect):
+    command('shop_spindle_clear')
+    expect(shopScene='shop_spindle_clear', shopDrops=0, shopTarget=False)
+
+
 def gallery_cycle(qa, command, expect, number, letter):
     # Keep the camera fixed while the integrated server runs the operation.
     if number == 9:
@@ -33,15 +64,16 @@ def gallery_cycle(qa, command, expect, number, letter):
     with record_clip(qa, f'workshop-live-{number}{letter}'):
         time.sleep(.45)
         if number == 9:
-            command('shop_spindle_mend')
-            expect(shopTool=1, shopWear=5, shopPhase=2, shopDuration=SPINDLE_TICKS)
-            expect(shopTool=1, shopWear=5, shopPhase=0, shopTicks=0)
+            mend(command, expect, 1)
+            break_shell(command, expect, 1)
         else:
             command('shop_gallery_cycle')
             expect(shopScene='shop_gallery_cycle', shopPhase=1 if number == 8 else 5)
             expect(shopPhase=0)
         time.sleep(.25)
-    if number != 8:
+    if number == 9:
+        clear_drop(command, expect)
+    elif number != 8:
         command('shop_gallery_cycle')
         expect(shopTarget=False, shopPhase=0)
 
@@ -100,7 +132,7 @@ def gallery(qa, process, command, expect, capture):
         process('xdotool', 'key', 'F1')
 
 
-def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, quick=False):
+def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process, quick=False):
     if not prepared:
         # Match the Builder gallery's normal-speed camera on the same superflat grass.
         chat('gamemode spectator')
@@ -130,29 +162,49 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, quick=F
             name = f'spindle-{tool}-{angle}'
             with record_clip(qa, 'workshop-live-' + name, fps):
                 time.sleep(.55)
-                command('shop_spindle_mend')
-                expect(shopTool=role, shopWear=5, shopPhase=2, shopDuration=SPINDLE_TICKS)
+                mend(command, expect, role)
                 if tool == 'drill':
-                    snapshot(42, 'spindle-pull-' + angle)
+                    snapshot(46, 'spindle-pull-' + angle)
                 snapshot(77, name)
                 expect(shopTool=role, shopWear=5, shopPhase=2)
-                if angle == 'front' and tool == 'drill':
-                    snapshot(104, 'spindle-landing')
-                expect(shopTool=role, shopWear=5, shopPhase=0, shopTicks=0, shopDuration=0)
-                time.sleep(.4)
-            command('shop_gallery_cycle')
-            expect(shopTarget=False)
+                if tool == 'drill':
+                    snapshot(110, 'spindle-wrap-' + angle)
+                    if angle == 'front':
+                        snapshot(158, 'spindle-landing')
+                    wrapped(expect, role)
+                    capture('workshop-spindle-shell-' + angle, .12)
+                break_shell(command, expect, role)
+            clear_drop(command, expect)
+
+    def repeat_repair():
+        command('shop_spindle_collect')
+        expect(shopScene='shop_spindle_collect', shopFormed=True, shopHandEmpty=True)
+        command('shop_spindle_drill')
+        expect(shopTool=1, shopWear=21, shopPhase=0)
+        mend(command, expect, 1)
+        wrapped(expect, 1)
+        expect(shopAimShell=True)
+        with record_clip(qa, 'workshop-live-spindle-repeat', 24):
+            time.sleep(1)
+            mend(command, expect, 1, repeat=True)
+            break_shell(command, expect, 1, wear=0, punch=lambda: process('xdotool', 'click', '1'))
+            capture('workshop-spindle-released', .04)
+        clear_drop(command, expect)
 
     key('F1')
     try:
         film('view', ('drill',), 24)
         # Slow only the disposable world's clock for the contact checks.
         chat('tick rate 10')
-        for angle in ('front', 'side'):
-            film(angle, ('drill',) if quick else ('drill', 'brush', 'hammer'), 12)
+        try:
+            for angle in ('front', 'side'):
+                film(angle, ('drill',) if quick else ('drill', 'brush', 'hammer'), 12)
+        finally:
+            chat('tick rate 20')
+        if not quick:
+            repeat_repair()
     finally:
         key('F1')
-        chat('tick rate 20')
 
 
 def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False, spindle_only=False):
@@ -196,7 +248,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         expect(screen='InGame')
         native_chat_command('time set noon')
     quick = spindle_only and os.environ.get('SPINDLE_QUICK') == '1'
-    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, quick)
+    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, process, quick)
     if spindle_only:
         (qa/'result.json').write_text(json.dumps({'pass': True, 'scope': 'spindle', 'quick': quick,
                                                   'repairTicks': SPINDLE_TICKS}))

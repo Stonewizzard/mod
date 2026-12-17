@@ -46,7 +46,7 @@ In a world with a previous 09B, let the station form with both former track bloc
 
 Touch an expanded Ancient Anvil with a Linking Rod. Keep the rod in your main hand. The rod chooses the bank for each use, so two players can use different anvils at the same array. Keep the anvil loaded and within 64 blocks in the same dimension. Replacing an anvil requires a fresh selection.
 
-Using the rod on the center shows the current action. The array is ready again when the light fades. Soul Willow takes 24 ticks (1.2 seconds) and Spindle Hollow takes 120 ticks (6 seconds).
+Using the rod on the center shows the current action. Soul Willow takes 24 ticks (1.2 seconds). Spindle Hollow takes 180 ticks (9 seconds). Wait for the spider to let go before opening the cocoon or starting another cycle.
 
 ## Soul Willow
 
@@ -58,12 +58,13 @@ A merged orb goes into the bank in full. For example, a pair of three-point pick
 
 1. Place one worn field drill, brush or archaeology hammer on the Rune of Resonance. Precision and Resonant tools work too.
 2. Read the quote. Each point repairs up to four durability. Each use repairs up to 16 durability, so a tool missing 21 takes two uses costing four XP and two XP.
-3. Tap the **right cocoon or its blue button** with the linked rod. The spider lifts the tool in its hooks and [passes the silk between its side claws](workshop-details.md#repair-in-motion). The web tightens around the handle as the spider sets the tool back on the bed. When the light fades, tap again or take the tool with an empty hand.
+3. Tap the **right cocoon or its blue button** with the linked rod. The spider lifts the tool in its hooks and [passes the silk between its side claws](workshop-details.md#repair-in-motion). The tool spins inside a growing silk cocoon. The spider ties a gold knot and sets the bundle down.
+4. Right-click the **center cocoon** to check remaining wear. To repair more, leave it wrapped and use the linked rod on the right cocoon again. **Hit the center cocoon once** to release the tool when you’re done. A bare hand works. Pick up the dropped item.
 
 The station preserves the tool’s name, enchantments and tier. Only the selected anvil pays, even if the player carries enough points. An empty bank leaves the tool unchanged. You can retrieve a tool from the center after rearranging the array into a willow.
 
 ## Development checks
 
-[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil, Soul Willow and Spindle Hollow. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. It interrupts a repair in each facing and reloads it with the tool raised. The server commits the repair and charges the bank once at activation. Further uses wait for the animation to finish.
+[WorkshopArrayTests](../../src/main/java/com/example/examplemod/WorkshopArrayTests.java) uses real server orbs, an expanded anvil, Soul Willow and Spindle Hollow. The test checks merged pickups, insufficient space, repeated activation, partial repairs, bank replacement at the same position and exact XP accounting. It interrupts a repair in each facing and reloads it with the tool raised. The server commits the repair and charges the bank once at activation. The test also checks a second repair while wrapped, restoration of a missing cocoon, repeated hits on the same shell and dismantling the workshop with a sealed tool.
 
-Run `CLIENT_QA_SCOPE=spindle bash tools/client_qa/run.sh` on a 1280 × 720 X display for the focused Minecraft review. It records two normal-speed views and six slow-motion clips in `build/client-qa/captures`. Add `SPINDLE_QUICK=1` for a drill-only rehearsal. Use the [animation review](../../AGENTS.md#multiblock-animation-review) before presenting the results.
+Run `CLIENT_QA_SCOPE=spindle bash tools/client_qa/run.sh` on a 1280 × 720 X display for the focused Minecraft review. It records two normal-speed views, a repeat repair with a mouse click to open the shell and six slow-motion clips in `build/client-qa/captures`. Add `SPINDLE_QUICK=1` for a drill-only rehearsal. Use the [animation review](../../AGENTS.md#multiblock-animation-review) before presenting the results.

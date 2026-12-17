@@ -74,6 +74,8 @@ public class ExampleModClient {
         event.registerBlockEntityRenderer(StrengthViseContent.ENTITY.get(),com.example.examplemod.client.StrengthViseRenderer::new);
         event.registerBlockEntityRenderer(ForgeRunes.ENTITY.get(),com.example.examplemod.client.ForgeRuneRenderer::new);
         event.registerEntityRenderer(RootsnoutContent.ROOTSNOUT.get(), RootsnoutRenderer::new);
+        // WorkshopRenderer draws the same silk continuously through the handoff.
+        event.registerEntityRenderer(WorkshopContent.COCOON.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ExampleMod.CRUNCHER.get(), CruncherRenderer::new);
         event.registerEntityRenderer(VaultContent.SMITH.get(), VaultSmithRenderer::new);
         event.registerEntityRenderer(ForgeRunes.FORGEMASTER.get(),net.minecraft.client.renderer.entity.IronGolemRenderer::new);

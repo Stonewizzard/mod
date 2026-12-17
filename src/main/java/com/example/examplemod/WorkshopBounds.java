@@ -11,6 +11,8 @@ final class WorkshopBounds implements WorkshopGeometry {
   private final float left, floor, near, scale;
   private final int design;
   private int choice;
+  private boolean wrapped;
+  @Override public boolean cocoon() { return wrapped; }
   private float progress;
   @Override public float progress() { return progress; }
   @Override public int choice() { return choice; }
@@ -23,7 +25,7 @@ final class WorkshopBounds implements WorkshopGeometry {
   // shared resting shapes. During work only cells actually queried get rebuilt.
   static final class MovingParts {
     private record Pose(WorkshopPattern plan, Direction front, int design, int phase, int ticks, int duration,
-                        int choice, boolean hot, boolean cold) {
+                        int choice, boolean hot, boolean cold, boolean wrapped) {
       float progress() {
         return phase == WorkshopProcess.IDLE ? 0 : Math.clamp(1F - (float)ticks / Math.max(1, duration), 0F, 1F);
       }
@@ -39,7 +41,7 @@ final class WorkshopBounds implements WorkshopGeometry {
       boolean hot = plan.guardian() && p.hot.is(net.minecraft.world.item.Items.LAVA_BUCKET);
       boolean cold = plan.guardian() && p.cold.is(net.minecraft.world.item.Items.WATER_BUCKET);
       if (p.phase == WorkshopProcess.IDLE && p.choice == 0 && !hot && !cold) return resting;
-      var current = new Pose(plan, be.front(), be.design(), p.phase, p.ticks, p.duration, p.choice, hot, cold);
+      var current = new Pose(plan, be.front(), be.design(), p.phase, p.ticks, p.duration, p.choice, hot, cold, p.cocoon);
       if (!current.equals(pose)) {
         pose = current;
         shapes.clear();
@@ -64,6 +66,7 @@ final class WorkshopBounds implements WorkshopGeometry {
       if (pose != null) {
         progress = pose.progress();
         choice = pose.choice();
+        wrapped = pose.wrapped();
       }
       if (plan.press()) IronPressModel.bounds(this, design, phase, progress);
       else if (plan.guardian()) GuardianFoundryModel.bounds(this, design, phase, progress,

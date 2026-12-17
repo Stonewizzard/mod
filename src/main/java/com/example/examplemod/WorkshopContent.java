@@ -3,6 +3,8 @@ package com.example.examplemod;
 import java.util.ArrayList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.component.ItemLore;
 import java.util.EnumMap;
 import java.util.List;
@@ -60,6 +62,11 @@ public final class WorkshopContent {
       ExampleMod.BLOCK_ENTITIES.register("runic_workshop", () ->
           new BlockEntityType<>(WorkshopBlockEntity::new,
               RUNES.values().stream().map(r -> r.get()).toArray(Block[]::new)));
+
+  // The controller persists the sealed tool and reconstructs its hitbox on load.
+  static final DeferredHolder<EntityType<?>, EntityType<SpindleCocoon>> COCOON =
+      ExampleMod.ENTITIES.registerEntityType("spindle_cocoon", SpindleCocoon::new, MobCategory.MISC,
+          b -> b.sized(.88F, .47F).noSave().noSummon().noLootTable().fireImmune().noUpdateInterval());
 
   static void register() {}
 

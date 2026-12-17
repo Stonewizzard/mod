@@ -60,7 +60,7 @@ The two straight chains lift the crucible from opposite sides. The open space be
 
 ## 09B · Spindle Hollow
 
-Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The small hooks lift the tool while the long side arms draw silk across it. Once the tool is back on the bed and the blue light fades, you can take it or repair it again.
+Walk up to the bed and place a worn excavation tool. Use the linked rod on the right cocoon or its blue button. The small hooks lift the tool while the long side arms draw silk across it. The spider winds the tool into a silk cocoon. Once it steps back, hit the center cocoon to drop the tool. For another repair, leave it wrapped and use the rod on the right again.
 
 | Entrance and tool bed | Cocoon under the cursor |
 | --- | --- |
@@ -70,17 +70,27 @@ Walk up to the bed and place a worn excavation tool. Use the linked rod on the r
 
 ### Repair in motion
 
-Watch the six-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). Follow the gold knot in the [front view at half speed](../visuals/spindle-repair/drill-front.mp4?raw=1). Both pincers close on it briefly. One opens while the other pulls the taut blue strand across the drill, leaving a pale trail. They trade places above and below the tool. Six pulls make three turns of silk. The web draws in around the handle and the coils stay on until the hooks open.
+Watch the nine-second repair at normal speed in Minecraft from the [entrance](../visuals/spindle-repair/entrance.mp4?raw=1) or [up close](../visuals/spindle-repair/repair.mp4?raw=1). Follow the gold knot in the [front view at half speed](../visuals/spindle-repair/drill-front.mp4?raw=1). Both pincers close on it briefly. One opens while the other pulls the taut blue strand across the drill, leaving a pale trail. They trade places above and below the tool. Six pulls make three turns of silk. The spider turns the tool sideways. As the tool spins, the arms draw the thread toward the ends and back to the middle for the last knot.
 
 | Passing the knot | Pulling the silk taut |
 | --- | --- |
 | ![Both sets of fingertips on the same knot](../visuals/spindle-repair/handoff.png) | ![One claw draws the strand while the other opens](../visuals/spindle-repair/pull.png) |
 
-| Winding the web | Setting the drill down |
+| Winding the web | Wrapping the tool |
 | --- | --- |
-| ![The spider and its finished spiral](../visuals/spindle-repair/web.png) | ![The drill still wrapped in cyan silk on the bed](../visuals/spindle-repair/landing.png) |
+| ![The spider and its finished spiral](../visuals/spindle-repair/web.png) | ![The silk building outward from the middle of the drill](../visuals/spindle-repair/wrap.png) |
 
-Compare the [original pulse](../visuals/workshop-details/9B.mp4?raw=1), [early lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1) and [first spiral with the feet planted](https://github.com/Stonewizzard/mod/blob/440802afaa767ba8de35e0ea6fb925d85599bcf3/docs/visuals/spindle-repair/repair.mp4?raw=1).
+| Setting the cocoon down | Ready to collect |
+| --- | --- |
+| ![The spider lowering the wrapped drill](../visuals/spindle-repair/landing.png) | ![A sealed cocoon with a gold knot on the center bed](../visuals/spindle-repair/shell.png) |
+
+[Watch a second repair and the player opening the finished cocoon](../visuals/spindle-repair/repeat.mp4?raw=1). The first pass restores 16 durability. The second restores the last five. The cocoon stays on the bed until a player hits it. In the fixed-camera demonstrations the test player punches the shell after a short pause.
+
+| One bare-handed hit | Tool ready to pick up |
+| --- | --- |
+| ![The drill popping out as the silk breaks](../visuals/spindle-repair/burst.png) | ![The repaired drill after the second pass](../visuals/spindle-repair/released.png) |
+
+Compare the [previous return to the bed](https://github.com/Stonewizzard/mod/blob/f46fb9c6d46c692e9ee2c90503b93ec96fdd2948/docs/visuals/spindle-repair/repair.mp4?raw=1), [original pulse](../visuals/workshop-details/9B.mp4?raw=1), [early lift and return](https://github.com/Stonewizzard/mod/blob/d90aa03cde9a7a5db34f75d334c3fbace15d0e27/docs/visuals/spindle-repair/repair.mp4?raw=1) and [first spiral with the feet planted](https://github.com/Stonewizzard/mod/blob/440802afaa767ba8de35e0ea6fb925d85599bcf3/docs/visuals/spindle-repair/repair.mp4?raw=1).
 
 #### Contact checks
 
@@ -100,11 +110,10 @@ For these close-ups the test world runs at 10 ticks per second, half the usual s
 
 Each round started with a fresh reviewer seeing the entrance clip without a description of the intended effect. The reviewers then checked the close and side views.
 
-* The first web was recognizable, but it vanished on the way down. The spider now lowers the tool with the coils still on it. The wrists also start each turn two ticks before the tool follows.
-* In the next take the web snapping into bands stood out. The last glint blended into the hooks. The bands now hold until the hooks part, then two gold glints rise above the tool.
-* The first spiral was readable, but the side legs stayed planted. The player wanted the spider to grab and pull the silk itself.
-* In the first take with moving arms, a viewer recognized alternating pulls from the entrance. The clearance check caught a foot cutting across the corner of the bed. The foot now swings outward first and the two sets of fingertips grip opposite sides of the knot.
-* Starting the first sweep earlier briefly pulled the small hooks off the handle. They now settle onto the pivot before the arms take the silk. The geometry test checks both hooks, all six pulls, the strand from the tool to the fingers and the shared grip at each transfer.
-* **Final judgement — pass for motion.** A fresh viewer recognized the spider passing silk around the tool from the entrance. The low handoff stood out. In the side view the near arm briefly hides the upper transfer. The weakest moment is the release. Once the bands fade, the item looks much as it did before the repair. The gameplay message reports the durability gain.
+* In the early spiral the feet stayed planted. Once the arms started passing the silk a viewer recognized the alternating pulls. We rerouted a foot around the bed, separated the fingertips at the handoff and seated the small hooks before the first sweep.
+* In the [six-second version](https://github.com/Stonewizzard/mod/blob/f46fb9c6d46c692e9ee2c90503b93ec96fdd2948/docs/visuals/spindle-repair/repair.mp4?raw=1) the bands faded on release. The tool looked much the same afterward. The new version leaves an intact cocoon to collect.
+* Two viewers independently recognized the first cocoon from playing distance. Both spotted the same issue up close. The drill handle briefly stuck out through the silk. Sliding it toward the opposite side exposed the other end of the crossbar. The spider now angles the tool along the diagonal inside the cocoon as the first layers go on. The upgraded drills have their cranks on the opposite side.
+* The next viewer saw the drill bit cross the white hook twice in the slow side view. The hook now slides around the back of the bundle once the central layers can take its weight. The contact test follows the tip against the rotating silk.
+* **Final verdict — pass.** From the entrance the last reviewer described the web tightening into a ribbed cocoon, the clasp closing and the spider setting the bundle down. The side view confirmed that the bit clears the hook. The weakest moment is the transition from the broad web to the first band, when the pale hook and silk briefly blend together. The front view shows the handoffs most clearly. At playing distance the tool is small, so right-click the finished cocoon to check the remaining wear.
 
 [All operating instructions](workshop-controls.md) · [Previous review](workshop-fittings.md)
