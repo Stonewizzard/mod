@@ -142,6 +142,25 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyStarfallRoof(GameTestHelper h, SpecimenVolume v) {
+    var seal = RegionalChallenge.STARFALL;
+    int[] sockets = {cell(8, 12, 4), cell(4, 12, 11), cell(11, 12, 11)};
+    int[] edges = {cell(7, 12, 1), cell(1, 12, 7), cell(14, 12, 7)};
+    Direction[] sides = {NORTH, Direction.WEST, Direction.EAST};
+    int pad = cell(7, 12, 7);
+    check(h, v.material(pad) == Material.ROCK && v.exposed(pad, Direction.UP)
+        && (seal.color(v, pad) == 0xffea95) == (v.arrival() != null), "Only a chosen route lights the pad");
+    for (int i = 0; i < sides.length; i++) {
+      int socket = sockets[i], edge = edges[i];
+      boolean selected = v.arrival() == sides[i];
+      check(h, v.material(socket) == Material.ROCK && v.exposed(socket, Direction.UP)
+          && v.material(edge) == Material.ROCK && v.exposed(edge, Direction.UP)
+          && seal.color(v, socket) == (selected ? 0x65ffdb : 0x21213f)
+          && seal.color(v, socket + 1) == (selected ? 0x65ffdb : 0xb8a0ed)
+          && (seal.color(v, edge) == 0x65ffdb) == selected, "Socket and rim agree for " + sides[i]);
+    }
+  }
+
   private static void verifyStarfall(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
     var seal = RegionalChallenge.STARFALL;
     int[] stars = {cell(8, 15, 4), cell(4, 15, 11), cell(11, 15, 11)};
@@ -156,6 +175,7 @@ public final class RegionalTests extends GameTestInstance {
     var prepared = ambiguous.work(stars[2], Direction.UP, Tool.HAMMER);
     check(h, ambiguous.arrival() == null && prepared.arrival() == null && seal.ready(prepared),
         "An old pair cannot tell us which star came first");
+    verifyStarfallRoof(h, prepared);
     verifyStarfallArc(h, pair, prepared);
     check(h, pair.redirectStarfall(Direction.EAST) == pair
         && prepared.redirectStarfall(Direction.SOUTH) == prepared
@@ -165,6 +185,7 @@ public final class RegionalTests extends GameTestInstance {
       var packed = sample.copy();
       SpecimenBlockEntity.write(packed, chosen, 3);
       var restored = SpecimenBlockEntity.read(packed);
+      verifyStarfallRoof(h, restored);
       check(h, restored.arrival() == side && restored.redirectStarfall(side) == restored
           && restored.condition() == prepared.condition() && Arrays.equals(restored.cuts(), prepared.cuts())
           && seal.ready(restored), "Old prepared studies can choose and pack any side");
@@ -187,10 +208,12 @@ public final class RegionalTests extends GameTestInstance {
               && BitSet.valueOf(v.cuts()).equals(expected) && seal.ready(v) == (n == 2),
               "Packed Starfall keeps the first approach and exact preview after stroke " + (n + 1));
         }
+        verifyStarfallRoof(h, v);
         var alternate = sides[(first + step) % 3];
         var packedAgain = sample.copy();
         SpecimenBlockEntity.write(packedAgain, v.redirectStarfall(alternate), 3);
         var redirected = SpecimenBlockEntity.read(packedAgain);
+        verifyStarfallRoof(h, redirected);
         check(h, redirected.arrival() == alternate && redirected.condition() == v.condition()
             && Arrays.equals(redirected.cuts(), v.cuts()), "Redirect without further excavation");
         var opened = seal.release(redirected);

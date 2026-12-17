@@ -336,6 +336,37 @@ public enum RegionalChallenge {
     return x >= 2 && x <= 13 && x % 4 != 1 && radius(z) <= 2;
   }
 
+  private static Direction starSocket(int i) {
+    int x = x(i), z = z(i);
+    if (Math.abs(x - 8) <= 1 && Math.abs(z - 4) <= 1) return Direction.NORTH;
+    if (Math.abs(z - 11) > 1) return null;
+    if (Math.abs(x - 4) <= 1) return Direction.WEST;
+    return Math.abs(x - 11) <= 1 ? Direction.EAST : null;
+  }
+
+  // The spent stars expose a flat roof. Keep the chosen socket and its rim visible
+  // even with an empty hand, leaving old ambiguous studies without a lit approach.
+  private int starRoof(Direction arrival, int i, int background) {
+    int x = x(i), z = z(i);
+    int mint = 0x65ffdb;
+    var socket = starSocket(i);
+    if (socket != null) {
+      if (socket == arrival) return mint;
+      boolean center = x == 8 && z == 4 || (x == 4 || x == 11) && z == 11;
+      return center ? shadow : 0xb8a0ed;
+    }
+    if (arrival == null) return background;
+    if (radius(x, z) == 0) return signal;
+    if (radius(x, z) == 1) return shadow;
+    boolean chevron = switch (arrival) {
+      case NORTH -> z + radius(x) == 1;
+      case WEST -> x + radius(z) == 1;
+      case EAST -> 15 - x + radius(z) == 1;
+      default -> false;
+    };
+    return chevron ? mint : background;
+  }
+
   private static int star(int x, int z) {
     if (spark(x - 8, z - 4)) return 0;
     if (spark(x - 4, z - 11)) return 1;
@@ -651,7 +682,11 @@ public enum RegionalChallenge {
       case MIRROR -> radius(x) <= 1 || y == 7 || y == 8 ? signal : radius(z) % 2 == 0 ? stone : ridge;
       case ORBIT -> r % 3 == 0 ? (y % 4 == 0 ? signal : ridge) : base;
       case VOID -> island(i) ? y % 4 == 3 ? signal : ridge : x % 4 == 0 ? shadow : stone;
-      case STARFALL -> y >= 13 ? signal : r == 6 ? ridge : base;
+      case STARFALL -> {
+        int background = r == 6 ? ridge : base;
+        if (y == 12 && ready(v)) yield starRoof(v.arrival(), i, background);
+        yield y >= 13 ? signal : background;
+      }
     };
   }
 

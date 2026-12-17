@@ -863,6 +863,15 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             data = base64.b64encode(sheet).decode('ascii')
             for offset in range(0, len(data), 2048):
                 print(f'STARFALL_{first.upper()}_PREVIEW', offset, data[offset:offset + 2048])
+        # Compare the same top view after the hint fades, in north, west, east order.
+        roofs = [str(qa / 'captures' / f'regional-star-{prefix}ready.png')
+                 for prefix in ('', 'first-west-', 'first-east-')]
+        strip = subprocess.check_output([
+            'convert', *roofs, '-gravity', 'center', '-crop', '40%x40%+0+0', '+repage',
+            '+append', '-quality', '92', 'jpg:-'])
+        data = base64.b64encode(strip).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_ROOFS', offset, data[offset:offset + 2048])
         frames = [str(qa / 'captures' / f'cindercoil-{stage}.png')
                   for stage in ('before', 'cursor', 'interrupted', 'retry', 'hook', 'squeeze',
                                 'before-payment', 'vent', 'uncurl', 'return')]
