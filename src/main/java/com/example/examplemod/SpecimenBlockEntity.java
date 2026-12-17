@@ -168,15 +168,6 @@ public final class SpecimenBlockEntity extends BlockEntity {
       pull.cancel();
     }
 
-    // The last approach and the uncurl travel straight along the lip normal.
-    // Check every occupied cell between the two poses, even after payment.
-    boolean clearSlide(double dx) {
-      if (!(study.level instanceof ServerLevel server) || helper.level() != server
-          || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
-      var path = helper.getBoundingBox().expandTowards(dx, 0, 0);
-      return safeBounds(server, path, true) && server.noCollision(helper, path);
-    }
-
     static boolean resting(Mob helper, long now) {
       return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
     }
@@ -565,6 +556,15 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     static boolean resting(Mob helper, long now) {
       return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
+    }
+
+    // The last approach and the uncurl travel straight along the lip normal.
+    // Check every occupied cell between the two poses, even after payment.
+    boolean clearSlide(double dx) {
+      if (!(study.level instanceof ServerLevel server) || helper.level() != server
+          || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
+      var path = helper.getBoundingBox().expandTowards(dx, 0, 0);
+      return safeBounds(server, path, true) && server.noCollision(helper, path);
     }
 
     int contactTicks() {
