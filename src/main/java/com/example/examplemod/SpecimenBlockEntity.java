@@ -773,6 +773,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
           || server.getBlockEntity(study.worldPosition) != study || study.volume != curl.prepared
           || !RegionalChallenge.BROOD.ready(study.volume, side)
           || !study.clearBroodApproach(server, side, true) || !clearSlide(dx) || helper.isInLava()) {
+        // Only the active adult can replace its own hold prompt. Rejected candidates stay silent.
+        if (claimed && helper instanceof Cindercoil && caller.isAlive() && caller.level() == study.level
+            && (caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)))
+          AnvilWork.message(caller, "Cindercoil stopped • Offer fungus at the gold lip again");
         cancel();
         return false;
       }
