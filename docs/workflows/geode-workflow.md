@@ -582,3 +582,15 @@ Read across each row for setup and cursor, interruption and retry, hook and sque
 ![Opening, three cursor and after pairs, and the prepared roof](starfall/baseline.jpg)
 
 **Next** — Compare the unchanged baseline against the curved route preview. Give old prepared studies a choice. Test on-path, off-path and late obstructions, free redirects, packing and one release before developing the Orbit ray separately.
+
+## Starfall flight clearance and redirection · draft #136
+
+**Server prototype passed.** The [arrival arc](https://github.com/Stonewizzard/mod/commit/739d05df9d072ad25bafc79829e8e5700c30b1f1) bows one block clockwise before hovering half a block above the roof center. Check 32 short segments with a provisional 0.75 × 0.4 block body. Each segment uses a conservative bounding box. Recheck when confirming an approach and during the eventual flight. Revisit narrow gaps once the Orbit ray has real dimensions.
+
+[All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50112572328/job/154513298993) at [2eb8674](https://github.com/Stonewizzard/mod/commit/2eb8674ee1dc09f4ffded308ee3c79a1b8338519). North, west and east were clear at spans 1–3. Stone in the bend blocked north while west stayed clear. Removing it restored north. A clipped lower edge and blocked hover failed clearance. Stone in an unused corner passed. Independent review caught a west entry outside the fixture. Moving only the largest east test west kept all nine approaches inside. The reviewer verified the corrected bounds and edge contact.
+
+Prepared studies can now change their saved side through the volume API. All six strike orders survived redirection and packing with identical cuts, condition and release masks. Ambiguous prepared saves accepted each side. Invalid, early, repeated and post-release choices had no effect.
+
+**Client regression only.** [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50112572378/job/154513205286) · [Fresh PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50112572378/artifacts/17145285597) · [Earlier cursor views](starfall/baseline.jpg). STARFALL_PREPARED confirmed north through 1272, 3060 and 3067 with 43, 31 and 31 cuts. REGIONAL_NATIVE_PASS reported 105. The design judge compared all eight frames. The same three gold centers appeared under the crosshair, lower then upper right then upper left. Only debris and label timing visibly varied. The upper stars still touch and the prepared roof still goes blank. The run ends before release. No human playtest ran.
+
+**Next** — Keep Starfall unchecked. Show the spent sockets, selected edge, curved approach and distinct center confirmation target. Connect the redirect and clearance checks to the controls. Compare cursor views before and after a free redirect, including an old prepared save, a late obstruction and a single successful release. Develop the Orbit ray separately.
