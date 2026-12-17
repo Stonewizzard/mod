@@ -86,9 +86,10 @@ public final class RegionalTests extends GameTestInstance {
     var level = h.getLevel();
     var origin = h.absolutePos(new BlockPos(3, 1, 4));
     for (int span = 1; span <= 3; span++) {
-      var corner = span == 3 ? origin.west() : origin;
-      var center = Vec3.atLowerCornerOf(corner).add(span * .5, span + .5, span * .5);
       for (var side : new Direction[] {NORTH, Direction.WEST, Direction.EAST}) {
+        // Keep the inflated entry inside the eight-block test structure on both sides.
+        var corner = span == 3 && side == Direction.EAST ? origin.west() : origin;
+        var center = Vec3.atLowerCornerOf(corner).add(span * .5, span + .5, span * .5);
         var arc = StarfallArc.from(corner, span, side);
         check(h, arc.point(0).equals(center.add(side.getStepX() * (2 + span * .5), 1.5,
             side.getStepZ() * (2 + span * .5))) && arc.point(StarfallArc.SEGMENTS).equals(center)
@@ -98,6 +99,7 @@ public final class RegionalTests extends GameTestInstance {
     var north = StarfallArc.from(origin, 1, NORTH);
     var west = StarfallArc.from(origin, 1, Direction.WEST);
     var bend = origin.offset(1, 2, -1);
+    var wing = origin.offset(1, 1, -2);
     var corner = origin.above(3);
     var roof = origin.above();
     check(h, north.point(StarfallArc.SEGMENTS / 2).equals(
@@ -109,9 +111,13 @@ public final class RegionalTests extends GameTestInstance {
       check(h, !north.clear(level) && west.clear(level), "Late obstruction blocks only the chosen bend");
       level.removeBlock(bend, false);
       check(h, north.clear(level), "The same approach recovers without repacking");
+      level.setBlockAndUpdate(wing, Blocks.STONE.defaultBlockState());
+      check(h, !north.clear(level), "Lower edge clips stone while the center line misses");
+      level.removeBlock(wing, false);
       level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
       check(h, !north.clear(level) && !west.clear(level), "Shared hover must also be clear");
     } finally {
+      level.removeBlock(wing, false);
       level.removeBlock(roof, false);
       level.removeBlock(bend, false);
       level.removeBlock(corner, false);
@@ -132,6 +138,18 @@ public final class RegionalTests extends GameTestInstance {
     var prepared = ambiguous.work(stars[2], Direction.UP, Tool.HAMMER);
     check(h, ambiguous.arrival() == null && prepared.arrival() == null && seal.ready(prepared),
         "An old pair cannot tell us which star came first");
+    check(h, pair.redirectStarfall(Direction.EAST) == pair
+        && prepared.redirectStarfall(Direction.SOUTH) == prepared
+        && prepared.redirectStarfall(null) == prepared, "Only prepared studies accept a star side");
+    for (var side : sides) {
+      var chosen = prepared.redirectStarfall(side);
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, chosen, 3);
+      var restored = SpecimenBlockEntity.read(packed);
+      check(h, restored.arrival() == side && restored.redirectStarfall(side) == restored
+          && restored.condition() == prepared.condition() && Arrays.equals(restored.cuts(), prepared.cuts())
+          && seal.ready(restored), "Old prepared studies can choose and pack any side");
+    }
     for (int first = 0; first < 3; first++) {
       for (int step : new int[] {1, 2}) {
         var v = raw;
@@ -150,8 +168,15 @@ public final class RegionalTests extends GameTestInstance {
               && BitSet.valueOf(v.cuts()).equals(expected) && seal.ready(v) == (n == 2),
               "Packed Starfall keeps the first approach and exact preview after stroke " + (n + 1));
         }
-        var opened = seal.release(v);
-        check(h, opened != v && opened.arrival() == null && seal.release(opened) == opened,
+        var alternate = sides[(first + step) % 3];
+        var packedAgain = sample.copy();
+        SpecimenBlockEntity.write(packedAgain, v.redirectStarfall(alternate), 3);
+        var redirected = SpecimenBlockEntity.read(packedAgain);
+        check(h, redirected.arrival() == alternate && redirected.condition() == v.condition()
+            && Arrays.equals(redirected.cuts(), v.cuts()), "Redirect without further excavation");
+        var opened = seal.release(redirected);
+        check(h, opened != redirected && opened.arrival() == null && seal.release(opened) == opened
+            && opened.redirectStarfall(alternate) == opened && Arrays.equals(opened.cuts(), seal.release(v).cuts()),
             "One lift consumes the approach");
       }
     }

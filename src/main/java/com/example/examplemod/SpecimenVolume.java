@@ -296,6 +296,12 @@ public final class SpecimenVolume {
         && !removed.get(cell(8, 12, 8)) ? starArrival(side) : null;
   }
 
+  SpecimenVolume redirectStarfall(Direction side) {
+    if (side == arrival || (side != Direction.NORTH && side != Direction.WEST && side != Direction.EAST)
+        || !RegionalChallenge.STARFALL.ready(this)) return this;
+    return new SpecimenVolume(cuts(), damage, hardened, crust, pose, deposit, false, shells(), side);
+  }
+
   private Direction starArrival(Direction saved) {
     boolean north = removed.get(cell(8, 15, 4));
     boolean west = removed.get(cell(4, 15, 11));
