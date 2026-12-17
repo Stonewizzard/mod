@@ -180,9 +180,11 @@ public final class RegionalTests extends GameTestInstance {
           && new StarfallInvitation(study).redirect(Direction.WEST) && study.volume().condition() == 88
           && study.volume().arrival() == Direction.WEST && ItemStack.matches(expected, study.pickup()),
           "Completing the footprint allows a free redirect at span " + span);
+      var saved = study.pickup();
       var flight = new StarfallInvitation(study);
       SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(west), 7);
-      check(h, flight.confirm() && !flight.confirm() && study.volume().condition() == 88
+      check(h, GeodeItem.span(saved) == span && !ItemStack.matches(saved, expected)
+          && flight.confirm() && !flight.confirm() && study.volume().condition() == 88
           && study.strokes() == 7 && ItemStack.matches(expected, study.pickup()),
           "Release preserves damage, wear, size and find at span " + span);
     } finally {
