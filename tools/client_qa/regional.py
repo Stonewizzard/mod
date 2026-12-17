@@ -417,16 +417,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 print('BROOD_CREATIVE_' + opened.upper(), len(expected), flush=True)
                 command('regional_view')
                 clean(prefix + '-open')
-            # Temporary review copies of the six matching X11 views. Keep original PNGs in the artifact.
-            import base64
-            import subprocess
-            for stem in ('ready', 'west', 'open', 'east-first-ready', 'east-first-east', 'east-first-open'):
-                path = qa / 'captures' / ('regional-brood-' + stem + '.png')
-                data = subprocess.check_output(['convert', str(path), '-resize', '640x360>',
-                                                '-quality', '85', 'jpg:-'])
-                encoded = base64.b64encode(data).decode('ascii')
-                for offset in range(0, len(encoded), 4000):
-                    print('BROOD_FRAME', path.stem, offset, encoded[offset:offset + 4000], flush=True)
         if group == 5:
             command('regional_left')
             command('regional_top')
