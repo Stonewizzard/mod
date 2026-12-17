@@ -227,6 +227,50 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             expect(fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
             amber_reverse = brush_amber('ew', 'amber-reverse-')
             print('AMBER_ROUTE', amber, amber_reverse, flush=True)
+            command('regional_sapwing')
+            key(7)
+            start = expect(sapFrame=0, sapHoney=2, fieldName='Honeycomb', fieldCuts=120)
+            assert start.get('fieldHit', -1) >= 0, start
+            capture('sapwing-invite-cursor', .6)
+            use()
+            trip = []
+
+            def photo(frame, label, pull, *, wide=False, paid=False):
+                s = expect(sapFrame=frame, sapPull=pull, sapHoney=1 if paid else 2, fieldCondition=100)
+                assert s['fieldCuts'] > 120 if paid else s['fieldCuts'] == 120, s
+                command('regional_wide' if wide else 'regional_close')
+                key('F1')
+                capture('sapwing-' + label, .55)
+                key('F1')
+                trip.append([label, frame, pull, s['fieldCuts'], s['sapHoney']])
+                print('SAPWING_FRAME', trip[-1], flush=True)
+
+            photo(1, 'before-interruption', 7)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_resume')
+            photo(2, 'interrupted', 0)
+            command('regional_resume')
+            photo(3, 'reset', 0, wide=True)
+            command('regional_sapwing_aim')
+            key(7)
+            expect(fieldName='Honeycomb', fieldCuts=120)
+            capture('sapwing-retry-cursor', .45)
+            command('regional_resume')
+            use()
+            photo(4, 'retry', 0, wide=True)
+            command('regional_resume')
+            photo(5, 'west-pull', 4)
+            command('regional_resume')
+            photo(6, 'east-pull', 9)
+            command('regional_resume')
+            photo(7, 'release', 10, paid=True)
+            command('regional_resume')
+            photo(8, 'return', 0, wide=True, paid=True)
+            assert trip[-1][3] == trip[-2][3], trip
+            print('SAPWING_PASS', trip, flush=True)
+            command('regional_done')
+            key(9)
             command('regional_right')
             expect(fieldVariant='CINDER', fieldCuts=0, fieldCondition=100)
             command('regional_view')
@@ -578,7 +622,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
-        'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
+        'sapwing': trip, 'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
         'condition': 100, 'refusalFree': True,

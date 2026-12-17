@@ -39,7 +39,7 @@ public final class RegionalTests extends GameTestInstance {
     var env = event.registerEnvironment(Identifier.parse("examplemod:regional_environment"));
     event.registerTest(Identifier.parse("examplemod:regional_excavation"), new RegionalTests(
         new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
-            360, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
+            500, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
   }
 
   private RegionalTests(TestData<Holder<TestEnvironmentDefinition<?>>> data) { super(data); }
@@ -574,9 +574,7 @@ public final class RegionalTests extends GameTestInstance {
             check(h, releases == 1, "Retry failed" + where);
             bat.discard();
             h.getLevel().removeBlock(perch.above(2), false);
-            h.getLevel().removeBlock(perch, false);
-            h.getLevel().removeBlock(be.getBlockPos(), false);
-            h.succeed();
+            verifySapwing(h, be, perch, caller, saved, expected);
             return;
           }
           check(h, interrupted && releases == 0, "Returned before interruption" + where);
@@ -590,6 +588,79 @@ public final class RegionalTests extends GameTestInstance {
       }
     }
     h.startSequence().thenExecuteAfter(1, new Trip());
+  }
+
+  // Only set up the starting perch. The registered adult now flies on its own entity ticks.
+  private static void verifySapwing(GameTestHelper h, SpecimenBlockEntity be, BlockPos perch,
+      ServerPlayer caller, ItemStack saved, ItemStack expected) {
+    var level = h.getLevel();
+    be.place(saved.copy());
+    var home = Vec3.atBottomCenterOf(perch.above());
+    var wing = h.spawn(SapwingContent.SAPWING.get(), new BlockPos(3, 5, 3));
+    wing.setPos(home);
+    wing.setOnGround(true);
+    var offer = new ItemStack(Items.HONEYCOMB, 2);
+    class LiveTrip implements Runnable {
+      boolean retry, airborne;
+      int pulls;
+      Vec3 previous;
+
+      void invite() {
+        stationCaller(caller, be.getBlockPos().north());
+        caller.setItemInHand(MAIN_HAND, offer);
+        check(h, !wing.isBaby() && Sapwing.invite(caller, MAIN_HAND, be),
+            "An adult Sapwing should accept the prepared study from its log, retry=" + retry);
+        previous = wing.position();
+        check(h, previous.distanceToSqr(home) <= .221 * .221, "Sapwing skipped the approach at launch");
+        airborne = false;
+        pulls = 0;
+        h.startSequence().thenExecuteAfter(1, this);
+      }
+
+      public void run() {
+        stationCaller(caller, be.getBlockPos().north());
+        var phase = wing.flightPhase();
+        int progress = wing.pullTicks();
+        String where = " retry=" + retry + " " + phase + " pull=" + progress + " " + wing.position();
+        check(h, wing.isAlive() && previous.distanceToSqr(wing.position()) <= .221 * .221,
+            "Invalid Sapwing flight step" + where);
+        previous = wing.position();
+        if (phase.equals("OUTBOUND") && !wing.onGround()) airborne = true;
+        if (progress > 0) {
+          check(h, airborne && wing.onGround() && progress == pulls + 1 && progress <= (retry ? 10 : 5),
+              "Expected consecutive supported Sapwing pulls" + where);
+          pulls = progress;
+          if (!retry && pulls == 5) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+        } else {
+          check(h, pulls == 0 || pulls == (retry ? 10 : 5), "Lost pull progress" + where);
+        }
+        boolean opened = pulls == 10;
+        check(h, offer.getCount() == (opened ? 1 : 2)
+            && (!retry && pulls == 5 ? caller.getMainHandItem().isEmpty() : caller.getMainHandItem() == offer)
+            && ItemStack.matches(opened ? expected : saved, be.pickup())
+            && SpecimenBlockEntity.SapwingLanding.resting(wing, level.getGameTime()) == opened,
+            "Sapwing changed payment, packed study or rest" + where);
+        if (!phase.equals("PERCHED")) {
+          h.startSequence().thenExecuteAfter(1, this);
+          return;
+        }
+        check(h, progress == 0 && pulls == (retry ? 10 : 5) && wing.onGround()
+            && wing.position().distanceToSqr(home) < 1e-8, "Incomplete trip or missed log" + where);
+        if (!retry) {
+          retry = true;
+          invite();
+          return;
+        }
+        be.place(saved.copy());
+        check(h, !Sapwing.invite(caller, MAIN_HAND, be) && offer.getCount() == 1
+            && ItemStack.matches(saved, be.pickup()), "A resting adult must decline a fresh study");
+        wing.discard();
+        level.removeBlock(perch, false);
+        level.removeBlock(be.getBlockPos(), false);
+        h.succeed();
+      }
+    }
+    new LiveTrip().invite();
   }
 
   // Exercise the bare puzzle and the intact base exposed under Rime in every pose.

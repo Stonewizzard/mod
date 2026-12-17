@@ -573,9 +573,17 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
     var challenge = volume.deposit().challenge;
-    // Until the creatures land, Creative can stand in for one prepared animal interaction.
+    if (held.is(Items.HONEYCOMB) && RegionalChallenge.AMBER.ready(volume)) {
+      AnvilWork.message(p, Sapwing.invite(p, hand, this)
+          ? "Keep holding the honeycomb through both pulls"
+          : "A rested Sapwing needs a nearby log and a clear flight to the resin");
+      return;
+    }
+    // Keep the Creative shortcut available for puzzle testing.
     if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
         && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
+      if (challenge == RegionalChallenge.AMBER && landingOwner != null
+          && landingOwner.current(server.getGameTime())) return;
       if (challenge == RegionalChallenge.BROOD) {
         var side = hit.getDirection();
         if (!player.getMainHandItem().isEmpty() || !RegionalChallenge.broodLip(i, side)

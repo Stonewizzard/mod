@@ -570,8 +570,8 @@ public enum RegionalChallenge {
       if (west != east) return "One thread exposed • Brush the " + (west ? "east" : "west") + " gold band";
     }
     if (ready(v)) {
-      String helper = this == AMBER ? "Sapwing" : "Orbit ray";
-      return helper + " needed • Creative test: use with empty hands";
+      if (this == AMBER) return "Use honeycomb here with a Sapwing on a nearby log • Keep holding it";
+      return "Orbit ray needed • Creative test: use with empty hands";
     }
     return switch (this) {
       case SALT, SHALE, MIRROR, ORBIT, VOID, REEDED, CORAL, HONEYCOMB, TUFA,

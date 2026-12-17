@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -124,6 +125,14 @@ public final class SpecimenBlock extends BaseEntityBlock {
       Player player,
       InteractionHand hand,
       BlockHitResult hit) {
+    if (stack.is(Items.HONEYCOMB) || stack.isEmpty() && player.getOffhandItem().is(Items.HONEYCOMB)) {
+      var amber = study(level, pos);
+      if (amber != null && RegionalChallenge.AMBER.ready(amber.volume())) {
+        if (stack.isEmpty()) return InteractionResult.PASS;
+        amber.interact(player, hand, hit);
+        return InteractionResult.SUCCESS;
+      }
+    }
     if (!stack.isEmpty() && ArchaeologyContent.role(stack) == 0) return InteractionResult.PASS;
     if (stack.isEmpty() && ArchaeologyContent.role(player.getOffhandItem()) != 0)
       return InteractionResult.PASS;

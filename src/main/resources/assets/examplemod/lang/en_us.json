@@ -1,4 +1,5 @@
 {
+  "entity.examplemod.sapwing": "Sapwing",
   "block.examplemod.workshop_builder": "Workshop Builder",
   "item.examplemod.workshop_builder": "Workshop Builder",
   "itemGroup.examplemod": "Ancient Discoveries",

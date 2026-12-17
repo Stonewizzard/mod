@@ -6,6 +6,8 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.GeodeShell;
 import net.minecraft.core.component.DataComponents;
 import com.example.examplemod.RegionalStudies;
+import com.example.examplemod.Sapwing;
+import com.example.examplemod.SapwingContent;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
 import com.google.gson.JsonArray;
@@ -23,6 +25,31 @@ import net.minecraft.world.phys.Vec3;
 /** Three carried samples. Only native player clicks place them or remove material. */
 final class RegionalVisualQa {
   static volatile BlockPos origin, current;
+
+  // Freeze only the QA world's clock at observed milestones. Movement, pulls,
+  // cancellation and payment are driven by the normal server entity and player input.
+  private static Sapwing sapwing;
+  private static volatile int frame, actorId = -1;
+
+  static void sapwingFrame(net.minecraft.server.MinecraftServer server) {
+    if (sapwing == null || sapwing.isRemoved() || server.tickRateManager().isFrozen()) return;
+    int pull = sapwing.pullTicks();
+    String phase = sapwing.flightPhase();
+    boolean stop = switch (frame) {
+      case 0 -> pull == 7;
+      case 4 -> pull == 4;
+      case 1 -> phase.equals("RISE") && pull == 0;
+      case 2, 7 -> phase.equals("PERCHED") && sapwing.onGround();
+      case 3 -> phase.equals("OUTBOUND") && sapwing.getX() < current.getX() + 1.65;
+      case 5 -> pull == 9;
+      case 6 -> pull == 10;
+      default -> false;
+    };
+    if (stop) {
+      server.tickRateManager().setFrozen(true);
+      frame++;
+    }
+  }
 
   private static int batch;
   private static final SpecimenVolume.Deposit[] CHALLENGES =
@@ -125,6 +152,34 @@ final class RegionalVisualQa {
         });
         player.inventoryMenu.broadcastChanges();
       }
+      case "regional_sapwing" -> {
+        var level = player.level();
+        var log = current.east(2);
+        level.setBlockAndUpdate(log, Blocks.OAK_LOG.defaultBlockState());
+        sapwing = SapwingContent.SAPWING.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        sapwing.setPos(Vec3.atBottomCenterOf(log.above()));
+        level.addFreshEntity(sapwing);
+        actorId = sapwing.getId();
+        frame = 0;
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().setItem(6, new ItemStack(Items.HONEYCOMB, 2));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_resume" -> {
+        player.level().getServer().tickRateManager().setFrozen(false);
+        return;
+      }
+      case "regional_done" -> {
+        sapwing.discard();
+        sapwing = null;
+        actorId = -1;
+        player.level().getServer().tickRateManager().setFrozen(false);
+        player.level().removeBlock(current.east(2), false);
+        player.setGameMode(GameType.CREATIVE);
+        player.getInventory().setItem(6, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+        return;
+      }
       case "regional_amber_reset" -> {
         // Keep the camera and pedestal identical. The player places the second sample.
         current = origin.east(2);
@@ -155,6 +210,9 @@ final class RegionalVisualQa {
     int rows = player.level().getBlockEntity(current) instanceof SpecimenBlockEntity be
         ? be.volume().height() : SpecimenVolume.SIZE;
     switch (action) {
+      case "regional_sapwing", "regional_sapwing_aim" -> look(player, foot.add(.38, 1.86, -2.15), foot.add(0, .78, 0));
+      case "regional_close" -> look(player, foot.add(.19, 1.81, -1.24), foot.add(0, .97, 0));
+      case "regional_wide" -> look(player, foot.add(.94, 2.07, -2.07), foot.add(.91, .89, 0));
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
       case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
@@ -251,6 +309,13 @@ final class RegionalVisualQa {
   static void observe(Minecraft mc, JsonObject state) {
     var at = current;
     if (at == null || mc.level == null || mc.player == null) return;
+    if (actorId >= 0 && mc.level.getEntity(actorId) instanceof Sapwing actor) {
+      state.addProperty("sapFrame", frame);
+      state.addProperty("sapPull", actor.pullTicks());
+      state.addProperty("sapFlying", actor.flying());
+      state.addProperty("sapX", actor.getX() - at.getX());
+      state.addProperty("sapHoney", mc.player.getInventory().getItem(6).getCount());
+    }
     var held = mc.player.getMainHandItem();
     state.addProperty("fieldHeld", held.isEmpty() ? "empty" : held.is(ExampleMod.SPECIMEN_ITEM.get())
         ? "find" : held.is(Items.HANGING_ROOTS) ? "roots" : "tool");
