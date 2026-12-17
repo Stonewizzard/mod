@@ -532,6 +532,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
+  private WeakReference<CindercoilContact> coilOwner = new WeakReference<>(null);
+
+  boolean coilReserved(long now) {
+    var owner = coilOwner.get();
+    return owner != null && owner.current(now);
+  }
+
   /** Server-side contact phase. Movement and animation belong to the helper. */
   static final class CindercoilContact {
     static final int REST = 20 * 20;
@@ -543,6 +550,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
     private final InteractionHand hand;
     private final ItemStack offer;
     private final CindercoilCurl curl;
+    private static final WeakHashMap<Mob, WeakReference<CindercoilContact>> adults = new WeakHashMap<>();
+    private long renewed;
+    private boolean claimed;
 
     CindercoilContact(SpecimenBlockEntity study, Direction side, Mob helper,
         ServerPlayer caller, InteractionHand hand) {
@@ -588,28 +598,69 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     void cancel() {
       curl.cancel();
+      if (study.coilOwner.get() == this) study.coilOwner.clear();
+      var ref = adults.get(helper);
+      if (ref != null && ref.get() == this) adults.remove(helper);
     }
 
-    boolean tick(long now) {
+    private boolean current(long now) {
+      return !curl.finished && study.coilOwner.get() == this && !study.isRemoved()
+          && study.volume == curl.prepared && (now == renewed || now == renewed + 1);
+    }
+
+    // Renew before each approach step. Once contact starts only tick can renew.
+    boolean approach(long now, double dx) {
+      if (contactTicks() != 0) {
+        cancel();
+        return false;
+      }
+      return reserve(now, dx);
+    }
+
+    private boolean reserve(long now, double dx) {
+      if (curl.finished) return false;
+      var ref = adults.get(helper);
+      var other = ref == null ? null : ref.get();
+      if (claimed ? !current(now) || other != this
+          : study.coilReserved(now) || other != null && other.current(now)) {
+        cancel();
+        return false;
+      }
       if (!(study.level instanceof ServerLevel server) || study.isRemoved()
           || !server.hasChunkAt(study.worldPosition) || helper.level() != server
           || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || resting(helper, now)
           || caller.level() != server || !caller.isAlive() || caller.isSpectator()
           || !caller.getAbilities().mayBuild || caller.distanceToSqr(helper) > 64
           || caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)
-          || !study.accessible(server, caller) || !EventHooks.canEntityGrief(server, helper)) {
+          || !study.accessible(server, caller) || !EventHooks.canEntityGrief(server, helper)
+          || server.getBlockEntity(study.worldPosition) != study || study.volume != curl.prepared
+          || !RegionalChallenge.BROOD.ready(study.volume, side)
+          || !study.clearBroodApproach(server, side, true) || !clearSlide(dx) || helper.isInLava()) {
         cancel();
         return false;
       }
+      if (!claimed) {
+        study.coilOwner = new WeakReference<>(this);
+        adults.put(helper, study.coilOwner);
+        claimed = true;
+      }
+      renewed = now;
+      return true;
+    }
+
+    boolean tick(long now) {
+      if (!reserve(now, 0)) return false;
       // The near flank must reach the lip without pushing the body into the nest.
       var body = helper.getBoundingBox();
       double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
-      if (y < body.minY || y >= body.maxY || !clearSlide(0) || helper.isInLava()) {
+      if (y < body.minY || y >= body.maxY) {
         cancel();
         return false;
       }
       var contact = new Vec3(side == Direction.WEST ? body.maxX : body.minX, y, body.getCenter().z);
-      if (!curl.tick(contact, now)) return false;
+      boolean vented = curl.tick(contact, now);
+      if (curl.finished) cancel();
+      if (!vented) return false;
       helper.getPersistentData().putLong(REST_UNTIL, now + REST);
       if (!caller.getAbilities().instabuild) offer.shrink(1);
       return true;
@@ -747,6 +798,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       if (challenge == RegionalChallenge.AMBER && landingOwner != null
           && landingOwner.current(server.getGameTime())) return;
       if (challenge == RegionalChallenge.BROOD) {
+        if (coilReserved(server.getGameTime())) return;
         var side = hit.getDirection();
         if (!player.getMainHandItem().isEmpty() || !RegionalChallenge.broodLip(i, side)
             || first.getDirection() != side || target(first) != i

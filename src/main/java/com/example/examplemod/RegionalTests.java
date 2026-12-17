@@ -2309,16 +2309,28 @@ public final class RegionalTests extends GameTestInstance {
           .setValue(SlabBlock.TYPE, SlabType.TOP));
       check(h, winner.clearSlide(-dx), "A flush upper slab supports the flank");
       level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
-      first.setPos(lip);
       long now = level.getGameTime();
       int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
-      for (int i = 1; i < hold; i++)
-        check(h, !rival.tick(now) && !winner.tick(now++), "Neither adult can finish early");
-      check(h, rival.contactTicks() == hold - 1 && winner.contactTicks() == hold - 1
-          && winner.tick(now) && !rival.tick(now) && main.getCount() == 1 && off.getCount() == 2
+      var abandoned = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
+      check(h, abandoned.approach(now, -dx) && be.coilReserved(now + 1)
+          && !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now + 2),
+          "Reserve both lips before movement and expire after a missed tick");
+      now += 2;
+      check(h, winner.approach(now, -dx) && winner.approach(now, -dx),
+          "A fresh invitation can take over and renew in the same tick");
+      abandoned.cancel();
+      first.setPos(lip);
+      var late = new SpecimenBlockEntity.CindercoilContact(be, side.getOpposite(), second, player, OFF_HAND);
+      for (int i = 1; i < hold; i++) {
+        check(h, be.coilReserved(now) && !late.tick(now) && !winner.tick(now++),
+            "Stale cleanup cannot evict the new owner");
+      }
+      check(h, rival.contactTicks() == 0 && late.contactTicks() == 0 && winner.contactTicks() == hold - 1
+          && winner.tick(now) && !be.coilReserved(now) && !rival.tick(now)
+          && main.getCount() == 1 && off.getCount() == 2
           && SpecimenBlockEntity.CindercoilContact.resting(first, now)
           && !SpecimenBlockEntity.CindercoilContact.resting(second, now),
-          "Only the first adult to finish spends its own offer and charge");
+          "Only the invited adult spends its own offer and charge");
       level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
       check(h, !winner.clearSlide(dx), "Recheck the return after venting");
       level.setBlockAndUpdate(edge, prior);
