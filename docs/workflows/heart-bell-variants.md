@@ -1,5 +1,7 @@
 # Creaking Heart Bell variations
 
+[Next round · five ways to ring H and H2](heart-bell-strikers.md)
+
 [Watch all three strike together](../visuals/heart-bell-variants/comparison.mp4?raw=1) · [See the original alongside them](../visuals/heart-bell-variants/all-four.png) · [Original in motion](creaking-heart-bell.md)
 
 ![H1 hangs from chains between two bare oaks. H2 hangs below a mossy canopy. H3 hangs beneath a large eyeblossom.](../visuals/heart-bell-variants/lineup.png)
