@@ -2237,7 +2237,9 @@ public final class RegionalTests extends GameTestInstance {
     // On span two the animal touches z=1 but the lip reaches across z=0 too.
     var edge = pos.offset(west ? -1 : span, span - 1, span - 2);
     int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
-    for (var hazard : new BlockPos[] {edge.above(), edge, edge.below()}) {
+    var last = span == 2 ? edge.south() : edge;
+    for (var cursor : BlockPos.betweenClosed(edge.below(), last.above())) {
+      var hazard = cursor.immutable();
       var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
       for (int i = 0; i < hold - 1; i++)
         check(h, !curl.tick(lip, i), "No early release on a large nest");
