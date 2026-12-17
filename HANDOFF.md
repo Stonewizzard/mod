@@ -6,7 +6,7 @@
 
 Read [AGENTS.md](AGENTS.md) first. Work through GitHub PRs and wait for an explicit merge request for each batch. Keep #101, #109 and #120 as historical review snapshots. Preserve unmarked parts, controls, costs and timing. Give candid feedback when a motion would hide the item, miss the point of contact or put a control out of reach. Earlier annotations used red for removal, blue for rework and green for loading. Follow each new caption first. Use **GPT‑6.3 Astra with Ultra reasoning** for any agent creating, editing, reviewing or troubleshooting textures.
 
-### Two open animation requests
+### Animation review
 
 **09B · Spindle Hollow** is the clearest place to start if the player gives no other priority. Watch the [current repair](docs/visuals/workshop-details/9B.mp4?raw=1) and check the [cocoon control](docs/visuals/workshop-details/spindle-hud.webp). The spider should pick up the actual tool with its arms, work on it and set it back on the bed. Check the grip from the front and side with a drill, brush and hammer. The tool should stay visible and touch the arms throughout the lift.
 
@@ -14,10 +14,10 @@ Read [AGENTS.md](AGENTS.md) first. Work through GitHub PRs and wait for an expli
 - Limit this pass to `ARRAY`, layout 11 (`SPINDLE`), design 1, `hollow(false)`. Keep the floor clear. Legacy layout 7 uses `hollow(true)`.
 - [WorkshopArray.mend](src/main/java/com/example/examplemod/WorkshopArray.java) repairs and debits once at activation. Each linked XP point restores up to four durability, up to 16 per use. The following 24 ticks provide feedback and prevent a second activation. Keep that transaction intact through interruptions and repeated clicks.
 
-**02C · Moonfall** needs a motion review. The exact change is still open. Compare the [earlier distillation clip](docs/visuals/workshop-optics/moonfall.mp4?raw=1) with the current [front](docs/visuals/moonfall-lights/front.webp), [rear](docs/visuals/moonfall-lights/back.webp), [three charges](docs/visuals/moonfall-lights/three.webp), [full arc](docs/visuals/moonfall-lights/charged.webp) and [night view](docs/visuals/moonfall-lights/night.webp). The clip predates the new lights. The [latest Minecraft run](https://github.com/Stonewizzard/mod/actions/runs/49891500073) records `captures/workshop-live-moonfall.mp4` in the full visual QA artifact while available.
+**02C · Moonfall** now tracks individual measures. Watch [distillation](docs/visuals/moonfall-motion/distill.mp4?raw=1) and [infusion](docs/visuals/moonfall-motion/infuse.mp4?raw=1) at playing distance first. The [animation review](docs/workflows/workshop-optics.md#moonfall-in-motion) includes contact checks, a full crescent at night and the earlier clip. Compare the [resting front](docs/visuals/moonfall-lights/front.webp) and [back](docs/visuals/moonfall-lights/back.webp) when checking the design.
 
-- For `STILL`, layout 1, design 2, follow `WorkshopRenderer.submit` into [IronPressRenderer](src/main/java/com/example/examplemod/client/IronPressRenderer.java). The donor rises from 30 to 42 and shrinks away between 13% and 27% of distillation. Trace `moon()` from the telescope through the pendant to the sockets, then `pour()` down to the pool during infusion. [IronPressModel](src/main/java/com/example/examplemod/IronPressModel.java) shares the moving pose with the bounds.
-- [WorkshopProcess](src/main/java/com/example/examplemod/WorkshopProcess.java) commits distillation after 80 ticks and infusion after 60. Check both directions, including the last tick, the lit count and the item left in the pool. The client test uses three measures to upgrade A to S.
+- For `STILL`, layout 1, design 2, [MoonfallMotion](src/main/java/com/example/examplemod/MoonfallMotion.java) drives the two item poses, individual sockets, stars and drops. [IronPressModel](src/main/java/com/example/examplemod/IronPressModel.java) supplies the same telescope tilt to the renderer and the pick surface.
+- [WorkshopProcess](src/main/java/com/example/examplemod/WorkshopProcess.java) still commits at 80 ticks for distillation and 60 for infusion. The final glint belongs to the displayed item only. Use `CLIENT_QA_SCOPE=moonfall` for eight fixed-camera recordings and a check of the collected modifier grade.
 
 ### Current Builder designs
 
