@@ -2299,12 +2299,16 @@ public final class RegionalTests extends GameTestInstance {
       }
       check(h, winner.clearSlide(-dx), "Clear approach after removing the obstacle");
       var footing = edge.below();
-      for (var gap : java.util.List.of(Blocks.AIR, Blocks.STONE_SLAB)) {
+      for (var gap : java.util.List.of(Blocks.AIR, Blocks.STONE_SLAB, Blocks.SOUL_SAND)) {
         level.setBlockAndUpdate(footing, gap.defaultBlockState());
         check(h, winner.clearSlide(0) && !winner.clearSlide(-dx),
             "The far flank needs continuous support between the endpoints");
         level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
       }
+      level.setBlockAndUpdate(footing, Blocks.STONE_SLAB.defaultBlockState()
+          .setValue(SlabBlock.TYPE, SlabType.TOP));
+      check(h, winner.clearSlide(-dx), "A flush upper slab supports the flank");
+      level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
       first.setPos(lip);
       long now = level.getGameTime();
       int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;

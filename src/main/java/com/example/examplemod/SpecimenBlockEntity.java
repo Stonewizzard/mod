@@ -38,6 +38,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -569,11 +570,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
       // swept belly, including a flank that only just crosses a block edge.
       double feet = Math.rint(path.minY);
       if (Math.abs(feet - path.minY) > 1.0e-6) return false;
+      var context = CollisionContext.of(helper);
       for (var floor : BlockPos.betweenClosed(BlockPos.containing(path.minX, feet - 1, path.minZ),
           BlockPos.containing(Math.nextDown(path.maxX), feet - 1, Math.nextDown(path.maxZ)))) {
         if (!server.isInWorldBounds(floor) || !server.hasChunkAt(floor)
-            || server.getFluidState(floor).is(FluidTags.LAVA)
-            || !server.getBlockState(floor).isFaceSturdy(server, floor, Direction.UP)) return false;
+            || server.getFluidState(floor).is(FluidTags.LAVA)) return false;
+        // Placement support can be taller than the surface an animal stands on (soul sand).
+        var shape = server.getBlockState(floor).getCollisionShape(server, floor, context);
+        if (!Block.isFaceFull(shape, Direction.UP)) return false;
       }
       return true;
     }

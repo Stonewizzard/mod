@@ -1,6 +1,8 @@
 """Exercise all three deposits with Survival inputs and compare exact previews with actual cuts."""
+import base64
 import json
 import os
+import subprocess
 import time
 
 
@@ -717,3 +719,20 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
+    if os.getenv('CLIENT_QA_SCOPE') != 'regional':
+        return
+    # Keep the six original PNGs in the artifact. The small proof sheet lets
+    # reviewers compare both hands even through a text-only Actions client.
+    frames = [qa / 'captures' / f'regional-{route}-{stage}.png'
+              for stage in ('prepared', 'offer', 'refused')
+              for route in ('brood', 'brood-east-first')]
+    try:
+        sheet = subprocess.check_output([
+            'montage', *frames, '-tile', '2x3', '-geometry', '480x270+1+1',
+            '-strip', '-quality', '76', 'jpeg:-'], timeout=15)
+        if len(sheet) <= 160_000:
+            data = base64.b64encode(sheet).decode('ascii')
+            for start in range(0, len(data), 4096):
+                print('BROOD_SHEET', start, data[start:start + 4096])
+    except (OSError, subprocess.SubprocessError) as error:
+        print('Brood preview unavailable:', error)
