@@ -68,7 +68,8 @@ final class SapwingFlight {
     switch (phase) {
       case OUTBOUND, DESCEND -> {
         if (!landing.approach(study, perch)) {
-          phase = duration == 1 ? Phase.ABORTED : Phase.RISE;
+          if (duration == 1) cancel();
+          else phase = phase == Phase.OUTBOUND ? Phase.RETURN : Phase.RISE;
         } else if (phase == Phase.OUTBOUND) {
           if (flyTo(hover)) phase = Phase.DESCEND;
         } else {
@@ -87,7 +88,8 @@ final class SapwingFlight {
         if (flyTo(new Vec3(here.x, Math.max(here.y, hover.y), here.z))) phase = Phase.RETURN;
       }
       case RETURN -> {
-        if (flyTo(home.add(0, .125, 0))) phase = Phase.SETTLE;
+        // Reverse the validated sweep. A higher endpoint can clip a low ceiling over the log.
+        if (flyTo(home)) phase = Phase.SETTLE;
       }
       case SETTLE -> {
         helper.move(MoverType.SELF, new Vec3(0, -SPEED, 0));

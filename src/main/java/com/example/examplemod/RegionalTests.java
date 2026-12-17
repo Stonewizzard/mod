@@ -500,10 +500,8 @@ public final class RegionalTests extends GameTestInstance {
           level.removeBlock(pos, false);
           // Register the next batch outside the current delayed-task iteration.
           // Adding dozens of tasks here can cause this cleanup to run twice.
-          if (span == 3 || mode == GameType.SURVIVAL) {
-            var next = span == 3 ? GameType.SURVIVAL : GameType.CREATIVE;
-            h.startSequence().thenExecuteAfter(1, () -> verifyLanding(h, 2, next));
-          }
+          var next = span == 3 ? GameType.SURVIVAL : GameType.CREATIVE;
+          h.startSequence().thenExecuteAfter(1, () -> verifyLanding(h, 2, next));
         }
       });
     }
@@ -512,6 +510,8 @@ public final class RegionalTests extends GameTestInstance {
   // A fresh body starts on the log. Only Minecraft collision movement can land or return it.
   private static void verifyFlight(GameTestHelper h, SpecimenBlockEntity be, BlockPos perch,
       ServerPlayer caller, ItemStack saved, ItemStack expected) {
+    // The bat fits under this ceiling on departure, but cannot hover .125 above home.
+    h.getLevel().setBlockAndUpdate(perch.above(2), Blocks.STONE.defaultBlockState());
     var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
     bat.setNoAi(true);
     bat.setNoGravity(true);
@@ -536,8 +536,13 @@ public final class RegionalTests extends GameTestInstance {
         boolean opened = flight.tick();
         if (opened) releases++;
         String where = " trip " + attempt + " tick " + ticks + " " + flight.phase() + " " + bat.position();
-        check(h, before.distanceToSqr(bat.position()) <= .221 * .221 && !flight.tick()
-            && flight.phase() != SapwingFlight.Phase.ABORTED, "Invalid flight step" + where);
+        var after = bat.position();
+        var phase = flight.phase();
+        int progress = flight.contactTicks();
+        check(h, before.distanceToSqr(after) <= .221 * .221 && phase != SapwingFlight.Phase.ABORTED,
+            "Invalid flight step" + where);
+        check(h, !flight.tick() && after.equals(bat.position()) && phase == flight.phase()
+            && progress == flight.contactTicks(), "Duplicate flight step" + where);
         if (opened) check(h, attempt == 2 && contact == 9 && releases == 1, "Early release" + where);
         if (flight.contactTicks() > 0)
           check(h, bat.onGround() && flight.contactTicks() == contact + 1, "Unsupported pull" + where);
@@ -550,6 +555,7 @@ public final class RegionalTests extends GameTestInstance {
           if (attempt == 2) {
             check(h, releases == 1, "Retry failed" + where);
             bat.discard();
+            h.getLevel().removeBlock(perch.above(2), false);
             h.getLevel().removeBlock(perch, false);
             h.getLevel().removeBlock(be.getBlockPos(), false);
             h.succeed();
