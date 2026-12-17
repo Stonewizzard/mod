@@ -653,3 +653,19 @@ The regional test now places each tip pose on two- and three-block footprints wi
 The design judge compared 24 reduced frames and three roof crops with the previous sheets. All nine cursors centered on their stars. The filled socket, matching rim and gold pad stayed clear after the hint faded. Debris partly hid an unselected socket on north and west. All three STARFALL_PREPARED traces kept the first side through 43 + 31 + 31 cuts. REGIONAL_NATIVE_PASS confirmed 105. The client ended at preparation. Damaged and incomplete studies, redirect and release have server coverage only. No human playtest ran.
 
 **Next** — Show the curved trail and flight preview. Connect the sockets and center pad to the placed invitation with reach and permission checks. Capture legacy selection, late obstruction, free redirect and single release with before, cursor and after views. Keep the live Orbit ray separate.
+
+## Starfall constellation trails · draft #136
+
+**Preparation passed. Starfall remains open.** [ac91900](https://github.com/Stonewizzard/mod/commit/ac91900d9f4e12af2ad492e85e538c3ed10f89d8) lights two curves from the first socket. Either remaining star can go next. A completed branch turns mint and the other stays pale lilac. Both clear when the prepared roof appears. The change affects roof colors only.
+
+| First strike | Before | After, including cursors |
+| --- | --- | --- |
+| North | [Old](starfall/preparation-north.jpg) | [New](starfall/trail-north.jpg) |
+| West | [Old](starfall/preparation-west.jpg) | [New](starfall/trail-west.jpg) |
+| East | [Old](starfall/preparation-east.jpg) | [New](starfall/trail-east.jpg) |
+
+The design judge compared 24 reduced Minecraft frames with the old sheets and inspected three roof crops. All nine cursors centered on gold. The short lilac curves look nearly white at this scale. Debris briefly crossed the east target and north socket. The settled views show the selected socket and rim, two hollow sockets and a distinct gold pad. The [client traces](https://github.com/Stonewizzard/mod/actions/runs/50183176504/job/154761139782) kept each starting side through 43 + 31 + 31 cuts. REGIONAL_NATIVE_PASS recorded 105. The [original PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50183176504/artifacts/17176049535) remain archived. Review used the log previews.
+
+The regional GameTest samples all three branches after packing each strike in all six orders, plus untouched and ambiguous studies. Independent review found no blocking issue. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50183176346/job/154762687025) after retrying the unrelated pickaxe_fittings failure on the same revision. No human playtest ran.
+
+**Next** — Preview the actual StarfallArc above the prepared roof. Connect the sockets and center pad to placed invitations with reach and permission checks. Capture legacy selection, late obstruction, free redirect and single release. Keep live Orbit ray work separate.
