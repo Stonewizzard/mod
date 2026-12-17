@@ -265,6 +265,32 @@ public final class RegionalTests extends GameTestInstance {
       check(h, !flight.approach(be, perch), "A clipped wing prevents departure too");
       level.removeBlock(wing, false);
       check(h, flight.approach(be, perch), "Clearing the flight permits a new departure");
+      // A high detour crosses a temporary ceiling that never touches the planned route.
+      var high = feet.add(0, 3.5, 0);
+      var ceiling = pos.above(4);
+      bat.setPos(high);
+      bat.setOnGround(false);
+      check(h, flight.approach(be, perch), "A clear detour can renew the invitation");
+      level.setBlockAndUpdate(ceiling, Blocks.STONE.defaultBlockState());
+      var departure = bat.getBoundingBox();
+      boolean land = mode == GameType.CREATIVE;
+      bat.setPos(land ? feet : feet.add(0, 1, 0));
+      bat.setOnGround(land);
+      check(h, level.noCollision(bat, departure) && level.noCollision(bat, bat.getBoundingBox())
+          && !level.noCollision(bat, departure.move(0, -.75, 0))
+          && level.noCollision(bat, body.expandTowards(travel)),
+          "Only the actual descent crosses the ceiling");
+      check(h, !(land ? flight.tick(be) : flight.approach(be, perch))
+          && flight.contactTicks() == 0 && ItemStack.matches(saved, be.pickup())
+          && offer.getCount() == 2 && caller.getOffhandItem().getCount() == 1,
+          "A blocked detour cannot renew or begin pulling");
+      check(h, !rival.tick(be) && rival.contactTicks() == 1,
+          "The rival can land immediately after a blocked detour");
+      rival.cancel();
+      level.removeBlock(ceiling, false);
+      bat.setPos(start);
+      bat.setOnGround(true);
+      check(h, flight.approach(be, perch), "The log permits a fresh invitation after a detour");
       var callingFrom = caller.position();
       if (mode == GameType.SURVIVAL) {
         bat.setPos(Vec3.atCenterOf(pos.offset(6, 4, 5)));
@@ -316,9 +342,15 @@ public final class RegionalTests extends GameTestInstance {
       bat.setOnGround(true);
       check(h, landing.approach(be, perch), "Reinvite from a clear perch after interruption");
     });
+    if (span == 2) h.runAfterDelay(delay + 3 * hold + 2, () -> {
+      bat.setPos(feet.add(0, 1, 0));
+      bat.setOnGround(false);
+      check(h, landing.approach(be, perch) && landing.contactTicks() == 0,
+          "Fly clear of the log before descending to the resin");
+    });
     for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
-      h.runAfterDelay(tick + delay + (span == 2 && tick > 3 * hold ? 1 : 0), () -> {
+      h.runAfterDelay(tick + delay + (span == 2 && tick > 3 * hold ? 2 : 0), () -> {
         // Control caller positions just like the bats, leaving hands and ownership untouched.
         stationCaller(caller, pos.north());
         if (span == 3) stationCaller(second, pos.north().east(2));

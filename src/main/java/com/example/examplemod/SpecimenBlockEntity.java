@@ -199,8 +199,20 @@ public final class SpecimenBlockEntity extends BlockEntity {
         cancel();
         return false;
       }
+      if (!clearMovement(server)) {
+        cancel();
+        return false;
+      }
+      pull.lastPosition = helper.position();
       pull.lastTick = now;
       return true;
+    }
+
+    // The planned route can stay clear while the helper strays through a block.
+    private boolean clearMovement(ServerLevel server) {
+      if (pull.lastPosition == null || pull.lastPosition.equals(helper.position())) return true;
+      var travel = helper.position().subtract(pull.lastPosition);
+      return clearFlight(server, helper.getBoundingBox().move(travel.scale(-1)), travel);
     }
 
     private boolean clearApproach(ServerLevel server, SpecimenBlockEntity study, BlockPos perch) {
@@ -230,7 +242,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       if (!(study.level instanceof ServerLevel server) || !invited(server, study) || !helper.onGround()
           || (requiresPerch && (pull.perch == null || pull.target != study || pull.prepared != study.volume
               || server.getGameTime() - pull.lastTick > 1
-              || !clearApproach(server, study, pull.perch)))) {
+              || !clearApproach(server, study, pull.perch) || !clearMovement(server)))) {
         cancel();
         return false;
       }
@@ -244,6 +256,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       long now = server.getGameTime();
       if (!claim(study, now)) return false;
+      if (requiresPerch) pull.lastPosition = helper.position();
       boolean opened = pull.advance(study, now);
       if (pull.target == null && study.landingOwner == pull) study.landingOwner = null;
       if (!opened) return false;
@@ -296,6 +309,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     private SpecimenBlockEntity target;
     private SpecimenVolume prepared;
     private BlockPos perch;
+    private Vec3 lastPosition;
     private long lastTick;
     private int ticks;
 
@@ -303,6 +317,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       target = null;
       prepared = null;
       perch = null;
+      lastPosition = null;
       ticks = 0;
     }
 
