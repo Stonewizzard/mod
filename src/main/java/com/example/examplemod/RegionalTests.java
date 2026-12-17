@@ -232,6 +232,40 @@ public final class RegionalTests extends GameTestInstance {
       check(h, !flight.approach(be, perch), "A wall hides the approach point from the perch");
       level.removeBlock(wall, false);
       check(h, flight.approach(be, perch), "A clear log permits an invitation");
+      // A second valid target isolates actor contention from study contention.
+      var adjacent = pos.south(2);
+      level.setBlockAndUpdate(adjacent, level.getBlockState(pos));
+      GeodeFootprint.fill(level, adjacent, span);
+      var neighbor = (SpecimenBlockEntity) level.getBlockEntity(adjacent);
+      neighbor.place(saved.copy());
+      var untouched = neighbor.pickup();
+      var guest = h.makeMockServerPlayerInLevel();
+      guest.setGameMode(mode);
+      stationCaller(guest, pos.north().east(2));
+      guest.setItemInHand(MAIN_HAND, new ItemStack(Items.HONEYCOMB));
+      other.setPos(bat.position());
+      other.setOnGround(true);
+      var sameHelper = new SpecimenBlockEntity.SapwingLanding(bat, guest, MAIN_HAND);
+      var independent = new SpecimenBlockEntity.SapwingLanding(other, guest, MAIN_HAND);
+      check(h, !sameHelper.approach(neighbor, perch) && !rival.approach(neighbor, perch),
+          "Neither a second caller nor a second bat may split an invitation across studies");
+      check(h, independent.approach(neighbor, perch) && flight.approach(be, perch),
+          "Independent invitations can fly concurrently");
+      independent.cancel();
+      caller.setItemInHand(MAIN_HAND, offer.copy());
+      check(h, !flight.approach(be, perch) && rival.approach(neighbor, perch),
+          "Replacing the stack ends the old offer and immediately frees the caller");
+      flight.cancel();
+      check(h, rival.approach(neighbor, perch) && sameHelper.approach(be, perch),
+          "A stale cancellation cannot evict a successor or prevent reuse of the first helper");
+      rival.cancel();
+      sameHelper.cancel();
+      check(h, ItemStack.matches(saved, be.pickup()) && ItemStack.matches(untouched, neighbor.pickup())
+          && ItemStack.matches(offer, caller.getMainHandItem()) && offer.getCount() == 2
+          && guest.getMainHandItem().getCount() == 1, "Interrupted invitations preserve both studies and offers");
+      level.removeBlock(adjacent, false);
+      caller.setItemInHand(MAIN_HAND, offer);
+      check(h, flight.approach(be, perch), "Reinvite the first pair from the log");
       other.setPos(feet);
       other.setOnGround(true);
       check(h, !rival.tick(be) && rival.contactTicks() == 0, "Reserve before the first landing");
@@ -414,7 +448,22 @@ public final class RegionalTests extends GameTestInstance {
           check(h, ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, remaining)),
               "Expected " + remaining + " honeycomb, got " + caller.getMainHandItem() + context);
           check(h, ItemStack.matches(expected, be.pickup()), "Only the Amber crown should change" + context);
-          if (span == 2) level.removeBlock(perch, false);
+          long now = level.getGameTime();
+          check(h, SpecimenBlockEntity.SapwingLanding.resting(bat, now + 399)
+              && !SpecimenBlockEntity.SapwingLanding.resting(bat, now + 400)
+              && !SpecimenBlockEntity.SapwingLanding.resting(other, now),
+              "Only the successful adult rests for twenty seconds");
+          if (span == 2) {
+            be.place(saved.copy());
+            bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+            bat.setOnGround(true);
+            other.setPos(bat.position());
+            other.setOnGround(true);
+            check(h, !landing.approach(be, perch) && rival.approach(be, perch),
+                "A fresh study accepts the same caller with a different adult during rest");
+            rival.cancel();
+            level.removeBlock(perch, false);
+          }
           bat.discard();
           other.discard();
           level.removeBlock(pos, false);

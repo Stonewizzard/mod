@@ -2,6 +2,8 @@ package com.example.examplemod;
 
 import static com.example.examplemod.SpecimenVolume.*;
 
+import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,6 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -131,7 +134,12 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   /** One temporary invitation. The helper keeps this only until completion or cancellation. */
   static final class SapwingLanding {
+    // Server thread only. Neither an unloaded study nor an abandoned actor is kept alive here.
+    private static final WeakHashMap<Entity, WeakReference<SapwingPull>> invitations = new WeakHashMap<>();
+    private static final String REST_UNTIL = "examplemod:sapwing_rest_until";
+    static final int REST = 20 * 20;
     private final Mob helper;
+    private ItemStack invitedStack;
     private boolean requiresPerch;
     private final SapwingPull pull = new SapwingPull();
 
@@ -149,28 +157,51 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
 
     void cancel() {
+      invitedStack = null;
       if (pull.target != null && pull.target.landingOwner == pull) pull.target.landingOwner = null;
       pull.cancel();
     }
 
+    static boolean resting(Mob helper, long now) {
+      return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
+    }
+
     private boolean invited(ServerLevel server, SpecimenBlockEntity study) {
-      return helper.level() == server && helper.isAlive() && !helper.isPassenger()
+      return helper.level() == server && helper.isAlive() && !helper.isBaby() && !helper.isPassenger()
+          && !resting(helper, server.getGameTime())
+          && (pull.target == null || caller.getItemInHand(hand) == invitedStack)
           && caller.level() == server && caller.isAlive() && !caller.isSpectator()
           && caller.getAbilities().mayBuild && caller.getItemInHand(hand).is(Items.HONEYCOMB)
           && caller.distanceToSqr(helper) <= 64 && EventHooks.canEntityGrief(server, helper)
           && study.accessible(server, caller);
     }
 
+    private boolean busy(Entity actor, long now) {
+      var ref = invitations.get(actor);
+      var owner = ref == null ? null : ref.get();
+      return owner != null && owner != pull && owner.current(now);
+    }
+
     private boolean claim(SpecimenBlockEntity study, long now) {
       if (pull.target != study) cancel();
+      if (busy(helper, now) || busy(caller, now)) {
+        cancel();
+        return false;
+      }
       var owner = study.landingOwner;
       if (owner != null && owner != pull) {
         // Give the incumbent the whole next tick, even when a rival ticks first.
-        if (owner.prepared == study.volume && (now == owner.lastTick || now == owner.lastTick + 1)) {
+        if (owner.current(now)) {
           cancel();
           return false;
         }
         owner.cancel();
+      }
+      if (pull.target == null) {
+        invitedStack = caller.getItemInHand(hand);
+        var ref = new WeakReference<>(pull);
+        invitations.put(caller, ref);
+        invitations.put(helper, ref);
       }
       study.landingOwner = pull;
       return true;
@@ -260,6 +291,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
       boolean opened = pull.advance(study, now);
       if (pull.target == null && study.landingOwner == pull) study.landingOwner = null;
       if (!opened) return false;
+      helper.getPersistentData().putLong(REST_UNTIL, now + REST);
+      invitedStack = null;
       if (!caller.getAbilities().instabuild) offer.shrink(1);
       return true;
     }
@@ -312,6 +345,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     private Vec3 lastPosition;
     private long lastTick;
     private int ticks;
+
+    private boolean current(long now) {
+      return target != null && !target.isRemoved() && target.landingOwner == this
+          && prepared == target.volume && (now == lastTick || now == lastTick + 1);
+    }
 
     void cancel() {
       target = null;

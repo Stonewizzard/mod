@@ -18,4 +18,12 @@ if log.exists():
             selected.update(range(max(0,i-3),min(len(lines),i+25)))
     print('CLIENT_QA_RUNTIME_DIAGNOSTICS\n'+'\n'.join(lines[i] for i in sorted(selected)))
 print('CLIENT_QA_RESULT', (root/'result.json').read_text() if (root/'result.json').exists() else 'No result')
-print('CLIENT_QA_CAPTURES',len(list((root/'captures').glob('*.png'))),'PNG files in the workflow artifact; binary image payloads are not embedded in logs.')
+print('CLIENT_QA_CAPTURES',len(list((root/'captures').glob('*.png'))),'PNG files in the workflow artifact; Amber review previews follow.')
+
+# Temporary draft review of the two preparation orders in the regional run.
+import subprocess
+for path in sorted((root / 'captures').glob('regional-amber-*.png')):
+    preview = subprocess.check_output(['convert', str(path), '-resize', '800x450>', '-quality', '87', 'jpeg:-'])
+    data = base64.b64encode(preview).decode('ascii')
+    for i in range(0, len(data), 4096):
+        print('AMBER_PREVIEW', path.stem, i, data[i:i + 4096])
