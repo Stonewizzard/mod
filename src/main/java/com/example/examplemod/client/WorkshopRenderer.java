@@ -68,6 +68,8 @@ public final class WorkshopRenderer
 
   @Override
   public AABB getRenderBoundingBox(WorkshopBlockEntity be) {
+    if (be.kind() == WorkshopKind.BELL)
+      return new AABB(be.getBlockPos()).inflate(4, 0, 4).expandTowards(0, 6, 0);
     if (be.kind() == WorkshopKind.SCULK && be.layout() == 1)
       return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, -5, 0).expandTowards(0, 2, 0);
     return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, 5, 0);
@@ -171,6 +173,11 @@ public final class WorkshopRenderer
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+    if (f.kind == WorkshopKind.BELL) {
+      BellRenderer.submit(poses, collector, f.progress, f.light, s.target);
+      poses.popPose();
+      return;
+    }
     if (f.kind == WorkshopKind.STILL && f.layout == 1) {
       IronPressRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.rightPull,
           f.level, f.choice, s.target, s.donor, f.design);

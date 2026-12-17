@@ -138,13 +138,13 @@ public final class WorkshopBlock extends BaseEntityBlock {
   protected InteractionResult useItemOn(
       ItemStack stack, BlockState state, Level level, BlockPos pos,
       Player player, InteractionHand hand, BlockHitResult hit) {
-    return interact(level, pos, player, hand);
+    return interact(level, pos, player, hand, hit);
   }
 
   @Override
   protected InteractionResult useWithoutItem(
       BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-    return interact(level, pos, player, InteractionHand.MAIN_HAND);
+    return interact(level, pos, player, InteractionHand.MAIN_HAND, hit);
   }
 
   static InteractionResult interact(Level level, BlockPos pos, Player player, InteractionHand hand) {
@@ -153,12 +153,19 @@ public final class WorkshopBlock extends BaseEntityBlock {
 
   static InteractionResult interact(Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
     if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+    if (!level.hasChunkAt(pos)) return InteractionResult.FAIL;
+    var controller = level.getBlockEntity(pos);
+    // The stump straddles the controller and its front frames. The roots behind it are scenery.
+    if (controller instanceof WorkshopBlockEntity bell && bell.kind() == WorkshopKind.BELL && bell.formed()
+        && (hit == null || !pos.equals(hit.getBlockPos()) || WorkshopControls.pick(
+            WorkshopPattern.of(bell.kind(), bell.layout()), pos, bell.front(), hit.getLocation()) != WorkshopPort.TARGET))
+      return InteractionResult.PASS;
     if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
     if (!(player instanceof ServerPlayer operator) || player.level() != server
         || player.isSpectator() || !player.isAlive() || !player.getAbilities().mayBuild
-        || !server.hasChunkAt(pos) || !server.mayInteract(player, pos)
+        || !server.mayInteract(player, pos)
         || player.distanceToSqr(Vec3.atCenterOf(pos)) > 64) return InteractionResult.FAIL;
-    if (level.getBlockEntity(pos) instanceof WorkshopBlockEntity workshop)
+    if (controller instanceof WorkshopBlockEntity workshop)
       workshop.use(server, operator, hand, WorkshopPort.TARGET);
     else if (server.getBlockState(pos).is(WorkshopContent.FRAME.get()))
       WorkshopFrameBlock.operate(server, pos, operator, hand, hit);

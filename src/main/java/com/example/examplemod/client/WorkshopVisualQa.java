@@ -22,6 +22,47 @@ final class WorkshopVisualQa {
   private static boolean guardian;
   private static volatile boolean galleryTemple;
 
+  /** Only the disposable bell route uses these marks. The camera never writes workshop state. */
+  static void bell(ServerPlayer player, String mark) {
+    if (mark.equals("place")) at = player.blockPosition().north(5);
+    var base = Vec3.atBottomCenterOf(at);
+    switch (mark) {
+      case "place" -> {
+        // Face north and hit the ground three blocks away, at the middle of the front edge.
+        player.connection.teleport(base.x, base.y, base.z + 5, 180, 28);
+      }
+      case "parts" -> {
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().clearContent();
+        for (int slot = 0; slot < 2; slot++)
+          player.getInventory().setItem(slot, StrengthViseTests.target());
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "stump", "stone" -> {
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        boolean stump = mark.equals("stump");
+        // The stone must be reachable from the ground at both standing and crouching heights.
+        player.connection.teleport(base.x + (stump ? 0 : 44./16), base.y, base.z + 3.4,
+            180, stump ? 27 : -9);
+      }
+      // Keep the full 168 ticks in frame. Use the vanilla /tick freeze mechanism only
+      // while moving from the real confirmation click to the fixed recording position.
+      case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      default -> {
+        player.setGameMode(GameType.SPECTATOR);
+        switch (mark) {
+          case "front" -> RegionalVisualQa.look(player, base.add(0,3.52,8.44), base.add(0,3.16,0));
+          case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
+          case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
+          case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
+          default -> throw new IllegalArgumentException(mark);
+        }
+      }
+    }
+    scene = "bell_" + mark;
+  }
+
   /** Same sunlight and camera for each design, in the disposable Creative world. */
   static void gallery(ServerPlayer p, int index, boolean second) {
     var level = p.level();
@@ -343,9 +384,21 @@ final class WorkshopVisualQa {
   }
 
   static void observe(Minecraft mc, JsonObject state) {
+    if ("bell_place".equals(scene) && mc.player != null) {
+      state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit
+          && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.south(2).below())
+          && hit.getDirection() == Direction.UP);
+    }
     if (at == null || mc.level == null || mc.player == null
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
+    if (be.kind() == WorkshopKind.BELL) {
+      state.addProperty("bellFrozen", mc.level.tickRateManager().isFrozen());
+      state.addProperty("bellFacing", be.front().name());
+      state.addProperty("bellDuration", p.duration);
+      state.addProperty("bellTargetRolls", ArtifactModifiers.read(p.target).size());
+      state.addProperty("bellHandRolls", ArtifactModifiers.read(mc.player.getMainHandItem()).size());
+    }
     state.addProperty("shopScene", scene);
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
     state.addProperty("shopAltitude", mc.player.getY() - at.getY());
@@ -365,12 +418,16 @@ final class WorkshopVisualQa {
     state.addProperty("shopSneak", mc.player.isShiftKeyDown());
     if (mc.hitResult instanceof BlockHitResult block)
       state.addProperty("shopPick", block.getType() + " " + block.getBlockPos().subtract(at).toShortString());
+    boolean aimed = false;
     if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-        && hit.getBlockPos().equals(aim))
-      state.addProperty("shopControl", WorkshopTests.aimedControl(be, hit).name());
+        && (hit.getBlockPos().equals(aim) || be.kind() == WorkshopKind.BELL)) {
+      // The bell controls span several cells, including two eye heights at the Witness Stone.
+      var control = WorkshopTests.aimedControl(be, hit);
+      state.addProperty("shopControl", control.name());
+      aimed = be.kind() != WorkshopKind.BELL || control != WorkshopPort.FRAME;
+    }
     state.addProperty("shopClear", mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS);
-    state.addProperty("shopHit", mc.hitResult instanceof BlockHitResult hit
-        && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(aim));
+    state.addProperty("shopHit", aimed);
     state.addProperty("shopHot", p.hot.is(Items.LAVA_BUCKET));
     state.addProperty("shopCold", p.cold.is(Items.WATER_BUCKET));
     state.addProperty("shopTarget", !p.target.isEmpty());
