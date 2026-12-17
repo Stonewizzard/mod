@@ -2298,6 +2298,13 @@ public final class RegionalTests extends GameTestInstance {
         level.setBlockAndUpdate(edge, prior);
       }
       check(h, winner.clearSlide(-dx), "Clear approach after removing the obstacle");
+      var footing = edge.below();
+      for (var gap : java.util.List.of(Blocks.AIR, Blocks.STONE_SLAB)) {
+        level.setBlockAndUpdate(footing, gap.defaultBlockState());
+        check(h, winner.clearSlide(0) && !winner.clearSlide(-dx),
+            "The far flank needs continuous support between the endpoints");
+        level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
+      }
       first.setPos(lip);
       long now = level.getGameTime();
       int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
@@ -2311,6 +2318,11 @@ public final class RegionalTests extends GameTestInstance {
       level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
       check(h, !winner.clearSlide(dx), "Recheck the return after venting");
       level.setBlockAndUpdate(edge, prior);
+      level.removeBlock(footing, false);
+      check(h, !winner.clearSlide(dx) && main.getCount() == 1
+          && SpecimenBlockEntity.CindercoilContact.resting(first, now),
+          "A missing return floor stops departure without undoing payment");
+      level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
       check(h, winner.clearSlide(dx) && !winner.tick(now + 1) && main.getCount() == 1,
           "Departure can resume without a second payment");
     } finally {
@@ -2340,18 +2352,19 @@ public final class RegionalTests extends GameTestInstance {
     int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
     long now = level.getGameTime();
     try {
-      for (var hazard : java.util.List.of(Blocks.AIR, Blocks.STONE, Blocks.LAVA)) {
+      for (var hazard : java.util.List.of(Blocks.AIR, Blocks.STONE, Blocks.LAVA, Blocks.STONE_SLAB)) {
         boolean swap = hazard == Blocks.AIR;
         var attempt = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
         for (int i = 1; i < hold; i++) check(h, !attempt.tick(now++), "No early payment");
         check(h, attempt.contactTicks() == hold - 1, "Reach the last contact before interruption");
         // The pig extends just past the checked air column while its flank touches gold.
         var edge = pos.relative(side).south();
+        if (hazard == Blocks.STONE_SLAB) edge = edge.below();
         var prior = level.getBlockState(edge);
         if (swap) player.setItemInHand(hand, fungus.copy());
         else level.setBlockAndUpdate(edge, hazard.defaultBlockState());
         check(h, !attempt.tick(now++) && player.getItemInHand(hand).getCount() == 2,
-            "A substituted offer or clipped body must cancel on the last tick");
+            "A substituted offer, clipped body or lost footing must cancel on the last tick");
         if (swap) player.setItemInHand(hand, fungus);
         else level.setBlockAndUpdate(edge, prior);
         for (int i = 0; i < hold; i++) check(h, !attempt.tick(now++), "Cancelled contact stays cancelled");
@@ -2497,11 +2510,21 @@ public final class RegionalTests extends GameTestInstance {
       for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
       useRegionalTarget(h, player, be, cell(15 - x, 12, 8), side.getOpposite());
       var both = be.pickup();
-      verifyCoilRace(h, be, side, player);
-      be.place(both);
-      verifyCindercoilCurl(h, be, side);
-      be.place(packedAirway.copy());
-      verifyCoilPayment(h, be, side, player, be.pickup());
+      var floor = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+      try {
+        for (var tile : BlockPos.betweenClosed(pos.below().west(3), pos.below().east(3).south())) {
+          if (tile.getX() == pos.getX()) continue;
+          floor.put(tile.immutable(), level.getBlockState(tile));
+          level.setBlockAndUpdate(tile, Blocks.STONE.defaultBlockState());
+        }
+        verifyCoilRace(h, be, side, player);
+        be.place(both);
+        verifyCindercoilCurl(h, be, side);
+        be.place(packedAirway.copy());
+        verifyCoilPayment(h, be, side, player, be.pickup());
+      } finally {
+        floor.forEach((tile, state) -> level.setBlockAndUpdate(tile, state));
+      }
       level.removeBlock(pos, false);
       for (int span = 2; span <= 3; span++) verifyLargeCurl(h, packedAirway, side, span);
     }

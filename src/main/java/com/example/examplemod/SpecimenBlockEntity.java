@@ -564,7 +564,18 @@ public final class SpecimenBlockEntity extends BlockEntity {
       if (!(study.level instanceof ServerLevel server) || helper.level() != server
           || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
       var path = helper.getBoundingBox().expandTowards(dx, 0, 0);
-      return safeBounds(server, path, true) && server.noCollision(helper, path);
+      if (!safeBounds(server, path, true) || !server.noCollision(helper, path)) return false;
+      // This crawl is level. Require a full top face under every part of the
+      // swept belly, including a flank that only just crosses a block edge.
+      double feet = Math.rint(path.minY);
+      if (Math.abs(feet - path.minY) > 1.0e-6) return false;
+      for (var floor : BlockPos.betweenClosed(BlockPos.containing(path.minX, feet - 1, path.minZ),
+          BlockPos.containing(Math.nextDown(path.maxX), feet - 1, Math.nextDown(path.maxZ)))) {
+        if (!server.isInWorldBounds(floor) || !server.hasChunkAt(floor)
+            || server.getFluidState(floor).is(FluidTags.LAVA)
+            || !server.getBlockState(floor).isFaceSturdy(server, floor, Direction.UP)) return false;
+      }
+      return true;
     }
 
     int contactTicks() {
