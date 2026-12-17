@@ -183,7 +183,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
 
     private boolean claim(SpecimenBlockEntity study, long now) {
-      if (pull.target != study) cancel();
+      if (pull.target != study || !pull.current(now)) cancel();
       if (busy(helper, now) || busy(caller, now)) {
         cancel();
         return false;

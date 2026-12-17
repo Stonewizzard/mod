@@ -231,6 +231,19 @@ public final class RegionalTests extends GameTestInstance {
       level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
       check(h, !flight.approach(be, perch), "A wall hides the approach point from the perch");
       level.removeBlock(wall, false);
+      // Bats have no juvenile state. Use the same ageable mob before and after maturity.
+      var pig = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 3));
+      var ageCheck = new SpecimenBlockEntity.SapwingLanding(pig, caller, MAIN_HAND);
+      pig.setBaby(true);
+      pig.setPos(bat.position());
+      pig.setOnGround(true);
+      check(h, pig.isBaby() && !ageCheck.approach(be, perch), "A juvenile cannot accept an invitation");
+      pig.setBaby(false);
+      pig.setPos(bat.position());
+      pig.setOnGround(true);
+      check(h, ageCheck.approach(be, perch), "An adult can accept from the same log");
+      ageCheck.cancel();
+      pig.discard();
       check(h, flight.approach(be, perch), "A clear log permits an invitation");
       // A second valid target isolates actor contention from study contention.
       var adjacent = pos.south(2);
@@ -245,24 +258,37 @@ public final class RegionalTests extends GameTestInstance {
       guest.setItemInHand(MAIN_HAND, new ItemStack(Items.HONEYCOMB));
       other.setPos(bat.position());
       other.setOnGround(true);
+      var sameCaller = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
       var sameHelper = new SpecimenBlockEntity.SapwingLanding(bat, guest, MAIN_HAND);
       var independent = new SpecimenBlockEntity.SapwingLanding(other, guest, MAIN_HAND);
-      check(h, !sameHelper.approach(neighbor, perch) && !rival.approach(neighbor, perch),
+      check(h, !sameHelper.approach(neighbor, perch) && !sameCaller.approach(neighbor, perch),
           "Neither a second caller nor a second bat may split an invitation across studies");
       check(h, independent.approach(neighbor, perch) && flight.approach(be, perch),
           "Independent invitations can fly concurrently");
       independent.cancel();
       caller.setItemInHand(MAIN_HAND, offer.copy());
-      check(h, !flight.approach(be, perch) && rival.approach(neighbor, perch),
+      check(h, !flight.approach(be, perch) && sameCaller.approach(neighbor, perch),
           "Replacing the stack ends the old offer and immediately frees the caller");
       flight.cancel();
-      check(h, rival.approach(neighbor, perch) && sameHelper.approach(be, perch),
+      check(h, !flight.approach(be, perch) && sameCaller.approach(neighbor, perch)
+          && sameHelper.approach(be, perch),
           "A stale cancellation cannot evict a successor or prevent reuse of the first helper");
-      rival.cancel();
+      sameCaller.cancel();
       sameHelper.cancel();
       check(h, ItemStack.matches(saved, be.pickup()) && ItemStack.matches(untouched, neighbor.pickup())
           && ItemStack.matches(offer, caller.getMainHandItem()) && offer.getCount() == 2
           && guest.getMainHandItem().getCount() == 1, "Interrupted invitations preserve both studies and offers");
+      bat.setPos(feet);
+      bat.setOnGround(true);
+      check(h, !landing.tick(be) && landing.contactTicks() == 1, "Start a fresh contact");
+      be.place(saved.copy());
+      check(h, sameCaller.approach(neighbor, perch), "Replacing a study frees its caller");
+      sameCaller.cancel();
+      check(h, !landing.tick(be) && landing.contactTicks() == 1 && !sameCaller.approach(neighbor, perch),
+          "A restarted contact must reclaim the caller after the previous preparation expired");
+      landing.cancel();
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
       level.removeBlock(adjacent, false);
       caller.setItemInHand(MAIN_HAND, offer);
       check(h, flight.approach(be, perch), "Reinvite the first pair from the log");
