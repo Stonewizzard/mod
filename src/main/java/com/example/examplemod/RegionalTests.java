@@ -2282,7 +2282,7 @@ public final class RegionalTests extends GameTestInstance {
     var off = main.copy();
     player.setItemInHand(MAIN_HAND, main);
     player.setItemInHand(OFF_HAND, off);
-    double dx = side.getStepX() * 2.5;
+    double dx = side.getStepX() * 2.0;
     var lip = center.add(side.getStepX() * (.51 + first.getBbWidth() / 2), 0, .10);
     var edge = pos.relative(side, 2).south();
     var prior = level.getBlockState(edge);
