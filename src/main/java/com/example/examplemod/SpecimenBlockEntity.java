@@ -639,8 +639,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
     if (held.is(Items.CRIMSON_FUNGUS) && challenge == RegionalChallenge.BROOD) {
       var side = hit.getDirection();
-      AnvilWork.message(p, challenge.ready(volume, side) && RegionalChallenge.broodLip(i, side)
-          ? "No Cindercoil available • You keep the fungus" : hint());
+      if (!challenge.ready(volume)) {
+        AnvilWork.message(p, hint());
+      } else if (!challenge.ready(volume, side) || !RegionalChallenge.broodLip(i, side)) {
+        boolean west = challenge.ready(volume, Direction.WEST);
+        boolean east = challenge.ready(volume, Direction.EAST);
+        AnvilWork.message(p, "Offer fungus at " + (west && east ? "either gold lip"
+            : west ? "the west gold lip" : "the east gold lip"));
+      } else {
+        AnvilWork.message(p, "No Cindercoil available • You keep the fungus");
+      }
       return;
     }
     // Keep the Creative shortcut available for puzzle testing.
