@@ -8,7 +8,7 @@ Use [the original review and its twelve acceptance tests](https://github.com/Sto
 
 - [x] Fulgurite — stop a discharge at a severed fork.
 - [x] Dripstone — show how to reach each neck from ground level.
-- [ ] Brood — distinguish the drill target and give the player a choice of airways.
+- [x] Brood — [choose an airway and invite a Cindercoil](#live-cindercoil-on-brood--draft-136).
 - [x] Faulted — reward a precise seam strike without removing the slower route.
 - [ ] Riverbed — make flow direction change the best first move.
 - [ ] Cinder — let a vent cool the opposite rim.
@@ -550,3 +550,21 @@ The design judge recommended one adult per study across both lips. The first val
 ![West and east Brood offers after the invitation checks](brood/offers/selection.jpg)
 
 **Next** — Brood stays open. The live offer now checks the first visible face, cell and outside eye position. Only the tests supply candidates. Bind the selector to nearby adult Cindercoils, store the winning slide on that adult, tell the player to keep holding the fungus and preserve the no-helper refusal. Verify interruption, retry, hook, squeeze, payment, vent and return with an oblique client view before Starfall. No human playtest ran.
+
+## Live Cindercoil on Brood · draft #136
+
+**Automated verdict — pass.** [Adult and client fixture](https://github.com/Stonewizzard/mod/commit/3faae9648fd9ca898c488689f47b769e2294e3b4) · [Camera timing](https://github.com/Stonewizzard/mod/commit/8d9c8469b29e0fb162b0f9015a5b4dee88f8a60a) · [Retry cue](https://github.com/Stonewizzard/mod/commit/9d51350b9552bbb54d78e31ea0e891840880ef2c) · [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/50091502242/job/154438671087) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50091502100/job/154438608249) · [Original PNGs, video and result.json](https://github.com/Stonewizzard/mod/actions/runs/50091502100/artifacts/17135075795)
+
+**Try it.** Drill straight down through the bright center and clear either shoulder. For a one-block nest, stand centered three blocks west or east of it on a level, solid lane with your feet level with the nest base. Run `/summon examplemod:cindercoil ~ ~ ~` and step to one side. Use crimson fungus on the gold lip facing the animal. Hold that stack through the squeeze. Switch slots to interrupt for free, then offer again. A successful Survival release costs one fungus. The adult rests for 20 seconds. Like the Sapwing, this adult is summonable. Natural acquisition and heat-based recharging remain outside this interaction test.
+
+**Server review.** The adult owns the slide and releases it on removal. Both west main hand and east offhand tests used registered adults, including removal before movement, interruption without rest, fresh contact, single payment and return to the retry point. The reviewer caught a synthetic clock rewind and a camera race. The test advances the slide clock monotonically and the driver waits for each native click to start movement before switching views. The [first suite](https://github.com/Stonewizzard/mod/actions/runs/50088664376/job/154428772314) failed only in anvil_canopy. [All 78 passed on rerun](https://github.com/Stonewizzard/mod/actions/runs/50088664376/job/154430747978) without changes there, then passed again with the new prompt.
+
+**Window review.** [Earlier refusal views](brood/offers/selection.jpg) · [First live run](https://github.com/Stonewizzard/mod/actions/runs/50088664369/job/154428822759) · [First archive](https://github.com/Stonewizzard/mod/actions/runs/50088664369/artifacts/17133327746) · [Before the cue fix](brood/live/hold.jpg). The judge spotted a stale hold instruction after switching slots. Row two now asks for a new offer while the hand is empty, then restores the hold instruction after the next click. The judge checked both live montages and the earlier refusal views. The hook and squeeze look similar at this reduced size. The full PNGs and JSON remain in the archives and were not separately extracted.
+
+The final run logged CINDERCOIL_PASS and REGIONAL_NATIVE_PASS. The west Survival cursor targeted cell 2224. Two fungi and 64 cuts remained through contact 43. The next tick left one fungus and exactly 1,406 cut cells at condition 100. The adult returned to x −2.5 relative to the study center. Intermediate client positions lag the server during interpolation. Both no-helper refusals passed. West and east Creative releases matched their respective 1,406 and 1,408 cell masks.
+
+Read across each row for setup and cursor, interruption and retry, hook and squeeze, last unpaid contact and vent, then uncurl and return.
+
+![Live Brood invitation, free retry, contact, payment and return](brood/live/retry.jpg)
+
+**Next** — Review Starfall and its Orbit ray before implementation. Keep the named sequences and random Layered entry tool-completable. No human playtest ran. Check whether a first-time player finds the notch, chooses a side and understands the retry cue without coaching.
