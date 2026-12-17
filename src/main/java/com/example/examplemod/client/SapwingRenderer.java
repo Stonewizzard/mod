@@ -28,6 +28,7 @@ public final class SapwingRenderer
     super.extractRenderState(mob, state, partial);
     int tick = mob.pullTicks();
     state.pull = tick > 0 ? tick - 1 + partial : -1;
+    state.amberSpan = mob.amberSpan();
     state.flying = tick == 0 && mob.flying();
   }
 }

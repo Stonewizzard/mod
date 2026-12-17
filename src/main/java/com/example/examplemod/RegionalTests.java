@@ -627,7 +627,8 @@ public final class RegionalTests extends GameTestInstance {
         previous = wing.position();
         if (phase.equals("OUTBOUND") && !wing.onGround()) airborne = true;
         if (progress > 0) {
-          check(h, airborne && wing.onGround() && progress == pulls + 1 && progress <= (retry ? 10 : 5),
+          check(h, airborne && wing.onGround() && wing.amberSpan() == be.span()
+              && progress == pulls + 1 && progress <= (retry ? 10 : 5),
               "Expected consecutive supported Sapwing pulls" + where);
           pulls = progress;
           if (!retry && pulls == 5) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);

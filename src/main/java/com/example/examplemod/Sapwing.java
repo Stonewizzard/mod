@@ -25,6 +25,8 @@ public final class Sapwing extends PathfinderMob {
       SynchedEntityData.defineId(Sapwing.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<Integer> PULL =
       SynchedEntityData.defineId(Sapwing.class, EntityDataSerializers.INT);
+  private static final EntityDataAccessor<Integer> AMBER_SPAN =
+      SynchedEntityData.defineId(Sapwing.class, EntityDataSerializers.INT);
   private SapwingFlight flight;
 
   public Sapwing(EntityType<? extends Sapwing> type, Level level) {
@@ -42,6 +44,7 @@ public final class Sapwing extends PathfinderMob {
     super.defineSynchedData(builder);
     builder.define(PHASE, Phase.PERCHED.ordinal());
     builder.define(PULL, 0);
+    builder.define(AMBER_SPAN, 1);
   }
 
   private Phase phase() {
@@ -54,6 +57,10 @@ public final class Sapwing extends PathfinderMob {
 
   public int pullTicks() {
     return entityData.get(PULL);
+  }
+
+  public int amberSpan() {
+    return entityData.get(AMBER_SPAN);
   }
 
   public boolean flying() {
@@ -76,6 +83,7 @@ public final class Sapwing extends PathfinderMob {
       mob.flight = new SapwingFlight(mob, caller, hand, study, perch);
       mob.advanceFlight();
       if (mob.flight != null) {
+        mob.entityData.set(AMBER_SPAN, study.span());
         mob.getNavigation().stop();
         return true;
       }

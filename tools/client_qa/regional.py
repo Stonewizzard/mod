@@ -220,6 +220,25 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 return route
 
             amber = brush_amber('we', 'amber-')
+            # Run the first order at normal speed for the session video.
+            command('regional_continuous')
+            key(7)
+            expect(sapFrame=-1, sapHoney=2, fieldName='Honeycomb', fieldCuts=120)
+            key('f')
+            expect(fieldHeld='empty', sapOffhand=2)
+            time.sleep(.5)
+            use()
+            command('regional_wide')
+            key('F1')
+            live = wait_for(lambda s: s.get('sapOffhand') == 1 and s.get('fieldCuts', 0) > 120
+                            and not s.get('sapFlying') and s.get('sapPull') == 0
+                            and abs(s.get('sapX', 0) - 2.5) < .02, 'Sapwing paid and back on the log')
+            capture('sapwing-continuous-return', .3)
+            key('F1')
+            key('f')
+            expect(sapHoney=1, sapOffhand=0)
+            command('regional_done')
+            print('SAPWING_CONTINUOUS', live['fieldCuts'], live['fieldCondition'], flush=True)
             key(1)
             command('regional_amber_reset')
             expect(fieldHeld='find', fieldModel='examplemod:amber_geode', fieldFloor=True)
@@ -238,10 +257,15 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             def photo(frame, label, pull, *, wide=False, paid=False):
                 s = expect(sapFrame=frame, sapPull=pull, sapHoney=1 if paid else 2, fieldCondition=100)
                 assert s['fieldCuts'] > 120 if paid else s['fieldCuts'] == 120, s
-                command('regional_wide' if wide else 'regional_close')
+                command('regional_wide' if wide else 'regional_threads' if paid else 'regional_close')
                 key('F1')
                 capture('sapwing-' + label, .55)
                 key('F1')
+                if frame in (2, 5, 6):
+                    command('regional_threads')
+                    key('F1')
+                    capture('sapwing-' + label + '-high', .45)
+                    key('F1')
                 trip.append([label, frame, pull, s['fieldCuts'], s['sapHoney']])
                 print('SAPWING_FRAME', trip[-1], flush=True)
 
@@ -267,7 +291,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             photo(7, 'release', 10, paid=True)
             command('regional_resume')
             photo(8, 'return', 0, wide=True, paid=True)
-            assert trip[-1][3] == trip[-2][3], trip
+            assert trip[-1][3] == trip[-2][3] == live['fieldCuts'] and live['fieldCondition'] == 100, trip
             print('SAPWING_PASS', trip, flush=True)
             command('regional_done')
             key(9)

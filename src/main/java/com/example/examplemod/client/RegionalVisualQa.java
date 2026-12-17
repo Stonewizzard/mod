@@ -40,7 +40,7 @@ final class RegionalVisualQa {
       case 4 -> pull == 4;
       case 1 -> phase.equals("RISE") && pull == 0;
       case 2, 7 -> phase.equals("PERCHED") && sapwing.onGround();
-      case 3 -> phase.equals("OUTBOUND") && sapwing.getX() < current.getX() + 1.65;
+      case 3 -> phase.equals("OUTBOUND") && sapwing.getX() < current.getX() + .95;
       case 5 -> pull == 9;
       case 6 -> pull == 10;
       default -> false;
@@ -152,7 +152,7 @@ final class RegionalVisualQa {
         });
         player.inventoryMenu.broadcastChanges();
       }
-      case "regional_sapwing" -> {
+      case "regional_sapwing", "regional_continuous" -> {
         var level = player.level();
         var log = current.east(2);
         level.setBlockAndUpdate(log, Blocks.OAK_LOG.defaultBlockState());
@@ -160,7 +160,7 @@ final class RegionalVisualQa {
         sapwing.setPos(Vec3.atBottomCenterOf(log.above()));
         level.addFreshEntity(sapwing);
         actorId = sapwing.getId();
-        frame = 0;
+        frame = action.equals("regional_continuous") ? -1 : 0;
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().setItem(6, new ItemStack(Items.HONEYCOMB, 2));
         player.inventoryMenu.broadcastChanges();
@@ -210,8 +210,9 @@ final class RegionalVisualQa {
     int rows = player.level().getBlockEntity(current) instanceof SpecimenBlockEntity be
         ? be.volume().height() : SpecimenVolume.SIZE;
     switch (action) {
-      case "regional_sapwing", "regional_sapwing_aim" -> look(player, foot.add(.38, 1.86, -2.15), foot.add(0, .78, 0));
-      case "regional_close" -> look(player, foot.add(.19, 1.81, -1.24), foot.add(0, .97, 0));
+      case "regional_sapwing", "regional_continuous", "regional_sapwing_aim" -> look(player, foot.add(.38, 1.86, -2.15), foot.add(0, .78, 0));
+      case "regional_threads" -> look(player, foot.add(.19, 1.81, -1.24), foot.add(0, .97, 0));
+      case "regional_close" -> look(player, foot.add(.04, 1.27, -1.12), foot.add(0, 1.05, 0));
       case "regional_wide" -> look(player, foot.add(.94, 2.07, -2.07), foot.add(.91, .89, 0));
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
@@ -314,6 +315,7 @@ final class RegionalVisualQa {
       state.addProperty("sapPull", actor.pullTicks());
       state.addProperty("sapFlying", actor.flying());
       state.addProperty("sapX", actor.getX() - at.getX());
+      state.addProperty("sapOffhand", mc.player.getOffhandItem().getCount());
       state.addProperty("sapHoney", mc.player.getInventory().getItem(6).getCount());
     }
     var held = mc.player.getMainHandItem();

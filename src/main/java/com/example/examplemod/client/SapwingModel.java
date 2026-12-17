@@ -19,6 +19,7 @@ public final class SapwingModel extends EntityModel<SapwingModel.State> {
 
   public static final class State extends LivingEntityRenderState {
     float pull = -1;
+    int amberSpan = 1;
     boolean flying;
   }
 
@@ -102,7 +103,11 @@ public final class SapwingModel extends EntityModel<SapwingModel.State> {
     body.zRot = -.14F * lean;
     abdomen.xRot = -.12F + .08F * breath - .18F * lift;
     head.yRot = pulling ? -.35F * lean : Math.clamp(state.yRot * Mth.DEG_TO_RAD, -.4F, .4F);
-    head.xRot = pulling ? .5F - .6F * lift : .08F * breath;
+    // Keep the jaw clear of both filaments, including the one held during the second draw.
+    float brace = pulling ? Math.min(1, state.pull) : 0;
+    head.y -= .95F * brace;
+    head.z += .4F * brace;
+    head.xRot = pulling ? .28F - .4F * lift : .08F * breath;
     for (int i = 0; i < 4; i++) {
       feet[i].xRot = flying ? .95F : 0;
       feet[i].zRot = (i % 2 == 0 ? -1 : 1) * .32F;
@@ -123,14 +128,15 @@ public final class SapwingModel extends EntityModel<SapwingModel.State> {
       float draw = Math.clamp(state.pull - i * 5, 0F, 5F);
       float tug = Mth.sin(Mth.PI * draw / 6.5F);
       var tip = claw[i];
-      tip.x = side * (3.5F + 1.4F * tug);
-      tip.y = flying ? 21.5F : 24 - 3.6F * tug;
-      tip.z = flying ? -.8F : -2.8F - .75F * tug;
+      tip.x = side * (3.5F + 3.25F * tug);
+      tip.y = flying ? 21.5F : 24 - 4.3F * tug;
+      tip.z = flying ? -.8F : -2.8F - tug;
       link(arm[i], side * 2, body.y + .5F, -1.35F, tip, -.5F);
       thread[i].visible = tug > .01F;
       if (thread[i].visible) {
-        link(thread[i], side * 2.5F, 24, -.5F, tip, -.2F);
-        thread[i].xScale = thread[i].zScale = .45F;
+        // The bends are in cells (5, 7) and (10, 7). Only the surface anchors scale.
+        link(thread[i], side * 2.5F * state.amberSpan, 24, -.5F * state.amberSpan, tip, -.2F);
+        thread[i].xScale = thread[i].zScale = .72F;
       }
     }
   }
