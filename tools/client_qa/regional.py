@@ -409,13 +409,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                              fieldHit=x + 11 * 16 + 8 * 256, fieldCondition=100, broodPlantable=True,
                              broodMain=2 if x == 0 else 0, broodOff=0 if x == 0 else 2,
                              fieldHeld='tool' if x == 0 else 'empty')
-                expect(**offer)
+                before_offer = expect(**offer)
+                assert set(before_offer['fieldCutCells']) == prepared
                 capture('regional-' + prefix + '-offer', .5)
                 use()
                 capture('regional-' + prefix + '-refused', .65)
                 refused = expect(**offer)
                 assert set(refused['fieldCutCells']) == prepared
-                print('BROOD_OFFER', opened, offer, flush=True)
+                print('BROOD_OFFER', opened, offer, 'unchanged cells', len(prepared), flush=True)
                 command('regional_offer_clear')
                 key(9)
                 expect(fieldHeld='empty', broodMain=0, broodOff=0, broodPlantable=False)

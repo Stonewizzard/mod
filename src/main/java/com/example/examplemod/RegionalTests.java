@@ -2268,6 +2268,60 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos, false);
   }
 
+  private static void verifyCoilRace(GameTestHelper h, SpecimenBlockEntity be, Direction side,
+      ServerPlayer player) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var center = Vec3.atBottomCenterOf(pos);
+    var first = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 3));
+    var second = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 4));
+    first.setNoAi(true);
+    second.setNoAi(true);
+    player.setPos(Vec3.atBottomCenterOf(pos.south(3)));
+    var main = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    var off = main.copy();
+    player.setItemInHand(MAIN_HAND, main);
+    player.setItemInHand(OFF_HAND, off);
+    double dx = side.getStepX() * 2.5;
+    var lip = center.add(side.getStepX() * (.51 + first.getBbWidth() / 2), 0, .10);
+    var edge = pos.relative(side, 2).south();
+    var prior = level.getBlockState(edge);
+    try {
+      first.setPos(lip.add(dx, 0, 0));
+      second.setPos(center.add(-side.getStepX() * (.51 + second.getBbWidth() / 2), 0, 0));
+      var winner = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
+      var rival = new SpecimenBlockEntity.CindercoilContact(be, side.getOpposite(), second, player, OFF_HAND);
+      for (var hazard : java.util.List.of(Blocks.STONE, Blocks.LAVA)) {
+        level.setBlockAndUpdate(edge, hazard.defaultBlockState());
+        check(h, winner.clearSlide(0) && !winner.clearSlide(-dx),
+            "The outer flank cannot cross a hazard between clear endpoints");
+        level.setBlockAndUpdate(edge, prior);
+      }
+      check(h, winner.clearSlide(-dx), "Clear approach after removing the obstacle");
+      first.setPos(lip);
+      long now = level.getGameTime();
+      int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+      for (int i = 1; i < hold; i++)
+        check(h, !rival.tick(now) && !winner.tick(now++), "Neither adult can finish early");
+      check(h, rival.contactTicks() == hold - 1 && winner.contactTicks() == hold - 1
+          && winner.tick(now) && !rival.tick(now) && main.getCount() == 1 && off.getCount() == 2
+          && SpecimenBlockEntity.CindercoilContact.resting(first, now)
+          && !SpecimenBlockEntity.CindercoilContact.resting(second, now),
+          "Only the first adult to finish spends its own offer and charge");
+      level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+      check(h, !winner.clearSlide(dx), "Recheck the return after venting");
+      level.setBlockAndUpdate(edge, prior);
+      check(h, winner.clearSlide(dx) && !winner.tick(now + 1) && main.getCount() == 1,
+          "Departure can resume without a second payment");
+    } finally {
+      level.setBlockAndUpdate(edge, prior);
+      first.discard();
+      second.discard();
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    }
+  }
+
   private static void verifyCoilPayment(GameTestHelper h, SpecimenBlockEntity be, Direction side,
       ServerPlayer player, ItemStack packed) {
     var level = h.getLevel();
@@ -2442,6 +2496,9 @@ public final class RegionalTests extends GameTestInstance {
       player.setItemInHand(MAIN_HAND, drill);
       for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
       useRegionalTarget(h, player, be, cell(15 - x, 12, 8), side.getOpposite());
+      var both = be.pickup();
+      verifyCoilRace(h, be, side, player);
+      be.place(both);
       verifyCindercoilCurl(h, be, side);
       be.place(packedAirway.copy());
       verifyCoilPayment(h, be, side, player, be.pickup());

@@ -158,6 +158,15 @@ public final class SpecimenBlockEntity extends BlockEntity {
       this.hand = hand;
     }
 
+    // The last approach and the uncurl travel straight along the lip normal.
+    // Check every occupied cell between the two poses, even after payment.
+    boolean clearSlide(double dx) {
+      if (!(study.level instanceof ServerLevel server) || helper.level() != server
+          || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
+      var path = helper.getBoundingBox().expandTowards(dx, 0, 0);
+      return safeBounds(server, path, true) && server.noCollision(helper, path);
+    }
+
     int contactTicks() {
       return pull.ticks;
     }
@@ -580,8 +589,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       // The near flank must reach the lip without pushing the body into the nest.
       var body = helper.getBoundingBox();
       double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
-      if (y < body.minY || y >= body.maxY || !safeBounds(server, body, true)
-          || !server.noCollision(helper, body) || helper.isInLava()) {
+      if (y < body.minY || y >= body.maxY || !clearSlide(0) || helper.isInLava()) {
         cancel();
         return false;
       }
