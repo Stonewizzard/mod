@@ -216,8 +216,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
           || !server.getBlockState(perch).is(BlockTags.LOGS)) return false;
       var body = helper.getBoundingBox().move(start.subtract(helper.position()));
       var hover = new Vec3(patch.x, origin.getY() + n + .125, patch.z);
-      // Check body clearance over the log and line of sight to the approach point.
-      if (!clearSpace(server, body) || !clearSpace(server, helper.getBoundingBox())) return false;
+      // Both the body and the sight line must clear the route from the log to the rim.
+      if (!clearSpace(server, helper.getBoundingBox())
+          || !clearFlight(server, body, hover.subtract(start))) return false;
       var eye = start.add(0, helper.getEyeHeight(), 0);
       for (var p : BlockPos.betweenClosed(BlockPos.containing(eye), BlockPos.containing(hover)))
         if (!server.hasChunkAt(p)) return false;
@@ -257,12 +258,35 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return clearSpace(server, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
     }
 
+    private boolean clearFlight(ServerLevel server, AABB body, Vec3 travel) {
+      var path = body.expandTowards(travel);
+      if (!insideWorld(server, path) || !server.noCollision(helper, body)
+          || !server.noCollision(helper, body.move(travel))) return false;
+      // The enclosing box includes unused corners. Sweep the center against each
+      // collision box expanded by the helper's half extents instead.
+      var from = body.getCenter();
+      var to = from.add(travel);
+      // Ignore flush contact, as in the server's collision tests.
+      var half = new Vec3(body.maxX, body.maxY, body.maxZ).subtract(from).add(-1e-7, -1e-7, -1e-7);
+      for (var shape : server.getCollisions(helper, path)) {
+        for (var box : shape.toAabbs()) {
+          if (box.inflate(half.x, half.y, half.z)
+              .clip(from, to).isPresent()) return false;
+        }
+      }
+      return true;
+    }
+
     private boolean clearSpace(ServerLevel server, AABB path) {
+      return insideWorld(server, path) && server.noCollision(helper, path);
+    }
+
+    private boolean insideWorld(ServerLevel server, AABB path) {
       for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
           BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
         if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
             || !server.getWorldBorder().isWithinBounds(pos)) return false;
-      return server.noCollision(helper, path);
+      return true;
     }
   }
 

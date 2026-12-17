@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -150,12 +151,12 @@ public final class RegionalTests extends GameTestInstance {
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
   }
 
-  // A bat supplies a real bounding box and server clock. Neither bat has helper AI.
   private static void stationCaller(ServerPlayer player, BlockPos feet) {
     player.setDeltaMovement(Vec3.ZERO);
     player.setPos(Vec3.atBottomCenterOf(feet));
   }
 
+  // A bat supplies a real bounding box and server clock. Neither bat has helper AI.
   private static void verifyLanding(GameTestHelper h, int span, GameType mode) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(1, 1, 1));
@@ -234,6 +235,36 @@ public final class RegionalTests extends GameTestInstance {
       other.setPos(feet);
       other.setOnGround(true);
       check(h, !rival.tick(be) && rival.contactTicks() == 0, "Reserve before the first landing");
+      var wing = wall.south();
+      var start = bat.position();
+      var hover = start.add(-2.5, .125, .5);
+      var travel = hover.subtract(start);
+      var body = bat.getBoundingBox();
+      level.setBlockAndUpdate(wing.east(), Blocks.STONE.defaultBlockState());
+      bat.setPos(start.add(travel.scale(.1)));
+      bat.setOnGround(false);
+      check(h, flight.approach(be, perch) && flight.contactTicks() == 0,
+          "A stone beside the diagonal flight leaves room to pass");
+      level.removeBlock(wing.east(), false);
+      level.setBlockAndUpdate(wing, Blocks.STONE.defaultBlockState());
+      var eye = start.add(0, bat.getEyeHeight(), 0);
+      check(h, level.clip(new ClipContext(eye, hover, ClipContext.Block.COLLIDER,
+          ClipContext.Fluid.NONE, bat)).getType() == HitResult.Type.MISS
+          && level.noCollision(bat, body) && level.noCollision(bat, bat.getBoundingBox())
+          && level.noCollision(bat, body.move(travel))
+          && !level.noCollision(bat, body.move(travel.scale(.6))),
+          "Only the passing wing clips the stone, with clear sight and endpoints");
+      check(h, !flight.approach(be, perch) && flight.contactTicks() == 0
+          && ItemStack.matches(saved, be.pickup()) && offer.getCount() == 2,
+          "A blocked flight cancels before payment or release");
+      check(h, !rival.tick(be) && rival.contactTicks() == 1,
+          "The rival can claim the study on the same tick as cancellation");
+      rival.cancel();
+      bat.setPos(start);
+      bat.setOnGround(true);
+      check(h, !flight.approach(be, perch), "A clipped wing prevents departure too");
+      level.removeBlock(wing, false);
+      check(h, flight.approach(be, perch), "Clearing the flight permits a new departure");
       var callingFrom = caller.position();
       if (mode == GameType.SURVIVAL) {
         bat.setPos(Vec3.atCenterOf(pos.offset(6, 4, 5)));
@@ -355,9 +386,12 @@ public final class RegionalTests extends GameTestInstance {
           bat.discard();
           other.discard();
           level.removeBlock(pos, false);
-          if (span == 3) verifyLanding(h, 2, GameType.SURVIVAL);
-          else if (mode == GameType.SURVIVAL) verifyLanding(h, 2, GameType.CREATIVE);
-          else h.succeed();
+          // Register the next batch outside the current delayed-task iteration.
+          // Adding dozens of tasks here can cause this cleanup to run twice.
+          if (span == 3 || mode == GameType.SURVIVAL) {
+            var next = span == 3 ? GameType.SURVIVAL : GameType.CREATIVE;
+            h.startSequence().thenExecuteAfter(1, () -> verifyLanding(h, 2, next));
+          } else h.succeed();
         }
       });
     }
