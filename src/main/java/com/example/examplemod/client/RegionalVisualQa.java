@@ -2,6 +2,8 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.AncientAnvilContent;
 import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.Cindercoil;
+import com.example.examplemod.CindercoilContent;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.GeodeShell;
 import net.minecraft.core.component.DataComponents;
@@ -29,14 +31,43 @@ final class RegionalVisualQa {
   // Freeze only the QA world's clock at observed milestones. Movement, pulls,
   // cancellation and payment are driven by the normal server entity and player input.
   private static Sapwing sapwing;
+  private static Cindercoil coil;
+  private static int settled;
   private static volatile int frame, actorId = -1;
   private static boolean sawFungusCooldown;
 
-  static void sapwingFrame(net.minecraft.server.MinecraftServer server) {
-    if (sapwing == null || sapwing.isRemoved() || server.tickRateManager().isFrozen()) return;
+  static void regionalFrame(net.minecraft.server.MinecraftServer server) {
+    if (server.tickRateManager().isFrozen()) return;
+    if (coilFrame() || sapwingFrame()) {
+      server.tickRateManager().setFrozen(true);
+      frame++;
+    }
+  }
+
+  private static boolean coilFrame() {
+    if (coil == null || coil.isRemoved()) return false;
+    String phase = coil.slidePhase();
+    int hold = coil.contactTicks();
+    double x = coil.getX() - (current.getX() + .5);
+    return switch (frame) {
+      case 0 -> phase.equals("APPROACH") && x >= -2.5;
+      case 1 -> phase.equals("IDLE");
+      case 2 -> phase.equals("APPROACH") && x >= -1.625;
+      case 3 -> hold == 10;
+      case 4 -> hold == 35;
+      case 5 -> hold == 43;
+      case 6 -> phase.equals("RETURN");
+      case 7 -> phase.equals("RETURN") && x <= -1.75;
+      case 8 -> phase.equals("IDLE") && ++settled >= 6; // Let client interpolation finish.
+      default -> false;
+    };
+  }
+
+  private static boolean sapwingFrame() {
+    if (sapwing == null || sapwing.isRemoved()) return false;
     int pull = sapwing.pullTicks();
     String phase = sapwing.flightPhase();
-    boolean stop = switch (frame) {
+    return switch (frame) {
       case 0 -> pull == 7;
       case 4 -> pull == 4;
       case 1 -> phase.equals("RISE") && pull == 0;
@@ -46,10 +77,6 @@ final class RegionalVisualQa {
       case 6 -> pull == 10;
       default -> false;
     };
-    if (stop) {
-      server.tickRateManager().setFrozen(true);
-      frame++;
-    }
   }
 
   private static int batch;
@@ -182,6 +209,31 @@ final class RegionalVisualQa {
         });
         player.inventoryMenu.broadcastChanges();
       }
+      case "regional_coil" -> {
+        var level = player.level();
+        // A level, one-block-wide approach. Keep the caller north of it for both offers.
+        for (int i = 1; i <= 3; i++)
+          level.setBlockAndUpdate(current.west(i).below(), Blocks.CRIMSON_NYLIUM.defaultBlockState());
+        coil = CindercoilContent.CINDERCOIL.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        coil.setPos(Vec3.atBottomCenterOf(current.west(3)));
+        level.addFreshEntity(coil);
+        frame = settled = 0;
+        actorId = coil.getId();
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().setItem(6, new ItemStack(Items.CRIMSON_FUNGUS, 2));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_coil_done" -> {
+        coil.discard();
+        coil = null;
+        actorId = -1;
+        player.level().getServer().tickRateManager().setFrozen(false);
+        for (int i = 1; i <= 3; i++) player.level().removeBlock(current.west(i).below(), false);
+        player.setGameMode(GameType.CREATIVE);
+        player.getInventory().setItem(6, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+        return;
+      }
       case "regional_sapwing", "regional_continuous" -> {
         var level = player.level();
         var log = current.east(2);
@@ -240,6 +292,9 @@ final class RegionalVisualQa {
     int rows = player.level().getBlockEntity(current) instanceof SpecimenBlockEntity be
         ? be.volume().height() : SpecimenVolume.SIZE;
     switch (action) {
+      case "regional_coil", "regional_coil_wide" -> look(player, foot.add(-2, 1.92, -2.35), foot.add(-1.45, .4, 0));
+      case "regional_coil_aim" -> look(player, foot.add(-1.65, 1.61, -2.15), foot.add(-.5, .71875, .03125));
+      case "regional_coil_close" -> look(player, foot.add(-1.34, 1.53, -1.5), foot.add(-.62, .5, 0));
       case "regional_sapwing", "regional_continuous", "regional_sapwing_aim" -> look(player, foot.add(.38, 1.86, -2.15), foot.add(0, .78, 0));
       case "regional_threads" -> look(player, foot.add(.19, 1.81, -1.24), foot.add(0, .97, 0));
       case "regional_close" -> look(player, foot.add(.04, 1.27, -1.12), foot.add(0, 1.05, 0));
@@ -347,6 +402,14 @@ final class RegionalVisualQa {
       state.addProperty("sapX", actor.getX() - at.getX());
       state.addProperty("sapOffhand", mc.player.getOffhandItem().getCount());
       state.addProperty("sapHoney", mc.player.getInventory().getItem(6).getCount());
+    }
+    if (actorId >= 0 && mc.level.getEntity(actorId) instanceof Cindercoil actor) {
+      state.addProperty("coilFrame", frame);
+      state.addProperty("coilPhase", actor.slidePhase());
+      state.addProperty("coilHold", actor.contactTicks());
+      state.addProperty("coilX", actor.getX() - (at.getX() + .5));
+      var stack = mc.player.getInventory().getItem(6);
+      state.addProperty("coilFungus", stack.is(Items.CRIMSON_FUNGUS) ? stack.getCount() : 0);
     }
     var held = mc.player.getMainHandItem();
     state.addProperty("fieldHeld", held.isEmpty() ? "empty" : held.is(ExampleMod.SPECIMEN_ITEM.get())

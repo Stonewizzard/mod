@@ -249,6 +249,7 @@ public class ExampleMod {
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public ExampleMod(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(CindercoilContent.CINDERCOIL.get(), Cindercoil.createAttributes().build());
             event.put(SapwingContent.SAPWING.get(), Sapwing.createAttributes().build());
             event.put(RootsnoutContent.ROOTSNOUT.get(), Rootsnout.createAttributes().build());
             event.put(CRUNCHER.get(), Cruncher.createAttributes().build());
@@ -266,6 +267,7 @@ public class ExampleMod {
         ForgeRuneAutomation.FLUIDS.register(modEventBus);ForgeRuneAutomation.TYPES.register(modEventBus);
         RootsnoutContent.register();
         SapwingContent.register();
+        CindercoilContent.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Rootsnout::offer);
         ENTITIES.register(modEventBus);
         VaultContent.register();

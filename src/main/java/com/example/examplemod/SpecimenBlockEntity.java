@@ -614,6 +614,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return phase = Phase.DONE;
     }
 
+    int contactTicks() {
+      return attempt == null ? 0 : attempt.contactTicks();
+    }
+
+    void cancel() {
+      if (phase != Phase.DONE && phase != Phase.CANCELLED) stop();
+    }
+
     private Phase stop() {
       if (attempt != null) attempt.cancel();
       else returningHome.remove(mob);
@@ -757,7 +765,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       if (!(study.level instanceof ServerLevel server) || study.isRemoved()
           || !server.hasChunkAt(study.worldPosition) || helper.level() != server
-          || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || CindercoilSlide.returning(helper) || resting(helper, now)
+          || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || helper.isVehicle() || CindercoilSlide.returning(helper) || resting(helper, now)
           || caller.level() != server || !caller.isAlive() || caller.isSpectator()
           || !caller.getAbilities().mayBuild || caller.distanceToSqr(helper) > 64
           || caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)
@@ -920,7 +928,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
         AnvilWork.message(p, "Offer fungus at " + (west && east ? "either gold lip"
             : west ? "the west gold lip" : "the east gold lip"));
       } else {
-        AnvilWork.message(p, "No Cindercoil available • You keep the fungus");
+        AnvilWork.message(p, Cindercoil.invite(p, hand, this, side, i)
+            ? "Keep holding the fungus until the Cindercoil vents the nest"
+            : "No Cindercoil available • You keep the fungus");
       }
       return;
     }

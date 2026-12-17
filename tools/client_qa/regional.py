@@ -19,6 +19,66 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
         capture('regional-' + label, .36)
         key('F1')
 
+    def cindercoil(prepared, released):
+        # Change the selected slot while sliding, then retry with the same animal
+        # and the same stack. Only the real player click can start an attempt.
+        command('regional_coil')
+        key(7)
+        photos = []
+
+        def photo(label, frame, phase, hold=0, *, paid=False, cursor=False):
+            fungus = 1 if paid else 2
+            cells = released if paid else prepared
+            aim = dict(fieldFace='WEST', fieldHit=11 * 16 + 8 * 256) if cursor else {}
+            s = expect(coilFrame=frame, coilPhase=phase, coilHold=hold, coilFungus=fungus,
+                       broodMain=0 if label == 'interrupted' else fungus, broodOff=0,
+                       broodPlantable=True, fieldCondition=100, fieldCuts=len(cells), **aim)
+            assert set(s['fieldCutCells']) == cells, label
+            capture('cindercoil-' + label, .55)
+            if label in ('hook', 'squeeze', 'vent', 'uncurl'):
+                clean('cindercoil-' + label)
+            record = dict(label=label, frame=frame, phase=phase, hold=hold,
+                          x=round(s['coilX'], 4), fungus=fungus, cuts=len(cells))
+            photos.append(record)
+            print('CINDERCOIL_FRAME', record, flush=True)
+            return record['x']
+
+        photo('before', 0, 'IDLE')
+        command('regional_coil_aim')
+        photo('cursor', 0, 'IDLE', cursor=True)
+        use()
+        command('regional_coil_wide')
+        photo('approach', 1, 'APPROACH')
+        key(9)
+        expect(fieldHeld='empty', coilFungus=2)
+        command('regional_resume')
+        photo('interrupted', 2, 'IDLE')
+        command('regional_coil_aim')
+        key(7)
+        photo('retry-cursor', 2, 'IDLE', cursor=True)
+        command('regional_resume')
+        use()
+        command('regional_coil_wide')
+        photo('retry', 3, 'APPROACH')
+        command('regional_coil_close')
+        for frame, label, ticks in ((4, 'hook', 10), (5, 'squeeze', 35), (6, 'before-payment', 43)):
+            command('regional_resume')
+            photo(label, frame, 'CONTACT', ticks)
+        command('regional_resume')
+        photo('vent', 7, 'RETURN', paid=True)
+        command('regional_coil_wide')
+        command('regional_resume')
+        photo('uncurl', 8, 'RETURN', paid=True)
+        command('regional_resume')
+        home = photo('return', 9, 'IDLE', paid=True)
+        # The retried slide goes home to its own start, half a block from spawn.
+        assert abs(home + 2.5) < .03, photos
+        command('regional_coil_done')
+        key(9)
+        expect(fieldHeld='empty', broodMain=0, broodPlantable=False)
+        print('CINDERCOIL_PASS', len(released), flush=True)
+        return photos
+
     if not in_game:
         key('Escape')
     expect(screen='InGame')
@@ -350,9 +410,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             expect(fieldVariant='BROOD', fieldCuts=0, fieldCondition=100, fieldReady=True)
             time.sleep(3.4)
             brood = {}
-            for opened, x in (('west', 0), ('east', 15)):
-                prefix = 'brood' if opened == 'west' else 'brood-east-first'
-                if opened == 'east':
+            # The two Creative routes keep their no-helper refusals and shortcuts.
+            # Drill a third, independently rolled shell for the live Survival invitation.
+            for opened, x, prefix in (('west', 0, 'brood'), ('east', 15, 'brood-east-first'),
+                                      ('west', 0, 'brood-live')):
+                if prefix != 'brood':
                     command('regional_brood_reset')
                     key(2)
                     expect(fieldHeld='find', fieldModel='examplemod:brood_geode', fieldFloor=True)
@@ -404,6 +466,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 time.sleep(3.4)  # Let the drill prompt expire before testing the sealed side.
                 command('regional_view')
                 capture('regional-' + prefix + '-prepared', .5)
+                if prefix == 'brood-live':
+                    coil = cindercoil(prepared, expected)
+                    continue
                 command('regional_offer_' + opened)
                 if opened == 'west':
                     key(7)
@@ -714,7 +779,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
-        'broodCreative': brood, 'sapwing': trip, 'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
+        'cindercoil': coil, 'broodCreative': brood, 'sapwing': trip,
+        'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
         'condition': 100, 'refusalFree': True,
@@ -723,11 +789,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
 
     # A single compact comparison for reviewers who cannot open the full Actions ZIP.
     if os.environ.get('GITHUB_ACTIONS') == 'true':
-        frames = [str(qa / 'captures' / f'regional-{prefix}-{stage}.png')
-                  for stage in ('prepared', 'offer', 'refused')
-                  for prefix in ('brood', 'brood-east-first')]
+        frames = [str(qa / 'captures' / f'cindercoil-{stage}.png')
+                  for stage in ('before', 'cursor', 'interrupted', 'retry', 'hook', 'squeeze',
+                                'before-payment', 'vent', 'uncurl', 'return')]
         preview = subprocess.check_output([
-            'montage', *frames, '-tile', '2x3', '-geometry', '448x252+1+1',
+            'montage', *frames, '-tile', '2x5', '-geometry', '448x252+1+1',
             '-background', 'black', '-quality', '78', 'jpg:-'])
         encoded = base64.b64encode(preview).decode('ascii')
         for offset in range(0, len(encoded), 2048):

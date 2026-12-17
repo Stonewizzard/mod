@@ -2409,6 +2409,64 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyLiveCoil(GameTestHelper h, SpecimenBlockEntity be, Direction side,
+      ServerPlayer player) {
+    var level = h.getLevel();
+    var hand = side == Direction.WEST ? MAIN_HAND : OFF_HAND;
+    var packed = be.pickup();
+    var food = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    player.setGameMode(GameType.SURVIVAL);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    var hit = regionalTarget(h, player, be, cell(side == Direction.WEST ? 0 : 15, 11, 8), side);
+    var start = Vec3.atBottomCenterOf(be.getBlockPos()).add(side.getStepX() * 1.71, 0, 0);
+    player.setItemInHand(hand, food);
+    var departing = h.spawn(CindercoilContent.CINDERCOIL.get(), new BlockPos(3, 5, 3));
+    try {
+      departing.setPos(start);
+      player.gameMode.useItemOn(player, level, food, hand, hit);
+      check(h, be.coilReserved(level.getGameTime()), "Claim before removal");
+    } finally {
+      departing.discard();
+    }
+    check(h, !be.coilReserved(level.getGameTime()) && food.getCount() == 2,
+        "Removing an invited adult frees the lip immediately");
+    var adult = h.spawn(CindercoilContent.CINDERCOIL.get(), new BlockPos(3, 5, 3));
+    try {
+      adult.setPos(start);
+      player.gameMode.useItemOn(player, level, food, hand, hit);
+      long now = level.getGameTime();
+      check(h, adult.slidePhase().equals("APPROACH") && be.coilReserved(now),
+          "Native " + hand + " offer recruits the adult on " + side);
+      adult.advanceSlide(now);
+      var retryAt = adult.position();
+      player.setItemInHand(hand, ItemStack.EMPTY);
+      adult.advanceSlide(++now);
+      check(h, adult.slidePhase().equals("IDLE") && !be.coilReserved(now) && food.getCount() == 2
+          && retryAt.distanceTo(start) == .125 && !SpecimenBlockEntity.CindercoilContact.resting(adult, now)
+          && ItemStack.matches(packed, be.pickup()), "Interrupted adult releases the nest without charging");
+      player.setItemInHand(hand, food);
+      player.gameMode.useItemOn(player, level, food, hand, hit);
+      for (int i = 0; i < 5 + adult.holdTicks() - 1; i++) adult.advanceSlide(now++);
+      check(h, adult.slidePhase().equals("CONTACT") && adult.contactTicks() == adult.holdTicks() - 1
+          && food.getCount() == 2, "A fresh offer earns the full squeeze");
+      adult.advanceSlide(now++);
+      check(h, adult.slidePhase().equals("RETURN") && food.getCount() == 1
+          && SpecimenBlockEntity.CindercoilContact.resting(adult, now)
+          && !RegionalChallenge.BROOD.awaitingRelease(be.volume()), "The adult vents and charges once");
+      adult.advanceSlide(now++);
+      check(h, adult.returnTicks() == 1, "Start uncurling on the first outward step");
+      for (int i = 1; i < 5; i++) adult.advanceSlide(now++);
+      check(h, adult.slidePhase().equals("IDLE") && adult.contactTicks() == 0
+          && adult.position().distanceToSqr(retryAt) < 1e-12 && food.getCount() == 1,
+          "The adult returns to the retry position and resets its pose");
+    } finally {
+      adult.discard();
+      player.setItemInHand(hand, ItemStack.EMPTY);
+      be.place(packed);
+    }
+  }
+
   private static void verifyCoilPayment(GameTestHelper h, SpecimenBlockEntity be, Direction side,
       ServerPlayer player, ItemStack packed) {
     var level = h.getLevel();
@@ -2488,7 +2546,10 @@ public final class RegionalTests extends GameTestInstance {
         player.setItemInHand(hand, fungus);
         check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.CANCELLED,
             "Restoring the offer alone cannot revive a cancelled invitation");
-        var retry = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        var retry = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, hand,
+            java.util.List.of(pig), now);
+        check(h, retry != null && retry.helper() == pig && retry.contactTicks() == 0,
+            "The stopped adult accepts a fresh invitation in place");
         slide = new SpecimenBlockEntity.CindercoilSlide(retry);
         for (int i = 0; i < 8 + hold - 1; i++) slide.tick(now++);
         check(h, retry.contactTicks() == hold - 1 && fungus.getCount() == 2,
@@ -2653,6 +2714,7 @@ public final class RegionalTests extends GameTestInstance {
         be.place(both);
         verifyCindercoilCurl(h, be, side);
         be.place(packedAirway.copy());
+        verifyLiveCoil(h, be, side, player);
         verifyCoilPayment(h, be, side, player, be.pickup());
       } finally {
         floor.forEach((tile, state) -> level.setBlockAndUpdate(tile, state));
