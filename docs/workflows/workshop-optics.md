@@ -12,7 +12,46 @@ Place the donor on the crystal surface under the telescope. The crescent has twe
 | --- | --- |
 | ![Amethyst edging and the suspended crystal](../visuals/workshop-optics/crescent.webp) | ![Side view of the optical tube and open fork](../visuals/workshop-optics/telescope.webp) |
 
-[Front view](../visuals/workshop-optics/moonfall.webp) · [Raised view](../visuals/workshop-optics/raised.webp) · [Distilling a donor in Minecraft](../visuals/workshop-optics/moonfall.mp4?raw=1)
+[Front view](../visuals/workshop-optics/moonfall.webp) · [Raised view](../visuals/workshop-optics/raised.webp) · [Earlier distillation](../visuals/workshop-optics/moonfall.mp4?raw=1)
+
+### Moonfall in motion
+
+Start with both daytime clips at normal speed. Follow the donor on the right, then watch the same three lights return to the item over the pool.
+
+| Minecraft recording | Distillation | Infusion |
+| --- | --- | --- |
+| Playing distance · 20 ticks/s | [Charge three sockets](../visuals/moonfall-motion/distill.mp4?raw=1) | [Spend three measures](../visuals/moonfall-motion/infuse.mp4?raw=1) |
+| Oblique view · 10 ticks/s | [Along the telescope](../visuals/moonfall-motion/telescope.mp4?raw=1) | [Through the pendant](../visuals/moonfall-motion/pendant.mp4?raw=1) |
+| Contact · 10 ticks/s | [Donor and intake](../visuals/moonfall-motion/donor.mp4?raw=1) | [Three impacts and the final glint](../visuals/moonfall-motion/basin.mp4?raw=1) |
+| [Night](../visuals/moonfall-motion/night.png) · 20 ticks/s | [Nine measures to twelve](../visuals/moonfall-motion/fill.mp4?raw=1) | [Twelve measures to nine](../visuals/moonfall-motion/drain.mp4?raw=1) |
+
+| A charge crosses the crescent | The item glints after the last drop |
+| --- | --- |
+| ![Three lights travelling from the telescope along the crescent](../visuals/moonfall-motion/charge.png) | ![The item glints above the reflecting pool as the splash clears](../visuals/moonfall-motion/finish.png) |
+
+The [donor rises into the lens](../visuals/moonfall-motion/lens.png). The crank tips the telescope five degrees toward the lower horn. Each measure leaves the donor as it shrinks into the lens. The prism windows flash in sequence, and the lower crystal redirects a star through the pendant. A socket lights on arrival. For three measures the arrivals are at ticks 58, 67 and 76 of 80.
+
+Infusion empties the most recently lit sockets first. The pendant lowers and sheds one drop per measure. The receiving item slides forward to clear the lip, dips on contact and settles back over the pool. In the three-measure cycle, drops land at ticks 35, 42 and 49 of 60. Only the displayed item glints during the finish.
+
+#### Independent review
+
+Each reviewer saw the two normal-speed recordings without an explanation before inspecting the closer views.
+
+1. The sockets clearly filled and emptied in the first take. The handoff at the telescope was hard to follow, and the drops appeared to graze the tool. The next pass lit the two prism windows, gave the stars four points and brought the item under the drops for two ticks of visible contact.
+2. The second viewer followed both directions and saw three separate hits. The item looked unchanged after the last splash. The final pass tapered the drops, moved the finishing sparks apart and put a brief glint directly on the item.
+3. **Both cycles passed.** The final viewer followed the charges around the moon, confirmed contact at the intake and basin and saw the upper three sockets fill and drain at night. The weakest cue is the short glint at playing distance. It clears when the item becomes available. The grade is easiest to verify after collection.
+
+#### Reproduce the check
+
+Use the [client QA environment](../../.github/workflows/client-visual-qa.yml) with JDK 25.
+
+```sh
+CLIENT_QA_SCOPE=moonfall xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash tools/client_qa/run.sh
+```
+
+The driver loads and collects at the real ports. With the camera in place, the integrated server runs the usual preview and confirmation. The clips follow the server clock throughout. The driver verifies that the donor disappears, the balance changes once and the selected modifier on the collected item goes from A to S. For player input checks including the selector and hanging control, use `CLIENT_QA_SCOPE=workshops`.
+
+[WorkshopProcessTests](../../src/main/java/com/example/examplemod/WorkshopProcessTests.java) covers all 66 valid transitions for one to three measures in either direction. [MoonfallMotion](../../src/main/java/com/example/examplemod/MoonfallMotion.java) uses the starting balance and the actual yield or cost. Only [WorkshopProcess](../../src/main/java/com/example/examplemod/WorkshopProcess.java) changes the stored balance or either item.
 
 ## 04B · Cartographer’s Archive
 
