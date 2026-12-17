@@ -1,5 +1,33 @@
 # Creaking Heart Bell · W5 selected for Annulment
 
+## W5 · Stepped amber and a square clapper
+
+[Before and after with sound](../visuals/witness-stone/voxel-before.mp4?raw=1) · [Compare both new shapes](../visuals/witness-stone/voxel-compare.mp4?raw=1) · [Under the rim](../visuals/witness-stone/voxel-rim.mp4?raw=1) · [Player height](../visuals/witness-stone/voxel-player.mp4?raw=1) · [Night](../visuals/witness-stone/voxel-night.mp4?raw=1)
+
+**Previous W5 on the left, clipped corners on the right.** The amber follows short splits in the pale oak, with gaps, little forks and a few bright flecks inspired by Minecraft’s Creaking Heart. The same two pulses travel up the bough. Two short amber marks on the bell leave room for the brighter flash down the middle at impact.
+
+![Close views of the smooth vein and round mouth beside the stepped resin vein and broad faces](../visuals/witness-stone/voxel-vein.png)
+
+| Clapper at rest and at the first strike | Player height at the same strike |
+| --- | --- |
+| ![The old round clapper on the left and the new square iron head, bronze band and inset resin tip on the right](../visuals/witness-stone/voxel-clapper.png) | ![Clipped bell swinging toward the player with the clapper inside its lip](../visuals/witness-stone/voxel-player.png) |
+
+### Which shape works better?
+
+![A with clipped corners at left, B with a square mouth at right](../visuals/witness-stone/voxel-forms.png)
+
+**A, left, is my pick.** Broad faces and a wider lip borrow the proportions of Minecraft’s village bell. Clipping just the corners keeps the flare continuous. **B, right,** takes the square profile further. Its ledges look stacked and the near corner briefly hides the vein at full swing. Both have the same square clapper with a bronze band and resin tip. The small axle stays round.
+
+| A and B at the first strike | A during the first pulse at night |
+| --- | --- |
+| ![Matching three-quarter views showing the left corner approaching the tree](../visuals/witness-stone/voxel-compare.png) | ![Amber pulsing through the split oak in the grove](../visuals/witness-stone/voxel-night.png) |
+
+### Motion review
+
+- The first blocky weight caught the underside of the lip. Lowering the top of its lower block by 0.2 model pixels cleared the edge. In 1,073 samples per shape at 128 Hz, only the iron shoulder struck the inner wall, near, far and near again. The tool stayed clear on the stump.
+- A second visual pass separated the two amber marks below the heart. They had read as an arch, obscuring the central flash. Only the first strike breaks the rune. The full swing still takes 8.375 seconds.
+- All views come from the Minecraft test client. The comparisons use matching crops aligned at the first strike. All five clips use the same in-game bell recording from the longer ring study, synchronized to each capture. This draft contains only images, clips and notes. Gameplay and shipped assets are unchanged.
+
 ## Longer ring · W5 revision
 
 [Compare both cycles with sound](../visuals/witness-stone/peal-compare.mp4?raw=1) · [Player height](../visuals/witness-stone/peal-player.mp4?raw=1) · [Three-quarter view](../visuals/witness-stone/peal-side.mp4?raw=1) · [Under the rim](../visuals/witness-stone/peal-under.mp4?raw=1) · [Night](../visuals/witness-stone/peal-night.mp4?raw=1)
