@@ -30,6 +30,7 @@ final class RegionalVisualQa {
   // cancellation and payment are driven by the normal server entity and player input.
   private static Sapwing sapwing;
   private static volatile int frame, actorId = -1;
+  private static boolean sawFungusCooldown;
 
   static void sapwingFrame(net.minecraft.server.MinecraftServer server) {
     if (sapwing == null || sapwing.isRemoved() || server.tickRateManager().isFrozen()) return;
@@ -363,6 +364,11 @@ final class RegionalVisualQa {
       var off = mc.player.getOffhandItem();
       state.addProperty("broodMain", held.is(Items.CRIMSON_FUNGUS) ? held.getCount() : 0);
       state.addProperty("broodOff", off.is(Items.CRIMSON_FUNGUS) ? off.getCount() : 0);
+      // Remember even a short observed cooldown until the fixture clears the offer.
+      var fungus = held.is(Items.CRIMSON_FUNGUS) ? held : off;
+      if (!fungus.is(Items.CRIMSON_FUNGUS)) sawFungusCooldown = false;
+      else if (mc.player.getCooldowns().isOnCooldown(fungus)) sawFungusCooldown = true;
+      state.addProperty("broodCooldown", sawFungusCooldown);
       var lip = off.is(Items.CRIMSON_FUNGUS) ? at.east() : at.west();
       state.addProperty("broodPlantable", mc.level.isEmptyBlock(lip)
           && mc.level.getBlockState(lip.below()).is(Blocks.CRIMSON_NYLIUM));

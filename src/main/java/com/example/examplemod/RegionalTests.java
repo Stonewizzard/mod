@@ -2352,10 +2352,21 @@ public final class RegionalTests extends GameTestInstance {
         level.setBlockAndUpdate(nearby, ExampleMod.SPECIMEN.get().defaultBlockState());
         var next = (SpecimenBlockEntity) level.getBlockEntity(nearby);
         next.place(be.pickup());
-        var duplicate = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
+        creative.setItemInHand(MAIN_HAND, main.copy());
+        var duplicate = new SpecimenBlockEntity.CindercoilContact(next, side, first, creative, MAIN_HAND);
         check(h, !duplicate.approach(now, -dx / 2) && !next.coilReserved(now),
             "One adult cannot accept two studies");
+        second.setPos(lip.add(side.getStepX(), 0, 0));
+        var otherHand = java.util.List.of(second);
+        check(h, SpecimenBlockEntity.CindercoilContact.invite(next, side, hit, player, OFF_HAND, otherHand, now)
+            == null && !next.coilReserved(now) && be.coilReserved(now) && off.getCount() == 2,
+            "One caller cannot recruit another adult on another study with the other hand");
         now += 2;
+        var renewed = SpecimenBlockEntity.CindercoilContact.invite(next, side, hit, player, OFF_HAND, otherHand, now);
+        check(h, renewed != null && renewed.helper() == second && next.coilReserved(now),
+            "The same offhand invitation succeeds after the first claim expires");
+        renewed.cancel();
+        second.setPos(opposite);
         var fresh = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
         check(h, fresh.approach(now, -dx / 2), "The adult becomes available after a missed tick");
         fresh.cancel();

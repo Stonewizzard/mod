@@ -408,13 +408,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 if opened == 'west':
                     key(7)
                 offer = dict(fieldVariant='BROOD', fieldFace=opened.upper(), fieldCuts=64,
-                             fieldHit=x + 11 * 16 + 8 * 256, fieldCondition=100, broodPlantable=True, fieldReady=True,
+                             fieldHit=x + 11 * 16 + 8 * 256, fieldCondition=100, broodPlantable=True, broodCooldown=False,
                              broodMain=2 if x == 0 else 0, broodOff=0 if x == 0 else 2,
                              fieldHeld='tool' if x == 0 else 'empty')
                 before_offer = expect(**offer)
                 assert set(before_offer['fieldCutCells']) == prepared
                 capture('regional-' + prefix + '-offer', .5)
                 use()
+                expect(**offer)
                 capture('regional-' + prefix + '-refused', .65)
                 refused = expect(**offer)
                 assert set(refused['fieldCutCells']) == prepared
