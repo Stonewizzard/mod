@@ -1,5 +1,7 @@
 # Five ways to ring the Creaking Heart Bell
 
+[Next round · ringing the bell without a separate mallet](heart-bell-ringing.md)
+
 [Watch all five together](../visuals/heart-bell-strikers/strikers.mp4?raw=1) · [Compare the original frames](../visuals/heart-bell-variants/all-four.png) · [Previous round](heart-bell-variants.md)
 
 ![Five ringing mechanisms labeled S1 to S5 in the same Minecraft yard](../visuals/heart-bell-strikers/strikers.png)
