@@ -372,6 +372,10 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 expect(fieldHeld='empty')
                 command('regional_view')
                 capture('regional-' + prefix + '-ready')
+                command('regional_brood_' + opened)
+                expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=opened.upper(),
+                       fieldHit=x + 11 * 16 + 8 * 256, fieldCuts=16, fieldCondition=100)
+                capture('regional-' + prefix + '-closed-lip', .4)
                 use()
                 capture('regional-' + prefix + '-center-only', .5)
                 refused = expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
@@ -395,6 +399,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                         expected.add(cell)
                 assert len(expected) > 416
                 key(9)
+                time.sleep(3.4)  # Let the drill prompt expire before testing the sealed side.
                 closed = 'east' if opened == 'west' else 'west'
                 for side, edge in ((closed, 15 - x), (opened, x)):
                     command('regional_brood_' + side)
@@ -412,6 +417,15 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 print('BROOD_CREATIVE_' + opened.upper(), len(expected), flush=True)
                 command('regional_view')
                 clean(prefix + '-open')
+            # Temporary review copies from the X11 captures. Preserve the originals in the artifact.
+            import base64
+            import subprocess
+            for path in sorted((qa / 'captures').glob('regional-brood-*.png')):
+                data = subprocess.check_output(['convert', str(path), '-resize', '560x315>',
+                                                '-quality', '80', 'jpg:-'])
+                encoded = base64.b64encode(data).decode('ascii')
+                for offset in range(0, len(encoded), 4000):
+                    print('BROOD_FRAME', path.stem, offset, encoded[offset:offset + 4000], flush=True)
         if group == 5:
             command('regional_left')
             command('regional_top')
