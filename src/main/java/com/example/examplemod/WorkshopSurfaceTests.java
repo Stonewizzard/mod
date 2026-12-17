@@ -36,7 +36,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   @Override public boolean cocoon() { return wrapped; }
   private SpindlePose pose;
   private final SpindleWeave.Point[] held = new SpindleWeave.Point[2];
-  private final boolean[] strandAtKnot = new boolean[2];
+  private final SpindleWeave.Point[] anchorsOnTool = new SpindleWeave.Point[2];
   private final int[] tipsAtKnot = new int[2];
 
   private boolean nearKnot(int hand, float x, float y, float z, float margin) {
@@ -50,7 +50,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     if (Math.abs(y-pose.toolY()) > .01F) return false;
     return pose.tick() <= SpindleWeave.LAST
         ? Math.abs(x) <= .01F && Math.abs(z-pose.toolZ()) <= 1
-        : Math.abs(x) <= 7 && Math.abs(z-pose.toolZ()) <= 4;
+        : Math.abs(x) <= 7 && Math.abs(z-pose.toolZ()) <= 5;
   }
 
   @Override public void link(int rgb, Link part) {
@@ -82,9 +82,10 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     if (length < .001F || width <= 0 || !Float.isFinite(length * width))
       throw new IllegalStateException("Invalid Spindle thread at progress " + progress);
     // Require the live strand from tool to claw, independent of the knot marker.
-    for (int i = 0; i < 2; i++)
-      if (nearKnot(i,x,y,z,.01F) && atTool(X,Y,Z) || nearKnot(i,X,Y,Z,.01F) && atTool(x,y,z))
-        strandAtKnot[i] = true;
+    for (int i = 0; i < 2; i++) {
+      if (nearKnot(i,x,y,z,.01F) && atTool(X,Y,Z)) anchorsOnTool[i] = new SpindleWeave.Point(X,Y,Z);
+      if (nearKnot(i,X,Y,Z,.01F) && atTool(x,y,z)) anchorsOnTool[i] = new SpindleWeave.Point(x,y,z);
+    }
     if (threads++ == 0) {
       left = right = x;
       bottom = top = y;
@@ -149,6 +150,18 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
   // The bed opening is air. Check both moving tips against the tool in model space,
   // including the interpolated frames between server ticks.
   private void spindle(WorkshopPattern plan) {
+    // Fractional ticks can round the length up before the receiver has
+    // changed hands. The receiving tip must still reach the right tuft.
+    for (int cast = 1; cast <= SpindleWeave.PULLS; cast++) {
+      float t = SpindleWeave.FIRST + cast*SpindleWeave.SWEEP - 1.001F;
+      var p = SpindlePose.sample(t/SpindlePose.DURATION,wrapped);
+      var weave = SpindleWeave.at(p);
+      for (int side : new int[]{-1,1}) {
+        var tip = weave.arm(p,side).tip();
+        if (Math.abs(tip.y()-weave.knot().y()) > .01F || Math.abs(tip.x()-weave.knot().x()) > .01F)
+          throw new IllegalStateException("Spindle missed the end of pull " + cast);
+      }
+    }
     // Rear feet and lintel grips stay planted. The fronts lift to catch the silk.
     var bundle = new WorkshopSurfaceTests(plan, design);
     bundle.binding = true;
@@ -182,7 +195,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       for (int i = 0; i < 2; i++) {
         int side = i == 0 ? -1 : 1;
         held[i] = tying ? SpindleWeave.feed(pose,side) : weave.holding(side) ? weave.knot() : null;
-        strandAtKnot[i] = false;
+        anchorsOnTool[i] = null;
         tipsAtKnot[i] = 0;
       }
       model(plan.kind, plan.layout, false, false, tick, true);
@@ -195,7 +208,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       else if (weave.holding(-1) && weave.holding(1)) sharedGrip = true;
       for (int i = 0; i < 2; i++) {
         int side = i == 0 ? -1 : 1;
-        if (held[i] != null && (!strandAtKnot[i] || tipsAtKnot[i] != 2 || boxes.contains(feet.get(i))))
+        if (held[i] != null && (anchorsOnTool[i] == null || tipsAtKnot[i] != 2 || boxes.contains(feet.get(i))))
           throw new IllegalStateException("Spindle arm " + side + " missed the silk at tick " + tick);
         if (!weave.holding(side)) {
           caughtAt[i] = Float.NaN;
@@ -244,8 +257,24 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         for (int side : new int[]{-1,1})
           bundle.at(side*pose.grasp(),0,0);
       }
+      if (tying && pose.cover() > .02F) {
+        double angle = Math.toRadians(pose.spin());
+        for (var anchor : anchorsOnTool) {
+          // The inside edge touches a solid face and the outside edge is
+          // clear. Test in the local frame, including the stepped shoulders.
+          float z = anchor.z()-pose.toolZ();
+          float s = (float)Math.sin(angle), c = (float)Math.cos(angle);
+          bundle.at(anchor.x(),(z+.01F)*s,(z+.01F)*c);
+          // The fingers tuck the ends under the catch as it closes.
+          if (tick >= 85 && tick < 135 && bundle.boxes.stream().anyMatch(b -> b.contains(anchor.x(),(z-.25F)*s,(z-.25F)*c)))
+            throw new IllegalStateException("Spindle buried thread at " + tick);
+        }
+      }
       if (lifted && pose.lift() == 0 && pose.grip() == 0) {
-        if (pose.cover() != 1 || bundle.threads < 5 || pose.toolY()+bundle.at(0,0,0).y != 15)
+        bundle.at(0,0,-4.05F); // Center of the amber catch.
+        bundle.at(-1,0,-3.96F);
+        bundle.at(1,0,-3.96F);
+        if (pose.cover() != 1 || pose.toolY()+bundle.at(0,0,0).y != 15)
           throw new IllegalStateException("Spindle must leave a sealed cocoon on the bed at tick " + tick);
         boundOnRelease = true;
       }

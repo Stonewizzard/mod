@@ -75,6 +75,50 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
     prism(light, rgb, new Point(x, y, z).sub(side.add(normal).scale(.5F)), d, side, normal);
   }
 
+  // Step each axis independently so diagonals have pixel corners, but
+  // keep both physical contacts exactly on the tool and the fingertip.
+  @Override public void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float w) {
+    if (w <= 0) return;
+    // Crossed, evenly lit faces like a cobweb. Overlap the corners of
+    // adjacent pixels so the strand stays continuous when seen obliquely.
+    float step = w*.8F;
+    int nx = (int)Math.ceil(Math.abs(X-x)/step);
+    int ny = (int)Math.ceil(Math.abs(Y-y)/step);
+    int nz = (int)Math.ceil(Math.abs(Z-z)/step);
+    int n = Math.max(nx,Math.max(ny,nz));
+    float r = w*.5F;
+    var right = new Point(r,0,0);
+    var up = new Point(0,r,0);
+    var back = new Point(0,0,r);
+    for (int i = 0; i <= n; i++) {
+      float t = i/(float)Math.max(1,n);
+      float a = nx == 0 ? x : x + (X-x)*Math.round(nx*t)/nx;
+      float b = ny == 0 ? y : y + (Y-y)*Math.round(ny*t)/ny;
+      float c = nz == 0 ? z : z + (Z-z)*Math.round(nz*t)/nz;
+      var center = new Point(a,b,c);
+      fiber(center,right,up,rgb);
+      fiber(center,back,ny >= nx ? up : right,rgb);
+    }
+  }
+
+  private static final Point SKY = new Point(0,1,0);
+
+  private void fiber(Point center, Point u, Point v, int rgb) {
+    var a = center.sub(u).sub(v);
+    var b = center.add(u).sub(v);
+    var c = center.add(u).add(v);
+    var d = center.sub(u).add(v);
+    int color = 0xff000000 | rgb;
+    vertex(a, SKY, FULL, color, .5F, .5F);
+    vertex(b, SKY, FULL, color, .5F, .5F);
+    vertex(c, SKY, FULL, color, .5F, .5F);
+    vertex(d, SKY, FULL, color, .5F, .5F);
+    vertex(d, SKY, FULL, color, .5F, .5F);
+    vertex(c, SKY, FULL, color, .5F, .5F);
+    vertex(b, SKY, FULL, color, .5F, .5F);
+    vertex(a, SKY, FULL, color, .5F, .5F);
+  }
+
   @Override public void limb(int rgb, Limb part) {
     prism(light, rgb, new Point(part.x()-part.wx(), part.y()-part.wy(), part.z()),
         new Point(2*part.wx(), 2*part.wy(), 0), new Point(part.dx(), part.dy(), 0),

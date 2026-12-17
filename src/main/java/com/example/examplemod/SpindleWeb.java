@@ -1,28 +1,32 @@
 package com.example.examplemod;
 
 import com.example.examplemod.SpindleWeave.Point;
-import static com.example.examplemod.SpindleWeave.SPOKES;
 import static com.example.examplemod.SpindlePose.ease;
 
-/** The live end of one continuous strand travels from spoke to spoke.
- * Rebuild from the synchronized pose so joining halfway shows the same weave. */
+/** Rebuild the web from the work already done by the two pincers, even
+ * for a player who walks into view halfway through a repair. */
 final class SpindleWeb {
-  private static final int SILK = 0xfff6dd, ICE = 0x92eeff, GOLD = 0xffdc78;
+  private static final int TURN = 2*SpindleWeave.STEPS;
+  private static final int SILK = 0xdfe8f1, SHADE = 0xb5c6d4, FRESH = 0xffffff;
 
   private static void line(WorkshopGeometry m, Point a, Point b, float width, int color) {
     if (width < .025F || Math.abs(a.x()-b.x())+Math.abs(a.y()-b.y())+Math.abs(a.z()-b.z()) < .01F) return;
     m.thread(color, a.x(),a.y(),a.z(), b.x(),b.y(),b.z(), width);
   }
 
-  private static void knot(WorkshopGeometry m, Point a, float size, int color) {
-    line(m, new Point(a.x(),a.y()-size/2,a.z()), new Point(a.x(),a.y()+size/2,a.z()), size, color);
+  // A little tuft of the same silk, pinched between the ivory fingers.
+  private static void knot(WorkshopGeometry m, Point a, float size) {
+    if (size < .01F) return;
+    float x = a.x(), y = a.y(), z = a.z();
+    m.glow(SILK,x-.65F*size,y-.49F*size,z-.6F*size,x+.65F*size,y+.49F*size,z+.6F*size);
+    m.glow(FRESH,x-.36F*size,y-.8F*size,z-.68F*size,x+.36F*size,y+.8F*size,z+.42F*size);
   }
 
   static void spin(WorkshopGeometry m, SpindlePose p) {
     float tick = p.tick();
-    float close = ease(tick, 79, 96);
-    Point hub = new Point(0,p.toolY(),p.toolZ()+1.2F*(1-close));
-    if (tick > 16 && close < 1) weave(m,p,SpindleWeave.at(p),hub,close);
+    // The inner wrap catches the web before the outer threads pull in.
+    float close = ease(tick,79,102);
+    if (tick > 16 && close < 1) weave(m,p,SpindleWeave.at(p),close);
     if (tick > SpindleWeave.LAST && tick < 147) bind(m,p);
   }
 
@@ -35,68 +39,57 @@ final class SpindleWeb {
     return contact.to(set,settle).to(hub,close);
   }
 
-  private static void weave(WorkshopGeometry m, SpindlePose p, SpindleWeave hands, Point hub, float close) {
+  private static void weave(WorkshopGeometry m, SpindlePose p, SpindleWeave hands, float close) {
     float laid = hands.laid();
-    float width = .38F*(1-close);
+    float width = .46F*(1-.54F*close)*(1-ease(p.tick(),96,102));
+    Point hub = new Point(0,p.toolY(),p.toolZ()+1.2F*(1-close));
     Point a = laidPoint(0,laid,hub,close);
     Point mouth = new Point(0,p.headY(),p.toolZ());
     Point handle = new Point(0,p.toolY(),p.toolZ()-.6F);
-    // Deflect the existing mouth-to-tool thread into the waiting claws.
     Point catchPoint = mouth.to(a,ease(p.tick(),16,SpindleWeave.FIRST));
     line(m,mouth,catchPoint,width,SILK);
     if (p.tick() < SpindleWeave.FIRST) {
-      line(m,handle,catchPoint,.55F,ICE);
+      line(m,handle,catchPoint,.52F,FRESH);
       return;
     }
 
-    // A sweep pays out a spoke and a scalloped cross-thread together. Do
-    // not draw even a partial span beyond the point caught in the fingers.
-    for (int i = 0; i <= laid; i++) {
-      if (i < SPOKES && i < laid) {
-        float settle = Math.min(1,laid-i);
-        line(m,handle.to(hub,settle),a,width, p.tick() < 84 ? SILK : ICE);
+    // The long diagonals carry the first two casts. Later pulls tack to
+    // the previous layer instead of drawing a wheel of identical spokes.
+    for (int i = 0; i < laid; i++) {
+      float settle = Math.min(1,laid-i);
+      if (i < TURN) {
+        if (i%3 != 1) line(m,handle.to(hub,settle),a,width,i%3 == 2 ? SILK : SHADE);
         if (i == 6) line(m,a,a.to(new Point(0,15,-5).to(hub,close),settle),width,SILK);
-        float charge = ease(p.tick(),76+i%3,85);
-        if (charge > 0 && charge < 1) {
-          Point lead = a.to(hub,charge);
-          line(m,a,lead,(.5F-.12F*charge)*(1-close),ICE);
-          knot(m,lead,.95F*(1-close),GOLD);
-        }
+      } else if (i%3 != 2) {
+        Point previous = laidPoint(i-TURN,laid,hub,close);
+        line(m,a,a.to(previous,settle),width,SHADE);
       }
-      if (i == laid) break;
       boolean active = i+1 > laid;
       Point b = active ? hands.knot() : laidPoint(i+1,laid,hub,close);
-      Point bend = a.to(b,.5F).to(hub,.08F*Math.min(1,laid-i));
-      int color = active || close > 0 ? ICE : SILK;
-      line(m,a,bend,width,color);
-      line(m,bend,b,width,color);
+      line(m,a,b,width,active ? FRESH : SILK);
       a = b;
     }
-
     if (hands.knot() != null) {
-      // A taut strand runs from the tool through the leading claw. The same
-      // piece of silk stays between both sets of fingers at the transfer.
-      line(m,handle,hands.knot(),.55F,ICE);
-      knot(m,hands.knot(),1.55F,GOLD);
+      line(m,handle,hands.knot(),.52F,FRESH);
+      knot(m,hands.knot(),1);
     }
   }
 
-  // The last loop splits into two taut strands. Feed them onto the
-  // rotating shaft from opposite sides, then bring both ends to the seam.
+  // Feed two working ends onto the rotating shaft. Draw them back to the
+  // center and let the hands leave a single knot on the new silk.
   private static void bind(WorkshopGeometry m, SpindlePose p) {
     float tick = p.tick();
     float out = ease(tick,86,126), tie = ease(tick,126,140);
     float seal = ease(tick,143,147);
     float x = 6.65F*out*(1-tie);
-    float r = Math.min(1,.26F+3.15F*p.cover());
-    float radius = r*(3.8F - .95F*ease(x,3,4) - ease(x,5,6));
-    float z = p.toolZ() - radius;
-    for (int side : new int[]{-1,1}) {
+    float depth = p.cover() == 0 ? .6F : SpindleBinding.depth(p,x);
+    float z = p.toolZ() - depth;
+    for (int side = -1; side <= 1; side += 2) {
       Point tip = SpindleWeave.feed(p,side);
       Point anchor = new Point(side*x,p.toolY(),z);
       Point knot = tip.to(anchor,seal);
-      line(m,anchor,knot,.58F*(1-seal),side < 0 ? SILK : ICE);
-      if (side == 1 || tick < 140) knot(m,knot,1.55F*(1-seal),GOLD);
+      line(m,anchor,knot,.48F*(1-seal),FRESH);
+      if (side > 0 || tick < 140) knot(m,knot,(side < 0 ? .96F : 1)*(1-seal));
     }
   }
 }

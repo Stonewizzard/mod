@@ -4,8 +4,8 @@ import static com.example.examplemod.SpindlePose.ease;
 
 /** Six alternating sweeps of the front legs. The claw carrying the live end
  * determines how much silk has actually been laid, including at handoffs. */
-record SpindleWeave(float laid, Point knot, int carrier, float phase) {
-  static final int SPOKES = 12, PULLS = 6, STITCHES = PULLS*SPOKES/2;
+record SpindleWeave(float laid, Point knot, int cast, float phase) {
+  static final int STEPS = 6, PULLS = 6, STITCHES = PULLS*STEPS;
   static final int FIRST = 19, SWEEP = 10, DURATION = PULLS*SWEEP, LAST = FIRST+DURATION;
   private static final float FRONT = -5.95F;
 
@@ -17,29 +17,40 @@ record SpindleWeave(float laid, Point knot, int carrier, float phase) {
 
   static SpindleWeave at(SpindlePose p) {
     float elapsed = Math.clamp(p.tick()-FIRST, 0F, DURATION);
-    int half = Math.min(PULLS-1, (int)elapsed/SWEEP);
-    float phase = elapsed - half*SWEEP;
-    float laid = 6*(half + ease(phase,1,9));
-    int side = half%2 == 0 ? 1 : -1;
+    int cast = Math.min(PULLS-1, (int)elapsed/SWEEP);
+    float phase = elapsed - cast*SWEEP;
+    float laid = STEPS*(cast + ease(phase,1,9));
     Point knot = p.tick() >= FIRST && p.tick() <= LAST ? trace(laid) : null;
-    return new SpindleWeave(laid,knot,side,phase);
+    return new SpindleWeave(laid,knot,cast,phase);
   }
 
   boolean holding(int side) {
+    int carrier = cast%2 == 0 ? 1 : -1;
     return knot != null && (side == carrier || phase <= 1 || phase >= 9);
   }
 
-  // The hands exchange the strand just beyond the centerline. The receiving
-  // claw has to reach across the tool, then draw the silk back to its own side.
+  // Each row is one cast. Catch the previous thread just across the
+  // centerline, draw to the corners, then hook back through earlier silk.
+  // Coordinates are half-pixels relative to the tool at the top of the lift.
+  private static final int[][] CASTS = {
+      {-3,16,   8,12,  25,17,  20,5,  27,-3,  16,-7},
+      { 3,-15, -8,-12,-24,-17,-19,-4,-27, 6, -15, 9},
+      {-3,12,   6,8,   15,11,  12,2,  20,-3,  10,-4},
+      { 3,-11, -6,-7, -16,-11,-13,-2,-19, 4,  -9, 5},
+      {-2, 8,   4, 5,  10, 7,   7,1,  11,-2,   6,-3},
+      { 2,-6,  -4,-4, -10, -7, -7,-1,-11, 2,  -5, 3},
+      {-2, 5}
+  };
+
   static Point stitch(int i) {
-    double a = 2*Math.PI*(i%SPOKES)/SPOKES;
-    float r = 1 - .55F*i/STITCHES;
-    float x = r*(14*(float)Math.sin(a) - 1.65F*(float)Math.cos(a));
-    return new Point(x,24 + r*8.4F*(float)Math.cos(a),FRONT);
+    int[] path = CASTS[i/STEPS];
+    int index = 2*(i%STEPS);
+    return new Point(.5F*path[index],24 + .5F*path[index+1],FRONT);
   }
 
   private static Point trace(float laid) {
     int i = (int)laid;
+    if (i == STITCHES) return stitch(i);
     return stitch(i).to(stitch(i+1),laid-i);
   }
 
@@ -50,7 +61,10 @@ record SpindleWeave(float laid, Point knot, int carrier, float phase) {
   static Point feed(SpindlePose p, int side) {
     float t = p.tick();
     float spread = ease(t,79,88), out = ease(t,86,126), tie = ease(t,126,140);
-    float wave = (float)Math.sin(Math.toRadians(p.spin())) * side;
+    // Pull along the four faces as the spindle turns, changing direction
+    // at the corners. Both fingertips and the silk use this same point.
+    float turn = (p.spin() / 90 + 1) % 4;
+    float wave = (1 - Math.abs(turn-2)) * side;
     float x = (2.2F + 7.4F*out + 1.6F*wave)*(1-tie);
     float y = p.toolY() + (2.8F*wave + side*1.6F)*(1-tie);
     Point guided = new Point(side*x,y,FRONT);
@@ -74,10 +88,11 @@ record SpindleWeave(float laid, Point knot, int carrier, float phase) {
       target = knot;
       open = 0;
     } else {
-      int start = 6*(int)(laid/6);
+      // The interpolated length can round up before the hand closes.
+      int start = STEPS*cast;
       Point wait = new Point(10.5F*side,24,FRONT);
       target = phase < 5 ? stitch(start).to(wait,ease(phase,1,4))
-                         : wait.to(stitch(start+6),ease(phase,6,9));
+                         : wait.to(stitch(start+STEPS),ease(phase,6,9));
       open = ease(phase,1,2) - ease(phase,8,9);
     }
 

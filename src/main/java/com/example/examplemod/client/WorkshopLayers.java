@@ -66,6 +66,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     current.add(m -> m.beam(rgb, x, y, z, X, Y, Z, w));
   }
 
+  @Override public void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float w) {
+    current.add(m -> m.thread(rgb, x, y, z, X, Y, Z, w));
+  }
+
   @Override public void limb(int rgb, Limb part) {
     current.add(m -> m.limb(rgb, part));
   }
