@@ -482,3 +482,15 @@ The Survival test uses both hands from both directions on a center-only nest, at
 | ![East preparation](brood/offers/east-first-prepared.jpg) | ![East offhand](brood/offers/east-first-offer.jpg) | ![East refusal](brood/offers/east-first-refused.jpg) |
 
 **Next** — Keep Brood open. Connect the offered hand and selected lip to a live adult Cindercoil. Verify safe approach and body clearance, interruption, retry, competing adults, single payment and cooldown. Capture hook, squeeze, vent and uncurl before Starfall. No human playtest ran.
+
+## Brood contact and payment · draft #136
+
+**Server contact passed with a stand-in.** [Contact and payment](https://github.com/Stonewizzard/mod/commit/ecbdc5980ebd801e0496f55eecab9e6abc193bd7) · [Live lava check](https://github.com/Stonewizzard/mod/commit/66dec5a0830ce9edba0db80f50e67fa8b75e4dac) · [78 required GameTests passed, including the regional environment](https://github.com/Stonewizzard/mod/actions/runs/50020580837/job/154192849120).
+
+A stationary adult pig supplies the collision box. The test advances the clock explicitly. Its flank reaches the chosen lip from the west with a main-hand offer and from the east with an offhand offer. After 43 valid ticks, substituting an identical stack or putting stone or lava across the outer edge cancels the attempt. The packed study, both fungi and the helper’s charge survive. Independent review caught stale entity fluid state, so contact checks the current lava in every cell the body overlaps.
+
+A fresh 44-tick hold spends one fungus in Survival. Repeating the winning tick spends nothing. The helper rests through tick 399 and can start again at 400. Creative completion keeps the remaining fungus. The 20-second rest follows Sapwing’s timing pending playtesting.
+
+**[Regional Minecraft regression](https://github.com/Stonewizzard/mod/actions/runs/50020580800/job/154198743233)** · [222 PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50020580800/artifacts/17101407315). The retry after a display setup timeout reached REGIONAL_NATIVE_PASS. West hit 2224 with the main hand and east hit 2239 with the offhand. Each refusal kept two fungi, 64 cuts and condition 100. Both Creative releases matched their 1,408-cell masks in this run. Independent visual review used the six earlier views above. The new archive was verified through the route log and capture count only. The client still shows the refusal path, with no successful animal payment shown.
+
+**Next** — Brood remains open. The contact code has no live caller yet. Bind a real adult Cindercoil to the selected invitation, check the full body along approach and departure as the design judge requested, and test competing adults and interruption in motion. Capture hook, squeeze, vent and uncurl before Starfall. No human playtest ran.
