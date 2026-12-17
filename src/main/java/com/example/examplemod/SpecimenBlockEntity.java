@@ -519,10 +519,15 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   private static boolean insideWorld(ServerLevel server, AABB path) {
+    return safeBounds(server, path, false);
+  }
+
+  private static boolean safeBounds(ServerLevel server, AABB path, boolean rejectLava) {
     for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
         BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
       if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
-          || !server.getWorldBorder().isWithinBounds(pos)) return false;
+          || !server.getWorldBorder().isWithinBounds(pos)
+          || (rejectLava && server.getFluidState(pos).is(FluidTags.LAVA))) return false;
     return true;
   }
 
@@ -553,6 +558,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
     }
 
+    int contactTicks() {
+      return curl.contacts;
+    }
+
     void cancel() {
       curl.cancel();
     }
@@ -571,7 +580,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       // The near flank must reach the lip without pushing the body into the nest.
       var body = helper.getBoundingBox();
       double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
-      if (y < body.minY || y >= body.maxY || !insideWorld(server, body)
+      if (y < body.minY || y >= body.maxY || !safeBounds(server, body, true)
           || !server.noCollision(helper, body) || helper.isInLava()) {
         cancel();
         return false;

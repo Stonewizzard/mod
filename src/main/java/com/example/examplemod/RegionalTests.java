@@ -2286,14 +2286,16 @@ public final class RegionalTests extends GameTestInstance {
     int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
     long now = level.getGameTime();
     try {
-      for (boolean swap : new boolean[] {true, false}) {
+      for (var hazard : java.util.List.of(Blocks.AIR, Blocks.STONE, Blocks.LAVA)) {
+        boolean swap = hazard == Blocks.AIR;
         var attempt = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
         for (int i = 1; i < hold; i++) check(h, !attempt.tick(now++), "No early payment");
+        check(h, attempt.contactTicks() == hold - 1, "Reach the last contact before interruption");
         // The pig extends just past the checked air column while its flank touches gold.
         var edge = pos.relative(side).south();
         var prior = level.getBlockState(edge);
         if (swap) player.setItemInHand(hand, fungus.copy());
-        else level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+        else level.setBlockAndUpdate(edge, hazard.defaultBlockState());
         check(h, !attempt.tick(now++) && player.getItemInHand(hand).getCount() == 2,
             "A substituted offer or clipped body must cancel on the last tick");
         if (swap) player.setItemInHand(hand, fungus);
