@@ -142,7 +142,12 @@ final class RegionalVisualQa {
           player.level().removeBlock(current.east().below(), false);
         } else {
           var target = Vec3.atBottomCenterOf(current).add(0, .71875, .03125);
-          look(player, target.add(east ? 2.1 : -2.1, 0, 0), target);
+          // The gallery has already been captured. Free the adjacent pedestal for the
+          // player's feet and keep the camera clear of both the specimen and the soil.
+          var pedestal = east ? current.east(2) : current.west(2);
+          player.level().removeBlock(pedestal, false);
+          player.level().removeBlock(pedestal.below(), false);
+          look(player, target.add(east ? 2.5 : -2.5, 0, 0), target);
           player.level().setBlockAndUpdate((east ? current.east() : current.west()).below(),
               Blocks.CRIMSON_NYLIUM.defaultBlockState());
         }
