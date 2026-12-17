@@ -598,9 +598,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     void cancel() {
       curl.cancel();
-      if (study.coilOwner.get() == this) study.coilOwner.clear();
       var ref = adults.get(helper);
       if (ref != null && ref.get() == this) adults.remove(helper);
+      if (study.coilOwner.get() == this) study.coilOwner.clear();
     }
 
     private boolean current(long now) {

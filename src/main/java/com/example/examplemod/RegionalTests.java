@@ -2315,7 +2315,29 @@ public final class RegionalTests extends GameTestInstance {
       check(h, abandoned.approach(now, -dx) && be.coilReserved(now + 1)
           && !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now + 2),
           "Reserve both lips before movement and expire after a missed tick");
-      now += 2;
+      var creative = h.makeMockServerPlayerInLevel();
+      creative.setGameMode(GameType.CREATIVE);
+      var before = be.volume();
+      useRegionalTarget(h, creative, be, cell(side == Direction.WEST ? 15 : 0, 11, 8), side.getOpposite());
+      check(h, be.volume() == before, "Creative cannot bypass an invitation at the opposite lip");
+      var nearby = pos.north(2);
+      var original = level.getBlockState(nearby);
+      try {
+        level.setBlockAndUpdate(nearby, ExampleMod.SPECIMEN.get().defaultBlockState());
+        var next = (SpecimenBlockEntity) level.getBlockEntity(nearby);
+        next.place(be.pickup());
+        var duplicate = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
+        check(h, !duplicate.approach(now, -dx) && !next.coilReserved(now),
+            "One adult cannot accept two studies");
+        now += 2;
+        var fresh = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
+        check(h, fresh.approach(now, -dx), "The adult becomes available after a missed tick");
+        fresh.cancel();
+      } finally {
+        level.setBlockAndUpdate(nearby, original);
+      }
+      check(h, !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now),
+          "A rejected rival needs a fresh invitation even after expiry");
       check(h, winner.approach(now, -dx) && winner.approach(now, -dx),
           "A fresh invitation can take over and renew in the same tick");
       abandoned.cancel();
