@@ -22,13 +22,13 @@ record StarfallArc(Vec3 entry, Vec3 control, Vec3 hover) {
         roof.add(0, .5, 0));
   }
 
-  // Call with the current study and the side selected when the approach began.
-  // A redirect or a new obstruction invalidates that attempt without spending the stars.
+  // Retain the immutable study when inviting the ray. Comparing sides alone would
+  // accept a stale invitation after redirecting away and back to the same side.
   static SpecimenVolume confirm(ServerLevel level, BlockPos origin, int span,
-                                SpecimenVolume current, Direction expected) {
+                                SpecimenVolume current, SpecimenVolume invited) {
     var seal = RegionalChallenge.STARFALL;
-    if (expected == null || current.arrival() != expected || !seal.ready(current)) return current;
-    return from(origin, span, expected).clear(level) ? seal.release(current) : current;
+    if (current != invited || current.arrival() == null || !seal.ready(current)) return current;
+    return from(origin, span, current.arrival()).clear(level) ? seal.release(current) : current;
   }
 
   Vec3 point(int step) {

@@ -96,9 +96,9 @@ public final class RegionalTests extends GameTestInstance {
       }
     }
     var selected = prepared.redirectStarfall(NORTH);
-    check(h, StarfallArc.confirm(level, origin, 1, pair, pair.arrival()) == pair
+    check(h, StarfallArc.confirm(level, origin, 1, pair, pair) == pair
         && StarfallArc.confirm(level, origin, 1, prepared, null) == prepared
-        && StarfallArc.confirm(level, origin, 1, prepared, NORTH) == prepared,
+        && StarfallArc.confirm(level, origin, 1, prepared, prepared) == prepared,
         "Incomplete stars and unassigned old saves cannot release");
     var north = StarfallArc.from(origin, 1, NORTH);
     var west = StarfallArc.from(origin, 1, Direction.WEST);
@@ -113,16 +113,20 @@ public final class RegionalTests extends GameTestInstance {
       check(h, north.clear(level), "Unused corner of the enclosing box remains buildable");
       level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
       check(h, !north.clear(level) && west.clear(level), "Late obstruction blocks only the chosen bend");
-      check(h, StarfallArc.confirm(level, origin, 1, selected, NORTH) == selected,
+      check(h, StarfallArc.confirm(level, origin, 1, selected, selected) == selected,
           "Stone placed after preview preserves the prepared stars");
       var redirected = selected.redirectStarfall(Direction.WEST);
-      var opened = StarfallArc.confirm(level, origin, 1, redirected, Direction.WEST);
+      var opened = StarfallArc.confirm(level, origin, 1, redirected, redirected);
       check(h, opened != redirected && opened.condition() == prepared.condition()
           && Arrays.equals(opened.cuts(), RegionalChallenge.STARFALL.release(prepared).cuts())
-          && StarfallArc.confirm(level, origin, 1, opened, Direction.WEST) == opened,
+          && StarfallArc.confirm(level, origin, 1, opened, redirected) == opened,
           "A free redirect around stone releases the original roof exactly once");
       level.removeBlock(bend, false);
-      check(h, StarfallArc.confirm(level, origin, 1, redirected, NORTH) == redirected,
+      var back = redirected.redirectStarfall(NORTH);
+      check(h, StarfallArc.confirm(level, origin, 1, back, selected) == back
+          && StarfallArc.confirm(level, origin, 1, back, back) != back,
+          "Returning to north requires a fresh invitation");
+      check(h, StarfallArc.confirm(level, origin, 1, redirected, selected) == redirected,
           "A stale north approach cannot finish a west invitation even after repairs");
       check(h, north.clear(level), "The same approach recovers without repacking");
       level.setBlockAndUpdate(wing, Blocks.STONE.defaultBlockState());
