@@ -602,3 +602,14 @@ Prepared studies can now change their saved side through the volume API. All six
 **Client regression only.** [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50124321849/job/154554631192) · [Fresh capture archive](https://github.com/Stonewizzard/mod/actions/runs/50124321849/artifacts/17149886791) · [Reviewed baseline](starfall/baseline.jpg). STARFALL_PREPARED kept north at 1272, 3060 and 3067 with 43, 31 and 31 cuts. REGIONAL_NATIVE_PASS confirmed 105 cuts. The route ends before confirmation. The judge rechecked eight baseline views. The upper stars touch and the last strike leaves a blank roof once the hint fades. Fresh frames await inspection because this session could not extract the ZIP. No human playtest ran.
 
 **Next** — Keep Starfall unchecked. Connect the prepared sockets, chosen edge, flight preview and center pad to the controls. Pass the live study and retained invitation into confirmation and apply the returned volume only if changed. Capture a legacy choice, blocked bend, free redirect and one release with before, cursor and after views. Keep the live Orbit ray separate.
+
+
+## Starfall starting sides · draft #136
+
+**Preparation passed for all three starts. Visible route selection remains open.** [28f0a6f](https://github.com/Stonewizzard/mod/commit/28f0a6fa572dc3063d5295bb8bfb60b236fb8f35) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50138197418/job/154603484601) and the [regional Minecraft client route](https://github.com/Stonewizzard/mod/actions/runs/50138197458/job/154603510610). The three Creative runs rotate north → west → east, starting on a fresh shell each time. Each retained its first side through 105 cuts at 100 condition. The reviewer pointed out that identical totals could hide a cell moving between stars. The test now checks each preview against actual removal, compares each star's cells across runs and requires 43 at 1272, 31 at 3060 and 31 at 3067.
+
+[North first](starfall/north-first.jpg) · [West first](starfall/west-first.jpg) · [East first](starfall/east-first.jpg) · [Full captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50138197458/artifacts/17154049805)
+
+The design judge reviewed all 24 frames from the client log. Read each sheet across rows from intact roof through three cursor and result pairs to the prepared roof. The upper stars touch, yet striking either first leaves the other intact. All nine strikes center correctly. Once the hint fades the three roofs look alike. The judge also recovered and inspected the previous eight north-first frames from job 154554631192. No human playtest ran.
+
+**Next** — Keep Starfall unchecked. Show spent sockets, the chosen edge and curved approach, with a distinct center pad. Wire redirect and confirmation to the live study and retained invitation. Repeat these views plus legacy selection, a blocked bend, free redirect and one release. The live Orbit ray remains separate.
