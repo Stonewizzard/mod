@@ -610,7 +610,17 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     // Renew before each approach step. Once contact starts only tick can renew.
     boolean approach(long now, double dx) {
-      if (contactTicks() != 0) {
+      var body = helper.getBoundingBox();
+      int span = study.span();
+      var pos = study.worldPosition;
+      double face = pos.getX() + (side == Direction.WEST ? 0 : span);
+      double flank = side == Direction.WEST ? body.maxX : body.minX;
+      double gap = (flank - face) * side.getStepX();
+      double advance = -dx * side.getStepX();
+      double y = pos.getY() + 11.5 * span / study.volume.height();
+      double z = (body.getCenter().z - pos.getZ()) * SIZE / span;
+      if (contactTicks() != 0 || advance <= 0 || advance > gap || gap > 8
+          || y < body.minY || y >= body.maxY || z < 6 || z >= 10) {
         cancel();
         return false;
       }

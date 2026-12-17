@@ -2311,6 +2311,11 @@ public final class RegionalTests extends GameTestInstance {
       level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
       long now = level.getGameTime();
       int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+      for (double step : new double[] {0, dx, -1.5 * dx}) {
+        var invalid = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
+        check(h, !invalid.approach(now, step) && !be.coilReserved(now),
+            "A stalled, reversed or overshooting step cannot reserve the lip");
+      }
       var abandoned = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
       check(h, abandoned.approach(now, -dx) && be.coilReserved(now + 1)
           && !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now + 2),
@@ -2320,18 +2325,18 @@ public final class RegionalTests extends GameTestInstance {
       var before = be.volume();
       useRegionalTarget(h, creative, be, cell(side == Direction.WEST ? 15 : 0, 11, 8), side.getOpposite());
       check(h, be.volume() == before, "Creative cannot bypass an invitation at the opposite lip");
-      var nearby = pos.north(2);
+      var nearby = pos.relative(side);
       var original = level.getBlockState(nearby);
       try {
         level.setBlockAndUpdate(nearby, ExampleMod.SPECIMEN.get().defaultBlockState());
         var next = (SpecimenBlockEntity) level.getBlockEntity(nearby);
         next.place(be.pickup());
         var duplicate = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
-        check(h, !duplicate.approach(now, -dx) && !next.coilReserved(now),
+        check(h, !duplicate.approach(now, -dx / 2) && !next.coilReserved(now),
             "One adult cannot accept two studies");
         now += 2;
         var fresh = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
-        check(h, fresh.approach(now, -dx), "The adult becomes available after a missed tick");
+        check(h, fresh.approach(now, -dx / 2), "The adult becomes available after a missed tick");
         fresh.cancel();
       } finally {
         level.setBlockAndUpdate(nearby, original);
