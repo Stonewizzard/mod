@@ -1,20 +1,21 @@
 package com.example.examplemod;
 
 public enum WorkshopKind {
-  FOUNDRY("melting", "Alloy Foundry"),
-  STILL("distilling", "Scaling Still"),
-  BATH("cleansing", "Restoration Bath"),
-  UNVEILER("unveiling", "Unveiling Table"),
-  TRANSFER("transfer", "Transfer Forge"),
-  INFLUENCE("influence", "Influence Altar"),
-  SCULK("binding", "Sculk Chamber"),
-  ARRAY("resonance", "Runic Array");
+  FOUNDRY("melting_rune", "Alloy Foundry"),
+  STILL("distilling_rune", "Scaling Still"),
+  BATH("cleansing_rune", "Restoration Bath"),
+  UNVEILER("unveiling_rune", "Unveiling Table"),
+  TRANSFER("transfer_rune", "Transfer Forge"),
+  INFLUENCE("influence_rune", "Influence Altar"),
+  SCULK("binding_rune", "Sculk Chamber"),
+  ARRAY("resonance_rune", "Runic Array"),
+  BELL("creaking_heart_bell", "Creaking Heart Bell");
 
   final String id;
   final String title;
 
-  WorkshopKind(String glyph, String title) {
-    this.id = glyph + "_rune";
+  WorkshopKind(String id, String title) {
+    this.id = id;
     this.title = title;
   }
 }

@@ -15,6 +15,7 @@ public final class WorkshopProcessTests {
   private WorkshopProcessTests() {}
 
   public static void run(GameTestHelper h) {
+    BellProcessTests.run(h);
     var p = survival(h);
     var foundry = new WorkshopProcess(WorkshopKind.FOUNDRY);
     load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
@@ -90,8 +91,11 @@ public final class WorkshopProcessTests {
     var stronger = ArtifactModifiers.read(transfer.target).getFirst();
     check(h, transfer.donor.isEmpty() && stronger.tierRank() == 3 && stronger.scaling() == ModifierScaling.A,
         "Forge raises strength without rewriting scaling");
-    execute(h, transfer, p);
-    check(h, ArtifactModifiers.read(transfer.target).size() == 1, "Annulment removes one unlocked choice");
+    tap(transfer, p, PULL, false);
+    tap(transfer, p, PULL, true);
+    check(h, transfer.ticks == 50 && ArtifactModifiers.read(transfer.target).size() == 1,
+        "Forge annulment still removes one unlocked roll immediately and runs for 50 ticks");
+    advance(h, transfer, 50);
     load(transfer, p, DONOR, StrengthViseTests.target());
     check(h, transfer.choice >= 8, "A compatible vacancy allows extraction");
     execute(h, transfer, p);
@@ -166,7 +170,7 @@ public final class WorkshopProcessTests {
         && AnvilExperience.available(p) == 105, "Collect exactly once and reject repeat corruption");
   }
 
-  private static ServerPlayer survival(GameTestHelper h) {
+  static ServerPlayer survival(GameTestHelper h) {
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.getInventory().clearContent();
@@ -178,7 +182,7 @@ public final class WorkshopProcessTests {
     tap(process, player, port, false);
   }
 
-  private static String tap(WorkshopProcess process, ServerPlayer player, WorkshopPort port, boolean shift) {
+  static String tap(WorkshopProcess process, ServerPlayer player, WorkshopPort port, boolean shift) {
     player.setShiftKeyDown(shift);
     var message = process.use(player, MAIN_HAND, port);
     player.setShiftKeyDown(false);
@@ -198,7 +202,7 @@ public final class WorkshopProcessTests {
     for (int i = 0; i < ticks; i++) process.tick(h.getLevel(), pos);
   }
 
-  private static void check(GameTestHelper h, boolean ok, String message) {
+  static void check(GameTestHelper h, boolean ok, String message) {
     if (!ok) throw h.assertionException(message);
   }
 }

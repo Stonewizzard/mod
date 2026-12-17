@@ -10,6 +10,11 @@ final class WorkshopControls {
   private WorkshopControls() {}
 
   static boolean hasControl(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    if (plan.kind == WorkshopKind.BELL) {
+      // Both the sawn stump and the Witness Stone cross frame boundaries.
+      return cell.y() == 0 && Math.abs(cell.x()) <= 1 && cell.z() <= 0
+          || cell.x() >= 2 && cell.y() <= 3 && Math.abs(cell.z()) <= 1;
+    }
     if (cell.z() != 0) return false;
     return switch (plan.kind) {
       case BATH -> cell.x() == 2 && cell.y() == 1;
@@ -37,6 +42,9 @@ final class WorkshopControls {
           : point.inside(11,17,-4, 21,32,5) ? WorkshopPort.PULL : WorkshopPort.FRAME;
       case TRANSFER -> point.inside(13,20,-7, 19,28,-5) ? WorkshopPort.PULL
           : point.inside(9,17,-6, 23,31,-3) ? WorkshopPort.SELECT : WorkshopPort.FRAME;
+      // Include the low stone plinth and stump fixtures, rounded out like WorkshopBounds.
+      case BELL -> point.inside(33,0,-10, 57,57,11) ? WorkshopPort.PULL
+          : point.inside(-17,0,-27, 17,14,7) ? WorkshopPort.TARGET : WorkshopPort.FRAME;
       default -> WorkshopPort.FRAME;
     };
   }
