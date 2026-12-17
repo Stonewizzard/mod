@@ -1,5 +1,7 @@
 # Hollow Bell · three designs for Annulment
 
+[See the second round of Ossuary Bell designs and animated strikes](ossuary-bells.md)
+
 ![Three Minecraft mockups with the same component, from left to right, A under timber eaves, B between ivory tusks and C inside a sun wheel](../visuals/annulment-studies/lineup.png)
 
 **B is the strongest warning.** The red fracture stands out against the black bell and points straight at the component. A has the clearest windup. C looks like it might improve the item, a risky signal for an action that permanently removes a random unlocked modifier.
