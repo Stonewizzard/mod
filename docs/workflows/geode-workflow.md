@@ -516,3 +516,13 @@ The level slide requires a continuous surface under the entire body, including t
 ![West and east Brood preparation, cursor and refusal in Minecraft](brood/offers/footing.jpg)
 
 **Next** — Brood stays open. The pigs were positioned by the fixture. No live movement, successful animal payment on screen or human playtest yet. Bind an adult Cindercoil to one invitation, side and hand. Reserve the study, check each step and pause at a blocked exit after payment. Test interruption and retry in motion. Capture hook, squeeze, vent and uncurl before Starfall.
+
+## Brood invitation ownership · draft #136
+
+[Server changes and race fixtures](https://github.com/Stonewizzard/mod/commit/9d450099d6083a9b0acad9ca0d8f71dbac40ae34) · [Build](https://github.com/Stonewizzard/mod/actions/runs/50051523754) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50051523798/job/154298890481)
+
+The design judge recommended one adult per study across both lips. The first valid inward step reserves both the adult and the study. A rival gets zero contact ticks and must receive a new invitation. Missing a tick frees both claims. A stale cancellation leaves a successor alone. Creative empty-hand release waits for the reservation to end. Independent review caught cleanup order for the shared weak reference and a missing check on direction and lane. The reviewer verified both fixes. The fixtures use stationary adult pigs on both sides, including one adult offered a second study.
+
+[All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50051523754/job/154302125545) on the same revision after separate failures in rune_audit_rituals and forge_rune_integration. Neither system changed. [Client archive](https://github.com/Stonewizzard/mod/actions/runs/50051523798/artifacts/17115723732) · The log reached REGIONAL_NATIVE_PASS. West main hand hit 2224 and east offhand hit 2239. Both refusals preserved two fungi, 64 cuts and condition 100. Creative cleared 1,408 cells west and 1,406 east. The judge rechecked the [six prior preparation, cursor and refusal views](brood/offers/footing.jpg). This run had no ZIP extraction environment, so the fresh frames remain uninspected. The client exercised the existing no-helper route only.
+
+**Next** — Brood remains open. A live adult must hold the invitation, apply each validated step, maintain contact and pause on a blocked paid return. Test cancellation and fresh retry in motion. Capture hook, squeeze, payment, vent and uncurl before Starfall. No human playtest ran.
