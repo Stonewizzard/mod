@@ -504,3 +504,15 @@ Both adults reached 43 contacts on opposite lips. At tick 44 only the winner spe
 **Client regression passed for refusal and Creative release.** The regional log reached REGIONAL_NATIVE_PASS. West main hand hit 2224 and east offhand hit 2239. Each refusal kept both fungi, condition 100 and the exact 64 prepared cells. Each Creative release matched its 1,408-cell mask. The design judge rechecked the six earlier views in [Brood fungus offers](#brood-fungus-offers--draft-136). Both cursors sit on gold and both refusals show two fungi with no visible planting. This session could download the new ZIP but could not extract it. Its PNGs and result.json still need inspection. No human playtest ran.
 
 **Next** — Keep Brood open. The slide check covers horizontal clearance only. Bind a live adult to the chosen lip and hand, reserve the study against rival invitations and check support and clearance on every step in both directions. The judge recommends stopping safely if the exit becomes blocked after payment. Test interruption and fresh retry in motion. Capture hook, squeeze, vent and uncurl before Starfall.
+
+## Brood footing during the curl · draft #136
+
+**Passed with adult pig stand-ins on both sides.** [Tested revision](https://github.com/Stonewizzard/mod/commit/db0af7a5a09f04850badd8f6233a5e7effebeab8) · [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50041923965/job/154266112091) · [Regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50041924015/job/154266185088) · [222 PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50041924015/artifacts/17110667142)
+
+The level slide requires a continuous surface under the entire body, including the narrow overhang of the south flank. Independent review caught the difference between placement support and the height an animal stands on. The helper now checks the collision shape it encounters. A missing tile, lower slab or soul sand interrupts the approach. An upper slab flush with the floor works. Losing support on contact 44 cancels without payment or rest and requires a fresh attempt. A gap after payment blocks the return until repaired and leaves the charge spent.
+
+**Fresh client regression.** The design judge inspected the six views below. Read down each column for preparation, aim and refusal. West is on the left, east on the right. The crosshairs land on gold. West main hand hit 2224 and east offhand hit 2239. Each refusal kept two fungi, bare soil, the same 64 cells and condition 100. The regional route reached REGIONAL_NATIVE_PASS. Creative releases matched the expected masks for these finds, 1,406 cells west and 1,408 east.
+
+![West and east Brood preparation, cursor and refusal in Minecraft](brood/offers/footing.jpg)
+
+**Next** — Brood stays open. The pigs were positioned by the fixture. No live movement, successful animal payment on screen or human playtest yet. Bind an adult Cindercoil to one invitation, side and hand. Reserve the study, check each step and pause at a blocked exit after payment. Test interruption and retry in motion. Capture hook, squeeze, vent and uncurl before Starfall.
