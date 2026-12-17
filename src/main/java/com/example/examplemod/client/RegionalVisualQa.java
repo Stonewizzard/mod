@@ -181,6 +181,12 @@ final class RegionalVisualQa {
         }
         return;
       }
+      case "regional_star_reset" -> {
+        current = origin.west(2);
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(2, GeodeShell.unopened(SpecimenVolume.Deposit.STARFALL));
+        player.inventoryMenu.broadcastChanges();
+      }
       case "regional_brood_reset" -> {
         current = origin;
         player.level().removeBlock(current, false);

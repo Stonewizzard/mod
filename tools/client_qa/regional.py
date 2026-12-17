@@ -514,32 +514,50 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             clean('orbit-top')
             command('regional_right')
             command('regional_top')
-            clean('star-before')
-            key(6)
-            cuts = set()
-            starfall = []
-            for side, x, z in [('north', 8, 4), ('west', 4, 11), ('east', 11, 11)]:
-                command('regional_star_' + side)
-                hit = x + 15 * 16 + z * 256
-                aim = expect(fieldVariant='STARFALL', fieldRole=3, fieldReady=True, fieldFace='UP',
-                             fieldHit=hit, fieldRisk=0, fieldCuts=len(cuts),
-                             starArrival='north' if cuts else 'none')
-                mask = set(aim['fieldPreviewCells'])
-                assert mask.isdisjoint(cuts) and hit in mask and len(mask) == aim['fieldPreview'], aim
-                capture('regional-star-' + side, .4)
-                use()
-                cuts.update(mask)
-                after = expect(fieldVariant='STARFALL', fieldCuts=len(cuts), fieldCondition=100,
-                               starArrival='north', fieldHit=hit - 3 * 16)
-                assert set(after['fieldCutCells']) == cuts, after
-                starfall.append({'hit': hit, 'cells': sorted(mask), 'arrival': after['starArrival']})
-                capture('regional-star-' + side + '-after', .5)
-            key(9)
-            command('regional_top')
-            expect(fieldHeld='empty', fieldVariant='STARFALL', fieldCuts=len(cuts), starArrival='north')
-            clean('star-ready')
-            counts['starfall'] = len(cuts)
-            print('STARFALL_PREPARED', [(s['hit'], len(s['cells']), s['arrival']) for s in starfall], flush=True)
+            targets = [('north', 8, 4), ('west', 4, 11), ('east', 11, 11)]
+            starts = {}
+            for offset, (first, _, _) in enumerate(targets):
+                prefix = 'star-' if not offset else f'star-first-{first}-'
+                if offset:
+                    command('regional_star_reset')
+                    key(3)
+                    expect(fieldHeld='find', fieldModel='examplemod:starfall_geode', fieldFloor=True)
+                    use()
+                    expect(fieldVariant='STARFALL', fieldCuts=0, fieldCondition=100, starArrival='none')
+                    time.sleep(3.4)
+                    command('regional_top')
+                clean(prefix + 'before')
+                key(6)
+                cuts = set()
+                starfall = []
+                for side, x, z in targets[offset:] + targets[:offset]:
+                    command('regional_star_' + side)
+                    hit = x + 15 * 16 + z * 256
+                    aim = expect(fieldVariant='STARFALL', fieldRole=3, fieldReady=True, fieldFace='UP',
+                                 fieldHit=hit, fieldRisk=0, fieldCuts=len(cuts),
+                                 starArrival=first if cuts else 'none')
+                    mask = set(aim['fieldPreviewCells'])
+                    assert mask.isdisjoint(cuts) and hit in mask and len(mask) == aim['fieldPreview'], aim
+                    capture('regional-' + prefix + side, .4)
+                    use()
+                    cuts.update(mask)
+                    after = expect(fieldVariant='STARFALL', fieldCuts=len(cuts), fieldCondition=100,
+                                   starArrival=first, fieldHit=hit - 3 * 16)
+                    assert set(after['fieldCutCells']) == cuts, after
+                    starfall.append({'hit': hit, 'cells': sorted(mask), 'arrival': after['starArrival']})
+                    capture('regional-' + prefix + side + '-after', .5)
+                key(9)
+                command('regional_top')
+                expect(fieldHeld='empty', fieldVariant='STARFALL', fieldCuts=len(cuts), starArrival=first)
+                clean(prefix + 'ready')
+                assert len(cuts) == 105, (first, len(cuts))
+                if offset:
+                    assert cuts == reference, first
+                else:
+                    reference = cuts.copy()
+                starts[first] = starfall
+                print('STARFALL_PREPARED', [(s['hit'], len(s['cells']), s['arrival']) for s in starfall], flush=True)
+            counts['starfall'] = len(reference)
         if group == 6:
             command('regional_left')
             command('regional_stalk')
@@ -809,7 +827,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
-        'starfall': starfall,
+        'starfall': starts['north'], 'starfallStarts': starts,
         'cindercoil': coil, 'broodCreative': brood, 'sapwing': trip,
         'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
@@ -828,6 +846,16 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
         data = base64.b64encode(sheet).decode('ascii')
         for offset in range(0, len(data), 2048):
             print('STARFALL_PREVIEW', offset, data[offset:offset + 2048])
+        for first in ('west', 'east'):
+            order = ('west', 'east', 'north') if first == 'west' else ('east', 'north', 'west')
+            stages = ['before', *(name for side in order for name in (side, side + '-after')), 'ready']
+            paths = [str(qa / 'captures' / f'regional-star-first-{first}-{stage}.png') for stage in stages]
+            sheet = subprocess.check_output([
+                'montage', *paths, '-tile', '2x4', '-geometry', '448x252+1+1',
+                '-background', 'black', '-quality', '82', 'jpg:-'])
+            data = base64.b64encode(sheet).decode('ascii')
+            for offset in range(0, len(data), 2048):
+                print(f'STARFALL_{first.upper()}_PREVIEW', offset, data[offset:offset + 2048])
         frames = [str(qa / 'captures' / f'cindercoil-{stage}.png')
                   for stage in ('before', 'cursor', 'interrupted', 'retry', 'hook', 'squeeze',
                                 'before-payment', 'vent', 'uncurl', 'return')]
