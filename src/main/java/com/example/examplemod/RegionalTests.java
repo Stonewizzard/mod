@@ -143,6 +143,53 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyLargeStarfall(GameTestHelper h, ItemStack sample, SpecimenVolume prepared, int span) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 1, 4));
+    var last = pos.offset(span - 1, span - 1, span - 1);
+    var state = ExampleMod.SPECIMEN.get().defaultBlockState();
+    var damaged = prepared.withCuts(BitSet.valueOf(prepared.cuts()), 12, false).redirectStarfall(NORTH);
+    var packed = GeodeItem.sized(sample.copy(), span);
+    SpecimenBlockEntity.write(packed, damaged, 7);
+    try {
+      // Leave the far upper corner out during assembly. Mining it later would destroy the owner too.
+      for (var part : BlockPos.betweenClosed(pos, last)) {
+        if (part.equals(last)) continue;
+        int index = GeodeFootprint.index(pos, part, span);
+        level.setBlockAndUpdate(part.immutable(), state.setValue(GeodeFootprint.SECTION,
+            GeodeFootprint.start(span) + index));
+      }
+      var study = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      study.place(packed);
+      var original = study.volume();
+      var incomplete = new StarfallInvitation(study);
+      check(h, study.span() == span && study.volume().condition() == 88 && study.volume().arrival() == NORTH
+          && level.getBlockState(last).isAir() && StarfallArc.from(pos, span, NORTH).clear(level)
+          && !GeodeFootprint.accessible(level, pos, span, null)
+          && !incomplete.confirm() && study.volume() == original && !incomplete.redirect(Direction.WEST)
+          && study.volume() == original && level.getBlockEntity(pos) == study && !study.isRemoved()
+          && ItemStack.matches(packed, study.pickup()),
+          "A missing corner blocks both actions despite a clear flight at span " + span);
+
+      level.setBlockAndUpdate(last, state.setValue(GeodeFootprint.SECTION,
+          GeodeFootprint.start(span) + GeodeFootprint.index(pos, last, span)));
+      var west = damaged.redirectStarfall(Direction.WEST);
+      var expected = packed.copy();
+      SpecimenBlockEntity.write(expected, west, 7);
+      check(h, GeodeFootprint.accessible(level, pos, span, null)
+          && new StarfallInvitation(study).redirect(Direction.WEST) && study.volume().condition() == 88
+          && study.volume().arrival() == Direction.WEST && ItemStack.matches(expected, study.pickup()),
+          "Completing the footprint allows a free redirect at span " + span);
+      var flight = new StarfallInvitation(study);
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(west), 7);
+      check(h, flight.confirm() && !flight.confirm() && study.volume().condition() == 88
+          && study.strokes() == 7 && ItemStack.matches(expected, study.pickup()),
+          "Release preserves damage, wear, size and find at span " + span);
+    } finally {
+      level.removeBlock(pos, false);
+    }
+  }
+
   private static void verifyPlacedStarfall(GameTestHelper h, ItemStack sample, SpecimenVolume prepared) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 1, 4));
@@ -223,6 +270,7 @@ public final class RegionalTests extends GameTestInstance {
     verifyStarfallRoof(h, prepared);
     verifyStarfallArc(h, pair, prepared);
     verifyPlacedStarfall(h, sample, prepared);
+    for (int span = 2; span <= 3; span++) verifyLargeStarfall(h, sample, prepared, span);
     check(h, pair.redirectStarfall(Direction.EAST) == pair
         && prepared.redirectStarfall(Direction.SOUTH) == prepared
         && prepared.redirectStarfall(null) == prepared, "Only prepared studies accept a star side");
