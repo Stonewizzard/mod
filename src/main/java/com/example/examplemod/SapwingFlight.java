@@ -7,6 +7,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /** One server-controlled trip. The owner suspends navigation and gravity until the trip ends. */
@@ -17,6 +19,9 @@ final class SapwingFlight {
   private final Mob helper;
   private final SpecimenBlockEntity study;
   private final SpecimenBlockEntity.SapwingLanding landing;
+  private final ServerPlayer caller;
+  private final InteractionHand hand;
+  private final ItemStack offer;
   private final BlockPos perch;
   private final Vec3 home, hover;
   private Phase phase = Phase.OUTBOUND;
@@ -27,6 +32,10 @@ final class SapwingFlight {
       SpecimenBlockEntity study, BlockPos perch) {
     this.helper = helper;
     this.study = study;
+    this.caller = caller;
+    this.hand = hand;
+    offer = caller.getItemInHand(hand);
+    if (!offer.is(Items.HONEYCOMB)) phase = Phase.ABORTED;
     this.perch = perch.immutable();
     home = Vec3.atBottomCenterOf(perch.above());
     hover = study.amberHover();
@@ -60,7 +69,8 @@ final class SapwingFlight {
     long now = level.getGameTime();
     if (now == lastTick) return false;
     lastTick = now;
-    if (++duration > 100) {
+    // Landing takes over stack identity checks once it claims the first approach.
+    if ((duration == 0 && caller.getItemInHand(hand) != offer) || ++duration > 100) {
       cancel();
       return false;
     }

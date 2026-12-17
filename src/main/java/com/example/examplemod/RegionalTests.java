@@ -520,6 +520,17 @@ public final class RegionalTests extends GameTestInstance {
     bat.setOnGround(true);
     var offer = new ItemStack(Items.HONEYCOMB, 2);
     caller.setItemInHand(MAIN_HAND, offer);
+    var replacement = offer.copy();
+    stationCaller(caller, be.getBlockPos().north());
+    var home = bat.position();
+    var stale = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
+    caller.setItemInHand(MAIN_HAND, replacement);
+    check(h, !stale.tick() && stale.phase() == SapwingFlight.Phase.ABORTED
+        && !stale.tick() && bat.onGround() && home.equals(bat.position()) && stale.contactTicks() == 0
+        && offer.getCount() == 2 && replacement.getCount() == 2 && ItemStack.matches(saved, be.pickup())
+        && !SpecimenBlockEntity.SapwingLanding.resting(bat, h.getLevel().getGameTime()),
+        "An identical replacement before launch needs a fresh invitation");
+    caller.setItemInHand(MAIN_HAND, offer);
     class Trip implements Runnable {
       SapwingFlight flight = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
       int attempt, ticks, releases;
@@ -529,7 +540,12 @@ public final class RegionalTests extends GameTestInstance {
         stationCaller(caller, be.getBlockPos().north());
         var before = bat.position();
         int contact = flight.contactTicks();
-        if ((attempt == 0 && ticks == 5) || (attempt == 1 && contact == 9)) {
+        boolean swap = attempt == 0 && ticks == 5;
+        if (swap) {
+          check(h, flight.phase() == SapwingFlight.Phase.OUTBOUND && !bat.onGround(), "Expected airborne swap");
+          caller.setItemInHand(MAIN_HAND, replacement);
+          interrupted = true;
+        } else if ((attempt == 1 && ticks == 5) || (attempt == 2 && contact == 9)) {
           caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
           interrupted = true;
         }
@@ -543,16 +559,18 @@ public final class RegionalTests extends GameTestInstance {
             "Invalid flight step" + where);
         check(h, !flight.tick() && after.equals(bat.position()) && phase == flight.phase()
             && progress == flight.contactTicks(), "Duplicate flight step" + where);
-        if (opened) check(h, attempt == 2 && contact == 9 && releases == 1, "Early release" + where);
+        if (swap) check(h, phase == SapwingFlight.Phase.RETURN && before.equals(after),
+            "Replacement should immediately turn the helper home" + where);
+        if (opened) check(h, attempt == 3 && contact == 9 && releases == 1, "Early release" + where);
         if (flight.contactTicks() > 0)
           check(h, bat.onGround() && flight.contactTicks() == contact + 1, "Unsupported pull" + where);
-        check(h, offer.getCount() == 2 - releases && ItemStack.matches(releases == 0 ? saved : expected, be.pickup())
+        check(h, replacement.getCount() == 2 && offer.getCount() == 2 - releases && ItemStack.matches(releases == 0 ? saved : expected, be.pickup())
             && SpecimenBlockEntity.SapwingLanding.resting(bat, h.getLevel().getGameTime()) == (releases == 1),
             "Flight changed payment, study or rest" + where);
         if (flight.phase() == SapwingFlight.Phase.PERCHED) {
           check(h, bat.onGround() && bat.position().distanceToSqr(Vec3.atBottomCenterOf(perch.above())) < 1e-8,
               "Missed return" + where);
-          if (attempt == 2) {
+          if (attempt == 3) {
             check(h, releases == 1, "Retry failed" + where);
             bat.discard();
             h.getLevel().removeBlock(perch.above(2), false);
