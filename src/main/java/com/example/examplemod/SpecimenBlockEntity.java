@@ -544,7 +544,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     enum Phase { APPROACH, CONTACT, RETURN, DONE, CANCELLED }
 
     private static final double STEP = 0.125;
-    private final CindercoilContact attempt;
+    private static final WeakHashMap<Mob, WeakReference<CindercoilSlide>> returningHome = new WeakHashMap<>();
+    private CindercoilContact attempt;
+    private final Mob mob;
+    private final net.minecraft.world.level.Level level;
+    private final int sign;
     private final Vec3 start;
     private Vec3 expected;
     private long last;
@@ -553,27 +557,33 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     CindercoilSlide(CindercoilContact attempt) {
       this.attempt = attempt;
-      start = expected = attempt.helper.position();
+      mob = attempt.helper;
+      level = mob.level();
+      sign = attempt.side.getStepX();
+      start = expected = mob.position();
+    }
+
+    static boolean returning(Mob mob) {
+      var ref = returningHome.get(mob);
+      return ref != null && ref.get() != null;
     }
 
     Phase tick(long now) {
       if (phase == Phase.DONE || phase == Phase.CANCELLED || started && now == last) return phase;
-      var mob = attempt.helper;
       boolean returning = phase == Phase.RETURN;
-      if (!mob.isAlive() || mob.isPassenger() || mob.level() != attempt.study.level
+      if (!mob.isAlive() || mob.isPassenger() || mob.level() != level
           || mob.position().distanceToSqr(expected) > 1e-12
           || started && !returning && now != last + 1) return stop();
       started = true;
       last = now;
-      int sign = attempt.side.getStepX();
       if (returning) {
         double remaining = (start.x - mob.getX()) * sign;
-        if (remaining <= 1e-6) return phase = Phase.DONE;
+        if (remaining <= 1e-6) return finish();
         double dx = sign * Math.min(STEP, remaining);
         // Payment is final. Wait for a safe step without consulting the caller or nest.
-        if (!attempt.clearSlide(dx)) return phase;
+        if (!CindercoilContact.clearSlide(mob, dx)) return phase;
         if (!move(dx)) return stop();
-        if (remaining <= STEP + 1e-6) phase = Phase.DONE;
+        if (remaining <= STEP + 1e-6) return finish();
       } else {
         var box = mob.getBoundingBox();
         double gap = sign < 0 ? attempt.study.worldPosition.getX() - box.maxX
@@ -583,22 +593,30 @@ public final class SpecimenBlockEntity extends BlockEntity {
           if (!attempt.approach(now, dx) || !move(dx)) return stop();
         } else {
           phase = Phase.CONTACT;
-          if (attempt.tick(now)) phase = Phase.RETURN;
-          else if (attempt.curl.finished) return stop();
+          if (attempt.tick(now)) {
+            attempt = null; // A blocked return must not retain the caller or the study.
+            returningHome.put(mob, new WeakReference<>(this));
+            phase = Phase.RETURN;
+          } else if (attempt.curl.finished) return stop();
         }
       }
       return phase;
     }
 
     private boolean move(double dx) {
-      var mob = attempt.helper;
       expected = mob.position().add(dx, 0, 0);
       mob.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(dx, 0, 0));
       return mob.position().distanceToSqr(expected) <= 1e-12;
     }
 
+    private Phase finish() {
+      returningHome.remove(mob);
+      return phase = Phase.DONE;
+    }
+
     private Phase stop() {
-      attempt.cancel();
+      if (attempt != null) attempt.cancel();
+      else returningHome.remove(mob);
       return phase = Phase.CANCELLED;
     }
   }
@@ -635,8 +653,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     // The last approach and the uncurl travel straight along the lip normal.
     // Check every occupied cell between the two poses, even after payment.
     boolean clearSlide(double dx) {
-      if (!(study.level instanceof ServerLevel server) || helper.level() != server
-          || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
+      return helper.level() == study.level && clearSlide(helper, dx);
+    }
+
+    private static boolean clearSlide(Mob helper, double dx) {
+      if (!(helper.level() instanceof ServerLevel server) || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
       var path = helper.getBoundingBox().expandTowards(dx, 0, 0);
       if (!safeBounds(server, path, true) || !server.noCollision(helper, path)) return false;
       // This crawl is level. Require a full top face under every part of the
@@ -701,7 +722,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       if (!(study.level instanceof ServerLevel server) || study.isRemoved()
           || !server.hasChunkAt(study.worldPosition) || helper.level() != server
-          || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || resting(helper, now)
+          || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || CindercoilSlide.returning(helper) || resting(helper, now)
           || caller.level() != server || !caller.isAlive() || caller.isSpectator()
           || !caller.getAbilities().mayBuild || caller.distanceToSqr(helper) > 64
           || caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)

@@ -1,6 +1,8 @@
 """Exercise all three deposits with Survival inputs and compare exact previews with actual cuts."""
+import base64
 import json
 import os
+import subprocess
 import time
 
 
@@ -717,3 +719,15 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
+
+    # A single compact comparison for reviewers who cannot open the full Actions ZIP.
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        frames = [str(qa / 'captures' / f'regional-{prefix}-{stage}.png')
+                  for stage in ('prepared', 'offer', 'refused')
+                  for prefix in ('brood', 'brood-east-first')]
+        preview = subprocess.check_output([
+            'montage', *frames, '-tile', '2x3', '-geometry', '448x252+1+1',
+            '-background', 'black', '-quality', '78', 'jpg:-'])
+        encoded = base64.b64encode(preview).decode('ascii')
+        for offset in range(0, len(encoded), 2048):
+            print('BROOD_PREVIEW', offset, encoded[offset:offset + 2048])

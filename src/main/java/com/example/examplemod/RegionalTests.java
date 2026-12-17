@@ -2463,12 +2463,22 @@ public final class RegionalTests extends GameTestInstance {
             "Vent and pay on the last contact");
         var paid = pig.position();
         level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
-        for (int i = 0; i < 4; i++) slide.tick(now++);
-        check(h, pig.position().equals(paid) && fungus.getCount() == 1,
+        now += SpecimenBlockEntity.CindercoilContact.REST;
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.RETURN
+            && SpecimenBlockEntity.CindercoilSlide.returning(pig)
+            && !SpecimenBlockEntity.CindercoilContact.resting(pig, now)
+            && pig.position().equals(paid) && fungus.getCount() == 1,
             "Pause at a blocked return without refunding or charging again");
         level.setBlockAndUpdate(edge, prior);
-        for (int i = 0; i < 8; i++) slide.tick(now++);
+        var vented = be.pickup();
+        be.place(packed.copy());
+        var competing = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        check(h, !competing.tick(now) && competing.contactTicks() == 0 && !be.coilReserved(now),
+            "A new study cannot recruit an adult still returning after rest");
+        be.place(vented);
+        for (int i = 0; i < 7; i++) slide.tick(now++);
         check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.DONE
+            && !SpecimenBlockEntity.CindercoilSlide.returning(pig)
             && pig.position().distanceToSqr(moved) < 1e-12 && fungus.getCount() == 1,
             "Return to the retry position exactly once");
       } finally {
