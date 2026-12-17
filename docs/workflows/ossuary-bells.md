@@ -2,6 +2,8 @@
 
 ![B1 curves ribs around the bell. B2 suspends it from a horned skull. B3 frames it with two birds.](../visuals/ossuary-bells/siblings.png)
 
+[Next study · Creaking Heart Bell](creaking-heart-bell.md)
+
 [Watch the three strikes together](../visuals/ossuary-bells/siblings.mp4?raw=1) · [Compare with the original B](../visuals/ossuary-bells/ossuary-lineup.png) · [First round and Grafting Engine](annulment-studies.md)
 
 **B1 is my pick for Annulment.** The ribs frame the red fracture without obscuring the component. B3 has the most distinctive motion. B2’s single mallet has the longest swing, though the skull draws attention away from the bell.
