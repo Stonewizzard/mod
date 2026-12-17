@@ -39,7 +39,7 @@ public final class RegionalTests extends GameTestInstance {
     var env = event.registerEnvironment(Identifier.parse("examplemod:regional_environment"));
     event.registerTest(Identifier.parse("examplemod:regional_excavation"), new RegionalTests(
         new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
-            180, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
+            360, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
   }
 
   private RegionalTests(TestData<Holder<TestEnvironmentDefinition<?>>> data) { super(data); }
@@ -488,9 +488,14 @@ public final class RegionalTests extends GameTestInstance {
             check(h, !landing.approach(be, perch) && rival.approach(be, perch),
                 "A fresh study accepts the same caller with a different adult during rest");
             rival.cancel();
-            level.removeBlock(perch, false);
+            if (mode == GameType.CREATIVE) {
+              other.discard();
+              caller.setGameMode(GameType.SURVIVAL);
+              verifyFlight(h, be, perch, caller, saved, expected);
+            } else level.removeBlock(perch, false);
           }
           bat.discard();
+          if (mode == GameType.CREATIVE) return;
           other.discard();
           level.removeBlock(pos, false);
           // Register the next batch outside the current delayed-task iteration.
@@ -498,10 +503,69 @@ public final class RegionalTests extends GameTestInstance {
           if (span == 3 || mode == GameType.SURVIVAL) {
             var next = span == 3 ? GameType.SURVIVAL : GameType.CREATIVE;
             h.startSequence().thenExecuteAfter(1, () -> verifyLanding(h, 2, next));
-          } else h.succeed();
+          }
         }
       });
     }
+  }
+
+  // A fresh body starts on the log. Only Minecraft collision movement can land or return it.
+  private static void verifyFlight(GameTestHelper h, SpecimenBlockEntity be, BlockPos perch,
+      ServerPlayer caller, ItemStack saved, ItemStack expected) {
+    var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    bat.setNoAi(true);
+    bat.setNoGravity(true);
+    bat.setResting(false);
+    bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+    bat.setOnGround(true);
+    var offer = new ItemStack(Items.HONEYCOMB, 2);
+    caller.setItemInHand(MAIN_HAND, offer);
+    class Trip implements Runnable {
+      SapwingFlight flight = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
+      int attempt, ticks, releases;
+      boolean interrupted;
+
+      public void run() {
+        stationCaller(caller, be.getBlockPos().north());
+        var before = bat.position();
+        int contact = flight.contactTicks();
+        if ((attempt == 0 && ticks == 5) || (attempt == 1 && contact == 9)) {
+          caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+          interrupted = true;
+        }
+        boolean opened = flight.tick();
+        if (opened) releases++;
+        String where = " trip " + attempt + " tick " + ticks + " " + flight.phase() + " " + bat.position();
+        check(h, before.distanceToSqr(bat.position()) <= .221 * .221 && !flight.tick()
+            && flight.phase() != SapwingFlight.Phase.ABORTED, "Invalid flight step" + where);
+        if (opened) check(h, attempt == 2 && contact == 9 && releases == 1, "Early release" + where);
+        if (flight.contactTicks() > 0)
+          check(h, bat.onGround() && flight.contactTicks() == contact + 1, "Unsupported pull" + where);
+        check(h, offer.getCount() == 2 - releases && ItemStack.matches(releases == 0 ? saved : expected, be.pickup())
+            && SpecimenBlockEntity.SapwingLanding.resting(bat, h.getLevel().getGameTime()) == (releases == 1),
+            "Flight changed payment, study or rest" + where);
+        if (flight.phase() == SapwingFlight.Phase.PERCHED) {
+          check(h, bat.onGround() && bat.position().distanceToSqr(Vec3.atBottomCenterOf(perch.above())) < 1e-8,
+              "Missed return" + where);
+          if (attempt == 2) {
+            check(h, releases == 1, "Retry failed" + where);
+            bat.discard();
+            h.getLevel().removeBlock(perch, false);
+            h.getLevel().removeBlock(be.getBlockPos(), false);
+            h.succeed();
+            return;
+          }
+          check(h, interrupted && releases == 0, "Returned before interruption" + where);
+          caller.setItemInHand(MAIN_HAND, offer);
+          flight = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
+          attempt++;
+          ticks = 0;
+          interrupted = false;
+        } else ticks++;
+        h.startSequence().thenExecuteAfter(1, this);
+      }
+    }
+    h.startSequence().thenExecuteAfter(1, new Trip());
   }
 
   // Exercise the bare puzzle and the intact base exposed under Rime in every pose.

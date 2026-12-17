@@ -132,6 +132,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
+  Vec3 amberHover() {
+    int n = span();
+    return Vec3.atLowerCornerOf(worldPosition).add(n * .5, n + .125, n * .5);
+  }
+
   /** One temporary invitation. The helper keeps this only until completion or cancellation. */
   static final class SapwingLanding {
     // Server thread only. Neither an unloaded study nor an abandoned actor is kept alive here.
@@ -258,7 +263,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
           || !server.getWorldBorder().isWithinBounds(perch)
           || !server.getBlockState(perch).is(BlockTags.LOGS)) return false;
       var body = helper.getBoundingBox().move(start.subtract(helper.position()));
-      var hover = new Vec3(patch.x, origin.getY() + n + .125, patch.z);
+      var hover = study.amberHover();
       // Both the body and the sight line must clear the route from the log to the rim.
       if (!clearSpace(server, helper.getBoundingBox())
           || !clearFlight(server, body, hover.subtract(start))) return false;
