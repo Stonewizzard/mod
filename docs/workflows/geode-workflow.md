@@ -467,3 +467,18 @@ The reviewer spotted that an overview click could miss the lip. The driver now c
 | ![East setup](brood/scale/east-first-ready.jpg) | ![East lip](brood/scale/east-first-east.jpg) | ![East release](brood/scale/east-first-open.jpg) |
 
 **Next** — Brood remains open. Verify crimson fungus handling in both hands over plantable ground. Test a live adult’s approach and body clearance, interruption, retry, single payment and cooldown. Capture the hook, squeeze, vent and uncurl before Starfall. No human trial ran.
+
+## Brood fungus offers · draft #136
+
+**Rejected offers pass.** [Tested revision](https://github.com/Stonewizzard/mod/commit/c756fb09dd888a937f32cf65af55560b07cbd19f) · [78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50010466860/job/154161058956). While the exposed Brood shell still needs a release, normal use reserves crimson fungus for the nest. An empty main hand defers to the offhand. The design judge flagged accidental planting and misleading Creative instructions. Early offers now retain the drilling clue, missed offers point to the open lip, and a valid offer explains that no Cindercoil is available.
+
+The Survival test uses both hands from both directions on a center-only nest, at the prepared lip, on the closed side and below the lip. Refusals preserve the packed specimen and stack without planting or starting a cooldown. Sneaking on the same hit plants one fungus on crimson nylium. Both hands also passed the prepared Creative case.
+
+**[Regional Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50010466861/job/154158665527)** · [222 original PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50010466861/artifacts/17096555981). Independent review caught neighboring blocks in the camera path and a missing-click risk in the state checks. The fixture clears the adjacent pedestal after the gallery shot. Both Creative captures show the refusal message after the click. West hit cell 2224 with the main hand and east hit 2239 with the offhand. Both kept two fungus, 64 cuts, condition 100 and clear space above the soil. Subsequent empty-hand releases matched each rock mask at 1,408 and 1,406 cuts respectively. These views are reduced copies.
+
+| Prepared | Cursor | After use |
+| --- | --- | --- |
+| ![West preparation](brood/offers/prepared.jpg) | ![West main hand](brood/offers/offer.jpg) | ![West refusal](brood/offers/refused.jpg) |
+| ![East preparation](brood/offers/east-first-prepared.jpg) | ![East offhand](brood/offers/east-first-offer.jpg) | ![East refusal](brood/offers/east-first-refused.jpg) |
+
+**Next** — Keep Brood open. Connect the offered hand and selected lip to a live adult Cindercoil. Verify safe approach and body clearance, interruption, retry, competing adults, single payment and cooldown. Capture hook, squeeze, vent and uncurl before Starfall. No human playtest ran.
