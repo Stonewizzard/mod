@@ -2316,6 +2316,27 @@ public final class RegionalTests extends GameTestInstance {
         check(h, !invalid.approach(now, step) && !be.coilReserved(now),
             "A stalled, reversed or overshooting step cannot reserve the lip");
       }
+      int hit = cell(side == Direction.WEST ? 0 : 15, 11, 8);
+      var pair = java.util.List.of(first, second);
+      check(h, SpecimenBlockEntity.CindercoilContact.invite(be, side, hit - 16, player, MAIN_HAND, pair, now)
+          == null && !be.coilReserved(now), "A hit below the lip cannot summon an adult");
+      level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+      check(h, SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, MAIN_HAND, pair, now)
+          == null && !be.coilReserved(now), "Reject a blocked lane without recruiting across the nest");
+      level.setBlockAndUpdate(edge, prior);
+      var opposite = second.position();
+      second.setPos(lip);
+      var close = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, MAIN_HAND, pair, now);
+      check(h, close != null && close.helper() == second && close.contactTicks() == 0
+          && be.coilReserved(now) && main.getCount() == 2, "An adult at the lip wins without a free contact");
+      close.cancel();
+      second.setBaby(true);
+      var distant = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, MAIN_HAND, pair, now);
+      check(h, distant != null && distant.helper() == first && first.position().equals(lip.add(dx, 0, 0)),
+          "Skip the nearer juvenile without moving the selected adult");
+      distant.cancel();
+      second.setBaby(false);
+      second.setPos(opposite);
       var abandoned = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
       check(h, abandoned.approach(now, -dx) && be.coilReserved(now + 1)
           && !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now + 2),
@@ -2436,7 +2457,10 @@ public final class RegionalTests extends GameTestInstance {
       var prior = level.getBlockState(edge);
       player.setGameMode(GameType.SURVIVAL);
       pig.setPos(start);
-      var interrupted = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+      int hit = cell(side == Direction.WEST ? 0 : 15, 11, 8);
+      var interrupted = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, hand,
+          java.util.List.of(pig), now);
+      check(h, interrupted != null && interrupted.helper() == pig, "The selected adult owns the slide");
       var slide = new SpecimenBlockEntity.CindercoilSlide(interrupted);
       try {
         slide.tick(now);

@@ -631,7 +631,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     private final InteractionHand hand;
     private final ItemStack offer;
     private final CindercoilCurl curl;
-    private static final WeakHashMap<Mob, WeakReference<CindercoilContact>> adults = new WeakHashMap<>();
+    private static final WeakHashMap<Entity, WeakReference<CindercoilContact>> invitations = new WeakHashMap<>();
     private long renewed;
     private boolean claimed;
 
@@ -644,6 +644,36 @@ public final class SpecimenBlockEntity extends BlockEntity {
       this.hand = hand;
       this.offer = caller.getItemInHand(hand);
       this.curl = new CindercoilCurl(study, side);
+    }
+
+    // Only pass local Cindercoils here. Use the same selection path for test stand-ins.
+    static CindercoilContact invite(SpecimenBlockEntity study, Direction side, int hit,
+        ServerPlayer caller, InteractionHand hand, java.util.List<? extends Mob> candidates, long now) {
+      if (!RegionalChallenge.broodLip(hit, side) || !RegionalChallenge.BROOD.ready(study.volume, side)
+          || study.coilReserved(now)) return null;
+      double face = study.worldPosition.getX() + (side == Direction.WEST ? 0 : study.span());
+      var ordered = new java.util.ArrayList<Mob>(candidates);
+      ordered.sort(java.util.Comparator.comparingDouble((Mob mob) -> side == Direction.WEST
+          ? face - mob.getBoundingBox().maxX : mob.getBoundingBox().minX - face)
+          .thenComparingInt(Mob::getId));
+      for (var mob : ordered) {
+        var body = mob.getBoundingBox();
+        double gap = side == Direction.WEST ? face - body.maxX : body.minX - face;
+        if (gap < 0 || gap > 8) continue;
+        double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
+        var point = new Vec3(face, y, body.getCenter().z);
+        if (y < body.minY || y >= body.maxY || !study.canVentBrood(side, point)) continue;
+        var attempt = new CindercoilContact(study, side, mob, caller, hand);
+        // Reserve without moving or earning a tick. Check the whole lane before departure.
+        if (gap > 1.0 / 32) {
+          if (attempt.approach(now, -side.getStepX() * (gap - 1.0 / 64))) return attempt;
+        } else if (attempt.reserve(now, 0)) return attempt;
+      }
+      return null;
+    }
+
+    Mob helper() {
+      return helper;
     }
 
     static boolean resting(Mob helper, long now) {
@@ -682,8 +712,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     void cancel() {
       curl.cancel();
-      var ref = adults.get(helper);
-      if (ref != null && ref.get() == this) adults.remove(helper);
+      var ref = invitations.get(helper);
+      if (ref != null && ref.get() == this) invitations.remove(helper);
+      var playerRef = invitations.get(caller);
+      if (playerRef != null && playerRef.get() == this) invitations.remove(caller);
       if (study.coilOwner.get() == this) study.coilOwner.clear();
     }
 
@@ -713,10 +745,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     private boolean reserve(long now, double dx) {
       if (curl.finished) return false;
-      var ref = adults.get(helper);
+      var ref = invitations.get(helper);
       var other = ref == null ? null : ref.get();
-      if (claimed ? !current(now) || other != this
-          : study.coilReserved(now) || other != null && other.current(now)) {
+      var playerRef = invitations.get(caller);
+      var active = playerRef == null ? null : playerRef.get();
+      if (claimed ? !current(now) || other != this || active != this
+          : study.coilReserved(now) || other != null && other.current(now)
+              || active != null && active.current(now)) {
         cancel();
         return false;
       }
@@ -735,7 +770,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       if (!claimed) {
         study.coilOwner = new WeakReference<>(this);
-        adults.put(helper, study.coilOwner);
+        invitations.put(helper, study.coilOwner);
+        invitations.put(caller, study.coilOwner);
         claimed = true;
       }
       renewed = now;
@@ -876,7 +912,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
       var side = hit.getDirection();
       if (!challenge.ready(volume)) {
         AnvilWork.message(p, hint());
-      } else if (!challenge.ready(volume, side) || !RegionalChallenge.broodLip(i, side)) {
+      } else if (!challenge.ready(volume, side) || !RegionalChallenge.broodLip(i, side)
+          || first.getDirection() != side || target(first) != i
+          || (eye.x - hit.getLocation().x) * side.getStepX() <= 0) {
         boolean west = challenge.ready(volume, Direction.WEST);
         boolean east = challenge.ready(volume, Direction.EAST);
         AnvilWork.message(p, "Offer fungus at " + (west && east ? "either gold lip"
