@@ -239,7 +239,9 @@ public final class RegionalTests extends GameTestInstance {
       check(h, west.confirm() && !west.confirm() && !rival.confirm()
           && ItemStack.matches(expected, replacement.pickup()), "One release preserves wear and the sealed find");
 
+      level.removeBlock(bend, false);
       replacement.place(legacy);
+      check(h, StarfallArc.from(pos, 1, NORTH).clear(level), "Test control denials with a clear approach");
       var player = h.makeMockServerPlayerInLevel();
       player.setGameMode(GameType.SURVIVAL);
       int pad = cell(8, 12, 8);
@@ -256,6 +258,8 @@ public final class RegionalTests extends GameTestInstance {
       check(h, ItemStack.matches(saved, replacement.pickup()), "Survival can choose but cannot simulate the ray");
       player.setGameMode(GameType.CREATIVE);
       useRegionalTarget(h, player, replacement, cell(7, 12, 1), Direction.UP);
+      check(h, ItemStack.matches(saved, replacement.pickup()), "The mint rim cannot confirm a clear path");
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
       useRegionalTarget(h, player, replacement, pad, Direction.UP);
       check(h, ItemStack.matches(saved, replacement.pickup()), "A blocked pad preserves the selected roof");
       useRegionalTarget(h, player, replacement, cell(3, 12, 10), Direction.UP);

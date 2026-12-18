@@ -42,7 +42,7 @@ public enum RegionalChallenge {
   VOID(0x211535, 0x402457, 0x78c8b8, 0xb9ffdf,
       "Brush the mint islands • Drill the dark void between them"),
   STARFALL(0x21213f, 0x3b3c79, 0x7952bb, 0xffea95,
-      "Hammer all three fallen stars to wake the Orbit ray"),
+      "Hammer all three stars • The first sets the ray’s approach"),
   REEDED(0x393f25, 0x69762c, 0xabc338, 0xfff58e,
       "Drill down a yellow tube to hollow the whole stalk • Hammer across it"),
   CORAL(0x3e4774, 0x5565a9, 0xcb4779, 0xffa18f,
