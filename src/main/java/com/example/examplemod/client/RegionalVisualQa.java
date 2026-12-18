@@ -181,6 +181,25 @@ final class RegionalVisualQa {
         }
         return;
       }
+      case "regional_star_legacy" -> {
+        // Reuse the native cuts in an old study with no saved arrival.
+        var study = (SpecimenBlockEntity) player.level().getBlockEntity(current);
+        var item = RegionalStudies.sample(120, SpecimenVolume.Deposit.STARFALL);
+        var data = item.get(DataComponents.CUSTOM_DATA).copyTag();
+        var volume = data.getCompoundOrEmpty("examplemod:excavation_volume");
+        volume.putByteArray("Removed", study.volume().cuts());
+        data.put("examplemod:excavation_volume", volume);
+        item.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(2, item);
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_star_block", "regional_star_clear" -> {
+        var bend = current.offset(1, 2, -1);
+        if (action.endsWith("_block")) player.level().setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+        else player.level().removeBlock(bend, false);
+        return;
+      }
       case "regional_star_reset" -> {
         current = origin.west(2);
         player.level().removeBlock(current, false);
@@ -466,6 +485,13 @@ final class RegionalVisualQa {
     state.addProperty("fieldPull", v.pullReady());
     boolean starfall = v.deposit() == SpecimenVolume.Deposit.STARFALL;
     if (starfall) state.addProperty("starArrival", v.arrival() == null ? "none" : v.arrival().getSerializedName());
+    if (starfall) {
+      state.addProperty("starBlocked", mc.level.getBlockState(at.offset(1, 2, -1)).is(Blocks.STONE));
+      var rock = new java.util.BitSet();
+      for (int i = 0; i < SpecimenVolume.CELLS; i++)
+        if (v.material(i) == SpecimenVolume.Material.ROCK) rock.set(i);
+      state.add("starRock", cells(rock));
+    }
     boolean traceCells = starfall || brood || v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
     if (traceCells) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;

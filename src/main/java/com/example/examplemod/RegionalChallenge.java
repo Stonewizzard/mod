@@ -336,7 +336,12 @@ public enum RegionalChallenge {
     return x >= 2 && x <= 13 && x % 4 != 1 && radius(z) <= 2;
   }
 
-  private static Direction starSocket(int i) {
+  static boolean starPad(int i) {
+    return y(i) == 12 && radius(x(i), z(i)) == 0;
+  }
+
+  static Direction starSocket(int i) {
+    if (y(i) != 12) return null;
     int x = x(i), z = z(i);
     if (Math.abs(x - 8) <= 1 && Math.abs(z - 4) <= 1) return Direction.NORTH;
     if (Math.abs(z - 11) > 1) return null;
@@ -383,7 +388,7 @@ public enum RegionalChallenge {
       return center ? shadow : 0xb8a0ed;
     }
     if (arrival == null) return background;
-    if (radius(x, z) == 0) return signal;
+    if (starPad(i)) return signal;
     if (radius(x, z) == 1) return shadow;
     boolean chevron = switch (arrival) {
       case NORTH -> z + radius(x) == 1;
@@ -633,6 +638,9 @@ public enum RegionalChallenge {
     }
     if (ready(v)) {
       if (this == AMBER) return "Use honeycomb here with a Sapwing on a nearby log • Keep holding it";
+      if (this == STARFALL) return v.arrival() == null
+          ? "Empty hands • Choose a purple socket for the Orbit ray"
+          : "Empty hands • Change sockets or test the gold pad in Creative";
       return "Orbit ray needed • Creative test: use with empty hands";
     }
     return switch (this) {

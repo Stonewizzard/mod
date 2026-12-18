@@ -979,8 +979,32 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       return;
     }
+    if (challenge == RegionalChallenge.STARFALL && challenge.ready(volume)
+        && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
+      if (eye.distanceTo(first.getLocation()) > player.blockInteractionRange()
+          || first.getDirection() != Direction.UP || hit.getDirection() != Direction.UP
+          || target(first) != i) return;
+      var socket = RegionalChallenge.starSocket(i);
+      var invitation = new StarfallInvitation(this);
+      if (socket != null) {
+        invitation.redirect(socket);
+        AnvilWork.message(p, hint());
+      } else if (!RegionalChallenge.starPad(i) || volume.arrival() == null) {
+        AnvilWork.message(p, hint());
+      } else if (!player.getAbilities().instabuild) {
+        AnvilWork.message(p, "Orbit ray needed • Choose another socket to redirect");
+      } else if (!invitation.confirm()) {
+        AnvilWork.message(p, "Flight blocked • Clear the dotted path or choose another socket");
+      } else {
+        server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+            SoundSource.BLOCKS, 1F, .65F);
+        AnvilWork.message(p, hint());
+      }
+      return;
+    }
     // Keep the Creative shortcut available for puzzle testing.
-    if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
+    if (challenge != null && challenge != RegionalChallenge.STARFALL
+        && player.getAbilities().instabuild && held.isEmpty()
         && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
       if (challenge == RegionalChallenge.AMBER && landingOwner != null
           && landingOwner.current(server.getGameTime())) return;

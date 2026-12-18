@@ -238,6 +238,30 @@ public final class RegionalTests extends GameTestInstance {
       SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(prepared), 3);
       check(h, west.confirm() && !west.confirm() && !rival.confirm()
           && ItemStack.matches(expected, replacement.pickup()), "One release preserves wear and the sealed find");
+
+      replacement.place(legacy);
+      var player = h.makeMockServerPlayerInLevel();
+      player.setGameMode(GameType.SURVIVAL);
+      int pad = cell(8, 12, 8);
+      int socket = cell(8, 12, 4);
+      var aim = regionalTarget(h, player, replacement, socket, Direction.UP);
+      player.getAbilities().mayBuild = false;
+      replacement.interact(player, MAIN_HAND, aim);
+      player.getAbilities().mayBuild = true;
+      player.setPos(player.position().add(0, 8, 0));
+      replacement.interact(player, MAIN_HAND, aim);
+      check(h, ItemStack.matches(legacy, replacement.pickup()), "Require build permission and reach");
+      useRegionalTarget(h, player, replacement, socket, Direction.UP);
+      useRegionalTarget(h, player, replacement, pad, Direction.UP);
+      check(h, ItemStack.matches(saved, replacement.pickup()), "Survival can choose but cannot simulate the ray");
+      player.setGameMode(GameType.CREATIVE);
+      useRegionalTarget(h, player, replacement, cell(7, 12, 1), Direction.UP);
+      useRegionalTarget(h, player, replacement, pad, Direction.UP);
+      check(h, ItemStack.matches(saved, replacement.pickup()), "A blocked pad preserves the selected roof");
+      useRegionalTarget(h, player, replacement, cell(3, 12, 10), Direction.UP);
+      check(h, replacement.volume().arrival() == Direction.WEST, "Redirect from a socket corner");
+      useRegionalTarget(h, player, replacement, cell(7, 12, 7), Direction.UP);
+      check(h, ItemStack.matches(expected, replacement.pickup()), "A pad corner confirms the clear path");
     } finally {
       level.removeBlock(bend, false);
       level.removeBlock(pos, false);

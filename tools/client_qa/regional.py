@@ -576,6 +576,59 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                 starts[first] = starfall
                 print('STARFALL_PREPARED', [(s['hit'], len(s['cells']), s['arrival']) for s in starfall], flush=True)
             counts['starfall'] = len(reference)
+
+            # Replace the third sample with an ambiguous pre-arrival save.
+            command('regional_star_legacy')
+            key(3)
+            expect(fieldHeld='find', fieldFloor=True)
+            use()
+            expect(fieldVariant='STARFALL', fieldCuts=105, starArrival='none')
+            key(9)
+            command('regional_top')
+            clean('star-legacy')
+            controls = []
+
+            def roof(label, arrival, hit, blocked=False):
+                state = expect(fieldHeld='empty', fieldVariant='STARFALL', fieldFace='UP',
+                               fieldHit=hit, fieldCuts=105, fieldCondition=100,
+                               starArrival=arrival, starBlocked=blocked)
+                assert set(state['fieldCutCells']) == reference, label
+                capture('regional-star-' + label, .5)
+                controls.append([label, arrival, hit, blocked])
+                return state
+
+            pad = 8 + 12 * 16 + 8 * 256
+            command('regional_star_north')
+            roof('choose', 'none', 1224)
+            use()
+            roof('chosen', 'north', 1224)
+            command('regional_star_block')
+            command('regional_top')
+            roof('pad', 'north', pad, True)
+            use()
+            time.sleep(.6)
+            roof('blocked', 'north', pad, True)
+            command('regional_star_west')
+            roof('redirect', 'north', 3012, True)
+            use()
+            roof('redirected', 'west', 3012, True)
+            command('regional_top')
+            ready = roof('confirm', 'west', pad, True)
+            released = reference | {i for i in ready['starRock']
+                                    if i % 16 in (0, 15) or i // 256 in (0, 15) or i // 16 % 16 >= 9}
+            assert len(released) > len(reference)
+            use()
+            for stage in ('released', 'repeat'):
+                after = expect(fieldVariant='STARFALL', fieldCondition=100, fieldCuts=len(released),
+                               starArrival='none', starBlocked=True)
+                assert set(after['fieldCutCells']) == released, stage
+                capture('regional-star-' + stage, .5)
+                if stage == 'released':
+                    use()
+                    time.sleep(.6)
+            command('regional_star_clear')
+            expect(starBlocked=False)
+            print('STARFALL_CONTROLS', controls, 'released', len(released), flush=True)
         if group == 6:
             command('regional_left')
             command('regional_stalk')
@@ -845,7 +898,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
-        'starfall': starts['north'], 'starfallStarts': starts,
+        'starfall': starts['north'], 'starfallStarts': starts, 'starfallControls': controls,
         'cindercoil': coil, 'broodCreative': brood, 'sapwing': trip,
         'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
@@ -856,6 +909,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
 
     # A single compact comparison for reviewers who cannot open the full Actions ZIP.
     if os.environ.get('GITHUB_ACTIONS') == 'true':
+        stages = ('legacy', 'choose', 'chosen', 'pad', 'blocked', 'redirect', 'redirected', 'confirm', 'released', 'repeat')
+        paths = [str(qa / 'captures' / f'regional-star-{stage}.png') for stage in stages]
+        sheet = subprocess.check_output([
+            'montage', *paths, '-tile', '2x5', '-geometry', '576x324+1+1',
+            '-background', 'black', '-quality', '88', 'jpg:-'])
+        data = base64.b64encode(sheet).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_CONTROLS_PREVIEW', offset, data[offset:offset + 2048])
         stars = [str(qa / 'captures' / f'regional-star-{stage}.png')
                  for stage in ('before', 'north', 'north-after', 'west', 'west-after', 'east', 'east-after', 'ready')]
         sheet = subprocess.check_output([
