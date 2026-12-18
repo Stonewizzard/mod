@@ -162,44 +162,62 @@ public final class RegionalTests extends GameTestInstance {
     var arc = StarfallArc.from(pos, study.span(), study.volume().arrival());
     var entry = arc.entry().add(0, -bat.getBbHeight() / 2, 0);
     var bend = BlockPos.containing(arc.point(16));
+    var other = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    other.setNoAi(true);
+    other.setNoGravity(true);
+    other.setResting(false);
+    long tick = level.getGameTime();
     try {
       bat.setPos(entry);
       var blocked = new OrbitFlight(bat, study);
-      check(h, !blocked.advance() && !blocked.finished() && level.getBlockState(bend).isAir(),
+      check(h, !blocked.advance(++tick) && !blocked.finished() && level.getBlockState(bend).isAir(),
           "Start the approach before blocking the bend");
       level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
-      check(h, !blocked.advance() && blocked.finished() && ItemStack.matches(saved, study.pickup()),
+      check(h, !blocked.advance(++tick) && blocked.finished() && ItemStack.matches(saved, study.pickup()),
           "A mid-flight obstruction cancels without opening");
       level.removeBlock(bend, false);
-      check(h, !blocked.advance() && blocked.finished(), "A cancelled trip stays cancelled");
+      check(h, !blocked.advance(++tick) && blocked.finished(), "A cancelled trip stays cancelled");
 
       bat.setPos(entry);
       var stale = new OrbitFlight(bat, study);
       var side = study.volume().arrival();
-      check(h, !stale.advance() && !stale.finished()
+      check(h, !stale.advance(++tick) && !stale.finished()
           && new StarfallInvitation(study).redirect(Direction.EAST)
           && new StarfallInvitation(study).redirect(side)
-          && !stale.advance() && stale.finished() && ItemStack.matches(saved, study.pickup()),
+          && !stale.advance(++tick) && stale.finished() && ItemStack.matches(saved, study.pickup()),
           "Redirecting back cannot revive an airborne invitation");
 
       bat.setPos(entry);
+      var displaced = new OrbitFlight(bat, study);
+      check(h, !displaced.advance(++tick) && !displaced.finished(), "Enter the arc before displacement");
+      bat.setPos(entry);
+      check(h, !displaced.advance(++tick) && displaced.finished() && bat.position().equals(entry)
+          && ItemStack.matches(saved, study.pickup()), "Do not snap a displaced helper back to the arc");
+
       var trip = new OrbitFlight(bat, study);
-      var rival = new StarfallInvitation(study);
+      other.setPos(entry);
+      var rival = new OrbitFlight(other, study);
       var before = study.volume();
       for (int i = 1; i <= StarfallArc.SEGMENTS; i++)
-        check(h, !trip.advance() && !trip.finished() && study.volume() == before
+        check(h, !trip.advance(++tick) && !trip.advance(tick) && !trip.finished()
+            && !rival.advance(tick) && !rival.finished() && study.volume() == before
             && bat.getBoundingBox().getCenter().distanceToSqr(arc.point(i)) < 1e-8,
             "Follow the preview without releasing at segment " + i);
       int opened = 0;
-      for (int i = 0; i < 16 && !trip.finished(); i++) if (trip.advance()) opened++;
+      for (int i = 0; i < 16 && !trip.finished(); i++) {
+        if (trip.advance(++tick)) opened++;
+        check(h, !rival.advance(tick) && rival.finished() == trip.finished(),
+            "The competing trip stays active until the first delivery");
+      }
       var expected = saved.copy();
       SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(before), study.strokes());
-      check(h, opened == 1 && trip.finished() && !trip.advance() && !rival.confirm()
+      check(h, opened == 1 && trip.finished() && !trip.advance(++tick) && !rival.advance(tick)
           && Math.abs(bat.getY() - pos.getY() - study.span() * 13.0 / before.height()) < 1e-6
           && ItemStack.matches(expected, study.pickup()), "Touch the roof and deliver once at span " + study.span());
       study.place(saved);
     } finally {
       bat.discard();
+      other.discard();
       if (level.getBlockState(bend).is(Blocks.STONE)) level.removeBlock(bend, false);
     }
   }

@@ -13,6 +13,7 @@ final class OrbitFlight {
   private final Vec3 pad;
   private Vec3 expected;
   private int step;
+  private long lastTick = Long.MIN_VALUE;
   private boolean finished;
 
   OrbitFlight(Mob helper, SpecimenBlockEntity study) {
@@ -32,8 +33,13 @@ final class OrbitFlight {
   boolean finished() { return finished; }
 
   /** True only for the step that opens the roof. Never resume a rejected approach. */
-  boolean advance() {
-    if (finished) return false;
+  boolean advance(long now) {
+    if (finished || now == lastTick) return false;
+    if (lastTick != Long.MIN_VALUE && now != lastTick + 1) {
+      finished = true;
+      return false;
+    }
+    lastTick = now;
     finished = true;
     if (!(helper.level() instanceof ServerLevel server) || !helper.isAlive() || helper.isPassenger()
         || helper.position().distanceToSqr(expected) > 1e-8
