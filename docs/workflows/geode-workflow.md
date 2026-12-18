@@ -669,3 +669,17 @@ The design judge compared 24 reduced Minecraft frames with the old sheets and in
 The regional GameTest samples all three branches after packing each strike in all six orders, plus untouched and ambiguous studies. Independent review found no blocking issue. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50183176346/job/154762687025) after retrying the unrelated pickaxe_fittings failure on the same revision. No human playtest ran.
 
 **Next** — Preview the actual StarfallArc above the prepared roof. Connect the sockets and center pad to placed invitations with reach and permission checks. Capture legacy selection, late obstruction, free redirect and single release. Keep live Orbit ray work separate.
+
+## Starfall flight preview · draft #136
+
+**Preview passed. Starfall remains open.** At [ae4caff](https://github.com/Stonewizzard/mod/commit/ae4caffdc3b0bda0e77be40d054a7cd82646bbff) the last hammer strike reveals a gold entry marker and a dotted path following the server’s StarfallArc. The static markers show the intended route. They do not signal clearance or animate travel.
+
+[Before and after the third strike](starfall/flight-approaches.jpg) · [Prepared roofs](starfall/flight-roofs.jpg) · [North cursors](starfall/flight-north.jpg) · [West cursors](starfall/flight-west.jpg) · [East cursors](starfall/flight-east.jpg)
+
+[78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/50191238096/job/154788856662) · [Regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50191238080/job/154788835224) · [Original PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50191238080/artifacts/17180900723)
+
+The design judge reviewed the reduced Minecraft log sheets. Across 24 preparation frames, all nine cursors centered on gold stars. Each wide pair shows the path appearing only after the last strike. The north curve crosses neighboring blocks in perspective. A lilac marker grazes the east socket from above. The mint selection, rim and gold pad remain readable on all three roofs. The three STARFALL_PREPARED traces retained their starting side through 43 + 31 + 31 cuts at 100 condition. REGIONAL_NATIVE_PASS recorded 105 for Starfall.
+
+Independent code review found no blocking issue. The GameTest checks preview eligibility, all three directions at spans one through three, free redirect and disappearance on release. Client evidence covers preparation on one block only. No human playtest ran.
+
+**Next** — Connect the sockets and gold pad to placed invitations with reach and permission checks. Explain a blocked approach and how to choose another socket. Capture a legacy choice, late obstruction, free redirect and single release with before, cursor and after views. Keep the live Orbit ray separate.
