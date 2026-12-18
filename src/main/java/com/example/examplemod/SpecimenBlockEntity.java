@@ -155,6 +155,12 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return liveLevel() != null && study.volume == invited && apply(invited.redirectStarfall(side));
     }
 
+    StarfallArc approach(ServerLevel server) {
+      if (liveLevel() != server || study.volume != invited || invited.arrival() == null
+          || !RegionalChallenge.STARFALL.ready(invited)) return null;
+      return StarfallArc.from(study.worldPosition, study.span(), invited.arrival());
+    }
+
     boolean confirm() {
       var server = liveLevel();
       return server != null && apply(StarfallArc.confirm(server, study.worldPosition, study.span(),

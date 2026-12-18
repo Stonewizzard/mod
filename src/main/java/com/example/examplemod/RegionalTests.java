@@ -151,6 +151,59 @@ public final class RegionalTests extends GameTestInstance {
     }
   }
 
+  private static void verifyOrbitFlight(GameTestHelper h, SpecimenBlockEntity study) {
+    var level = h.getLevel();
+    var saved = study.pickup();
+    var pos = study.getBlockPos();
+    var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    bat.setNoAi(true);
+    bat.setNoGravity(true);
+    bat.setResting(false);
+    var arc = StarfallArc.from(pos, study.span(), study.volume().arrival());
+    var entry = arc.entry().add(0, -bat.getBbHeight() / 2, 0);
+    var bend = BlockPos.containing(arc.point(16));
+    try {
+      bat.setPos(entry);
+      var blocked = new OrbitFlight(bat, study);
+      check(h, !blocked.advance() && !blocked.finished() && level.getBlockState(bend).isAir(),
+          "Start the approach before blocking the bend");
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+      check(h, !blocked.advance() && blocked.finished() && ItemStack.matches(saved, study.pickup()),
+          "A mid-flight obstruction cancels without opening");
+      level.removeBlock(bend, false);
+      check(h, !blocked.advance() && blocked.finished(), "A cancelled trip stays cancelled");
+
+      bat.setPos(entry);
+      var stale = new OrbitFlight(bat, study);
+      var side = study.volume().arrival();
+      check(h, !stale.advance() && !stale.finished()
+          && new StarfallInvitation(study).redirect(Direction.EAST)
+          && new StarfallInvitation(study).redirect(side)
+          && !stale.advance() && stale.finished() && ItemStack.matches(saved, study.pickup()),
+          "Redirecting back cannot revive an airborne invitation");
+
+      bat.setPos(entry);
+      var trip = new OrbitFlight(bat, study);
+      var rival = new StarfallInvitation(study);
+      var before = study.volume();
+      for (int i = 1; i <= StarfallArc.SEGMENTS; i++)
+        check(h, !trip.advance() && !trip.finished() && study.volume() == before
+            && bat.getBoundingBox().getCenter().distanceToSqr(arc.point(i)) < 1e-8,
+            "Follow the preview without releasing at segment " + i);
+      int opened = 0;
+      for (int i = 0; i < 16 && !trip.finished(); i++) if (trip.advance()) opened++;
+      var expected = saved.copy();
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(before), study.strokes());
+      check(h, opened == 1 && trip.finished() && !trip.advance() && !rival.confirm()
+          && Math.abs(bat.getY() - pos.getY() - study.span() * 13.0 / before.height()) < 1e-6
+          && ItemStack.matches(expected, study.pickup()), "Touch the roof and deliver once at span " + study.span());
+      study.place(saved);
+    } finally {
+      bat.discard();
+      if (level.getBlockState(bend).is(Blocks.STONE)) level.removeBlock(bend, false);
+    }
+  }
+
   private static void verifyLargeStarfall(GameTestHelper h, ItemStack sample, SpecimenVolume prepared, int span) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 1, 4));
@@ -188,6 +241,7 @@ public final class RegionalTests extends GameTestInstance {
           && new StarfallInvitation(study).redirect(Direction.WEST) && study.volume().condition() == 88
           && study.volume().arrival() == Direction.WEST && ItemStack.matches(expected, study.pickup()),
           "Completing the footprint allows a free redirect at span " + span);
+      verifyOrbitFlight(h, study);
       var saved = study.pickup();
       var flight = new StarfallInvitation(study);
       SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(west), 7);
@@ -213,6 +267,7 @@ public final class RegionalTests extends GameTestInstance {
       study.place(legacy);
       var unassigned = new StarfallInvitation(study);
       check(h, !unassigned.confirm() && unassigned.redirect(NORTH), "Choose a side on an old roof");
+      verifyOrbitFlight(h, study);
       var north = new StarfallInvitation(study);
       var saved = study.pickup();
       check(h, study.volume().arrival() == NORTH && !north.redirect(NORTH)
