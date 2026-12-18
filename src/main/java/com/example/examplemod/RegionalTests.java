@@ -154,6 +154,7 @@ public final class RegionalTests extends GameTestInstance {
   private static void verifyOrbitFlight(GameTestHelper h, SpecimenBlockEntity study) {
     var level = h.getLevel();
     var saved = study.pickup();
+    int strokes = study.strokes();
     var pos = study.getBlockPos();
     var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
     bat.setNoAi(true);
@@ -182,7 +183,7 @@ public final class RegionalTests extends GameTestInstance {
       var stale = new OrbitFlight(bat, study);
       var side = study.volume().arrival();
       check(h, !stale.advance(++tick) && !stale.finished()
-          && new StarfallInvitation(study).redirect(Direction.EAST)
+          && new StarfallInvitation(study).redirect(side == Direction.EAST ? NORTH : Direction.EAST)
           && new StarfallInvitation(study).redirect(side)
           && !stale.advance(++tick) && stale.finished() && ItemStack.matches(saved, study.pickup()),
           "Redirecting back cannot revive an airborne invitation");
@@ -210,7 +211,7 @@ public final class RegionalTests extends GameTestInstance {
             "The competing trip stays active until the first delivery");
       }
       var expected = saved.copy();
-      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(before), study.strokes());
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(before), strokes);
       check(h, opened == 1 && trip.finished() && !trip.advance(++tick) && !rival.advance(tick)
           && Math.abs(bat.getY() - pos.getY() - study.span() * 13.0 / before.height()) < 1e-6
           && ItemStack.matches(expected, study.pickup()), "Touch the roof and deliver once at span " + study.span());
@@ -286,6 +287,9 @@ public final class RegionalTests extends GameTestInstance {
       var unassigned = new StarfallInvitation(study);
       check(h, !unassigned.confirm() && unassigned.redirect(NORTH), "Choose a side on an old roof");
       verifyOrbitFlight(h, study);
+      check(h, new StarfallInvitation(study).redirect(Direction.EAST), "Choose the east flight");
+      verifyOrbitFlight(h, study);
+      check(h, new StarfallInvitation(study).redirect(NORTH), "Restore the north approach");
       var north = new StarfallInvitation(study);
       var saved = study.pickup();
       check(h, study.volume().arrival() == NORTH && !north.redirect(NORTH)
