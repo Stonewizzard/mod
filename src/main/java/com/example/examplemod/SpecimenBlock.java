@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -124,6 +125,18 @@ public final class SpecimenBlock extends BaseEntityBlock {
       Player player,
       InteractionHand hand,
       BlockHitResult hit) {
+    var offering = stack.isEmpty() ? player.getOffhandItem() : stack;
+    // Even a rejected Brood offer can plant on the adjacent block if it reaches BlockItem.
+    boolean fungus = offering.is(Items.CRIMSON_FUNGUS) && !player.isShiftKeyDown();
+    if (fungus || offering.is(Items.HONEYCOMB)) {
+      var owner = study(level, pos);
+      if (owner != null && (fungus ? RegionalChallenge.BROOD.awaitingRelease(owner.volume())
+          : RegionalChallenge.AMBER.ready(owner.volume()))) {
+        if (stack.isEmpty()) return InteractionResult.PASS;
+        owner.interact(player, hand, hit);
+        return InteractionResult.SUCCESS;
+      }
+    }
     if (!stack.isEmpty() && ArchaeologyContent.role(stack) == 0) return InteractionResult.PASS;
     if (stack.isEmpty() && ArchaeologyContent.role(player.getOffhandItem()) != 0)
       return InteractionResult.PASS;

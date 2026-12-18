@@ -1,6 +1,8 @@
 """Exercise all three deposits with Survival inputs and compare exact previews with actual cuts."""
+import base64
 import json
 import os
+import subprocess
 import time
 
 
@@ -16,6 +18,68 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
         key('F1')
         capture('regional-' + label, .36)
         key('F1')
+
+    def cindercoil(prepared, released):
+        # Change the selected slot while sliding, then retry with the same animal
+        # and the same stack. Only the real player click can start an attempt.
+        command('regional_coil')
+        key(7)
+        photos = []
+
+        def photo(label, frame, phase, hold=0, *, paid=False, cursor=False):
+            fungus = 1 if paid else 2
+            cells = released if paid else prepared
+            aim = dict(fieldFace='WEST', fieldHit=11 * 16 + 8 * 256) if cursor else {}
+            s = expect(coilFrame=frame, coilPhase=phase, coilHold=hold, coilFungus=fungus,
+                       broodMain=0 if label == 'interrupted' else fungus, broodOff=0,
+                       broodPlantable=True, fieldCondition=100, fieldCuts=len(cells), **aim)
+            assert set(s['fieldCutCells']) == cells, label
+            capture('cindercoil-' + label, .55)
+            if label in ('hook', 'squeeze', 'vent', 'uncurl'):
+                clean('cindercoil-' + label)
+            record = dict(label=label, frame=frame, phase=phase, hold=hold,
+                          x=round(s['coilX'], 4), fungus=fungus, cuts=len(cells))
+            photos.append(record)
+            print('CINDERCOIL_FRAME', record, flush=True)
+            return record['x']
+
+        photo('before', 0, 'IDLE')
+        command('regional_coil_aim')
+        photo('cursor', 0, 'IDLE', cursor=True)
+        use()
+        expect(coilFrame=1, coilPhase='APPROACH')
+        command('regional_coil_wide')
+        photo('approach', 1, 'APPROACH')
+        key(9)
+        expect(fieldHeld='empty', coilFungus=2)
+        command('regional_resume')
+        photo('interrupted', 2, 'IDLE')
+        command('regional_coil_aim')
+        key(7)
+        photo('retry-cursor', 2, 'IDLE', cursor=True)
+        command('regional_resume')
+        use()
+        expect(coilFrame=3, coilPhase='APPROACH')
+        command('regional_coil_wide')
+        photo('retry', 3, 'APPROACH')
+        command('regional_coil_close')
+        for frame, label, ticks in ((4, 'hook', 10), (5, 'squeeze', 35), (6, 'before-payment', 43)):
+            command('regional_resume')
+            photo(label, frame, 'CONTACT', ticks)
+        command('regional_resume')
+        photo('vent', 7, 'RETURN', paid=True)
+        command('regional_coil_wide')
+        command('regional_resume')
+        photo('uncurl', 8, 'RETURN', paid=True)
+        command('regional_resume')
+        home = photo('return', 9, 'IDLE', paid=True)
+        # The retried slide goes home to its own start, half a block from spawn.
+        assert abs(home + 2.5) < .03, photos
+        command('regional_coil_done')
+        key(9)
+        expect(fieldHeld='empty', broodMain=0, broodPlantable=False)
+        print('CINDERCOIL_PASS', len(released), flush=True)
+        return photos
 
     if not in_game:
         key('Escape')
@@ -176,26 +240,138 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             clean('river-open')
         if group == 3:
             command('regional_left')
-            expect(fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
-            command('regional_top')
-            clean('amber-before')
-            amber = {}
-            for index, (side, hit) in enumerate([('w', 2035), ('e', 2043)]):
-                key(5)
-                command('regional_resin_' + side)
-                s = expect(fieldRole=2, fieldVariant='AMBER', fieldReady=True, fieldFace='UP',
-                           fieldHit=hit, fieldRisk=0, fieldCuts=index * 60, fieldPreview=60)
-                capture('regional-amber-' + side + '-aim', .4)
-                use()
-                after = expect(fieldCuts=(index + 1) * 60, fieldCondition=100)
-                amber[side] = [hit, s['fieldPreview'], after['fieldCuts']]
+            masks = {}
+
+            def brush_amber(order, prefix):
+                route = {}
                 key(9)
-                expect(fieldHeld='empty')
+                expect(fieldHeld='empty', fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
                 command('regional_top')
-                clean('amber-' + side + '-top')
+                clean(prefix + 'before')
                 command('regional_view')
-                clean('amber-' + side + '-view')
-            print('AMBER_ROUTE', amber, flush=True)
+                clean(prefix + 'before-view')
+                for index, side in enumerate(order):
+                    hit = 2035 if side == 'w' else 2043
+                    key(5)
+                    command('regional_resin_' + side)
+                    s = expect(fieldRole=2, fieldVariant='AMBER', fieldReady=True, fieldFace='UP',
+                               fieldHit=hit, fieldRisk=0, fieldCuts=index * 60, fieldPreview=60)
+                    capture('regional-' + prefix + side + '-aim', .4)
+                    before = set(s['fieldCutCells'])
+                    preview = set(s['fieldPreviewCells'])
+                    assert len(preview) == 60 and before.isdisjoint(preview), s
+                    # The chamfer removes both end rows from the upper ridge only.
+                    columns = (3, 4) if side == 'w' else (11, 12)
+                    expected_band = {x + 16 * y + 256 * z for x in columns for y in (14, 15)
+                                     for z in (range(16) if y == 14 else range(1, 15))}
+                    assert preview == expected_band, (side, preview ^ expected_band)
+                    use()
+                    after = expect(fieldVariant='AMBER', fieldCuts=(index + 1) * 60, fieldCondition=100)
+                    assert set(after['fieldCutCells']) == before | preview, (s, after)
+                    if index == 0:
+                        capture('regional-' + prefix + side + '-hint', .12)
+                    if side in masks:
+                        assert masks[side] == preview, (side, order, preview)
+                    masks[side] = preview
+                    route[side] = [hit, s['fieldPreview'], after['fieldCuts']]
+                    key(9)
+                    expect(fieldHeld='empty')
+                    command('regional_top')
+                    clean(prefix + side + '-top')
+                    command('regional_view')
+                    clean(prefix + side + '-view')
+                print('AMBER_ORDER', order, route, flush=True)
+                return route
+
+            amber = brush_amber('we', 'amber-')
+            def expected_release(state):
+                # Each placement rolls its own interior. Peel only this specimen's
+                # rock in the top four rows or the ends of the two brushed bands.
+                result = set(state['fieldCutCells'])
+                for cell in state['sapRock']:
+                    x, y, z = cell % 16, cell // 16 % 16, cell // 256
+                    if y >= 12 or (x in (3, 4, 11, 12) and (z <= 2 or z >= 13)):
+                        result.add(cell)
+                assert len(result) > 120
+                return result
+
+            # Run the first order at normal speed for the session video.
+            command('regional_continuous')
+            key(7)
+            first_mask = expected_release(expect(sapFrame=-1, sapHoney=2, fieldName='Honeycomb', fieldCuts=120))
+            key('f')
+            expect(fieldHeld='empty', sapOffhand=2)
+            time.sleep(.5)
+            use()
+            command('regional_wide')
+            key('F1')
+            live = wait_for(lambda s: s.get('sapOffhand') == 1 and s.get('fieldCuts', 0) > 120
+                            and not s.get('sapFlying') and s.get('sapPull') == 0
+                            and abs(s.get('sapX', 0) - 2.5) < .02, 'Sapwing paid and back on the log')
+            assert set(live['fieldCutCells']) == first_mask and live['fieldCondition'] == 100, live
+            capture('sapwing-continuous-return', .3)
+            key('F1')
+            key('f')
+            expect(sapHoney=1, sapOffhand=0)
+            command('regional_done')
+            print('SAPWING_CONTINUOUS', live['fieldCuts'], live['fieldCondition'], flush=True)
+            key(1)
+            command('regional_amber_reset')
+            expect(fieldHeld='find', fieldModel='examplemod:amber_geode', fieldFloor=True)
+            use()
+            expect(fieldVariant='AMBER', fieldCuts=0, fieldCondition=100)
+            amber_reverse = brush_amber('ew', 'amber-reverse-')
+            print('AMBER_ROUTE', amber, amber_reverse, flush=True)
+            command('regional_sapwing')
+            key(7)
+            start = expect(sapFrame=0, sapHoney=2, fieldName='Honeycomb', fieldCuts=120)
+            retry_mask = expected_release(start)
+            assert start.get('fieldHit', -1) >= 0, start
+            capture('sapwing-invite-cursor', .6)
+            use()
+            trip = []
+
+            def photo(frame, label, pull, *, wide=False, paid=False):
+                s = expect(sapFrame=frame, sapPull=pull, sapHoney=1 if paid else 2, fieldCondition=100)
+                assert set(s['fieldCutCells']) == (retry_mask if paid else set(start['fieldCutCells'])), label
+                command('regional_wide' if wide else 'regional_threads' if paid else 'regional_close')
+                key('F1')
+                capture('sapwing-' + label, .55)
+                key('F1')
+                if frame in (2, 5, 6):
+                    command('regional_threads')
+                    key('F1')
+                    capture('sapwing-' + label + '-high', .45)
+                    key('F1')
+                trip.append([label, frame, pull, s['fieldCuts'], s['sapHoney']])
+                print('SAPWING_FRAME', trip[-1], flush=True)
+
+            photo(1, 'before-interruption', 7)
+            key(9)
+            expect(fieldHeld='empty')
+            command('regional_resume')
+            photo(2, 'interrupted', 0)
+            command('regional_resume')
+            photo(3, 'reset', 0, wide=True)
+            command('regional_sapwing_aim')
+            key(7)
+            expect(fieldName='Honeycomb', fieldCuts=120)
+            capture('sapwing-retry-cursor', .45)
+            command('regional_resume')
+            use()
+            photo(4, 'retry', 0, wide=True)
+            command('regional_resume')
+            photo(5, 'west-pull', 4)
+            command('regional_resume')
+            photo(6, 'east-pull', 9)
+            command('regional_resume')
+            photo(7, 'release', 10, paid=True)
+            command('regional_resume')
+            photo(8, 'return', 0, wide=True, paid=True)
+            assert trip[-1][3] == trip[-2][3] == len(retry_mask), trip
+            print('SAPWING_PASS', trip, flush=True)
+            command('regional_done')
+            key(9)
             command('regional_right')
             expect(fieldVariant='CINDER', fieldCuts=0, fieldCondition=100)
             command('regional_view')
@@ -235,49 +411,225 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             capture('regional-brood-stripe-response', .5)
             expect(fieldVariant='BROOD', fieldCuts=0, fieldCondition=100, fieldReady=True)
             time.sleep(3.4)
-            command('regional_top')
-            s = expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16,
-                       fieldHit=8 + 12 * 16 + 8 * 256, fieldFace='UP', fieldRisk=0, fieldCuts=0)
-            capture('regional-brood-center', .4)
-            use()
-            counts['brood'] = s['fieldPreview']
-            expect(fieldVariant='BROOD', fieldCuts=counts['brood'], fieldCondition=100)
-            capture('regional-brood-drilled', .5)
-            key(9)
-            expect(fieldHeld='empty')
-            command('regional_view')
-            capture('regional-brood-ready')
-            use()
-            capture('regional-brood-center-only', .5)
-            expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
-            time.sleep(3.4)
-            command('regional_brood_mouth')
-            key(4)
-            s = expect(fieldVariant='BROOD', fieldRole=1, fieldFace='WEST', fieldReady=True,
-                       fieldHit=12 * 16 + 8 * 256, fieldPreview=48, fieldRisk=0, fieldCuts=16)
-            capture('regional-brood-mouth', .4)
-            use()
-            counts['broodWest'] = s['fieldPreview']
-            expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
-            key(9)
-            for side, x in (('east', 15), ('west', 0)):
-                command('regional_brood_' + side)
-                expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=side.upper(),
-                       fieldHit=x + 11 * 16 + 8 * 256, fieldCuts=64, fieldCondition=100)
-                capture('regional-brood-' + side, .4)
+            brood = {}
+            # The two Creative routes keep their no-helper refusals and shortcuts.
+            # Drill a third, independently rolled shell for the live Survival invitation.
+            for opened, x, prefix in (('west', 0, 'brood'), ('east', 15, 'brood-east-first'),
+                                      ('west', 0, 'brood-live')):
+                if prefix != 'brood':
+                    command('regional_brood_reset')
+                    key(2)
+                    expect(fieldHeld='find', fieldModel='examplemod:brood_geode', fieldFloor=True)
+                    use()
+                    expect(fieldVariant='BROOD', fieldCuts=0, fieldCondition=100)
+                    time.sleep(3.4)
+                    key(4)
+                command('regional_top')
+                s = expect(fieldRole=1, fieldVariant='BROOD', fieldReady=True, fieldPreview=16,
+                           fieldHit=8 + 12 * 16 + 8 * 256, fieldFace='UP', fieldRisk=0, fieldCuts=0)
+                capture('regional-' + prefix + '-center', .4)
+                center = set(s['fieldPreviewCells'])
                 use()
-                if side == 'east':
-                    capture('regional-brood-wrong-side', .5)
-                    expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
-            released = wait_for(lambda t: t.get('fieldVariant') == 'BROOD' and t.get('fieldCuts', 0) > 416
-                     and t.get('fieldCondition') == 100, 'Creative Cindercoil stand-in')
-            print('BROOD_CREATIVE_WEST', released['fieldCuts'], flush=True)
-            command('regional_view')
-            clean('brood-open')
+                drilled = expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
+                assert set(drilled['fieldCutCells']) == center
+                counts['brood'] = len(center)
+                capture('regional-' + prefix + '-drilled', .5)
+                key(9)
+                expect(fieldHeld='empty')
+                command('regional_view')
+                capture('regional-' + prefix + '-ready')
+                command('regional_brood_' + opened)
+                expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=opened.upper(),
+                       fieldHit=x + 11 * 16 + 8 * 256, fieldCuts=16, fieldCondition=100)
+                capture('regional-' + prefix + '-closed-lip', .4)
+                use()
+                capture('regional-' + prefix + '-center-only', .5)
+                refused = expect(fieldVariant='BROOD', fieldCuts=16, fieldCondition=100)
+                assert set(refused['fieldCutCells']) == center
+                time.sleep(3.4)
+                command('regional_brood_mouth' if x == 0 else 'regional_brood_mouth_east')
+                key(4)
+                s = expect(fieldVariant='BROOD', fieldRole=1, fieldFace=opened.upper(), fieldReady=True,
+                           fieldHit=x + 12 * 16 + 8 * 256, fieldPreview=48, fieldRisk=0, fieldCuts=16)
+                capture('regional-' + prefix + '-mouth', .4)
+                prepared = center | set(s['fieldPreviewCells'])
+                use()
+                after = expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
+                assert set(after['fieldCutCells']) == prepared
+                counts['brood' + opened.title()] = s['fieldPreview']
+                # Preserve the find and lower core. Each sample has its own rock mask.
+                expected = prepared.copy()
+                for cell in after['broodRock']:
+                    cx, cy, cz = cell % 16, cell // 16 % 16, cell // 256
+                    if cy >= 12 or (cy >= 4 and (cx < 2 or cx >= 14 or cz < 2 or cz >= 14)):
+                        expected.add(cell)
+                assert len(expected) > 416
+                key(9)
+                time.sleep(3.4)  # Let the drill prompt expire before testing the sealed side.
+                command('regional_view')
+                capture('regional-' + prefix + '-prepared', .5)
+                if prefix == 'brood-live':
+                    coil = cindercoil(prepared, expected)
+                    continue
+                command('regional_offer_' + opened)
+                if opened == 'west':
+                    key(7)
+                offer = dict(fieldVariant='BROOD', fieldFace=opened.upper(), fieldCuts=64,
+                             fieldHit=x + 11 * 16 + 8 * 256, fieldCondition=100, broodPlantable=True, broodCooldown=False,
+                             broodMain=2 if x == 0 else 0, broodOff=0 if x == 0 else 2,
+                             fieldHeld='tool' if x == 0 else 'empty')
+                before_offer = expect(**offer)
+                assert set(before_offer['fieldCutCells']) == prepared
+                capture('regional-' + prefix + '-offer', .5)
+                use()
+                expect(**offer)
+                capture('regional-' + prefix + '-refused', .65)
+                refused = expect(**offer)
+                assert set(refused['fieldCutCells']) == prepared
+                print('BROOD_OFFER', opened, offer, 'unchanged cells', len(prepared), flush=True)
+                command('regional_offer_clear')
+                key(9)
+                expect(fieldHeld='empty', broodMain=0, broodOff=0, broodPlantable=False)
+                time.sleep(3.4)
+                closed = 'east' if opened == 'west' else 'west'
+                for side, edge in ((closed, 15 - x), (opened, x)):
+                    command('regional_brood_' + side)
+                    expect(fieldHeld='empty', fieldVariant='BROOD', fieldFace=side.upper(),
+                           fieldHit=edge + 11 * 16 + 8 * 256, fieldCuts=64, fieldCondition=100)
+                    capture('regional-' + prefix + '-' + side, .4)
+                    use()
+                    if side == closed:
+                        capture('regional-' + prefix + '-wrong-side', .5)
+                        refused = expect(fieldVariant='BROOD', fieldCuts=64, fieldCondition=100)
+                        assert set(refused['fieldCutCells']) == prepared
+                released = expect(fieldVariant='BROOD', fieldCuts=len(expected), fieldCondition=100)
+                assert set(released['fieldCutCells']) == expected
+                brood[opened] = {'closed': closed, 'offer': offer, 'prepared': sorted(prepared), 'released': sorted(expected)}
+                print('BROOD_CREATIVE_' + opened.upper(), len(expected), flush=True)
+                command('regional_view')
+                clean(prefix + '-open')
         if group == 5:
             command('regional_left')
             command('regional_top')
             clean('orbit-top')
+            command('regional_right')
+            command('regional_top')
+            targets = [('north', 8, 4), ('west', 4, 11), ('east', 11, 11)]
+            starts = {}
+            expected_sizes = {1272: 43, 3060: 31, 3067: 31}
+            reference_masks = {}
+            for offset, (first, _, _) in enumerate(targets):
+                prefix = 'star-' if not offset else f'star-first-{first}-'
+                if offset:
+                    command('regional_star_reset')
+                    key(3)
+                    expect(fieldHeld='find', fieldModel='examplemod:starfall_geode', fieldFloor=True)
+                    use()
+                    expect(fieldVariant='STARFALL', fieldCuts=0, fieldCondition=100, starArrival='none')
+                    time.sleep(3.4)
+                    command('regional_top')
+                clean(prefix + 'before')
+                key(6)
+                cuts = set()
+                starfall = []
+                for side, x, z in targets[offset:] + targets[:offset]:
+                    command('regional_star_' + side)
+                    hit = x + 15 * 16 + z * 256
+                    aim = expect(fieldVariant='STARFALL', fieldRole=3, fieldReady=True, fieldFace='UP',
+                                 fieldHit=hit, fieldRisk=0, fieldCuts=len(cuts),
+                                 starArrival=first if cuts else 'none')
+                    mask = set(aim['fieldPreviewCells'])
+                    assert mask.isdisjoint(cuts) and hit in mask and len(mask) == aim['fieldPreview'], aim
+                    assert len(mask) == expected_sizes[hit], (first, hit, len(mask))
+                    if offset:
+                        assert mask == reference_masks[hit], (first, hit, mask ^ reference_masks[hit])
+                    else:
+                        reference_masks[hit] = mask
+                    if len(starfall) == 2:
+                        command('regional_arc_' + first)
+                        clean(prefix + 'approach-before')
+                        command('regional_star_' + side)
+                        expect(fieldHit=hit, fieldFace='UP', fieldCuts=len(cuts), starArrival=first)
+                    capture('regional-' + prefix + side, .4)
+                    use()
+                    cuts.update(mask)
+                    after = expect(fieldVariant='STARFALL', fieldCuts=len(cuts), fieldCondition=100,
+                                   starArrival=first, fieldHit=hit - 3 * 16)
+                    assert set(after['fieldCutCells']) == cuts, after
+                    starfall.append({'hit': hit, 'cells': sorted(mask), 'arrival': after['starArrival']})
+                    capture('regional-' + prefix + side + '-after', .5)
+                key(9)
+                command('regional_top')
+                expect(fieldHeld='empty', fieldVariant='STARFALL', fieldCuts=len(cuts), starArrival=first)
+                clean(prefix + 'ready')
+                settled = expect(fieldHeld='empty', fieldVariant='STARFALL', fieldCuts=105,
+                                 fieldCondition=100, starArrival=first)
+                assert set(settled['fieldCutCells']) == cuts, (first, settled)
+                assert len(cuts) == 105, (first, len(cuts))
+                if offset:
+                    assert cuts == reference, first
+                else:
+                    reference = cuts.copy()
+                command('regional_arc_' + first)
+                clean(prefix + 'approach')
+                command('regional_top')
+                starts[first] = starfall
+                print('STARFALL_PREPARED', [(s['hit'], len(s['cells']), s['arrival']) for s in starfall], flush=True)
+            counts['starfall'] = len(reference)
+
+            # Replace the third sample with an ambiguous pre-arrival save.
+            command('regional_star_legacy')
+            key(3)
+            expect(fieldHeld='find', fieldFloor=True)
+            use()
+            expect(fieldVariant='STARFALL', fieldCuts=105, starArrival='none')
+            key(9)
+            command('regional_top')
+            clean('star-legacy')
+            controls = []
+
+            def roof(label, arrival, hit, blocked=False):
+                state = expect(fieldHeld='empty', fieldVariant='STARFALL', fieldFace='UP',
+                               fieldHit=hit, fieldCuts=105, fieldCondition=100,
+                               starArrival=arrival, starBlocked=blocked)
+                assert set(state['fieldCutCells']) == reference, label
+                capture('regional-star-' + label, .5)
+                controls.append([label, arrival, hit, blocked])
+                return state
+
+            pad = 8 + 12 * 16 + 8 * 256
+            command('regional_star_north')
+            roof('choose', 'none', 1224)
+            use()
+            roof('chosen', 'north', 1224)
+            command('regional_star_block')
+            command('regional_top')
+            roof('pad', 'north', pad, True)
+            use()
+            time.sleep(.6)
+            roof('blocked', 'north', pad, True)
+            command('regional_star_west')
+            roof('redirect', 'north', 3012, True)
+            use()
+            roof('redirected', 'west', 3012, True)
+            command('regional_top')
+            ready = roof('confirm', 'west', pad, True)
+            released = reference | {i for i in ready['starRock']
+                                    if i % 16 in (0, 15) or i // 256 in (0, 15) or i // 16 % 16 >= 9}
+            assert len(released) > len(reference)
+            use()
+            for stage in ('released', 'repeat'):
+                after = expect(fieldVariant='STARFALL', fieldCondition=100, fieldCuts=len(released),
+                               starArrival='none', starBlocked=True)
+                assert set(after['fieldCutCells']) == released, stage
+                capture('regional-star-' + stage, .5)
+                if stage == 'released':
+                    use()
+                    time.sleep(.6)
+            command('regional_star_clear')
+            expect(starBlocked=False)
+            star_release = len(released)
+            print('STARFALL_CONTROLS', controls, 'released', star_release, flush=True)
         if group == 6:
             command('regional_left')
             command('regional_stalk')
@@ -547,8 +899,67 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
     assert len(set(names)) == 31 and all(name.endswith('Ancient Geode') for name in names), names
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'regional', 'pass': True, 'shells': names, 'river': river, 'cinder': cinder, 'amber': amber,
+        'starfall': starts['north'], 'starfallStarts': starts, 'starfallControls': controls,
+        'starfallReleaseCuts': star_release,
+        'cindercoil': coil, 'broodCreative': brood, 'sapwing': trip,
+        'amberReverse': amber_reverse, 'amberCells': {k: sorted(v) for k, v in masks.items()},
         'mycelial': mycelial, 'lichen': lichen, 'rosin': rosin, 'previewEqualsRemoval': counts,
         'truffle': truffle, 'bog': bog, 'saltmarsh': saltmarsh, 'sundew': sundew,
         'condition': 100, 'refusalFree': True,
     }, indent=2))
     print('REGIONAL_NATIVE_PASS', counts, flush=True)
+
+    # A single compact comparison for reviewers who cannot open the full Actions ZIP.
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        stages = ('legacy', 'choose', 'chosen', 'pad', 'blocked', 'redirect', 'redirected', 'confirm', 'released', 'repeat')
+        paths = [str(qa / 'captures' / f'regional-star-{stage}.png') for stage in stages]
+        sheet = subprocess.check_output([
+            'montage', *paths, '-tile', '2x5', '-geometry', '576x324+1+1',
+            '-background', 'black', '-quality', '88', 'jpg:-'])
+        data = base64.b64encode(sheet).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_CONTROLS_PREVIEW', offset, data[offset:offset + 2048])
+        stars = [str(qa / 'captures' / f'regional-star-{stage}.png')
+                 for stage in ('before', 'north', 'north-after', 'west', 'west-after', 'east', 'east-after', 'ready')]
+        sheet = subprocess.check_output([
+            'montage', *stars, '-tile', '2x4', '-geometry', '448x252+1+1',
+            '-background', 'black', '-quality', '82', 'jpg:-'])
+        data = base64.b64encode(sheet).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_PREVIEW', offset, data[offset:offset + 2048])
+        for first in ('west', 'east'):
+            order = ('west', 'east', 'north') if first == 'west' else ('east', 'north', 'west')
+            stages = ['before', *(name for side in order for name in (side, side + '-after')), 'ready']
+            paths = [str(qa / 'captures' / f'regional-star-first-{first}-{stage}.png') for stage in stages]
+            sheet = subprocess.check_output([
+                'montage', *paths, '-tile', '2x4', '-geometry', '448x252+1+1',
+                '-background', 'black', '-quality', '82', 'jpg:-'])
+            data = base64.b64encode(sheet).decode('ascii')
+            for offset in range(0, len(data), 2048):
+                print(f'STARFALL_{first.upper()}_PREVIEW', offset, data[offset:offset + 2048])
+        approaches = [str(qa / 'captures' / f'regional-star-{prefix}approach{suffix}.png')
+                      for prefix in ('', 'first-west-', 'first-east-') for suffix in ('-before', '')]
+        sheet = subprocess.check_output([
+            'montage', *approaches, '-tile', '2x3', '-geometry', '576x324+1+1',
+            '-background', 'black', '-quality', '88', 'jpg:-'])
+        data = base64.b64encode(sheet).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_ARCS', offset, data[offset:offset + 2048])
+        # Compare the same top view after the hint fades, in north, west, east order.
+        roofs = [str(qa / 'captures' / f'regional-star-{prefix}ready.png')
+                 for prefix in ('', 'first-west-', 'first-east-')]
+        strip = subprocess.check_output([
+            'convert', *roofs, '-gravity', 'center', '-crop', '40%x40%+0+0', '+repage',
+            '+append', '-quality', '92', 'jpg:-'])
+        data = base64.b64encode(strip).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_ROOFS', offset, data[offset:offset + 2048])
+        frames = [str(qa / 'captures' / f'cindercoil-{stage}.png')
+                  for stage in ('before', 'cursor', 'interrupted', 'retry', 'hook', 'squeeze',
+                                'before-payment', 'vent', 'uncurl', 'return')]
+        preview = subprocess.check_output([
+            'montage', *frames, '-tile', '2x5', '-geometry', '448x252+1+1',
+            '-background', 'black', '-quality', '78', 'jpg:-'])
+        encoded = base64.b64encode(preview).decode('ascii')
+        for offset in range(0, len(encoded), 2048):
+            print('BROOD_PREVIEW', offset, encoded[offset:offset + 2048])

@@ -7,6 +7,7 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.RegionalCover;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
+import com.example.examplemod.StarfallArc;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ public final class SpecimenRenderer
 
   public static final class State extends BlockEntityRenderState {
     private Mesh mesh;
+    private StarfallArc arc;
     private boolean neutral;
     private int height;
     private BitSet preview;
@@ -62,7 +64,13 @@ public final class SpecimenRenderer
   @Override
   public net.minecraft.world.phys.AABB getRenderBoundingBox(SpecimenBlockEntity be) {
     int extra = be.span() - 1;
-    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, extra, extra);
+    var bounds = new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, extra, extra);
+    var arc = StarfallArc.preview(be.volume(), be.span());
+    if (arc == null) return bounds;
+    // The quadratic stays inside the convex hull of the three control points.
+    var path = new net.minecraft.world.phys.AABB(arc.entry(), arc.hover())
+        .minmax(new net.minecraft.world.phys.AABB(arc.control(), arc.hover()));
+    return bounds.minmax(path.inflate(.08).move(Vec3.atLowerCornerOf(be.getBlockPos())));
   }
 
   @Override
@@ -184,6 +192,7 @@ public final class SpecimenRenderer
     BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
     state.span = be.span();
     var volume = be.volume();
+    state.arc = StarfallArc.preview(volume, state.span);
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
     state.height = volume.height();
@@ -225,6 +234,10 @@ public final class SpecimenRenderer
   @Override
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    var arc = state.arc;
+    if (arc != null)
+      collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE),
+          (pose, vertices) -> drawApproach(arc, pose, vertices));
     poses.pushPose();
     poses.scale(state.span, state.span, state.span);
     var mesh = state.mesh;
@@ -255,6 +268,39 @@ public final class SpecimenRenderer
     poses.popPose();
   }
 
+  private static int corners(Direction d) {
+    return switch (d) {
+      case UP -> 0x2673;
+      case DOWN -> 0x0154;
+      case EAST -> 0x1375;
+      case WEST -> 0x0462;
+      case NORTH -> 0x0231;
+      case SOUTH -> 0x4576;
+    };
+  }
+
+  private static void drawApproach(StarfallArc arc, PoseStack.Pose pose, VertexConsumer vertices) {
+    // Leave the hover point open so the gold pad stays visible from directly above.
+    for (int step = 0; step < StarfallArc.SEGMENTS; step += 2) {
+      var p = arc.point(step);
+      float radius = step == 0 ? .075f : step % 8 == 0 ? .054f : .034f;
+      int color = step == 0 ? 0xffffdf79 : step % 8 == 0 ? 0xfffbf1ff : 0xffbb9aff;
+      for (var d : SIDES) {
+        int corners = corners(d);
+        for (int shift = 12; shift >= 0; shift -= 4) {
+          int c = corners >> shift;
+          vertices.addVertex(pose,
+                  (float) p.x + ((c & 1) == 0 ? -radius : radius),
+                  (float) p.y + ((c & 2) == 0 ? -radius : radius),
+                  (float) p.z + ((c & 4) == 0 ? -radius : radius))
+              .setColor(color).setUv(.5f, .5f).setOverlay(OverlayTexture.NO_OVERLAY)
+              .setLight(0x00f000f0)
+              .setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
+        }
+      }
+    }
+  }
+
   private static void draw(
       Face[] faces,
       BitSet preview,
@@ -270,15 +316,7 @@ public final class SpecimenRenderer
           cracks ? 0xffffffff : 0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
       var d = f.side();
       // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
-      int corners =
-          switch (d) {
-            case UP -> 0x2673;
-            case DOWN -> 0x0154;
-            case EAST -> 0x1375;
-            case WEST -> 0x0462;
-            case NORTH -> 0x0231;
-            case SOUTH -> 0x4576;
-          };
+      int corners = corners(d);
       float u = (d.getAxis() == Direction.Axis.X ? z(i) : x(i)) + .5f;
       float v = (d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i) * SIZE / height) + .5f;
       for (int shift = 12; shift >= 0; shift -= 4) {

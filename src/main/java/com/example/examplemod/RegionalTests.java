@@ -5,6 +5,7 @@ import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 import static net.minecraft.world.InteractionHand.OFF_HAND;
 
+import com.example.examplemod.SpecimenBlockEntity.StarfallInvitation;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -17,6 +18,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,6 +31,8 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -38,7 +43,7 @@ public final class RegionalTests extends GameTestInstance {
     var env = event.registerEnvironment(Identifier.parse("examplemod:regional_environment"));
     event.registerTest(Identifier.parse("examplemod:regional_excavation"), new RegionalTests(
         new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
-            150, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
+            500, 0, true, Rotation.NONE, false, 1, 1, false, 0)));
   }
 
   private RegionalTests(TestData<Holder<TestEnvironmentDefinition<?>>> data) { super(data); }
@@ -74,7 +79,374 @@ public final class RegionalTests extends GameTestInstance {
     verifyLayers(h);
     verifyPreparedNest(h);
     verifyTreatment(h);
-    verifyLanding(h);
+    verifyLanding(h, 3, GameType.SURVIVAL);
+  }
+
+  private static void verifyStarfallArc(GameTestHelper h, SpecimenVolume pair, SpecimenVolume prepared) {
+    var level = h.getLevel();
+    var origin = h.absolutePos(new BlockPos(3, 1, 4));
+    for (int span = 1; span <= 3; span++) {
+      for (var side : new Direction[] {NORTH, Direction.WEST, Direction.EAST}) {
+        // Keep the inflated entry inside the eight-block test structure on both sides.
+        var corner = span == 3 && side == Direction.EAST ? origin.west() : origin;
+        var center = Vec3.atLowerCornerOf(corner).add(span * .5, span + .5, span * .5);
+        var arc = StarfallArc.from(corner, span, side);
+        var preview = StarfallArc.preview(prepared.redirectStarfall(side), span);
+        check(h, preview != null && preview.equals(StarfallArc.from(BlockPos.ZERO, span, side)),
+            "Preview uses the flight curve in local coordinates " + side + " at span " + span);
+        check(h, arc.point(0).equals(center.add(side.getStepX() * (2 + span * .5), 1.5,
+            side.getStepZ() * (2 + span * .5))) && arc.point(StarfallArc.SEGMENTS).equals(center)
+            && arc.clear(level), "Clear Starfall approach " + side + " at span " + span);
+      }
+    }
+    check(h, StarfallArc.preview(pair, 1) == null && StarfallArc.preview(prepared, 1) == null,
+        "No flight preview for unfinished stars or an unassigned legacy save");
+    var selected = prepared.redirectStarfall(NORTH);
+    check(h, StarfallArc.confirm(level, origin, 1, pair, pair) == pair
+        && StarfallArc.confirm(level, origin, 1, prepared, null) == prepared
+        && StarfallArc.confirm(level, origin, 1, prepared, prepared) == prepared,
+        "Incomplete stars and unassigned old saves cannot release");
+    var north = StarfallArc.from(origin, 1, NORTH);
+    var west = StarfallArc.from(origin, 1, Direction.WEST);
+    var bend = origin.offset(1, 2, -1);
+    var wing = origin.offset(1, 1, -2);
+    var corner = origin.above(3);
+    var roof = origin.above();
+    check(h, north.point(StarfallArc.SEGMENTS / 2).equals(
+        Vec3.atLowerCornerOf(origin).add(1.5, 2.125, -.875)), "North bows east of the chord");
+    try {
+      level.setBlockAndUpdate(corner, Blocks.STONE.defaultBlockState());
+      check(h, north.clear(level), "Unused corner of the enclosing box remains buildable");
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+      check(h, !north.clear(level) && west.clear(level), "Late obstruction blocks only the chosen bend");
+      check(h, StarfallArc.confirm(level, origin, 1, selected, selected) == selected,
+          "Stone placed after preview preserves the prepared stars");
+      var redirected = selected.redirectStarfall(Direction.WEST);
+      var opened = StarfallArc.confirm(level, origin, 1, redirected, redirected);
+      check(h, west.equals(StarfallArc.from(origin, 1, redirected.arrival()))
+          && StarfallArc.preview(redirected, 1).equals(StarfallArc.from(BlockPos.ZERO, 1, Direction.WEST))
+          && StarfallArc.preview(opened, 1) == null, "Preview follows redirect and clears on release");
+      check(h, opened != redirected && opened.condition() == prepared.condition()
+          && Arrays.equals(opened.cuts(), RegionalChallenge.STARFALL.release(prepared).cuts())
+          && StarfallArc.confirm(level, origin, 1, opened, redirected) == opened,
+          "A free redirect around stone releases the original roof exactly once");
+      level.removeBlock(bend, false);
+      var back = redirected.redirectStarfall(NORTH);
+      check(h, StarfallArc.confirm(level, origin, 1, back, selected) == back
+          && StarfallArc.confirm(level, origin, 1, back, back) != back,
+          "Returning to north requires a fresh invitation");
+      check(h, StarfallArc.confirm(level, origin, 1, redirected, selected) == redirected,
+          "A stale north approach cannot finish a west invitation even after repairs");
+      check(h, north.clear(level), "The same approach recovers without repacking");
+      level.setBlockAndUpdate(wing, Blocks.STONE.defaultBlockState());
+      check(h, !north.clear(level), "Lower edge clips stone while the center line misses");
+      level.removeBlock(wing, false);
+      level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+      check(h, !north.clear(level) && !west.clear(level), "Shared hover must also be clear");
+    } finally {
+      level.removeBlock(wing, false);
+      level.removeBlock(roof, false);
+      level.removeBlock(bend, false);
+      level.removeBlock(corner, false);
+    }
+  }
+
+  private static void verifyOrbitFlight(GameTestHelper h, SpecimenBlockEntity study) {
+    var level = h.getLevel();
+    var saved = study.pickup();
+    int strokes = study.strokes();
+    var pos = study.getBlockPos();
+    var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    bat.setNoAi(true);
+    bat.setNoGravity(true);
+    bat.setResting(false);
+    var arc = StarfallArc.from(pos, study.span(), study.volume().arrival());
+    var entry = arc.entry().add(0, -bat.getBbHeight() / 2, 0);
+    var bend = BlockPos.containing(arc.point(16));
+    var other = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    other.setNoAi(true);
+    other.setNoGravity(true);
+    other.setResting(false);
+    long tick = level.getGameTime();
+    try {
+      bat.setPos(entry);
+      var blocked = new OrbitFlight(bat, study);
+      check(h, !blocked.advance(++tick) && !blocked.finished() && level.getBlockState(bend).isAir(),
+          "Start the approach before blocking the bend");
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+      check(h, !blocked.advance(++tick) && blocked.finished() && ItemStack.matches(saved, study.pickup()),
+          "A mid-flight obstruction cancels without opening");
+      level.removeBlock(bend, false);
+      check(h, !blocked.advance(++tick) && blocked.finished(), "A cancelled trip stays cancelled");
+
+      bat.setPos(entry);
+      var stale = new OrbitFlight(bat, study);
+      var side = study.volume().arrival();
+      check(h, !stale.advance(++tick) && !stale.finished()
+          && new StarfallInvitation(study).redirect(side == Direction.EAST ? NORTH : Direction.EAST)
+          && new StarfallInvitation(study).redirect(side)
+          && !stale.advance(++tick) && stale.finished() && ItemStack.matches(saved, study.pickup()),
+          "Redirecting back cannot revive an airborne invitation");
+
+      bat.setPos(entry);
+      var displaced = new OrbitFlight(bat, study);
+      check(h, !displaced.advance(++tick) && !displaced.finished(), "Enter the arc before displacement");
+      bat.setPos(entry);
+      check(h, !displaced.advance(++tick) && displaced.finished() && bat.position().equals(entry)
+          && ItemStack.matches(saved, study.pickup()), "Do not snap a displaced helper back to the arc");
+
+      var trip = new OrbitFlight(bat, study);
+      other.setPos(entry);
+      var rival = new OrbitFlight(other, study);
+      var before = study.volume();
+      for (int i = 1; i <= StarfallArc.SEGMENTS; i++)
+        check(h, !trip.advance(++tick) && !trip.advance(tick) && !trip.finished()
+            && !rival.advance(tick) && !rival.finished() && study.volume() == before
+            && bat.getBoundingBox().getCenter().distanceToSqr(arc.point(i)) < 1e-8,
+            "Follow the preview without releasing at segment " + i);
+      int opened = 0;
+      for (int i = 0; i < 16 && !trip.finished(); i++) {
+        if (trip.advance(++tick)) opened++;
+        check(h, !rival.advance(tick) && rival.finished() == trip.finished(),
+            "The competing trip stays active until the first delivery");
+      }
+      var expected = saved.copy();
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(before), strokes);
+      check(h, opened == 1 && trip.finished() && !trip.advance(++tick) && !rival.advance(tick)
+          && Math.abs(bat.getY() - pos.getY() - study.span() * 13.0 / before.height()) < 1e-6
+          && ItemStack.matches(expected, study.pickup()), "Touch the roof and deliver once at span " + study.span());
+      study.place(saved);
+    } finally {
+      bat.discard();
+      other.discard();
+      if (level.getBlockState(bend).is(Blocks.STONE)) level.removeBlock(bend, false);
+    }
+  }
+
+  private static void verifyLargeStarfall(GameTestHelper h, ItemStack sample, SpecimenVolume prepared, int span) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 1, 4));
+    var last = pos.offset(span - 1, span - 1, span - 1);
+    var state = ExampleMod.SPECIMEN.get().defaultBlockState();
+    var damaged = prepared.withCuts(BitSet.valueOf(prepared.cuts()), 12, false).redirectStarfall(NORTH);
+    var packed = GeodeItem.sized(sample.copy(), span);
+    SpecimenBlockEntity.write(packed, damaged, 7);
+    try {
+      // Leave the far upper corner out during assembly. Mining it later would destroy the owner too.
+      for (var part : BlockPos.betweenClosed(pos, last)) {
+        if (part.equals(last)) continue;
+        int index = GeodeFootprint.index(pos, part, span);
+        level.setBlockAndUpdate(part.immutable(), state.setValue(GeodeFootprint.SECTION,
+            GeodeFootprint.start(span) + index));
+      }
+      var study = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      study.place(packed);
+      var original = study.volume();
+      var incomplete = new StarfallInvitation(study);
+      check(h, study.span() == span && study.volume().condition() == 88 && study.volume().arrival() == NORTH
+          && level.getBlockState(last).isAir() && StarfallArc.from(pos, span, NORTH).clear(level)
+          && !GeodeFootprint.accessible(level, pos, span, null)
+          && !incomplete.confirm() && study.volume() == original && !incomplete.redirect(Direction.WEST)
+          && study.volume() == original && level.getBlockEntity(pos) == study && !study.isRemoved()
+          && ItemStack.matches(packed, study.pickup()),
+          "A missing corner blocks both actions despite a clear flight at span " + span);
+
+      level.setBlockAndUpdate(last, state.setValue(GeodeFootprint.SECTION,
+          GeodeFootprint.start(span) + GeodeFootprint.index(pos, last, span)));
+      var west = damaged.redirectStarfall(Direction.WEST);
+      var expected = packed.copy();
+      SpecimenBlockEntity.write(expected, west, 7);
+      check(h, GeodeFootprint.accessible(level, pos, span, null)
+          && new StarfallInvitation(study).redirect(Direction.WEST) && study.volume().condition() == 88
+          && study.volume().arrival() == Direction.WEST && ItemStack.matches(expected, study.pickup()),
+          "Completing the footprint allows a free redirect at span " + span);
+      verifyOrbitFlight(h, study);
+      var saved = study.pickup();
+      var flight = new StarfallInvitation(study);
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(west), 7);
+      check(h, GeodeItem.span(saved) == span && !ItemStack.matches(saved, expected)
+          && flight.confirm() && !flight.confirm() && study.volume().condition() == 88
+          && study.strokes() == 7 && ItemStack.matches(expected, study.pickup()),
+          "Release preserves damage, wear, size and find at span " + span);
+    } finally {
+      level.removeBlock(pos, false);
+    }
+  }
+
+  private static void verifyPlacedStarfall(GameTestHelper h, ItemStack sample, SpecimenVolume prepared) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 1, 4));
+    var bend = pos.offset(1, 2, -1);
+    var state = ExampleMod.SPECIMEN.get().defaultBlockState();
+    var legacy = sample.copy();
+    SpecimenBlockEntity.write(legacy, prepared, 3);
+    try {
+      level.setBlockAndUpdate(pos, state);
+      var study = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      study.place(legacy);
+      var unassigned = new StarfallInvitation(study);
+      check(h, !unassigned.confirm() && unassigned.redirect(NORTH), "Choose a side on an old roof");
+      verifyOrbitFlight(h, study);
+      check(h, new StarfallInvitation(study).redirect(Direction.EAST), "Choose the east flight");
+      verifyOrbitFlight(h, study);
+      check(h, new StarfallInvitation(study).redirect(NORTH), "Restore the north approach");
+      var north = new StarfallInvitation(study);
+      var saved = study.pickup();
+      check(h, study.volume().arrival() == NORTH && !north.redirect(NORTH)
+          && north.redirect(Direction.WEST) && new StarfallInvitation(study).redirect(NORTH)
+          && !north.confirm() && !north.redirect(Direction.EAST) && ItemStack.matches(saved, study.pickup()),
+          "Returning to the same side leaves the first invitation stale");
+      var stale = new StarfallInvitation(study);
+      level.removeBlock(pos, false);
+      level.setBlockAndUpdate(pos, state);
+      var replacement = (SpecimenBlockEntity) level.getBlockEntity(pos);
+      replacement.place(saved);
+      check(h, !stale.confirm() && !stale.redirect(Direction.EAST) && ItemStack.matches(saved, replacement.pickup()),
+          "Repacking at the same position invalidates the old owner");
+      var blocked = new StarfallInvitation(replacement);
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+      check(h, !blocked.confirm() && ItemStack.matches(saved, replacement.pickup())
+          && blocked.redirect(Direction.WEST), "A late obstruction preserves the roof and allows a free redirect");
+      var expected = legacy.copy();
+      SpecimenBlockEntity.write(expected, prepared.redirectStarfall(Direction.WEST), 3);
+      check(h, ItemStack.matches(expected, replacement.pickup()), "Only the selected side changed");
+      var west = new StarfallInvitation(replacement);
+      var rival = new StarfallInvitation(replacement);
+      SpecimenBlockEntity.write(expected, RegionalChallenge.STARFALL.release(prepared), 3);
+      check(h, west.confirm() && !west.confirm() && !rival.confirm()
+          && ItemStack.matches(expected, replacement.pickup()), "One release preserves wear and the sealed find");
+
+      level.removeBlock(bend, false);
+      replacement.place(legacy);
+      check(h, StarfallArc.from(pos, 1, NORTH).clear(level), "Test control denials with a clear approach");
+      var player = h.makeMockServerPlayerInLevel();
+      player.setGameMode(GameType.SURVIVAL);
+      int pad = cell(8, 12, 8);
+      int socket = cell(8, 12, 4);
+      var aim = regionalTarget(h, player, replacement, socket, Direction.UP);
+      player.getAbilities().mayBuild = false;
+      replacement.interact(player, MAIN_HAND, aim);
+      player.getAbilities().mayBuild = true;
+      player.setPos(player.position().add(0, 8, 0));
+      replacement.interact(player, MAIN_HAND, aim);
+      check(h, ItemStack.matches(legacy, replacement.pickup()), "Require build permission and reach");
+      useRegionalTarget(h, player, replacement, socket, Direction.UP);
+      useRegionalTarget(h, player, replacement, pad, Direction.UP);
+      check(h, ItemStack.matches(saved, replacement.pickup()), "Survival can choose but cannot simulate the ray");
+      player.setGameMode(GameType.CREATIVE);
+      useRegionalTarget(h, player, replacement, cell(7, 12, 1), Direction.UP);
+      check(h, ItemStack.matches(saved, replacement.pickup()), "The mint rim cannot confirm a clear path");
+      level.setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+      useRegionalTarget(h, player, replacement, pad, Direction.UP);
+      check(h, ItemStack.matches(saved, replacement.pickup()), "A blocked pad preserves the selected roof");
+      useRegionalTarget(h, player, replacement, cell(3, 12, 10), Direction.UP);
+      check(h, replacement.volume().arrival() == Direction.WEST, "Redirect from a socket corner");
+      useRegionalTarget(h, player, replacement, cell(7, 12, 7), Direction.UP);
+      check(h, ItemStack.matches(expected, replacement.pickup()), "A pad corner confirms the clear path");
+    } finally {
+      level.removeBlock(bend, false);
+      level.removeBlock(pos, false);
+    }
+  }
+
+  private static void verifyStarfallRoof(GameTestHelper h, SpecimenVolume v) {
+    var seal = RegionalChallenge.STARFALL;
+    int[] sockets = {cell(8, 12, 4), cell(4, 12, 11), cell(11, 12, 11)};
+    int[] edges = {cell(7, 12, 1), cell(1, 12, 7), cell(14, 12, 7)};
+    Direction[] sides = {NORTH, Direction.WEST, Direction.EAST};
+    int pad = cell(7, 12, 7);
+    check(h, v.material(pad) == Material.ROCK && v.exposed(pad, Direction.UP)
+        && (seal.color(v, pad) == 0xffea95) == (v.arrival() != null), "Only a chosen route lights the pad");
+    for (int i = 0; i < sides.length; i++) {
+      int socket = sockets[i], edge = edges[i];
+      boolean selected = v.arrival() == sides[i];
+      check(h, v.material(socket) == Material.ROCK && v.exposed(socket, Direction.UP)
+          && v.material(edge) == Material.ROCK && v.exposed(edge, Direction.UP)
+          && seal.color(v, socket) == (selected ? 0x65ffdb : 0x21213f)
+          && seal.color(v, socket + 1) == (selected ? 0x65ffdb : 0xb8a0ed)
+          && (seal.color(v, edge) == 0x65ffdb) == selected, "Socket and rim agree for " + sides[i]);
+    }
+  }
+
+  private static void verifyStarTrail(GameTestHelper h, SpecimenVolume v, int first, int second) {
+    // Each sample lies opposite the star of the same index (north, west, east).
+    int[] arcs = {cell(7, 12, 9), cell(11, 12, 7), cell(5, 12, 7)};
+    for (int opposite = 0; opposite < arcs.length; opposite++) {
+      int i = arcs[opposite];
+      int color = RegionalChallenge.STARFALL.color(v, i);
+      boolean active = first >= 0 && opposite != first;
+      boolean spent = second >= 0 && opposite != second;
+      check(h, v.exposed(i, Direction.UP) && (active ? color == (spent ? 0x65ffdb : 0xead6ff)
+          : color != 0x65ffdb && color != 0xead6ff), "Star trail opposite " + opposite);
+    }
+  }
+
+  private static void verifyStarfall(GameTestHelper h, SpecimenVolume raw, ItemStack sample) {
+    var seal = RegionalChallenge.STARFALL;
+    int[] stars = {cell(8, 15, 4), cell(4, 15, 11), cell(11, 15, 11)};
+    Direction[] sides = {NORTH, Direction.WEST, Direction.EAST};
+    check(h, raw.arrival() == null, "No arrival before striking a star");
+    var west = raw.work(stars[1], Direction.UP, Tool.HAMMER);
+    var legacy = new SpecimenVolume(west.cuts(), 0, false, raw.crust(), raw.pose(), raw.deposit(), false);
+    check(h, legacy.work(stars[0], Direction.UP, Tool.HAMMER).arrival() == Direction.WEST,
+        "One old star identifies the original choice");
+    var pair = west.work(stars[0], Direction.UP, Tool.HAMMER);
+    var ambiguous = new SpecimenVolume(pair.cuts(), 0, false, raw.crust(), raw.pose(), raw.deposit(), false);
+    var prepared = ambiguous.work(stars[2], Direction.UP, Tool.HAMMER);
+    check(h, ambiguous.arrival() == null && prepared.arrival() == null && seal.ready(prepared),
+        "An old pair cannot tell us which star came first");
+    verifyStarTrail(h, raw, -1, -1);
+    verifyStarTrail(h, ambiguous, -1, -1);
+    verifyStarfallRoof(h, prepared);
+    verifyStarfallArc(h, pair, prepared);
+    verifyPlacedStarfall(h, sample, prepared);
+    for (int span = 2; span <= 3; span++) verifyLargeStarfall(h, sample, prepared, span);
+    check(h, pair.redirectStarfall(Direction.EAST) == pair
+        && prepared.redirectStarfall(Direction.SOUTH) == prepared
+        && prepared.redirectStarfall(null) == prepared, "Only prepared studies accept a star side");
+    for (var side : sides) {
+      var chosen = prepared.redirectStarfall(side);
+      var packed = sample.copy();
+      SpecimenBlockEntity.write(packed, chosen, 3);
+      var restored = SpecimenBlockEntity.read(packed);
+      verifyStarfallRoof(h, restored);
+      check(h, restored.arrival() == side && restored.redirectStarfall(side) == restored
+          && restored.condition() == prepared.condition() && Arrays.equals(restored.cuts(), prepared.cuts())
+          && seal.ready(restored), "Old prepared studies can choose and pack any side");
+    }
+    for (int first = 0; first < 3; first++) {
+      for (int step : new int[] {1, 2}) {
+        var v = raw;
+        var expected = new BitSet();
+        for (int n = 0; n < 3; n++) {
+          int hit = stars[(first + step * n) % 3];
+          check(h, seal.release(v) == v && v.work(hit, Direction.UP, Tool.DRILL) == v,
+              "No early release or drill selection");
+          var shot = v.preview(hit, Direction.UP, Tool.HAMMER);
+          check(h, shot.changes() && !expected.intersects(shot.cells()), "One fresh star per stroke");
+          expected.or(shot.cells());
+          var packed = sample.copy();
+          SpecimenBlockEntity.write(packed, v.work(hit, Direction.UP, Tool.HAMMER), n + 1);
+          v = SpecimenBlockEntity.read(packed);
+          verifyStarTrail(h, v, n == 2 ? -1 : first, n == 1 ? (first + step) % 3 : -1);
+          check(h, v.arrival() == sides[first] && v.condition() == 100
+              && BitSet.valueOf(v.cuts()).equals(expected) && seal.ready(v) == (n == 2),
+              "Packed Starfall keeps the first approach and exact preview after stroke " + (n + 1));
+        }
+        verifyStarfallRoof(h, v);
+        var alternate = sides[(first + step) % 3];
+        var packedAgain = sample.copy();
+        SpecimenBlockEntity.write(packedAgain, v.redirectStarfall(alternate), 3);
+        var redirected = SpecimenBlockEntity.read(packedAgain);
+        verifyStarfallRoof(h, redirected);
+        check(h, redirected.arrival() == alternate && redirected.condition() == v.condition()
+            && Arrays.equals(redirected.cuts(), v.cuts()), "Redirect without further excavation");
+        var opened = seal.release(redirected);
+        check(h, opened != redirected && opened.arrival() == null && seal.release(opened) == opened
+            && opened.redirectStarfall(alternate) == opened && Arrays.equals(opened.cuts(), seal.release(v).cuts()),
+            "One lift consumes the approach");
+      }
+    }
   }
 
   private static void verifyChallenge(GameTestHelper h, SpecimenVolume v, ItemStack sample) {
@@ -139,6 +511,7 @@ public final class RegionalTests extends GameTestInstance {
       case MYCELIAL -> v.work(cell(4, 9, 0), NORTH, brush).material(cell(4, 15, 4)) == Material.AIR;
       default -> false;
     };
+    if (v.deposit() == Deposit.STARFALL) verifyStarfall(h, v, sample);
     if (v.deposit() == Deposit.ORBIT && v.pose() == Pose.FLAT) {
       var chipped = v.work(cell(3, 13, 6), up, hammer)
           .work(cell(10, 11, 1), up, hammer).work(cell(7, 6, 12), up, hammer);
@@ -150,8 +523,13 @@ public final class RegionalTests extends GameTestInstance {
     check(h, cue, "Expected distinct opening cue for " + v.deposit());
   }
 
+  private static void stationCaller(ServerPlayer player, BlockPos feet) {
+    player.setDeltaMovement(Vec3.ZERO);
+    player.setPos(Vec3.atBottomCenterOf(feet));
+  }
+
   // A bat supplies a real bounding box and server clock. Neither bat has helper AI.
-  private static void verifyLanding(GameTestHelper h) {
+  private static void verifyLanding(GameTestHelper h, int span, GameType mode) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(1, 1, 1));
     var sample = RegionalStudies.layered(42, Deposit.AMBER, GeodeShell.MICA);
@@ -160,16 +538,16 @@ public final class RegionalTests extends GameTestInstance {
     var prepared = exposed.work(cell(4, 15, 8), Direction.UP, Tool.BRUSH)
         .work(cell(11, 15, 8), Direction.UP, Tool.BRUSH);
     check(h, RegionalChallenge.AMBER.ready(prepared), "Peel the cap before preparing the landing");
-    GeodeItem.sized(sample, 3);
+    GeodeItem.sized(sample, span);
     SpecimenBlockEntity.write(sample, prepared, route.strokes() + 2);
     level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState()
-        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(3)));
-    GeodeFootprint.fill(level, pos, 3);
+        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(span)));
+    GeodeFootprint.fill(level, pos, span);
     var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
     be.place(sample);
     var saved = be.pickup();
-    check(h, GeodeItem.span(saved) == 3 && be.strokes() == route.strokes() + 2,
-        "Keep the massive footprint and cap plus brush wear");
+    check(h, GeodeItem.span(saved) == span && be.strokes() == route.strokes() + 2,
+        "Keep the selected footprint and cap plus brush wear");
     var expected = saved.copy();
     SpecimenBlockEntity.write(expected, RegionalChallenge.AMBER.release(prepared), route.strokes() + 2);
     var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
@@ -179,54 +557,483 @@ public final class RegionalTests extends GameTestInstance {
     other.setNoAi(true);
     other.setNoGravity(true);
     var caller = h.makeMockServerPlayerInLevel();
-    caller.setGameMode(GameType.SURVIVAL);
-    caller.setPos(Vec3.atCenterOf(pos.north()));
+    caller.setGameMode(mode);
+    stationCaller(caller, pos.north());
     var offer = new ItemStack(Items.HONEYCOMB, 2);
     caller.setItemInHand(MAIN_HAND, offer);
+    if (span == 2) caller.setItemInHand(OFF_HAND, new ItemStack(Items.HONEYCOMB));
     var landing = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
-    var rival = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
-    var feet = new Vec3(pos.getX() + 1.15, pos.getY() + 42.0 / 17, pos.getZ() + 1.5);
-    var obstruction = pos.offset(0, 3, 1);
+    var second = span == 3 ? h.makeMockServerPlayerInLevel() : caller;
+    if (span == 3) {
+      second.setGameMode(GameType.SURVIVAL);
+      stationCaller(second, pos.north().east(2));
+      second.setItemInHand(MAIN_HAND, new ItemStack(Items.HONEYCOMB));
+    }
+    var rival = new SpecimenBlockEntity.SapwingLanding(other, second, MAIN_HAND);
+    var feet = new Vec3(pos.getX() + (span == 3 ? 1.15 : .75),
+        pos.getY() + 14.0 * span / 17, pos.getZ() + (span == 3 ? 1.5 : .75));
+    var obstruction = pos.offset(span == 3 ? 0 : 1, span, 1);
     int hold = SpecimenBlockEntity.SapwingPull.HOLD;
+    if (span == 3) {
+      h.runAfterDelay(1, () -> {
+        other.setPos(feet.add(.70, 0, 0));
+        other.setOnGround(true);
+        check(h, !rival.tick(be) && rival.contactTicks() == 1, "The second bat can claim a free study");
+      });
+      h.runAfterDelay(2, () -> {
+        bat.setPos(feet);
+        bat.setOnGround(true);
+        check(h, !landing.tick(be) && landing.contactTicks() == 0,
+            "A contender must allow the owner its entire next tick");
+        // Skip the owner's tick. The four rounds start on the next server tick.
+      });
+    }
+    var perch = pos.offset(3, 1, 0);
+    var wall = perch.west().above();
+    if (span == 2) {
+      var flight = new SpecimenBlockEntity.SapwingLanding(bat, caller, MAIN_HAND);
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      level.setBlockAndUpdate(perch, Blocks.STONE.defaultBlockState());
+      check(h, !flight.approach(be, perch), "A stone ledge cannot replace a log perch");
+      level.setBlockAndUpdate(perch, Blocks.OAK_LOG.defaultBlockState());
+      level.setBlockAndUpdate(perch.above(), Blocks.STONE.defaultBlockState());
+      check(h, !flight.approach(be, perch), "A covered log cannot launch the helper");
+      level.removeBlock(perch.above(), false);
+      level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+      check(h, !flight.approach(be, perch), "A wall hides the approach point from the perch");
+      level.removeBlock(wall, false);
+      // Bats have no juvenile state. Use the same ageable mob before and after maturity.
+      var pig = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 3));
+      var ageCheck = new SpecimenBlockEntity.SapwingLanding(pig, caller, MAIN_HAND);
+      pig.setBaby(true);
+      pig.setPos(bat.position());
+      pig.setOnGround(true);
+      check(h, pig.isBaby() && !ageCheck.approach(be, perch), "A juvenile cannot accept an invitation");
+      pig.setBaby(false);
+      pig.setPos(bat.position());
+      pig.setOnGround(true);
+      check(h, ageCheck.approach(be, perch), "An adult can accept from the same log");
+      ageCheck.cancel();
+      pig.discard();
+      check(h, flight.approach(be, perch), "A clear log permits an invitation");
+      // A second valid target isolates actor contention from study contention.
+      var adjacent = pos.south(2);
+      level.setBlockAndUpdate(adjacent, level.getBlockState(pos));
+      GeodeFootprint.fill(level, adjacent, span);
+      var neighbor = (SpecimenBlockEntity) level.getBlockEntity(adjacent);
+      neighbor.place(saved.copy());
+      var untouched = neighbor.pickup();
+      var guest = h.makeMockServerPlayerInLevel();
+      guest.setGameMode(mode);
+      stationCaller(guest, pos.north().east(2));
+      guest.setItemInHand(MAIN_HAND, new ItemStack(Items.HONEYCOMB));
+      other.setPos(bat.position());
+      other.setOnGround(true);
+      var sameCaller = new SpecimenBlockEntity.SapwingLanding(other, caller, MAIN_HAND);
+      var sameHelper = new SpecimenBlockEntity.SapwingLanding(bat, guest, MAIN_HAND);
+      var independent = new SpecimenBlockEntity.SapwingLanding(other, guest, MAIN_HAND);
+      check(h, !sameHelper.approach(neighbor, perch) && !sameCaller.approach(neighbor, perch),
+          "Neither a second caller nor a second bat may split an invitation across studies");
+      check(h, independent.approach(neighbor, perch) && flight.approach(be, perch),
+          "Independent invitations can fly concurrently");
+      independent.cancel();
+      caller.setItemInHand(MAIN_HAND, offer.copy());
+      check(h, !flight.approach(be, perch) && sameCaller.approach(neighbor, perch),
+          "Replacing the stack ends the old offer and immediately frees the caller");
+      flight.cancel();
+      check(h, !flight.approach(be, perch) && sameCaller.approach(neighbor, perch)
+          && sameHelper.approach(be, perch),
+          "A stale cancellation cannot evict a successor or prevent reuse of the first helper");
+      sameCaller.cancel();
+      sameHelper.cancel();
+      check(h, ItemStack.matches(saved, be.pickup()) && ItemStack.matches(untouched, neighbor.pickup())
+          && ItemStack.matches(offer, caller.getMainHandItem()) && offer.getCount() == 2
+          && guest.getMainHandItem().getCount() == 1, "Interrupted invitations preserve both studies and offers");
+      bat.setPos(feet);
+      bat.setOnGround(true);
+      check(h, !landing.tick(be) && landing.contactTicks() == 1, "Start a fresh contact");
+      be.place(saved.copy());
+      check(h, sameCaller.approach(neighbor, perch), "Replacing a study frees its caller");
+      sameCaller.cancel();
+      check(h, !landing.tick(be) && landing.contactTicks() == 1 && !sameCaller.approach(neighbor, perch),
+          "A restarted contact must reclaim the caller after the previous preparation expired");
+      landing.cancel();
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      level.removeBlock(adjacent, false);
+      caller.setItemInHand(MAIN_HAND, offer);
+      check(h, flight.approach(be, perch), "Reinvite the first pair from the log");
+      other.setPos(feet);
+      other.setOnGround(true);
+      check(h, !rival.tick(be) && rival.contactTicks() == 0, "Reserve before the first landing");
+      var wing = wall.south();
+      var start = bat.position();
+      var hover = start.add(-2.5, .125, .5);
+      var travel = hover.subtract(start);
+      var body = bat.getBoundingBox();
+      level.setBlockAndUpdate(wing.east(), Blocks.STONE.defaultBlockState());
+      bat.setPos(start.add(travel.scale(.1)));
+      bat.setOnGround(false);
+      check(h, flight.approach(be, perch) && flight.contactTicks() == 0,
+          "A stone beside the diagonal flight leaves room to pass");
+      level.removeBlock(wing.east(), false);
+      level.setBlockAndUpdate(wing, Blocks.STONE.defaultBlockState());
+      var eye = start.add(0, bat.getEyeHeight(), 0);
+      check(h, level.clip(new ClipContext(eye, hover, ClipContext.Block.COLLIDER,
+          ClipContext.Fluid.NONE, bat)).getType() == HitResult.Type.MISS
+          && level.noCollision(bat, body) && level.noCollision(bat, bat.getBoundingBox())
+          && level.noCollision(bat, body.move(travel))
+          && !level.noCollision(bat, body.move(travel.scale(.6))),
+          "Only the passing wing clips the stone, with clear sight and endpoints");
+      check(h, !flight.approach(be, perch) && flight.contactTicks() == 0
+          && ItemStack.matches(saved, be.pickup()) && offer.getCount() == 2,
+          "A blocked flight cancels before payment or release");
+      check(h, !rival.tick(be) && rival.contactTicks() == 1,
+          "The rival can claim the study on the same tick as cancellation");
+      rival.cancel();
+      bat.setPos(start);
+      bat.setOnGround(true);
+      check(h, !flight.approach(be, perch), "A clipped wing prevents departure too");
+      level.removeBlock(wing, false);
+      check(h, flight.approach(be, perch), "Clearing the flight permits a new departure");
+      // A high detour crosses a temporary ceiling that never touches the planned route.
+      var high = feet.add(0, 3.5, 0);
+      var ceiling = pos.above(4);
+      bat.setPos(high);
+      bat.setOnGround(false);
+      check(h, flight.approach(be, perch), "A clear detour can renew the invitation");
+      level.setBlockAndUpdate(ceiling, Blocks.STONE.defaultBlockState());
+      var departure = bat.getBoundingBox();
+      boolean land = mode == GameType.CREATIVE;
+      bat.setPos(land ? feet : feet.add(0, 1, 0));
+      bat.setOnGround(land);
+      check(h, level.noCollision(bat, departure) && level.noCollision(bat, bat.getBoundingBox())
+          && !level.noCollision(bat, departure.move(0, -.75, 0))
+          && level.noCollision(bat, body.expandTowards(travel)),
+          "Only the actual descent crosses the ceiling");
+      check(h, !(land ? flight.tick(be) : flight.approach(be, perch))
+          && flight.contactTicks() == 0 && ItemStack.matches(saved, be.pickup())
+          && offer.getCount() == 2 && caller.getOffhandItem().getCount() == 1,
+          "A blocked detour cannot renew or begin pulling");
+      check(h, !rival.tick(be) && rival.contactTicks() == 1,
+          "The rival can land immediately after a blocked detour");
+      rival.cancel();
+      level.removeBlock(ceiling, false);
+      bat.setPos(start);
+      bat.setOnGround(true);
+      check(h, flight.approach(be, perch), "The log permits a fresh invitation after a detour");
+      var callingFrom = caller.position();
+      if (mode == GameType.SURVIVAL) {
+        bat.setPos(Vec3.atCenterOf(pos.offset(6, 4, 5)));
+        bat.setOnGround(false);
+        caller.setPos(bat.position().add(-1, 0, 0));
+      } else {
+        bat.setPos(feet);
+        bat.setOnGround(true);
+      }
+      check(h, !flight.approach(be, perch), "Leaving range or grounding must end airborne renewal");
+      caller.setPos(callingFrom);
+      check(h, !rival.tick(be) && rival.contactTicks() == 1, "An abandoned approach frees the study now");
+      rival.cancel();
+      other.setPos(Vec3.atCenterOf(pos.above(4)));
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      check(h, flight.approach(be, perch), "A fresh departure can claim the vacated study");
+      h.runAfterDelay(1, () -> {
+        bat.setPos(feet.add(0, 1, 0));
+        bat.setOnGround(false);
+        check(h, flight.approach(be, perch) && flight.contactTicks() == 0,
+            "Airborne renewal must not advance the pull");
+      });
+      for (int contact = 1; contact <= hold; contact++) {
+        int elapsed = contact;
+        h.runAfterDelay(1 + elapsed, () -> {
+          bat.setPos(feet);
+          bat.setOnGround(true);
+          if (elapsed < hold) {
+            check(h, !flight.tick(be) && flight.contactTicks() == elapsed, "Count only actual contact");
+            return;
+          }
+          if (mode == GameType.SURVIVAL) level.removeBlock(perch, false);
+          else level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+          check(h, !flight.tick(be) && flight.contactTicks() == 0
+              && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup()),
+              "Losing perch or sight on the last tick preserves both threads and payment");
+          level.removeBlock(wall, false);
+          level.removeBlock(perch, false);
+          check(h, !flight.tick(be) && flight.contactTicks() == 0, "Return to a log before retrying");
+        });
+      }
+    }
+    int delay = span == 3 ? 2 : hold + 1;
+    if (span == 2) h.runAfterDelay(delay + 3 * hold + 1, () -> {
+      caller.setItemInHand(MAIN_HAND, offer);
+      level.setBlockAndUpdate(perch, Blocks.OAK_LOG.defaultBlockState());
+      bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+      bat.setOnGround(true);
+      check(h, landing.approach(be, perch), "Reinvite from a clear perch after interruption");
+    });
+    if (span == 2) h.runAfterDelay(delay + 3 * hold + 2, () -> {
+      bat.setPos(feet.add(0, 1, 0));
+      bat.setOnGround(false);
+      check(h, landing.approach(be, perch) && landing.contactTicks() == 0,
+          "Fly clear of the log before descending to the resin");
+    });
     for (int step = 1; step <= 4 * hold; step++) {
       int tick = step;
-      h.runAfterDelay(tick, () -> {
+      h.runAfterDelay(tick + delay + (span == 2 && tick > 3 * hold ? 2 : 0), () -> {
+        // Control caller positions just like the bats, leaving hands and ownership untouched.
+        stationCaller(caller, pos.north());
+        if (span == 3) stationCaller(second, pos.north().east(2));
         if (tick == hold) level.setBlockAndUpdate(obstruction, Blocks.STONE_SLAB.defaultBlockState()
             .setValue(SlabBlock.TYPE, SlabType.TOP));
         if (tick == hold + 1) level.removeBlock(obstruction, false);
         bat.setPos(tick == 2 * hold ? feet.add(0, 1.0 / 128, 0) : feet);
         bat.setOnGround(true);
-        if (tick == hold) check(h, level.noCollision(bat, bat.getBoundingBox())
+        if (tick == hold && span == 3) check(h, level.noCollision(bat, bat.getBoundingBox())
             && !level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
             "Only the approach clips the neighboring slab");
+        // At the low corner of a two-block landing the opposite column is outside the bat.
+        if (tick == hold && span == 2)
+          check(h, level.noCollision(bat, bat.getBoundingBox().expandTowards(0, .5, 0)),
+              "Only the shared landing patch should be obstructed");
         if (tick == 3 * hold) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
-        if (tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
-        boolean opened = landing.tick(be);
-        check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
-        if (tick > 3 * hold) {
+        if (span == 3 && tick == 3 * hold + 1) caller.setItemInHand(MAIN_HAND, offer);
+        boolean compete = span == 3 && (tick == 1 || tick >= 3 * hold);
+        if (compete) {
           other.setPos(feet.add(.70, 0, 0));
           other.setOnGround(true);
-          check(h, !rival.tick(be), "A competing helper cannot take the same payment");
+          if (tick == 3 * hold + 1) rival.cancel();
+          if (tick == 4 * hold)
+            check(h, !rival.tick(be) && rival.contactTicks() == 0,
+                "Ticking first on the payment tick cannot steal the landing");
         }
-        if (tick == 4 * hold - 1)
-          check(h, landing.contactTicks() == hold - 1 && rival.contactTicks() == hold - 1,
-              "Both helpers must be one tick away from a successful pull");
+        boolean opened = landing.tick(be);
+        check(h, !landing.tick(be), "A duplicate server tick cannot earn a second pull");
+        if (span == 3 && tick == 1) {
+          check(h, landing.contactTicks() == 1 && rival.contactTicks() == 0,
+              "A missed owner tick permits a fresh takeover");
+          rival.cancel();
+        }
+        if (compete && tick == 3 * hold)
+          check(h, !rival.tick(be) && rival.contactTicks() == 1,
+              "Withdrawing the offer lets another caller start immediately from zero");
+        else if (compete && tick < 4 * hold)
+          check(h, !rival.tick(be) && rival.contactTicks() == 0,
+              "A stale cancellation or a competing landing cannot share the hold");
+        if (span == 3)
+          check(h, ItemStack.matches(second.getMainHandItem(), new ItemStack(Items.HONEYCOMB)),
+              "Only the successful caller pays");
+        if (tick % hold == 0 && tick < 4 * hold)
+          check(h, landing.contactTicks() == 0, "An interruption clears progress in " + mode);
+        String context = " (span " + span + ", " + mode + ", tick " + tick
+            + ", distance² " + caller.distanceToSqr(bat) + ", contact " + landing.contactTicks() + ")";
+        if (tick % hold != 0)
+          check(h, landing.contactTicks() == tick % hold, "Lost uninterrupted Amber contact" + context);
+        if (span == 2)
+          check(h, ItemStack.matches(caller.getItemInHand(OFF_HAND), new ItemStack(Items.HONEYCOMB)),
+              "The other hand cannot authorize or pay for a pull");
         if (tick < 4 * hold) {
           check(h, !opened && offer.getCount() == 2 && ItemStack.matches(saved, be.pickup())
               && (tick == 3 * hold ? caller.getMainHandItem().isEmpty()
                   : ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, 2))),
               "A clipped wing, wrong surface or withdrawn offer resets the entire hold at tick " + tick);
         } else {
-          check(h, opened && ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB))
-              && ItemStack.matches(expected, be.pickup()),
-              "Ten fresh server ticks on a layered massive landing must open exactly the crown");
+          int remaining = mode == GameType.CREATIVE ? 2 : 1;
+          check(h, opened, "Amber did not release" + context + ", caller alive " + caller.isAlive()
+              + ", helper alive " + bat.isAlive() + ", grounded " + bat.onGround());
+          check(h, ItemStack.matches(caller.getMainHandItem(), new ItemStack(Items.HONEYCOMB, remaining)),
+              "Expected " + remaining + " honeycomb, got " + caller.getMainHandItem() + context);
+          check(h, ItemStack.matches(expected, be.pickup()), "Only the Amber crown should change" + context);
+          long now = level.getGameTime();
+          check(h, SpecimenBlockEntity.SapwingLanding.resting(bat, now + 399)
+              && !SpecimenBlockEntity.SapwingLanding.resting(bat, now + 400)
+              && !SpecimenBlockEntity.SapwingLanding.resting(other, now),
+              "Only the successful adult rests for twenty seconds");
+          if (span == 2) {
+            be.place(saved.copy());
+            bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+            bat.setOnGround(true);
+            other.setPos(bat.position());
+            other.setOnGround(true);
+            check(h, !landing.approach(be, perch) && rival.approach(be, perch),
+                "A fresh study accepts the same caller with a different adult during rest");
+            rival.cancel();
+            if (mode == GameType.CREATIVE) {
+              other.discard();
+              caller.setGameMode(GameType.SURVIVAL);
+              verifyFlight(h, be, perch, caller, saved, expected);
+            } else level.removeBlock(perch, false);
+          }
           bat.discard();
+          if (mode == GameType.CREATIVE) return;
           other.discard();
           level.removeBlock(pos, false);
-          h.succeed();
+          // Register the next batch outside the current delayed-task iteration.
+          // Adding dozens of tasks here can cause this cleanup to run twice.
+          var next = span == 3 ? GameType.SURVIVAL : GameType.CREATIVE;
+          h.startSequence().thenExecuteAfter(1, () -> verifyLanding(h, 2, next));
         }
       });
     }
+  }
+
+  // A fresh body starts on the log. Only Minecraft collision movement can land or return it.
+  private static void verifyFlight(GameTestHelper h, SpecimenBlockEntity be, BlockPos perch,
+      ServerPlayer caller, ItemStack saved, ItemStack expected) {
+    // The bat fits under this ceiling on departure, but cannot hover .125 above home.
+    h.getLevel().setBlockAndUpdate(perch.above(2), Blocks.STONE.defaultBlockState());
+    var bat = h.spawn(EntityTypes.BAT, new BlockPos(3, 5, 3));
+    bat.setNoAi(true);
+    bat.setNoGravity(true);
+    bat.setResting(false);
+    bat.setPos(Vec3.atBottomCenterOf(perch.above()));
+    bat.setOnGround(true);
+    var offer = new ItemStack(Items.HONEYCOMB, 2);
+    caller.setItemInHand(MAIN_HAND, offer);
+    var replacement = offer.copy();
+    stationCaller(caller, be.getBlockPos().north());
+    var home = bat.position();
+    var stale = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
+    caller.setItemInHand(MAIN_HAND, replacement);
+    check(h, !stale.tick() && stale.phase() == SapwingFlight.Phase.ABORTED
+        && !stale.tick() && bat.onGround() && home.equals(bat.position()) && stale.contactTicks() == 0
+        && offer.getCount() == 2 && replacement.getCount() == 2 && ItemStack.matches(saved, be.pickup())
+        && !SpecimenBlockEntity.SapwingLanding.resting(bat, h.getLevel().getGameTime()),
+        "An identical replacement before launch needs a fresh invitation");
+    caller.setItemInHand(MAIN_HAND, offer);
+    class Trip implements Runnable {
+      SapwingFlight flight = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
+      int attempt, ticks, releases;
+      boolean interrupted;
+
+      public void run() {
+        stationCaller(caller, be.getBlockPos().north());
+        var before = bat.position();
+        int contact = flight.contactTicks();
+        boolean swap = attempt == 0 && ticks == 5;
+        if (swap) {
+          check(h, flight.phase() == SapwingFlight.Phase.OUTBOUND && !bat.onGround(), "Expected airborne swap");
+          caller.setItemInHand(MAIN_HAND, replacement);
+          interrupted = true;
+        } else if ((attempt == 1 && ticks == 5) || (attempt == 2 && contact == 9)) {
+          caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+          interrupted = true;
+        }
+        boolean opened = flight.tick();
+        if (opened) releases++;
+        String where = " trip " + attempt + " tick " + ticks + " " + flight.phase() + " " + bat.position();
+        var after = bat.position();
+        var phase = flight.phase();
+        int progress = flight.contactTicks();
+        check(h, before.distanceToSqr(after) <= .221 * .221 && phase != SapwingFlight.Phase.ABORTED,
+            "Invalid flight step" + where);
+        check(h, !flight.tick() && after.equals(bat.position()) && phase == flight.phase()
+            && progress == flight.contactTicks(), "Duplicate flight step" + where);
+        if (swap) check(h, phase == SapwingFlight.Phase.RETURN && before.equals(after),
+            "Replacement should immediately turn the helper home" + where);
+        if (opened) check(h, attempt == 3 && contact == 9 && releases == 1, "Early release" + where);
+        if (flight.contactTicks() > 0)
+          check(h, bat.onGround() && flight.contactTicks() == contact + 1, "Unsupported pull" + where);
+        check(h, replacement.getCount() == 2 && offer.getCount() == 2 - releases && ItemStack.matches(releases == 0 ? saved : expected, be.pickup())
+            && SpecimenBlockEntity.SapwingLanding.resting(bat, h.getLevel().getGameTime()) == (releases == 1),
+            "Flight changed payment, study or rest" + where);
+        if (flight.phase() == SapwingFlight.Phase.PERCHED) {
+          check(h, bat.onGround() && bat.position().distanceToSqr(Vec3.atBottomCenterOf(perch.above())) < 1e-8,
+              "Missed return" + where);
+          if (attempt == 3) {
+            check(h, releases == 1, "Retry failed" + where);
+            bat.discard();
+            h.getLevel().removeBlock(perch.above(2), false);
+            verifySapwing(h, be, perch, caller, saved, expected);
+            return;
+          }
+          check(h, interrupted && releases == 0, "Returned before interruption" + where);
+          caller.setItemInHand(MAIN_HAND, offer);
+          flight = new SapwingFlight(bat, caller, MAIN_HAND, be, perch);
+          attempt++;
+          ticks = 0;
+          interrupted = false;
+        } else ticks++;
+        h.startSequence().thenExecuteAfter(1, this);
+      }
+    }
+    h.startSequence().thenExecuteAfter(1, new Trip());
+  }
+
+  // Only set up the starting perch. The registered adult now flies on its own entity ticks.
+  private static void verifySapwing(GameTestHelper h, SpecimenBlockEntity be, BlockPos perch,
+      ServerPlayer caller, ItemStack saved, ItemStack expected) {
+    var level = h.getLevel();
+    be.place(saved.copy());
+    var home = Vec3.atBottomCenterOf(perch.above());
+    var wing = h.spawn(SapwingContent.SAPWING.get(), new BlockPos(3, 5, 3));
+    wing.setPos(home);
+    wing.setOnGround(true);
+    var offer = new ItemStack(Items.HONEYCOMB, 2);
+    class LiveTrip implements Runnable {
+      boolean retry, airborne;
+      int pulls;
+      Vec3 previous;
+
+      void invite() {
+        stationCaller(caller, be.getBlockPos().north());
+        caller.setItemInHand(MAIN_HAND, offer);
+        check(h, !wing.isBaby() && Sapwing.invite(caller, MAIN_HAND, be),
+            "An adult Sapwing should accept the prepared study from its log, retry=" + retry);
+        previous = wing.position();
+        check(h, previous.distanceToSqr(home) <= .221 * .221, "Sapwing skipped the approach at launch");
+        airborne = false;
+        pulls = 0;
+        h.startSequence().thenExecuteAfter(1, this);
+      }
+
+      public void run() {
+        stationCaller(caller, be.getBlockPos().north());
+        var phase = wing.flightPhase();
+        int progress = wing.pullTicks();
+        String where = " retry=" + retry + " " + phase + " pull=" + progress + " " + wing.position();
+        check(h, wing.isAlive() && previous.distanceToSqr(wing.position()) <= .221 * .221,
+            "Invalid Sapwing flight step" + where);
+        previous = wing.position();
+        if (phase.equals("OUTBOUND") && !wing.onGround()) airborne = true;
+        if (progress > 0) {
+          check(h, airborne && wing.onGround() && wing.amberSpan() == be.span()
+              && progress == pulls + 1 && progress <= (retry ? 10 : 5),
+              "Expected consecutive supported Sapwing pulls" + where);
+          pulls = progress;
+          if (!retry && pulls == 5) caller.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+        } else {
+          check(h, pulls == 0 || pulls == (retry ? 10 : 5), "Lost pull progress" + where);
+        }
+        boolean opened = pulls == 10;
+        check(h, offer.getCount() == (opened ? 1 : 2)
+            && (!retry && pulls == 5 ? caller.getMainHandItem().isEmpty() : caller.getMainHandItem() == offer)
+            && ItemStack.matches(opened ? expected : saved, be.pickup())
+            && SpecimenBlockEntity.SapwingLanding.resting(wing, level.getGameTime()) == opened,
+            "Sapwing changed payment, packed study or rest" + where);
+        if (!phase.equals("PERCHED")) {
+          h.startSequence().thenExecuteAfter(1, this);
+          return;
+        }
+        check(h, progress == 0 && pulls == (retry ? 10 : 5) && wing.onGround()
+            && wing.position().distanceToSqr(home) < 1e-8, "Incomplete trip or missed log" + where);
+        if (!retry) {
+          retry = true;
+          invite();
+          return;
+        }
+        be.place(saved.copy());
+        check(h, !Sapwing.invite(caller, MAIN_HAND, be) && offer.getCount() == 1
+            && ItemStack.matches(saved, be.pickup()), "A resting adult must decline a fresh study");
+        wing.discard();
+        level.removeBlock(perch, false);
+        level.removeBlock(be.getBlockPos(), false);
+        h.succeed();
+      }
+    }
+    new LiveTrip().invite();
   }
 
   // Exercise the bare puzzle and the intact base exposed under Rime in every pose.
@@ -1625,6 +2432,11 @@ public final class RegionalTests extends GameTestInstance {
 
   private static void useRegionalTarget(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
       int cell, Direction face) {
+    be.interact(player, MAIN_HAND, regionalTarget(h, player, be, cell, face));
+  }
+
+  private static BlockHitResult regionalTarget(GameTestHelper h, ServerPlayer player,
+      SpecimenBlockEntity be, int cell, Direction face) {
     var aim = Vec3.atLowerCornerOf(be.getBlockPos()).add(
         (x(cell) + .5) / SIZE, (y(cell) + .5) / be.volume().height(), (z(cell) + .5) / SIZE);
     var from = aim.add(2.5 * face.getStepX(), 2.5 * face.getStepY(), 2.5 * face.getStepZ());
@@ -1632,7 +2444,7 @@ public final class RegionalTests extends GameTestInstance {
     var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), aim,
         ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     check(h, hit.getDirection() == face && be.target(hit) == cell, "Pick the regional target from " + face);
-    be.interact(player, MAIN_HAND, hit);
+    return hit;
   }
 
   // Exercise the server contract with simulated foot positions and ticks, without spawning a mob.
@@ -1702,6 +2514,486 @@ public final class RegionalTests extends GameTestInstance {
     level.removeBlock(pos, false);
   }
 
+  // Simulate the point of contact and the server clock independently of a live creature.
+  private static void verifySingleAirway(GameTestHelper h, SpecimenBlockEntity be, Direction side) {
+    var lip = Vec3.atBottomCenterOf(be.getBlockPos()).add(.5 * side.getStepX(), 11.5 / 16, 0);
+    var other = side.getOpposite();
+    var saved = be.pickup();
+    var expected = RegionalChallenge.BROOD.release(be.volume());
+    var closed = new SpecimenBlockEntity.CindercoilCurl(be, other);
+    var stale = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < 43; i++) {
+      check(h, !closed.tick(lip.add(other.getStepX(), 0, 0), i) && !stale.tick(lip, i),
+          "No early vent on the two-drill route");
+    }
+    check(h, !closed.tick(lip.add(other.getStepX(), 0, 0), 43), "The sealed side refuses contact");
+    be.place(saved);
+    check(h, !stale.tick(lip, 43) && ItemStack.matches(saved, be.pickup()),
+        "Replacing the same study invalidates an unfinished curl");
+
+    var cuts = BitSet.valueOf(be.volume().cuts());
+    cuts.set(cell(side == Direction.WEST ? 0 : 15, 11, 8));
+    var damaged = saved.copy();
+    SpecimenBlockEntity.write(damaged, be.volume().withCuts(cuts, 0, false), 2);
+    be.place(damaged);
+    var missing = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < 44; i++)
+      check(h, !missing.tick(lip, i), "A missing lip cannot support a curl");
+
+    be.place(saved);
+    var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < 43; i++)
+      check(h, !curl.tick(lip, i), "Hold the lip through contact 43");
+    check(h, curl.tick(lip, 43) && Arrays.equals(be.volume().cuts(), expected.cuts())
+        && be.strokes() == 2 && be.volume().condition() == 100,
+        "Contact 44 releases a single prepared airway on " + side);
+  }
+
+  private static void verifyCindercoilCurl(GameTestHelper h, SpecimenBlockEntity be, Direction side) {
+    var pos = be.getBlockPos();
+    var other = side.getOpposite();
+    var lip = Vec3.atBottomCenterOf(pos).add(.5 * side.getStepX(), 11.5 / 16, 0);
+    var opposite = lip.add(other.getStepX(), 0, 0);
+    var saved = be.pickup();
+    var prepared = be.volume();
+    var nest = RegionalChallenge.BROOD;
+    check(h, nest.ready(prepared, side) && nest.ready(prepared, other), "Both passages prepared");
+    int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+    var obstruction = pos.relative(side).above();
+    var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold - 1; i++) {
+      check(h, !curl.tick(lip, i) && !curl.tick(lip, i), "Count contact once per tick");
+    }
+    h.getLevel().setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+    check(h, !curl.tick(lip, hold - 1), "An open opposite passage cannot rescue a blocked curl");
+    h.getLevel().removeBlock(obstruction, false);
+    for (int i = 0; i < hold; i++)
+      check(h, !curl.tick(lip, hold + i), "Clearing the approach needs a fresh invitation");
+
+    for (var miss : new Vec3[] {opposite, lip.add(0, 1.0 / 16, 0), lip.add(0, 0, .125),
+        lip.add(.1 * side.getStepX(), 0, 0), lip.add(-.01 * side.getStepX(), 0, 0)}) {
+      var misplaced = new SpecimenBlockEntity.CindercoilCurl(be, side);
+      for (int i = 0; i < hold; i++)
+        check(h, !misplaced.tick(miss, i), "Only outside contact with the chosen lip counts");
+    }
+    var interrupted = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold - 1; i++)
+      check(h, !interrupted.tick(lip, i), "No early release");
+    check(h, !interrupted.tick(lip, hold) && ItemStack.matches(saved, be.pickup()),
+        "A skipped tick preserves the packed study");
+
+    var retry = new SpecimenBlockEntity.CindercoilCurl(be, other);
+    var rival = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold - 1; i++)
+      check(h, !retry.tick(opposite, i) && !rival.tick(lip, i), "Separate curls cannot pool contact");
+    check(h, retry.tick(opposite, hold - 1) && !rival.tick(lip, hold - 1)
+        && !retry.tick(opposite, hold) && Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
+        && be.strokes() == 3 && be.volume().condition() == 100
+        && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(saved))
+        && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(saved)),
+        "Only the winning curl authorizes payment and the sealed find survives");
+  }
+
+  private static void verifyLargeCurl(GameTestHelper h, ItemStack packed, Direction side, int span) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(1, 1, 1));
+    level.setBlockAndUpdate(pos, ExampleMod.SPECIMEN.get().defaultBlockState()
+        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(span)));
+    GeodeFootprint.fill(level, pos, span);
+    var be = (SpecimenBlockEntity) level.getBlockEntity(pos);
+    be.place(GeodeItem.sized(packed.copy(), span));
+    var saved = be.pickup();
+    var expected = saved.copy();
+    SpecimenBlockEntity.write(expected, RegionalChallenge.BROOD.release(be.volume()), 2);
+    check(h, be.span() == span && GeodeItem.span(saved) == span && !ItemStack.matches(saved, expected),
+        "A full-size prepared nest must have a distinct release");
+
+    boolean west = side == Direction.WEST;
+    var lip = new Vec3(pos.getX() + (west ? 0 : span), pos.getY() + 11.5 * span / 16,
+        pos.getZ() + 8.5 * span / 16);
+    // On span two the animal touches z=1 but the lip reaches across z=0 too.
+    var edge = pos.offset(west ? -1 : span, span - 1, span - 2);
+    int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+    var last = span == 2 ? edge.south() : edge;
+    for (var cursor : BlockPos.betweenClosed(edge.below(), last.above())) {
+      var hazard = cursor.immutable();
+      var curl = new SpecimenBlockEntity.CindercoilCurl(be, side);
+      for (int i = 0; i < hold - 1; i++)
+        check(h, !curl.tick(lip, i), "No early release on a large nest");
+      level.setBlockAndUpdate(hazard, Blocks.LAVA.defaultBlockState());
+      check(h, !curl.tick(lip, hold - 1) && ItemStack.matches(saved, be.pickup()),
+          "Lava at " + hazard + " interrupts the final contact on " + side + " span " + span);
+      level.setBlockAndUpdate(hazard, Blocks.AIR.defaultBlockState());
+      for (int i = hold; i < 2 * hold; i++)
+        check(h, !curl.tick(lip, i), "Cooling the passage cannot resume a cancelled curl");
+    }
+    var opposite = pos.offset(west ? span : -1, span - 1, span - 2);
+    level.setBlockAndUpdate(opposite, Blocks.LAVA.defaultBlockState());
+    var retry = new SpecimenBlockEntity.CindercoilCurl(be, side);
+    for (int i = 0; i < hold; i++)
+      check(h, retry.tick(lip, i) == (i == hold - 1), "Only the selected lip needs clear access");
+    check(h, ItemStack.matches(expected, be.pickup()), "Release keeps the footprint, find and drill wear");
+    level.setBlockAndUpdate(opposite, Blocks.AIR.defaultBlockState());
+    level.removeBlock(pos, false);
+  }
+
+  private static void verifyCoilRace(GameTestHelper h, SpecimenBlockEntity be, Direction side,
+      ServerPlayer player) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var center = Vec3.atBottomCenterOf(pos);
+    var first = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 3));
+    var second = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 4));
+    first.setNoAi(true);
+    second.setNoAi(true);
+    player.setPos(Vec3.atBottomCenterOf(pos.south(3)));
+    var main = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    var off = main.copy();
+    player.setItemInHand(MAIN_HAND, main);
+    player.setItemInHand(OFF_HAND, off);
+    double dx = side.getStepX() * 2.0;
+    var lip = center.add(side.getStepX() * (.51 + first.getBbWidth() / 2), 0, .10);
+    var edge = pos.relative(side, 2).south();
+    var prior = level.getBlockState(edge);
+    try {
+      first.setPos(lip.add(dx, 0, 0));
+      second.setPos(center.add(-side.getStepX() * (.51 + second.getBbWidth() / 2), 0, 0));
+      var winner = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
+      var rival = new SpecimenBlockEntity.CindercoilContact(be, side.getOpposite(), second, player, OFF_HAND);
+      for (var hazard : java.util.List.of(Blocks.STONE, Blocks.LAVA)) {
+        level.setBlockAndUpdate(edge, hazard.defaultBlockState());
+        check(h, winner.clearSlide(0) && !winner.clearSlide(-dx),
+            "The outer flank cannot cross a hazard between clear endpoints");
+        level.setBlockAndUpdate(edge, prior);
+      }
+      check(h, winner.clearSlide(-dx), "Clear approach after removing the obstacle");
+      var footing = edge.below();
+      for (var gap : java.util.List.of(Blocks.AIR, Blocks.STONE_SLAB, Blocks.SOUL_SAND)) {
+        level.setBlockAndUpdate(footing, gap.defaultBlockState());
+        check(h, winner.clearSlide(0) && !winner.clearSlide(-dx),
+            "The far flank needs continuous support between the endpoints");
+        level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
+      }
+      level.setBlockAndUpdate(footing, Blocks.STONE_SLAB.defaultBlockState()
+          .setValue(SlabBlock.TYPE, SlabType.TOP));
+      check(h, winner.clearSlide(-dx), "A flush upper slab supports the flank");
+      level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
+      long now = level.getGameTime();
+      int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+      for (double step : new double[] {0, dx, -1.5 * dx}) {
+        var invalid = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
+        check(h, !invalid.approach(now, step) && !be.coilReserved(now),
+            "A stalled, reversed or overshooting step cannot reserve the lip");
+      }
+      int hit = cell(side == Direction.WEST ? 0 : 15, 11, 8);
+      var pair = java.util.List.of(first, second);
+      check(h, SpecimenBlockEntity.CindercoilContact.invite(be, side, hit - 16, player, MAIN_HAND, pair, now)
+          == null && !be.coilReserved(now), "A hit below the lip cannot summon an adult");
+      level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+      check(h, SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, MAIN_HAND, pair, now)
+          == null && !be.coilReserved(now), "Reject a blocked lane without recruiting across the nest");
+      level.setBlockAndUpdate(edge, prior);
+      var opposite = second.position();
+      second.setPos(lip);
+      var close = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, MAIN_HAND, pair, now);
+      check(h, close != null && close.helper() == second && close.contactTicks() == 0
+          && be.coilReserved(now) && main.getCount() == 2, "An adult at the lip wins without a free contact");
+      close.cancel();
+      second.setBaby(true);
+      var distant = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, MAIN_HAND, pair, now);
+      check(h, distant != null && distant.helper() == first && first.position().equals(lip.add(dx, 0, 0)),
+          "Skip the nearer juvenile without moving the selected adult");
+      distant.cancel();
+      second.setBaby(false);
+      second.setPos(opposite);
+      var abandoned = new SpecimenBlockEntity.CindercoilContact(be, side, first, player, MAIN_HAND);
+      check(h, abandoned.approach(now, -dx) && be.coilReserved(now + 1)
+          && !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now + 2),
+          "Reserve both lips before movement and expire after a missed tick");
+      var creative = h.makeMockServerPlayerInLevel();
+      creative.setGameMode(GameType.CREATIVE);
+      var before = be.volume();
+      useRegionalTarget(h, creative, be, cell(side == Direction.WEST ? 15 : 0, 11, 8), side.getOpposite());
+      check(h, be.volume() == before, "Creative cannot bypass an invitation at the opposite lip");
+      var nearby = pos.relative(side);
+      var original = level.getBlockState(nearby);
+      try {
+        level.setBlockAndUpdate(nearby, ExampleMod.SPECIMEN.get().defaultBlockState());
+        var next = (SpecimenBlockEntity) level.getBlockEntity(nearby);
+        next.place(be.pickup());
+        creative.setItemInHand(MAIN_HAND, main.copy());
+        var duplicate = new SpecimenBlockEntity.CindercoilContact(next, side, first, creative, MAIN_HAND);
+        check(h, !duplicate.approach(now, -dx / 2) && !next.coilReserved(now),
+            "One adult cannot accept two studies");
+        second.setPos(lip.add(side.getStepX(), 0, 0));
+        var otherHand = java.util.List.of(second);
+        check(h, SpecimenBlockEntity.CindercoilContact.invite(next, side, hit, player, OFF_HAND, otherHand, now)
+            == null && !next.coilReserved(now) && be.coilReserved(now) && off.getCount() == 2,
+            "One caller cannot recruit another adult on another study with the other hand");
+        now += 2;
+        var renewed = SpecimenBlockEntity.CindercoilContact.invite(next, side, hit, player, OFF_HAND, otherHand, now);
+        check(h, renewed != null && renewed.helper() == second && next.coilReserved(now),
+            "The same offhand invitation succeeds after the first claim expires");
+        renewed.cancel();
+        second.setPos(opposite);
+        var fresh = new SpecimenBlockEntity.CindercoilContact(next, side, first, player, MAIN_HAND);
+        check(h, fresh.approach(now, -dx / 2), "The adult becomes available after a missed tick");
+        fresh.cancel();
+      } finally {
+        level.setBlockAndUpdate(nearby, original);
+      }
+      check(h, !rival.tick(now) && rival.contactTicks() == 0 && !be.coilReserved(now),
+          "A rejected rival needs a fresh invitation even after expiry");
+      check(h, winner.approach(now, -dx) && winner.approach(now, -dx),
+          "A fresh invitation can take over and renew in the same tick");
+      abandoned.cancel();
+      first.setPos(lip);
+      var late = new SpecimenBlockEntity.CindercoilContact(be, side.getOpposite(), second, player, OFF_HAND);
+      for (int i = 1; i < hold; i++) {
+        check(h, be.coilReserved(now) && !late.tick(now) && !winner.tick(now++),
+            "Stale cleanup cannot evict the new owner");
+      }
+      check(h, rival.contactTicks() == 0 && late.contactTicks() == 0 && winner.contactTicks() == hold - 1
+          && winner.tick(now) && !be.coilReserved(now) && !rival.tick(now)
+          && main.getCount() == 1 && off.getCount() == 2
+          && SpecimenBlockEntity.CindercoilContact.resting(first, now)
+          && !SpecimenBlockEntity.CindercoilContact.resting(second, now),
+          "Only the invited adult spends its own offer and charge");
+      level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+      check(h, !winner.clearSlide(dx), "Recheck the return after venting");
+      level.setBlockAndUpdate(edge, prior);
+      level.removeBlock(footing, false);
+      check(h, !winner.clearSlide(dx) && main.getCount() == 1
+          && SpecimenBlockEntity.CindercoilContact.resting(first, now),
+          "A missing return floor stops departure without undoing payment");
+      level.setBlockAndUpdate(footing, Blocks.STONE.defaultBlockState());
+      check(h, winner.clearSlide(dx) && !winner.tick(now + 1) && main.getCount() == 1,
+          "Departure can resume without a second payment");
+    } finally {
+      level.setBlockAndUpdate(edge, prior);
+      first.discard();
+      second.discard();
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    }
+  }
+
+  private static void verifyLiveCoil(GameTestHelper h, SpecimenBlockEntity be, Direction side,
+      ServerPlayer player) {
+    var level = h.getLevel();
+    var hand = side == Direction.WEST ? MAIN_HAND : OFF_HAND;
+    var packed = be.pickup();
+    var food = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    player.setGameMode(GameType.SURVIVAL);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    var hit = regionalTarget(h, player, be, cell(side == Direction.WEST ? 0 : 15, 11, 8), side);
+    var start = Vec3.atBottomCenterOf(be.getBlockPos()).add(side.getStepX() * 1.71, 0, 0);
+    player.setItemInHand(hand, food);
+    var departing = h.spawn(CindercoilContent.CINDERCOIL.get(), new BlockPos(3, 5, 3));
+    try {
+      departing.setPos(start);
+      player.gameMode.useItemOn(player, level, food, hand, hit);
+      check(h, be.coilReserved(level.getGameTime()), "Claim before removal");
+    } finally {
+      departing.discard();
+    }
+    check(h, !be.coilReserved(level.getGameTime()) && food.getCount() == 2,
+        "Removing an invited adult frees the lip immediately");
+    var adult = h.spawn(CindercoilContent.CINDERCOIL.get(), new BlockPos(3, 5, 3));
+    try {
+      adult.setPos(start);
+      player.gameMode.useItemOn(player, level, food, hand, hit);
+      long now = level.getGameTime();
+      check(h, adult.slidePhase().equals("APPROACH") && be.coilReserved(now),
+          "Native " + hand + " offer recruits the adult on " + side);
+      adult.advanceSlide(now);
+      var retryAt = adult.position();
+      player.setItemInHand(hand, ItemStack.EMPTY);
+      adult.advanceSlide(++now);
+      check(h, adult.slidePhase().equals("IDLE") && !be.coilReserved(now) && food.getCount() == 2
+          && retryAt.distanceTo(start) == .125 && !SpecimenBlockEntity.CindercoilContact.resting(adult, now)
+          && ItemStack.matches(packed, be.pickup()), "Interrupted adult releases the nest without charging");
+      player.setItemInHand(hand, food);
+      player.gameMode.useItemOn(player, level, food, hand, hit);
+      for (int i = 0; i < 5 + adult.holdTicks() - 1; i++) adult.advanceSlide(now++);
+      check(h, adult.slidePhase().equals("CONTACT") && adult.contactTicks() == adult.holdTicks() - 1
+          && food.getCount() == 2, "A fresh offer earns the full squeeze");
+      adult.advanceSlide(now++);
+      check(h, adult.slidePhase().equals("RETURN") && food.getCount() == 1
+          && SpecimenBlockEntity.CindercoilContact.resting(adult, now)
+          && !RegionalChallenge.BROOD.awaitingRelease(be.volume()), "The adult vents and charges once");
+      adult.advanceSlide(now++);
+      check(h, adult.returnTicks() == 1, "Start uncurling on the first outward step");
+      for (int i = 1; i < 5; i++) adult.advanceSlide(now++);
+      check(h, adult.slidePhase().equals("IDLE") && adult.contactTicks() == 0
+          && adult.position().distanceToSqr(retryAt) < 1e-12 && food.getCount() == 1,
+          "The adult returns to the retry position and resets its pose");
+    } finally {
+      adult.discard();
+      player.setItemInHand(hand, ItemStack.EMPTY);
+      be.place(packed);
+    }
+  }
+
+  private static void verifyCoilPayment(GameTestHelper h, SpecimenBlockEntity be, Direction side,
+      ServerPlayer player, ItemStack packed) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var hand = side == Direction.WEST ? MAIN_HAND : OFF_HAND;
+    var pig = h.spawn(EntityTypes.PIG, new BlockPos(3, 5, 3));
+    pig.setNoAi(true);
+    player.setPos(Vec3.atBottomCenterOf(pos.south(3)));
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    var fungus = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    player.setItemInHand(hand, fungus);
+    var feet = Vec3.atBottomCenterOf(pos).add(
+        side.getStepX() * (.51 + pig.getBbWidth() / 2), 0, .10);
+    pig.setPos(feet);
+    int hold = SpecimenBlockEntity.CindercoilCurl.HOLD;
+    long now = level.getGameTime();
+    try {
+      for (var hazard : java.util.List.of(Blocks.AIR, Blocks.STONE, Blocks.LAVA, Blocks.STONE_SLAB)) {
+        boolean swap = hazard == Blocks.AIR;
+        var attempt = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        for (int i = 1; i < hold; i++) check(h, !attempt.tick(now++), "No early payment");
+        check(h, attempt.contactTicks() == hold - 1, "Reach the last contact before interruption");
+        // The pig extends just past the checked air column while its flank touches gold.
+        var edge = pos.relative(side).south();
+        if (hazard == Blocks.STONE_SLAB) edge = edge.below();
+        var prior = level.getBlockState(edge);
+        if (swap) player.setItemInHand(hand, fungus.copy());
+        else level.setBlockAndUpdate(edge, hazard.defaultBlockState());
+        check(h, !attempt.tick(now++) && player.getItemInHand(hand).getCount() == 2,
+            "A substituted offer, clipped body or lost footing must cancel on the last tick");
+        if (swap) player.setItemInHand(hand, fungus);
+        else level.setBlockAndUpdate(edge, prior);
+        for (int i = 0; i < hold; i++) check(h, !attempt.tick(now++), "Cancelled contact stays cancelled");
+        check(h, fungus.getCount() == 2 && ItemStack.matches(packed, be.pickup())
+            && !SpecimenBlockEntity.CindercoilContact.resting(pig, now), "Cancellation costs nothing");
+      }
+      for (var mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
+        player.setGameMode(mode);
+        var retry = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        for (int i = 1; i < hold; i++) check(h, !retry.tick(now++), "Hold the entire curl");
+        check(h, retry.tick(now) && !retry.tick(now) && player.getItemInHand(hand) == fungus
+            && fungus.getCount() == 1 && !RegionalChallenge.BROOD.awaitingRelease(be.volume()),
+            "Pay once in Survival and keep the remaining fungus in Creative");
+        be.place(packed.copy());
+        var tired = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        long ready = now + SpecimenBlockEntity.CindercoilContact.REST;
+        for (long t = ready - hold; t < ready; t++) check(h, !tired.tick(t), "No release during rest");
+        check(h, SpecimenBlockEntity.CindercoilContact.resting(pig, ready - 1)
+            && !SpecimenBlockEntity.CindercoilContact.resting(pig, ready)
+            && ItemStack.matches(packed, be.pickup()), "Rest expires at the recorded tick");
+        now = ready;
+      }
+      fungus.setCount(2);
+      var start = feet.add(side.getStepX() * 1.5, 0, 0);
+      var edge = pos.relative(side, 2).south();
+      var prior = level.getBlockState(edge);
+      player.setGameMode(GameType.SURVIVAL);
+      pig.setPos(start);
+      int hit = cell(side == Direction.WEST ? 0 : 15, 11, 8);
+      var interrupted = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, hand,
+          java.util.List.of(pig), now);
+      check(h, interrupted != null && interrupted.helper() == pig, "The selected adult owns the slide");
+      var slide = new SpecimenBlockEntity.CindercoilSlide(interrupted);
+      try {
+        slide.tick(now);
+        var moved = pig.position();
+        slide.tick(now++);
+        check(h, moved.distanceTo(start) == .125 && pig.position().equals(moved),
+            "Exactly one inward step per tick");
+        for (int i = 0; i < 3; i++) slide.tick(now++);
+        moved = pig.position();
+        player.setItemInHand(hand, fungus.copy());
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.CANCELLED
+            && !be.coilReserved(now) && pig.position().equals(moved) && fungus.getCount() == 2
+            && ItemStack.matches(packed, be.pickup()), "Changing offers during motion cancels before another step");
+        player.setItemInHand(hand, fungus);
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.CANCELLED,
+            "Restoring the offer alone cannot revive a cancelled invitation");
+        var retry = SpecimenBlockEntity.CindercoilContact.invite(be, side, hit, player, hand,
+            java.util.List.of(pig), now);
+        check(h, retry != null && retry.helper() == pig && retry.contactTicks() == 0,
+            "The stopped adult accepts a fresh invitation in place");
+        slide = new SpecimenBlockEntity.CindercoilSlide(retry);
+        for (int i = 0; i < 8 + hold - 1; i++) slide.tick(now++);
+        check(h, retry.contactTicks() == hold - 1 && fungus.getCount() == 2,
+            "Approach time does not count toward the squeeze");
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.RETURN
+            && fungus.getCount() == 1 && !RegionalChallenge.BROOD.awaitingRelease(be.volume()),
+            "Vent and pay on the last contact");
+        var paid = pig.position();
+        level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+        now += SpecimenBlockEntity.CindercoilContact.REST;
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.RETURN
+            && SpecimenBlockEntity.CindercoilSlide.returning(pig)
+            && !SpecimenBlockEntity.CindercoilContact.resting(pig, now)
+            && pig.position().equals(paid) && fungus.getCount() == 1,
+            "Pause at a blocked return without refunding or charging again");
+        level.setBlockAndUpdate(edge, prior);
+        var vented = be.pickup();
+        be.place(packed.copy());
+        var competing = new SpecimenBlockEntity.CindercoilContact(be, side, pig, player, hand);
+        check(h, !competing.tick(now) && competing.contactTicks() == 0 && !be.coilReserved(now),
+            "A new study cannot recruit an adult still returning after rest");
+        be.place(vented);
+        for (int i = 0; i < 7; i++) slide.tick(now++);
+        check(h, slide.tick(now++) == SpecimenBlockEntity.CindercoilSlide.Phase.DONE
+            && !SpecimenBlockEntity.CindercoilSlide.returning(pig)
+            && pig.position().distanceToSqr(moved) < 1e-12 && fungus.getCount() == 1,
+            "Return to the retry position exactly once");
+      } finally {
+        level.setBlockAndUpdate(edge, prior);
+      }
+    } finally {
+      pig.discard();
+      player.setItemInHand(hand, ItemStack.EMPTY);
+    }
+  }
+
+  private static void verifyBroodOffer(GameTestHelper h, ServerPlayer player, SpecimenBlockEntity be,
+      int cell, Direction face) {
+    var level = h.getLevel();
+    var patch = be.getBlockPos().relative(face);
+    var ground = level.getBlockState(patch.below());
+    level.setBlockAndUpdate(patch.below(), Blocks.CRIMSON_NYLIUM.defaultBlockState());
+    var hit = regionalTarget(h, player, be, cell, face);
+    var packed = be.pickup();
+    var offer = new ItemStack(Items.CRIMSON_FUNGUS, 2);
+    for (var hand : new InteractionHand[] {MAIN_HAND, OFF_HAND}) {
+      player.setItemInHand(hand, offer.copy());
+      if (hand == OFF_HAND) {
+        var main = player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, hit);
+        check(h, main == InteractionResult.PASS, "Empty main hand must defer to the fungus");
+      }
+      var result = player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit);
+      check(h, result.consumesAction() && level.getBlockState(patch).isAir()
+          && level.getBlockState(patch.below()).is(Blocks.CRIMSON_NYLIUM)
+          && ItemStack.matches(offer, player.getItemInHand(hand))
+          && !player.getCooldowns().isOnCooldown(offer) && ItemStack.matches(packed, be.pickup()),
+          "Rejected " + hand + " offer on " + face + " must preserve the ground, fungus and nest");
+      player.setItemInHand(hand, ItemStack.EMPTY);
+    }
+
+    // Sneaking on the very same hit must still let vanilla plant here in Survival.
+    if (!player.getAbilities().instabuild) {
+      player.setItemInHand(MAIN_HAND, offer);
+      player.setShiftKeyDown(true);
+      player.gameMode.useItemOn(player, level, offer, MAIN_HAND, hit);
+      player.setShiftKeyDown(false);
+      check(h, level.getBlockState(patch).is(Blocks.CRIMSON_FUNGUS)
+          && player.getMainHandItem().getCount() == 1 && ItemStack.matches(packed, be.pickup()),
+          "Sneak-use must plant exactly one crimson fungus beside the " + face + " side");
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      level.removeBlock(patch, false);
+    }
+    level.setBlockAndUpdate(patch.below(), ground);
+  }
+
   private static void verifyPreparedNest(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(3, 3, 4));
@@ -1734,6 +3026,7 @@ public final class RegionalTests extends GameTestInstance {
           "A packed center hole needs a side even in Creative");
 
       player.setGameMode(GameType.SURVIVAL);
+      verifyBroodOffer(h, player, be, lip, side);
       player.setItemInHand(MAIN_HAND, drill);
       for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
       useRegionalTarget(h, player, be, cell(x, 12, 8), side);
@@ -1741,9 +3034,13 @@ public final class RegionalTests extends GameTestInstance {
       check(h, be.strokes() == 2 && drill.getDamageValue() == 2 && prepared.cleared() == 64
           && nest.ready(prepared, side), "A second drill stroke opens the " + side + " airway");
       player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      verifyBroodOffer(h, player, be, lip, side);
+      verifyBroodOffer(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
+      verifyBroodOffer(h, player, be, cell(x, 10, 8), side);
       useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared, "Survival cannot stand in for the missing creature");
       player.setGameMode(GameType.CREATIVE);
+      verifyBroodOffer(h, player, be, lip, side);
       useRegionalTarget(h, player, be, cell(15 - x, 11, 8), side.getOpposite());
       check(h, be.volume() == prepared, "A shut side cannot release the nest");
       useRegionalTarget(h, player, be, cell(x, 10, 8), side);
@@ -1752,6 +3049,7 @@ public final class RegionalTests extends GameTestInstance {
       useRegionalTarget(h, player, be, lip, side);
       check(h, be.volume() == prepared, "The Creative stand-in needs an empty offhand");
       player.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+      var packedAirway = be.pickup();
       // Block the approach above the eye ray so the lip remains clickable.
       var obstruction = pos.relative(side).above();
       level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
@@ -1760,11 +3058,38 @@ public final class RegionalTests extends GameTestInstance {
       level.removeBlock(obstruction, false);
       useRegionalTarget(h, player, be, lip, side);
       check(h, Arrays.equals(be.volume().cuts(), nest.release(prepared).cuts())
-          && !nest.ready(be.volume()) && be.strokes() == 2 && be.volume().condition() == 100
+          && !nest.ready(be.volume()) && !nest.awaitingRelease(be.volume())
+          && be.strokes() == 2 && be.volume().condition() == 100
           && ArtifactProfile.read(be.pickup()).equals(ArtifactProfile.read(sample))
           && ArtifactModifiers.read(be.pickup()).equals(ArtifactModifiers.read(sample)),
           "Creative release from " + side + " preserves work, condition and the sealed find");
+
+      be.place(packedAirway);
+      verifySingleAirway(h, be, side);
+      be.place(packedAirway);
+      player.setGameMode(GameType.SURVIVAL);
+      player.setItemInHand(MAIN_HAND, drill);
+      for (int tick = 0; tick < 4; tick++) player.getCooldowns().tick();
+      useRegionalTarget(h, player, be, cell(15 - x, 12, 8), side.getOpposite());
+      var both = be.pickup();
+      var floor = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+      try {
+        for (var tile : BlockPos.betweenClosed(pos.below().west(3), pos.below().east(3).south())) {
+          if (tile.getX() == pos.getX()) continue;
+          floor.put(tile.immutable(), level.getBlockState(tile));
+          level.setBlockAndUpdate(tile, Blocks.STONE.defaultBlockState());
+        }
+        verifyCoilRace(h, be, side, player);
+        be.place(both);
+        verifyCindercoilCurl(h, be, side);
+        be.place(packedAirway.copy());
+        verifyLiveCoil(h, be, side, player);
+        verifyCoilPayment(h, be, side, player, be.pickup());
+      } finally {
+        floor.forEach((tile, state) -> level.setBlockAndUpdate(tile, state));
+      }
       level.removeBlock(pos, false);
+      for (int span = 2; span <= 3; span++) verifyLargeCurl(h, packedAirway, side, span);
     }
   }
 

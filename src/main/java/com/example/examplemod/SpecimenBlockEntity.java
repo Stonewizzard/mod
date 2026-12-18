@@ -2,6 +2,8 @@ package com.example.examplemod;
 
 import static com.example.examplemod.SpecimenVolume.*;
 
+import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -16,7 +18,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +38,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -43,6 +49,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private SpecimenVolume volume = new SpecimenVolume();
   private VoxelShape[] shapes;
   private int strokes;
+  // Transient approach or contact only. The pull has no reference to the mob or its caller.
+  private SapwingPull landingOwner;
 
   int strokes() {
     return strokes;
@@ -126,9 +134,60 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return true;
   }
 
+  // Keep the owner and the exact study shown at invitation time. Never persist this handle.
+  static final class StarfallInvitation {
+    private final SpecimenBlockEntity study;
+    private final SpecimenVolume invited;
+
+    StarfallInvitation(SpecimenBlockEntity study) {
+      this.study = study;
+      invited = study.volume;
+    }
+
+    private ServerLevel liveLevel() {
+      if (!(study.level instanceof ServerLevel server) || study.isRemoved()
+          || !server.hasChunkAt(study.worldPosition) || server.getBlockEntity(study.worldPosition) != study
+          || !GeodeFootprint.accessible(server, study.worldPosition, study.span(), null)) return null;
+      return server;
+    }
+
+    boolean redirect(Direction side) {
+      return liveLevel() != null && study.volume == invited && apply(invited.redirectStarfall(side));
+    }
+
+    StarfallArc approach(ServerLevel server) {
+      if (liveLevel() != server || study.volume != invited || invited.arrival() == null
+          || !RegionalChallenge.STARFALL.ready(invited)) return null;
+      return StarfallArc.from(study.worldPosition, study.span(), invited.arrival());
+    }
+
+    boolean confirm() {
+      var server = liveLevel();
+      return server != null && apply(StarfallArc.confirm(server, study.worldPosition, study.span(),
+          study.volume, invited));
+    }
+
+    private boolean apply(SpecimenVolume next) {
+      if (next == study.volume) return false;
+      study.update(next);
+      return true;
+    }
+  }
+
+  Vec3 amberHover() {
+    int n = span();
+    return Vec3.atLowerCornerOf(worldPosition).add(n * .5, n + .125, n * .5);
+  }
+
   /** One temporary invitation. The helper keeps this only until completion or cancellation. */
   static final class SapwingLanding {
+    // Server thread only. Neither an unloaded study nor an abandoned actor is kept alive here.
+    private static final WeakHashMap<Entity, WeakReference<SapwingPull>> invitations = new WeakHashMap<>();
+    private static final String REST_UNTIL = "examplemod:sapwing_rest_until";
+    static final int REST = 20 * 20;
     private final Mob helper;
+    private ItemStack invitedStack;
+    private boolean requiresPerch;
     private final SapwingPull pull = new SapwingPull();
 
     private final ServerPlayer caller;
@@ -145,27 +204,142 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
 
     void cancel() {
+      invitedStack = null;
+      if (pull.target != null && pull.target.landingOwner == pull) pull.target.landingOwner = null;
       pull.cancel();
     }
 
-    boolean tick(SpecimenBlockEntity study) {
-      var offer = caller.getItemInHand(hand);
-      if (!(helper.level() instanceof ServerLevel server) || study.level != server
-          || !helper.isAlive() || helper.isPassenger() || !helper.onGround()
-          || caller.level() != server || !caller.isAlive() || caller.isSpectator()
-          || !caller.getAbilities().mayBuild || !offer.is(Items.HONEYCOMB)
-          || caller.distanceToSqr(helper) > 64 || !EventHooks.canEntityGrief(server, helper)) {
+    static boolean resting(Mob helper, long now) {
+      return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
+    }
+
+    private boolean invited(ServerLevel server, SpecimenBlockEntity study) {
+      return helper.level() == server && helper.isAlive() && !helper.isBaby() && !helper.isPassenger()
+          && !resting(helper, server.getGameTime())
+          && (pull.target == null || caller.getItemInHand(hand) == invitedStack)
+          && caller.level() == server && caller.isAlive() && !caller.isSpectator()
+          && caller.getAbilities().mayBuild && caller.getItemInHand(hand).is(Items.HONEYCOMB)
+          && caller.distanceToSqr(helper) <= 64 && EventHooks.canEntityGrief(server, helper)
+          && study.accessible(server, caller);
+    }
+
+    private boolean busy(Entity actor, long now) {
+      var ref = invitations.get(actor);
+      var owner = ref == null ? null : ref.get();
+      return owner != null && owner != pull && owner.current(now);
+    }
+
+    private boolean claim(SpecimenBlockEntity study, long now) {
+      if (pull.target != study || !pull.current(now)) cancel();
+      if (busy(helper, now) || busy(caller, now)) {
         cancel();
         return false;
       }
+      var owner = study.landingOwner;
+      if (owner != null && owner != pull) {
+        // Give the incumbent the whole next tick, even when a rival ticks first.
+        if (owner.current(now)) {
+          cancel();
+          return false;
+        }
+        owner.cancel();
+      }
+      if (pull.target == null) {
+        invitedStack = caller.getItemInHand(hand);
+        var ref = new WeakReference<>(pull);
+        invitations.put(caller, ref);
+        invitations.put(helper, ref);
+      }
+      study.landingOwner = pull;
+      return true;
+    }
+
+    // The helper supplies its actual perch on departure. Renew each airborne tick,
+    // without counting flight time toward either pull.
+    boolean approach(SpecimenBlockEntity study, BlockPos perch) {
+      requiresPerch = true;
+      if (!(study.level instanceof ServerLevel server) || !invited(server, study)
+          || !clearApproach(server, study, perch)) {
+        cancel();
+        return false;
+      }
+      long now = server.getGameTime();
+      boolean atPerch = helper.onGround() && helper.blockPosition().below().equals(perch)
+          && Math.abs(helper.getBoundingBox().minY - perch.getY() - 1) <= 1.0e-5;
+      if (pull.target == null) {
+        if (!atPerch || !claim(study, now)) return false;
+        pull.target = study;
+        pull.prepared = study.volume;
+        pull.perch = perch.immutable();
+      } else if (pull.target != study || pull.prepared != study.volume || !perch.equals(pull.perch)
+          || (helper.onGround() && !atPerch) || pull.ticks != 0
+          || (now != pull.lastTick && now != pull.lastTick + 1)) {
+        cancel();
+        return false;
+      }
+      if (!clearMovement(server)) {
+        cancel();
+        return false;
+      }
+      pull.lastPosition = helper.position();
+      pull.lastTick = now;
+      return true;
+    }
+
+    // The planned route can stay clear while the helper strays through a block.
+    private boolean clearMovement(ServerLevel server) {
+      if (pull.lastPosition == null || pull.lastPosition.equals(helper.position())) return true;
+      var travel = helper.position().subtract(pull.lastPosition);
+      return clearFlight(server, helper.getBoundingBox().move(travel.scale(-1)), travel);
+    }
+
+    private boolean clearApproach(ServerLevel server, SpecimenBlockEntity study, BlockPos perch) {
+      int n = study.span();
+      var origin = study.getBlockPos();
+      var patch = new Vec3(origin.getX() + n * .5, origin.getY() + 14.0 * n / study.volume.height(),
+          origin.getZ() + n * .5);
+      var start = Vec3.atBottomCenterOf(perch.above());
+      if (start.distanceToSqr(patch) > 36 || helper.position().distanceToSqr(patch) > 36
+          || !study.canPullAmber(patch)
+          || !server.isInWorldBounds(perch) || !server.hasChunkAt(perch)
+          || !server.getWorldBorder().isWithinBounds(perch)
+          || !server.getBlockState(perch).is(BlockTags.LOGS)) return false;
+      var body = helper.getBoundingBox().move(start.subtract(helper.position()));
+      var hover = study.amberHover();
+      // Both the body and the sight line must clear the route from the log to the rim.
+      if (!clearSpace(server, helper.getBoundingBox())
+          || !clearFlight(server, body, hover.subtract(start))) return false;
+      var eye = start.add(0, helper.getEyeHeight(), 0);
+      for (var p : BlockPos.betweenClosed(BlockPos.containing(eye), BlockPos.containing(hover)))
+        if (!server.hasChunkAt(p)) return false;
+      return server.clip(new ClipContext(eye, hover, ClipContext.Block.COLLIDER,
+          ClipContext.Fluid.NONE, helper)).getType() == HitResult.Type.MISS;
+    }
+
+    boolean tick(SpecimenBlockEntity study) {
+      if (!(study.level instanceof ServerLevel server) || !invited(server, study) || !helper.onGround()
+          || (requiresPerch && (pull.perch == null || pull.target != study || pull.prepared != study.volume
+              || server.getGameTime() - pull.lastTick > 1
+              || !clearApproach(server, study, pull.perch) || !clearMovement(server)))) {
+        cancel();
+        return false;
+      }
+      var offer = caller.getItemInHand(hand);
       var body = helper.getBoundingBox();
       var feet = new Vec3((body.minX + body.maxX) / 2, body.minY, (body.minZ + body.maxZ) / 2);
-      if (!study.canPullAmber(feet) || !study.accessible(server, caller)
+      if (!study.canPullAmber(feet)
           || !clearDescent(server, study, body)) {
         cancel();
         return false;
       }
-      if (!pull.advance(study, server.getGameTime())) return false;
+      long now = server.getGameTime();
+      if (!claim(study, now)) return false;
+      if (requiresPerch) pull.lastPosition = helper.position();
+      boolean opened = pull.advance(study, now);
+      if (pull.target == null && study.landingOwner == pull) study.landingOwner = null;
+      if (!opened) return false;
+      helper.getPersistentData().putLong(REST_UNTIL, now + REST);
+      invitedStack = null;
       if (!caller.getAbilities().instabuild) offer.shrink(1);
       return true;
     }
@@ -174,11 +348,30 @@ public final class SpecimenBlockEntity extends BlockEntity {
       // Sweep from just above the footprint down to the exposed resin, including peeled caps.
       double rise = study.getBlockPos().getY() + study.span() - body.minY;
       var path = body.expandTowards(0, rise, 0);
-      for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
-          BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
-        if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
-            || !server.getWorldBorder().isWithinBounds(pos)) return false;
-      return server.noCollision(helper, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
+      return clearSpace(server, path) && !server.noCollision(helper, body.move(0, -1.0e-5, 0));
+    }
+
+    private boolean clearFlight(ServerLevel server, AABB body, Vec3 travel) {
+      var path = body.expandTowards(travel);
+      if (!insideWorld(server, path) || !server.noCollision(helper, body)
+          || !server.noCollision(helper, body.move(travel))) return false;
+      // The enclosing box includes unused corners. Sweep the center against each
+      // collision box expanded by the helper's half extents instead.
+      var from = body.getCenter();
+      var to = from.add(travel);
+      // Ignore flush contact, as in the server's collision tests.
+      var half = new Vec3(body.maxX, body.maxY, body.maxZ).subtract(from).add(-1e-7, -1e-7, -1e-7);
+      for (var shape : server.getCollisions(helper, path)) {
+        for (var box : shape.toAabbs()) {
+          if (box.inflate(half.x, half.y, half.z)
+              .clip(from, to).isPresent()) return false;
+        }
+      }
+      return true;
+    }
+
+    private boolean clearSpace(ServerLevel server, AABB path) {
+      return insideWorld(server, path) && server.noCollision(helper, path);
     }
   }
 
@@ -187,12 +380,21 @@ public final class SpecimenBlockEntity extends BlockEntity {
     static final int HOLD = 10;
     private SpecimenBlockEntity target;
     private SpecimenVolume prepared;
+    private BlockPos perch;
+    private Vec3 lastPosition;
     private long lastTick;
     private int ticks;
+
+    private boolean current(long now) {
+      return target != null && !target.isRemoved() && target.landingOwner == this
+          && prepared == target.volume && (now == lastTick || now == lastTick + 1);
+    }
 
     void cancel() {
       target = null;
       prepared = null;
+      perch = null;
+      lastPosition = null;
       ticks = 0;
     }
 
@@ -260,7 +462,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
         data.getBooleanOr("Hardened", false),
         "badlands".equals(data.getStringOr("Crust", "")) ? Crust.BADLANDS : Crust.STANDARD, pose,
         deposit, data.getBooleanOr("BraidReleased", false),
-        RegionalStudies.parseLayers(data.getStringOr("Layers", "")));
+        RegionalStudies.parseLayers(data.getStringOr("Layers", "")),
+        switch (data.getStringOr("StarfallArrival", "")) {
+          case "north" -> Direction.NORTH;
+          case "west" -> Direction.WEST;
+          case "east" -> Direction.EAST;
+          default -> null;
+        });
   }
 
   static void write(ItemStack stack, SpecimenVolume volume) {
@@ -274,6 +482,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     data.putByteArray("Removed", volume.cuts());
     if (!volume.shells().isEmpty())
       data.putString("Layers", String.join("/", volume.shells().stream().map(Enum::name).toList()));
+    if (volume.arrival() != null) data.putString("StarfallArrival", volume.arrival().getSerializedName());
     data.putInt("Damage", 100 - volume.condition());
     data.putBoolean("Hardened", volume.hardened());
     if (volume.crust() == Crust.BADLANDS) data.putString("Crust", "badlands");
@@ -357,18 +566,365 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return clue + " • " + volume.percent() + "% cleared • " + volume.condition() + "% condition";
   }
 
+  private static boolean insideWorld(ServerLevel server, AABB path) {
+    return safeBounds(server, path, false);
+  }
+
+  static boolean safeBounds(ServerLevel server, AABB path, boolean rejectLava) {
+    for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
+        BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
+      if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
+          || !server.getWorldBorder().isWithinBounds(pos)
+          || (rejectLava && server.getFluidState(pos).is(FluidTags.LAVA))) return false;
+    return true;
+  }
+
+  private WeakReference<CindercoilContact> coilOwner = new WeakReference<>(null);
+
+  boolean coilReserved(long now) {
+    var owner = coilOwner.get();
+    return owner != null && owner.current(now);
+  }
+
+  /** Held by the helper for one invitation, including the paid trip back. */
+  static final class CindercoilSlide {
+    enum Phase { APPROACH, CONTACT, RETURN, DONE, CANCELLED }
+
+    private static final double STEP = 0.125;
+    private static final WeakHashMap<Mob, WeakReference<CindercoilSlide>> returningHome = new WeakHashMap<>();
+    private CindercoilContact attempt;
+    private final Mob mob;
+    private final net.minecraft.world.level.Level level;
+    private final int sign;
+    private final Vec3 start;
+    private Vec3 expected;
+    private long last;
+    private boolean started;
+    private Phase phase = Phase.APPROACH;
+
+    CindercoilSlide(CindercoilContact attempt) {
+      this.attempt = attempt;
+      mob = attempt.helper;
+      level = mob.level();
+      sign = attempt.side.getStepX();
+      start = expected = mob.position();
+    }
+
+    static boolean returning(Mob mob) {
+      var ref = returningHome.get(mob);
+      return ref != null && ref.get() != null;
+    }
+
+    Phase tick(long now) {
+      if (phase == Phase.DONE || phase == Phase.CANCELLED || started && now == last) return phase;
+      boolean returning = phase == Phase.RETURN;
+      if (!mob.isAlive() || mob.isPassenger() || mob.level() != level
+          || mob.position().distanceToSqr(expected) > 1e-12
+          || started && !returning && now != last + 1) return stop();
+      started = true;
+      last = now;
+      if (returning) {
+        double remaining = (start.x - mob.getX()) * sign;
+        if (remaining <= 1e-6) return finish();
+        double dx = sign * Math.min(STEP, remaining);
+        // Payment is final. Wait for a safe step without consulting the caller or nest.
+        if (!CindercoilContact.clearSlide(mob, dx)) return phase;
+        if (!move(dx)) return stop();
+        if (remaining <= STEP + 1e-6) return finish();
+      } else {
+        var box = mob.getBoundingBox();
+        double gap = sign < 0 ? attempt.study.worldPosition.getX() - box.maxX
+            : box.minX - (attempt.study.worldPosition.getX() + attempt.study.span());
+        if (phase == Phase.APPROACH && gap > 1.0 / 32) {
+          double dx = -sign * Math.min(STEP, gap - 1.0 / 64);
+          if (!attempt.approach(now, dx) || !move(dx)) return stop();
+        } else {
+          phase = Phase.CONTACT;
+          if (attempt.tick(now)) {
+            attempt = null; // A blocked return must not retain the caller or the study.
+            returningHome.put(mob, new WeakReference<>(this));
+            phase = Phase.RETURN;
+          } else if (attempt.curl.finished) return stop();
+        }
+      }
+      return phase;
+    }
+
+    private boolean move(double dx) {
+      expected = mob.position().add(dx, 0, 0);
+      mob.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(dx, 0, 0));
+      return mob.position().distanceToSqr(expected) <= 1e-12;
+    }
+
+    private Phase finish() {
+      returningHome.remove(mob);
+      return phase = Phase.DONE;
+    }
+
+    int contactTicks() {
+      return attempt == null ? 0 : attempt.contactTicks();
+    }
+
+    void cancel() {
+      if (phase != Phase.DONE && phase != Phase.CANCELLED) stop();
+    }
+
+    private Phase stop() {
+      if (attempt != null) attempt.cancel();
+      else returningHome.remove(mob);
+      return phase = Phase.CANCELLED;
+    }
+  }
+
+  static final class CindercoilContact {
+    static final int REST = 20 * 20;
+    private static final String REST_UNTIL = "examplemod:cindercoil_rest_until";
+    private final SpecimenBlockEntity study;
+    private final Direction side;
+    private final Mob helper;
+    private final ServerPlayer caller;
+    private final InteractionHand hand;
+    private final ItemStack offer;
+    private final CindercoilCurl curl;
+    private static final WeakHashMap<Entity, WeakReference<CindercoilContact>> invitations = new WeakHashMap<>();
+    private long renewed;
+    private boolean claimed;
+
+    CindercoilContact(SpecimenBlockEntity study, Direction side, Mob helper,
+        ServerPlayer caller, InteractionHand hand) {
+      this.study = study;
+      this.side = side;
+      this.helper = helper;
+      this.caller = caller;
+      this.hand = hand;
+      this.offer = caller.getItemInHand(hand);
+      this.curl = new CindercoilCurl(study, side);
+    }
+
+    // Only pass local Cindercoils here. Use the same selection path for test stand-ins.
+    static CindercoilContact invite(SpecimenBlockEntity study, Direction side, int hit,
+        ServerPlayer caller, InteractionHand hand, java.util.List<? extends Mob> candidates, long now) {
+      if (!RegionalChallenge.broodLip(hit, side) || !RegionalChallenge.BROOD.ready(study.volume, side)
+          || study.coilReserved(now)) return null;
+      double face = study.worldPosition.getX() + (side == Direction.WEST ? 0 : study.span());
+      var ordered = new java.util.ArrayList<Mob>(candidates);
+      ordered.sort(java.util.Comparator.comparingDouble((Mob mob) -> side == Direction.WEST
+          ? face - mob.getBoundingBox().maxX : mob.getBoundingBox().minX - face)
+          .thenComparingInt(Mob::getId));
+      for (var mob : ordered) {
+        var body = mob.getBoundingBox();
+        double gap = side == Direction.WEST ? face - body.maxX : body.minX - face;
+        if (gap < 0 || gap > 8) continue;
+        double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
+        var point = new Vec3(face, y, body.getCenter().z);
+        if (y < body.minY || y >= body.maxY || !study.canVentBrood(side, point)) continue;
+        var attempt = new CindercoilContact(study, side, mob, caller, hand);
+        // Reserve without moving or earning a tick. Check the whole lane before departure.
+        if (gap > 1.0 / 32) {
+          if (attempt.approach(now, -side.getStepX() * (gap - 1.0 / 64))) return attempt;
+        } else if (attempt.reserve(now, 0)) return attempt;
+      }
+      return null;
+    }
+
+    Mob helper() {
+      return helper;
+    }
+
+    static boolean resting(Mob helper, long now) {
+      return helper.getPersistentData().getLongOr(REST_UNTIL, 0L) > now;
+    }
+
+    // The last approach and the uncurl travel straight along the lip normal.
+    // Check every occupied cell between the two poses, even after payment.
+    boolean clearSlide(double dx) {
+      return helper.level() == study.level && clearSlide(helper, dx);
+    }
+
+    private static boolean clearSlide(Mob helper, double dx) {
+      if (!(helper.level() instanceof ServerLevel server) || !Double.isFinite(dx) || Math.abs(dx) > 8) return false;
+      var path = helper.getBoundingBox().expandTowards(dx, 0, 0);
+      if (!safeBounds(server, path, true) || !server.noCollision(helper, path)) return false;
+      // This crawl is level. Require a full top face under every part of the
+      // swept belly, including a flank that only just crosses a block edge.
+      double feet = Math.rint(path.minY);
+      if (Math.abs(feet - path.minY) > 1.0e-6) return false;
+      var context = CollisionContext.of(helper);
+      for (var floor : BlockPos.betweenClosed(BlockPos.containing(path.minX, feet - 1, path.minZ),
+          BlockPos.containing(Math.nextDown(path.maxX), feet - 1, Math.nextDown(path.maxZ)))) {
+        if (!server.isInWorldBounds(floor) || !server.hasChunkAt(floor)
+            || server.getFluidState(floor).is(FluidTags.LAVA)) return false;
+        // Placement support can be taller than the surface an animal stands on (soul sand).
+        var shape = server.getBlockState(floor).getCollisionShape(server, floor, context);
+        if (!Block.isFaceFull(shape, Direction.UP)) return false;
+      }
+      return true;
+    }
+
+    int contactTicks() {
+      return curl.contacts;
+    }
+
+    void cancel() {
+      curl.cancel();
+      var ref = invitations.get(helper);
+      if (ref != null && ref.get() == this) invitations.remove(helper);
+      var playerRef = invitations.get(caller);
+      if (playerRef != null && playerRef.get() == this) invitations.remove(caller);
+      if (study.coilOwner.get() == this) study.coilOwner.clear();
+    }
+
+    private boolean current(long now) {
+      return !curl.finished && study.coilOwner.get() == this && !study.isRemoved()
+          && study.volume == curl.prepared && (now == renewed || now == renewed + 1);
+    }
+
+    // Renew before each approach step. Once contact starts only tick can renew.
+    boolean approach(long now, double dx) {
+      var body = helper.getBoundingBox();
+      int span = study.span();
+      var pos = study.worldPosition;
+      double face = pos.getX() + (side == Direction.WEST ? 0 : span);
+      double flank = side == Direction.WEST ? body.maxX : body.minX;
+      double gap = (flank - face) * side.getStepX();
+      double advance = -dx * side.getStepX();
+      double y = pos.getY() + 11.5 * span / study.volume.height();
+      double z = (body.getCenter().z - pos.getZ()) * SIZE / span;
+      if (contactTicks() != 0 || advance <= 0 || advance > gap || gap > 8
+          || y < body.minY || y >= body.maxY || z < 6 || z >= 10) {
+        cancel();
+        return false;
+      }
+      return reserve(now, dx);
+    }
+
+    private boolean reserve(long now, double dx) {
+      if (curl.finished) return false;
+      var ref = invitations.get(helper);
+      var other = ref == null ? null : ref.get();
+      var playerRef = invitations.get(caller);
+      var active = playerRef == null ? null : playerRef.get();
+      if (claimed ? !current(now) || other != this || active != this
+          : study.coilReserved(now) || other != null && other.current(now)
+              || active != null && active.current(now)) {
+        cancel();
+        return false;
+      }
+      if (!(study.level instanceof ServerLevel server) || study.isRemoved()
+          || !server.hasChunkAt(study.worldPosition) || helper.level() != server
+          || !helper.isAlive() || helper.isBaby() || helper.isPassenger() || helper.isVehicle() || CindercoilSlide.returning(helper) || resting(helper, now)
+          || caller.level() != server || !caller.isAlive() || caller.isSpectator()
+          || !caller.getAbilities().mayBuild || caller.distanceToSqr(helper) > 64
+          || caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)
+          || !study.accessible(server, caller) || !EventHooks.canEntityGrief(server, helper)
+          || server.getBlockEntity(study.worldPosition) != study || study.volume != curl.prepared
+          || !RegionalChallenge.BROOD.ready(study.volume, side)
+          || !study.clearBroodApproach(server, side, true) || !clearSlide(dx) || helper.isInLava()) {
+        // Only the active adult can replace its own hold prompt. Rejected candidates stay silent.
+        if (claimed && helper instanceof Cindercoil && caller.isAlive() && caller.level() == study.level
+            && (caller.getItemInHand(hand) != offer || !offer.is(Items.CRIMSON_FUNGUS)))
+          AnvilWork.message(caller, "Cindercoil stopped • Offer fungus at the gold lip again");
+        cancel();
+        return false;
+      }
+      if (!claimed) {
+        study.coilOwner = new WeakReference<>(this);
+        invitations.put(helper, study.coilOwner);
+        invitations.put(caller, study.coilOwner);
+        claimed = true;
+      }
+      renewed = now;
+      return true;
+    }
+
+    boolean tick(long now) {
+      if (!reserve(now, 0)) return false;
+      // The near flank must reach the lip without pushing the body into the nest.
+      var body = helper.getBoundingBox();
+      double y = study.worldPosition.getY() + 11.5 * study.span() / study.volume.height();
+      if (y < body.minY || y >= body.maxY) {
+        cancel();
+        return false;
+      }
+      var contact = new Vec3(side == Direction.WEST ? body.maxX : body.minX, y, body.getCenter().z);
+      boolean vented = curl.tick(contact, now);
+      if (curl.finished) cancel();
+      if (!vented) return false;
+      helper.getPersistentData().putLong(REST_UNTIL, now + REST);
+      if (!caller.getAbilities().instabuild) offer.shrink(1);
+      return true;
+    }
+  }
+
+  /** One attempt from first contact. Only a true result authorizes spending the offering and charge. */
+  static final class CindercoilCurl {
+    static final int HOLD = 44;
+    private final SpecimenBlockEntity study;
+    private final SpecimenVolume prepared;
+    private final Direction side;
+    private int contacts;
+    private long lastTick;
+    private boolean finished;
+
+    CindercoilCurl(SpecimenBlockEntity study, Direction side) {
+      this.study = study;
+      this.prepared = study.volume;
+      this.side = side;
+    }
+
+    void cancel() {
+      finished = true;
+    }
+
+    boolean tick(Vec3 contact, long now) {
+      if (finished) return false;
+      if (study.volume != prepared || !study.canVentBrood(side, contact)
+          || contacts > 0 && now != lastTick && now != lastTick + 1) {
+        cancel();
+        return false;
+      }
+      if (contacts > 0 && now == lastTick) return false;
+      lastTick = now;
+      if (++contacts < HOLD) return false;
+      cancel();
+      var opened = RegionalChallenge.BROOD.release(prepared);
+      if (opened == prepared) return false;
+      study.update(opened);
+      return true;
+    }
+  }
+
+  private boolean canVentBrood(Direction side, Vec3 contact) {
+    if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
+        || server.getBlockEntity(worldPosition) != this || !RegionalChallenge.BROOD.ready(volume, side)
+        || !clearBroodApproach(server, side, true) || !accessible(server, null)) return false;
+    // The contact point on the animal must touch the outer face of the bright lip.
+    int n = span();
+    double face = worldPosition.getX() + (side == Direction.WEST ? 0 : n);
+    double gap = (contact.x - face) * side.getStepX();
+    double y = (contact.y - worldPosition.getY()) * volume.height() / n;
+    double z = (contact.z - worldPosition.getZ()) * SIZE / n;
+    return gap >= 0 && gap <= 1.0 / 32 && y >= 11 && y < 12 && z >= 6 && z < 10
+        && volume.material(cell(side == Direction.WEST ? 0 : 15, 11, (int) z)) == Material.ROCK;
+  }
+
   // Leave a two-block-high approach immediately outside the entire gold lip.
   // A large study can straddle two columns even when the clicked pixel is clear.
-  private boolean clearBroodApproach(ServerLevel server, Direction side) {
+  private boolean clearBroodApproach(ServerLevel server, Direction side, boolean animal) {
     int n = span();
     int x = side == Direction.WEST ? -1 : n;
     int y = 11 * n / volume.height();
     var from = worldPosition.offset(x, y, 6 * n / SIZE);
     var to = worldPosition.offset(x, y + 1, (10 * n - 1) / SIZE);
-    for (var pos : BlockPos.betweenClosed(from, to))
+    for (var pos : BlockPos.betweenClosed(from, to)) {
       if (!server.isInWorldBounds(pos) || !server.hasChunkAt(pos)
           || !server.getWorldBorder().isWithinBounds(pos) || !server.getBlockState(pos).isAir())
         return false;
+      // A curl wraps the full lip. Check the footing even under its far edge.
+      if (animal && pos.getY() == from.getY() && (!server.isInWorldBounds(pos.below())
+          || server.getFluidState(pos.below()).is(FluidTags.LAVA)))
+        return false;
+    }
     return true;
   }
 
@@ -405,10 +961,61 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
     var challenge = volume.deposit().challenge;
-    // Until the creatures land, Creative can stand in for one prepared animal interaction.
-    if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
+    if (held.is(Items.HONEYCOMB) && RegionalChallenge.AMBER.ready(volume)) {
+      AnvilWork.message(p, Sapwing.invite(p, hand, this)
+          ? "Keep holding the honeycomb through both pulls"
+          : "A rested Sapwing needs a nearby log and a clear flight to the resin");
+      return;
+    }
+    if (held.is(Items.CRIMSON_FUNGUS) && challenge == RegionalChallenge.BROOD) {
+      var side = hit.getDirection();
+      if (!challenge.ready(volume)) {
+        AnvilWork.message(p, hint());
+      } else if (!challenge.ready(volume, side) || !RegionalChallenge.broodLip(i, side)
+          || first.getDirection() != side || target(first) != i
+          || (eye.x - hit.getLocation().x) * side.getStepX() <= 0) {
+        boolean west = challenge.ready(volume, Direction.WEST);
+        boolean east = challenge.ready(volume, Direction.EAST);
+        AnvilWork.message(p, "Offer fungus at " + (west && east ? "either gold lip"
+            : west ? "the west gold lip" : "the east gold lip"));
+      } else {
+        AnvilWork.message(p, Cindercoil.invite(p, hand, this, side, i)
+            ? "Keep holding the fungus until the Cindercoil vents the nest"
+            : "No Cindercoil available • You keep the fungus");
+      }
+      return;
+    }
+    if (challenge == RegionalChallenge.STARFALL && challenge.ready(volume)
+        && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
+      if (eye.distanceTo(first.getLocation()) > player.blockInteractionRange()
+          || first.getDirection() != Direction.UP || hit.getDirection() != Direction.UP
+          || target(first) != i) return;
+      var socket = RegionalChallenge.starSocket(i);
+      var invitation = new StarfallInvitation(this);
+      if (socket != null) {
+        invitation.redirect(socket);
+        AnvilWork.message(p, hint());
+      } else if (!RegionalChallenge.starPad(i) || volume.arrival() == null) {
+        AnvilWork.message(p, hint());
+      } else if (!player.getAbilities().instabuild) {
+        AnvilWork.message(p, "Orbit ray needed • Choose another socket to redirect");
+      } else if (!invitation.confirm()) {
+        AnvilWork.message(p, "Flight blocked • Clear the dotted path or choose another socket");
+      } else {
+        server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+            SoundSource.BLOCKS, 1F, .65F);
+        AnvilWork.message(p, hint());
+      }
+      return;
+    }
+    // Keep the Creative shortcut available for puzzle testing.
+    if (challenge != null && challenge != RegionalChallenge.STARFALL
+        && player.getAbilities().instabuild && held.isEmpty()
         && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
+      if (challenge == RegionalChallenge.AMBER && landingOwner != null
+          && landingOwner.current(server.getGameTime())) return;
       if (challenge == RegionalChallenge.BROOD) {
+        if (coilReserved(server.getGameTime())) return;
         var side = hit.getDirection();
         if (!player.getMainHandItem().isEmpty() || !RegionalChallenge.broodLip(i, side)
             || first.getDirection() != side || target(first) != i
@@ -416,7 +1023,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
           AnvilWork.message(p, hint());
           return;
         }
-        if (!clearBroodApproach(server, side)) {
+        if (!clearBroodApproach(server, side, false)) {
           AnvilWork.message(p, "Clear two blocks high beside the opening or drill the other side");
           return;
         }

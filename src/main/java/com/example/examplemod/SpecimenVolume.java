@@ -238,6 +238,12 @@ public final class SpecimenVolume {
   private final int active, sequence;
   private final BitSet removed;
   private final int damage;
+  // Strike order cannot be reconstructed from the union of the three star cuts.
+  private final Direction arrival;
+
+  public Direction arrival() {
+    return arrival;
+  }
   private final boolean hardened;
 
   public SpecimenVolume() {
@@ -263,6 +269,11 @@ public final class SpecimenVolume {
 
   SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose,
       Deposit deposit, boolean released, List<GeodeShell> shells) {
+    this(cuts, damage, hardened, crust, pose, deposit, released, shells, null);
+  }
+
+  SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose,
+      Deposit deposit, boolean released, List<GeodeShell> shells, Direction side) {
     this.crust = crust;
     this.pose = pose;
     this.deposit = crust == Crust.BADLANDS && pose != Pose.CORE ? deposit : Deposit.PLAIN;
@@ -281,6 +292,26 @@ public final class SpecimenVolume {
     if (braided) removed.andNot(layout.braid());
     this.damage = Math.clamp(damage, 0, 100);
     this.hardened = hardened;
+    arrival = this.deposit == Deposit.STARFALL && !layerActive() && !hardened
+        && !removed.get(cell(8, 12, 8)) ? starArrival(side) : null;
+  }
+
+  SpecimenVolume redirectStarfall(Direction side) {
+    if (side == arrival || (side != Direction.NORTH && side != Direction.WEST && side != Direction.EAST)
+        || !RegionalChallenge.STARFALL.ready(this)) return this;
+    return new SpecimenVolume(cuts(), damage, hardened, crust, pose, deposit, false, shells(), side);
+  }
+
+  private Direction starArrival(Direction saved) {
+    boolean north = removed.get(cell(8, 15, 4));
+    boolean west = removed.get(cell(4, 15, 11));
+    boolean east = removed.get(cell(11, 15, 11));
+    // A single cut also identifies the first strike in a legacy study. With two
+    // or more, keep only a witnessed choice and let the player resolve ambiguity.
+    if (north && (saved == Direction.NORTH || !west && !east)) return Direction.NORTH;
+    if (west && (saved == Direction.WEST || !north && !east)) return Direction.WEST;
+    if (east && (saved == Direction.EAST || !north && !west)) return Direction.EAST;
+    return null;
   }
 
   List<GeodeShell> shells() {
@@ -557,6 +588,6 @@ public final class SpecimenVolume {
 
   SpecimenVolume withCuts(BitSet next, int penalty, boolean released) {
     return new SpecimenVolume(next.toByteArray(), damage + penalty, hardened,
-        crust, pose, deposit, released, shells());
+        crust, pose, deposit, released, shells(), arrival);
   }
 }

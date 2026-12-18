@@ -8,8 +8,8 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
- * Geological rules for the experimental shells. Every cue and latch derives from the rock still
- * present. Nothing depends on the player's current biome, world time or order of packet delivery.
+ * Geological rules for the experimental shells. Starfall also saves its first approach because
+ * striking all three stars erases their order. Nothing depends on the player's current biome, world time or order of packet delivery.
  * The top four layers are clear of the protective sand for every supported pickaxe pose.
  */
 public enum RegionalChallenge {
@@ -42,7 +42,7 @@ public enum RegionalChallenge {
   VOID(0x211535, 0x402457, 0x78c8b8, 0xb9ffdf,
       "Brush the mint islands • Drill the dark void between them"),
   STARFALL(0x21213f, 0x3b3c79, 0x7952bb, 0xffea95,
-      "Hammer all three fallen stars to wake the Orbit ray"),
+      "Hammer all three stars • The first sets the ray’s approach"),
   REEDED(0x393f25, 0x69762c, 0xabc338, 0xfff58e,
       "Drill down a yellow tube to hollow the whole stalk • Hammer across it"),
   CORAL(0x3e4774, 0x5565a9, 0xcb4779, 0xffa18f,
@@ -336,6 +336,69 @@ public enum RegionalChallenge {
     return x >= 2 && x <= 13 && x % 4 != 1 && radius(z) <= 2;
   }
 
+  static boolean starPad(int i) {
+    return y(i) == 12 && radius(x(i), z(i)) == 0;
+  }
+
+  static Direction starSocket(int i) {
+    if (y(i) != 12) return null;
+    int x = x(i), z = z(i);
+    if (Math.abs(x - 8) <= 1 && Math.abs(z - 4) <= 1) return Direction.NORTH;
+    if (Math.abs(z - 11) > 1) return null;
+    if (Math.abs(x - 4) <= 1) return Direction.WEST;
+    return Math.abs(x - 11) <= 1 ? Direction.EAST : null;
+  }
+
+  // Trace only the two arcs incident to the first star. The raised gold arms
+  // hide the ends until struck. A spent branch then joins the mint origin.
+  private int starTrail(SpecimenVolume v, int i, int background) {
+    var from = v.arrival();
+    if (from == null) return background;
+    if (starSocket(i) == from) return 0x65ffdb;
+    int x = x(i), z = z(i);
+    Direction other;
+    if (x == 7 && z == 5 || x == 6 && z == 6 || x == 5 && (z == 7 || z == 8) || x == 4 && z >= 9 && z <= 11) {
+      if (from == Direction.EAST) return background;
+      other = from == Direction.WEST ? Direction.NORTH : Direction.WEST;
+    } else if (x == 9 && z == 5 || x == 10 && z == 6 || x == 11 && z >= 7 && z <= 11) {
+      if (from == Direction.WEST) return background;
+      other = from == Direction.EAST ? Direction.NORTH : Direction.EAST;
+    } else if (z == 9 && x >= 6 && x <= 9 || z == 10 && (x == 5 || x == 10)) {
+      if (from == Direction.NORTH) return background;
+      other = from == Direction.WEST ? Direction.EAST : Direction.WEST;
+    } else return background;
+    boolean raised = switch (other) {
+      case NORTH -> rock(v, 8, 15, 4);
+      case WEST -> rock(v, 4, 15, 11);
+      case EAST -> rock(v, 11, 15, 11);
+      default -> false;
+    };
+    return raised ? 0xead6ff : 0x65ffdb;
+  }
+
+  // The spent stars expose a flat roof. Keep the chosen socket and its rim visible
+  // even with an empty hand, leaving old ambiguous studies without a lit approach.
+  private int starRoof(Direction arrival, int i, int background) {
+    int x = x(i), z = z(i);
+    int mint = 0x65ffdb;
+    var socket = starSocket(i);
+    if (socket != null) {
+      if (socket == arrival) return mint;
+      boolean center = x == 8 && z == 4 || (x == 4 || x == 11) && z == 11;
+      return center ? shadow : 0xb8a0ed;
+    }
+    if (arrival == null) return background;
+    if (starPad(i)) return signal;
+    if (radius(x, z) == 1) return shadow;
+    boolean chevron = switch (arrival) {
+      case NORTH -> z + radius(x) == 1;
+      case WEST -> x + radius(z) == 1;
+      case EAST -> 15 - x + radius(z) == 1;
+      default -> false;
+    };
+    return chevron ? mint : background;
+  }
+
   private static int star(int x, int z) {
     if (spark(x - 8, z - 4)) return 0;
     if (spark(x - 4, z - 11)) return 1;
@@ -509,8 +572,12 @@ public enum RegionalChallenge {
     return ready(v) && (this != BROOD || airwayOpen(v, side));
   }
 
+  boolean awaitingRelease(SpecimenVolume v) {
+    return !v.layerActive() && !v.hardened() && v.deposit().challenge == this && capped(v);
+  }
+
   boolean ready(SpecimenVolume v) {
-    if (v.layerActive() || v.hardened() || v.deposit().challenge != this || !capped(v)) return false;
+    if (!awaitingRelease(v)) return false;
     return switch (this) {
       case AMBER -> brushed(v, 4) && brushed(v, 11);
       case BROOD -> nestOpen(v) && (airwayOpen(v, Direction.WEST) || airwayOpen(v, Direction.EAST));
@@ -570,8 +637,11 @@ public enum RegionalChallenge {
       if (west != east) return "One thread exposed • Brush the " + (west ? "east" : "west") + " gold band";
     }
     if (ready(v)) {
-      String helper = this == AMBER ? "Sapwing" : "Orbit ray";
-      return helper + " needed • Creative test: use with empty hands";
+      if (this == AMBER) return "Use honeycomb here with a Sapwing on a nearby log • Keep holding it";
+      if (this == STARFALL) return v.arrival() == null
+          ? "Empty hands • Choose a purple socket for the Orbit ray"
+          : "Empty hands • Change sockets or test the gold pad in Creative";
+      return "Orbit ray needed • Creative test: use with empty hands";
     }
     return switch (this) {
       case SALT, SHALE, MIRROR, ORBIT, VOID, REEDED, CORAL, HONEYCOMB, TUFA,
@@ -647,7 +717,11 @@ public enum RegionalChallenge {
       case MIRROR -> radius(x) <= 1 || y == 7 || y == 8 ? signal : radius(z) % 2 == 0 ? stone : ridge;
       case ORBIT -> r % 3 == 0 ? (y % 4 == 0 ? signal : ridge) : base;
       case VOID -> island(i) ? y % 4 == 3 ? signal : ridge : x % 4 == 0 ? shadow : stone;
-      case STARFALL -> y >= 13 ? signal : r == 6 ? ridge : base;
+      case STARFALL -> {
+        int background = r == 6 ? ridge : base;
+        if (y == 12) yield ready(v) ? starRoof(v.arrival(), i, background) : starTrail(v, i, background);
+        yield y >= 13 ? signal : background;
+      }
     };
   }
 

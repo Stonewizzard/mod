@@ -2,6 +2,10 @@ package com.example.examplemod;
 
 import net.minecraft.client.Minecraft;
 import com.example.examplemod.client.RootsnoutModel;
+import com.example.examplemod.client.SapwingModel;
+import com.example.examplemod.client.SapwingRenderer;
+import com.example.examplemod.client.CindercoilModel;
+import com.example.examplemod.client.CindercoilRenderer;
 import com.example.examplemod.client.RootsnoutRenderer;
 import com.example.examplemod.client.CruncherModel;
 import com.example.examplemod.client.VaultSmithRenderer;
@@ -30,6 +34,7 @@ public class ExampleModClient {
     public ExampleModClient(ModContainer container) {
         if(Boolean.getBoolean("examplemod.clientVisualQa")){
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.ClientVisualQa::tick);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.ClientVisualQa::regionalFrame);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.ClientVisualQa::rendered);
         }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.InfluenceNameAnimation::tooltip);
@@ -52,6 +57,8 @@ public class ExampleModClient {
 
     @SubscribeEvent
     static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(SapwingModel.LAYER, SapwingModel::createBodyLayer);
+        event.registerLayerDefinition(CindercoilModel.LAYER, CindercoilModel::createBodyLayer);
         event.registerLayerDefinition(RootsnoutModel.LAYER, RootsnoutModel::createBodyLayer);
         event.registerLayerDefinition(CruncherModel.LAYER, CruncherModel::createBodyLayer);
         event.registerLayerDefinition(VaultSmithModel.LAYER, VaultSmithModel::createBodyLayer);
@@ -73,6 +80,8 @@ public class ExampleModClient {
         event.registerBlockEntityRenderer(WorkshopContent.ENTITY.get(),com.example.examplemod.client.WorkshopRenderer::new);
         event.registerBlockEntityRenderer(StrengthViseContent.ENTITY.get(),com.example.examplemod.client.StrengthViseRenderer::new);
         event.registerBlockEntityRenderer(ForgeRunes.ENTITY.get(),com.example.examplemod.client.ForgeRuneRenderer::new);
+        event.registerEntityRenderer(SapwingContent.SAPWING.get(), SapwingRenderer::new);
+        event.registerEntityRenderer(CindercoilContent.CINDERCOIL.get(), CindercoilRenderer::new);
         event.registerEntityRenderer(RootsnoutContent.ROOTSNOUT.get(), RootsnoutRenderer::new);
         event.registerEntityRenderer(ExampleMod.CRUNCHER.get(), CruncherRenderer::new);
         event.registerEntityRenderer(VaultContent.SMITH.get(), VaultSmithRenderer::new);

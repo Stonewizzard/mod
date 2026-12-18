@@ -2,10 +2,14 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.AncientAnvilContent;
 import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.Cindercoil;
+import com.example.examplemod.CindercoilContent;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.GeodeShell;
 import net.minecraft.core.component.DataComponents;
 import com.example.examplemod.RegionalStudies;
+import com.example.examplemod.Sapwing;
+import com.example.examplemod.SapwingContent;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
 import com.google.gson.JsonArray;
@@ -23,6 +27,57 @@ import net.minecraft.world.phys.Vec3;
 /** Three carried samples. Only native player clicks place them or remove material. */
 final class RegionalVisualQa {
   static volatile BlockPos origin, current;
+
+  // Freeze only the QA world's clock at observed milestones. Movement, pulls,
+  // cancellation and payment are driven by the normal server entity and player input.
+  private static Sapwing sapwing;
+  private static Cindercoil coil;
+  private static int settled;
+  private static volatile int frame, actorId = -1;
+  private static boolean sawFungusCooldown;
+
+  static void regionalFrame(net.minecraft.server.MinecraftServer server) {
+    if (server.tickRateManager().isFrozen()) return;
+    if (coilFrame() || sapwingFrame()) {
+      server.tickRateManager().setFrozen(true);
+      frame++;
+    }
+  }
+
+  private static boolean coilFrame() {
+    if (coil == null || coil.isRemoved()) return false;
+    String phase = coil.slidePhase();
+    int hold = coil.contactTicks();
+    double x = coil.getX() - (current.getX() + .5);
+    return switch (frame) {
+      case 0 -> phase.equals("APPROACH") && x >= -2.5;
+      case 1 -> phase.equals("IDLE");
+      case 2 -> phase.equals("APPROACH") && x >= -1.625;
+      case 3 -> hold == 10;
+      case 4 -> hold == 35;
+      case 5 -> hold == 43;
+      case 6 -> phase.equals("RETURN");
+      case 7 -> phase.equals("RETURN") && x <= -1.75;
+      case 8 -> phase.equals("IDLE") && ++settled >= 6; // Let client interpolation finish.
+      default -> false;
+    };
+  }
+
+  private static boolean sapwingFrame() {
+    if (sapwing == null || sapwing.isRemoved()) return false;
+    int pull = sapwing.pullTicks();
+    String phase = sapwing.flightPhase();
+    return switch (frame) {
+      case 0 -> pull == 7;
+      case 4 -> pull == 4;
+      case 1 -> phase.equals("RISE") && pull == 0;
+      case 2, 7 -> phase.equals("PERCHED") && sapwing.onGround();
+      case 3 -> phase.equals("OUTBOUND") && sapwing.getX() < current.getX() + .95;
+      case 5 -> pull == 9;
+      case 6 -> pull == 10;
+      default -> false;
+    };
+  }
 
   private static int batch;
   private static final SpecimenVolume.Deposit[] CHALLENGES =
@@ -103,6 +158,60 @@ final class RegionalVisualQa {
         nextBatch(player);
         return;
       }
+      case "regional_offer_west", "regional_offer_east", "regional_offer_clear" -> {
+        boolean clear = action.endsWith("_clear");
+        boolean east = action.endsWith("_east");
+        var hand = net.minecraft.world.InteractionHand.OFF_HAND;
+        player.getInventory().setItem(6, clear || east ? ItemStack.EMPTY : new ItemStack(Items.CRIMSON_FUNGUS, 2));
+        player.setItemInHand(hand, east ? new ItemStack(Items.CRIMSON_FUNGUS, 2) : ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+        if (clear) {
+          player.level().removeBlock(current.west().below(), false);
+          player.level().removeBlock(current.east().below(), false);
+        } else {
+          var target = Vec3.atBottomCenterOf(current).add(0, .71875, .03125);
+          // The gallery has already been captured. Free the adjacent pedestal for the
+          // player's feet and keep the camera clear of both the specimen and the soil.
+          var pedestal = east ? current.east(2) : current.west(2);
+          player.level().removeBlock(pedestal, false);
+          player.level().removeBlock(pedestal.below(), false);
+          look(player, target.add(east ? 2.5 : -2.5, 0, 0), target);
+          player.level().setBlockAndUpdate((east ? current.east() : current.west()).below(),
+              Blocks.CRIMSON_NYLIUM.defaultBlockState());
+        }
+        return;
+      }
+      case "regional_star_legacy" -> {
+        // Reuse the native cuts in an old study with no saved arrival.
+        var study = (SpecimenBlockEntity) player.level().getBlockEntity(current);
+        var item = RegionalStudies.sample(120, SpecimenVolume.Deposit.STARFALL);
+        var data = item.get(DataComponents.CUSTOM_DATA).copyTag();
+        var volume = data.getCompoundOrEmpty("examplemod:excavation_volume");
+        volume.putByteArray("Removed", study.volume().cuts());
+        data.put("examplemod:excavation_volume", volume);
+        item.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(2, item);
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_star_block", "regional_star_clear" -> {
+        var bend = current.offset(1, 2, -1);
+        if (action.endsWith("_block")) player.level().setBlockAndUpdate(bend, Blocks.STONE.defaultBlockState());
+        else player.level().removeBlock(bend, false);
+        return;
+      }
+      case "regional_star_reset" -> {
+        current = origin.west(2);
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(2, GeodeShell.unopened(SpecimenVolume.Deposit.STARFALL));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_brood_reset" -> {
+        current = origin;
+        player.level().removeBlock(current, false);
+        player.getInventory().setItem(1, GeodeShell.unopened(SpecimenVolume.Deposit.BROOD));
+        player.inventoryMenu.broadcastChanges();
+      }
       case "regional_rosin" -> {
         current = origin;
         player.level().removeBlock(current, false);
@@ -124,6 +233,64 @@ final class RegionalVisualQa {
           default -> RegionalStudies.layered(123, bog, GeodeShell.SALT, GeodeShell.REEDED);
         });
         player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_coil" -> {
+        var level = player.level();
+        // A level, one-block-wide approach. Keep the caller north of it for both offers.
+        for (int i = 1; i <= 3; i++)
+          level.setBlockAndUpdate(current.west(i).below(), Blocks.CRIMSON_NYLIUM.defaultBlockState());
+        coil = CindercoilContent.CINDERCOIL.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        coil.setPos(Vec3.atBottomCenterOf(current.west(3)));
+        level.addFreshEntity(coil);
+        frame = settled = 0;
+        actorId = coil.getId();
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().setItem(6, new ItemStack(Items.CRIMSON_FUNGUS, 2));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_coil_done" -> {
+        coil.discard();
+        coil = null;
+        actorId = -1;
+        player.level().getServer().tickRateManager().setFrozen(false);
+        for (int i = 1; i <= 3; i++) player.level().removeBlock(current.west(i).below(), false);
+        player.setGameMode(GameType.CREATIVE);
+        player.getInventory().setItem(6, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+        return;
+      }
+      case "regional_sapwing", "regional_continuous" -> {
+        var level = player.level();
+        var log = current.east(2);
+        level.setBlockAndUpdate(log, Blocks.OAK_LOG.defaultBlockState());
+        sapwing = SapwingContent.SAPWING.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        sapwing.setPos(Vec3.atBottomCenterOf(log.above()));
+        level.addFreshEntity(sapwing);
+        actorId = sapwing.getId();
+        frame = action.equals("regional_continuous") ? -1 : 0;
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().setItem(6, new ItemStack(Items.HONEYCOMB, 2));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "regional_resume" -> {
+        player.level().getServer().tickRateManager().setFrozen(false);
+        return;
+      }
+      case "regional_done" -> {
+        sapwing.discard();
+        sapwing = null;
+        actorId = -1;
+        player.level().getServer().tickRateManager().setFrozen(false);
+        player.level().removeBlock(current.east(2), false);
+        player.setGameMode(GameType.CREATIVE);
+        player.getInventory().setItem(6, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+        return;
+      }
+      case "regional_amber_reset" -> {
+        // Keep the camera and pedestal identical. The player places the second sample.
+        current = origin.east(2);
+        player.level().removeBlock(current, false);
       }
       case "regional_left" -> current = origin.east(2);
       case "regional_center" -> current = origin;
@@ -150,15 +317,30 @@ final class RegionalVisualQa {
     int rows = player.level().getBlockEntity(current) instanceof SpecimenBlockEntity be
         ? be.volume().height() : SpecimenVolume.SIZE;
     switch (action) {
+      case "regional_coil", "regional_coil_wide" -> look(player, foot.add(-2, 1.92, -2.35), foot.add(-1.45, .4, 0));
+      case "regional_coil_aim" -> look(player, foot.add(-1.65, 1.61, -2.15), foot.add(-.5, .71875, .03125));
+      case "regional_coil_close" -> look(player, foot.add(-1.34, 1.53, -1.5), foot.add(-.62, .5, 0));
+      case "regional_sapwing", "regional_continuous", "regional_sapwing_aim" -> look(player, foot.add(.38, 1.86, -2.15), foot.add(0, .78, 0));
+      case "regional_threads" -> look(player, foot.add(.19, 1.81, -1.24), foot.add(0, .97, 0));
+      case "regional_close" -> look(player, foot.add(.04, 1.27, -1.12), foot.add(0, 1.05, 0));
+      case "regional_wide" -> look(player, foot.add(.94, 2.07, -2.07), foot.add(.91, .89, 0));
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
+      case "regional_arc_north" -> look(player, foot.add(-3.6, 3.75, -1.25), foot.add(0, 1.7, -1.25));
+      case "regional_arc_west" -> look(player, foot.add(-1.25, 3.75, 3.6), foot.add(-1.25, 1.7, 0));
+      case "regional_arc_east" -> look(player, foot.add(1.25, 3.75, -3.6), foot.add(1.25, 1.7, 0));
+      case "regional_star_north", "regional_star_west", "regional_star_east" -> {
+        double dx = action.endsWith("north") ? .03125 : action.endsWith("west") ? -.21875 : .21875;
+        double dz = action.endsWith("north") ? -.21875 : .21875;
+        look(player, foot.add(dx, 3.1, dz), foot.add(dx, 0, dz));
+      }
       case "regional_stalk" -> look(player, foot.add(-.15625, 3.1, -.15625), foot.add(-.15625, 0, -.15625));
       // Look straight down at the gold approach stripe (9, 12, 3), outside the nest.
       case "regional_brood_stripe" -> look(player, foot.add(.09375, 3.1, -.28125), foot.add(.09375, 0, -.28125));
-      // Stay in the gap between samples. Sight the west channel or the lip below either exit.
-      case "regional_brood_mouth", "regional_brood_west", "regional_brood_east" -> {
-        double height = action.equals("regional_brood_mouth") ? .78125 : .71875;
-        double side = action.equals("regional_brood_east") ? 1.15 : -1.15;
+      // Stay in the gap between samples. Sight either channel or the lip below either exit.
+      case "regional_brood_mouth", "regional_brood_mouth_east", "regional_brood_west", "regional_brood_east" -> {
+        double height = action.startsWith("regional_brood_mouth") ? .78125 : .71875;
+        double side = action.endsWith("_east") ? 1.15 : -1.15;
         look(player, foot.add(side, height, .03125), foot.add(0, height, .03125));
       }
       case "regional_river_west", "regional_river_east", "regional_river_next_west", "regional_river_next_east" -> {
@@ -246,6 +428,22 @@ final class RegionalVisualQa {
   static void observe(Minecraft mc, JsonObject state) {
     var at = current;
     if (at == null || mc.level == null || mc.player == null) return;
+    if (actorId >= 0 && mc.level.getEntity(actorId) instanceof Sapwing actor) {
+      state.addProperty("sapFrame", frame);
+      state.addProperty("sapPull", actor.pullTicks());
+      state.addProperty("sapFlying", actor.flying());
+      state.addProperty("sapX", actor.getX() - at.getX());
+      state.addProperty("sapOffhand", mc.player.getOffhandItem().getCount());
+      state.addProperty("sapHoney", mc.player.getInventory().getItem(6).getCount());
+    }
+    if (actorId >= 0 && mc.level.getEntity(actorId) instanceof Cindercoil actor) {
+      state.addProperty("coilFrame", frame);
+      state.addProperty("coilPhase", actor.slidePhase());
+      state.addProperty("coilHold", actor.contactTicks());
+      state.addProperty("coilX", actor.getX() - (at.getX() + .5));
+      var stack = mc.player.getInventory().getItem(6);
+      state.addProperty("coilFungus", stack.is(Items.CRIMSON_FUNGUS) ? stack.getCount() : 0);
+    }
     var held = mc.player.getMainHandItem();
     state.addProperty("fieldHeld", held.isEmpty() ? "empty" : held.is(ExampleMod.SPECIMEN_ITEM.get())
         ? "find" : held.is(Items.HANGING_ROOTS) ? "roots" : "tool");
@@ -257,6 +455,27 @@ final class RegionalVisualQa {
     state.addProperty("fieldFloor", hit != null && hit.getBlockPos().equals(at.below()));
     if (!(mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be)) return;
     var v = be.volume();
+    boolean brood = v.deposit() == SpecimenVolume.Deposit.BROOD;
+    if (brood) {
+      var off = mc.player.getOffhandItem();
+      state.addProperty("broodMain", held.is(Items.CRIMSON_FUNGUS) ? held.getCount() : 0);
+      state.addProperty("broodOff", off.is(Items.CRIMSON_FUNGUS) ? off.getCount() : 0);
+      // Remember even a short observed cooldown until the fixture clears the offer.
+      var fungus = held.is(Items.CRIMSON_FUNGUS) ? held : off;
+      if (!fungus.is(Items.CRIMSON_FUNGUS)) sawFungusCooldown = false;
+      else if (mc.player.getCooldowns().isOnCooldown(fungus)) sawFungusCooldown = true;
+      state.addProperty("broodCooldown", sawFungusCooldown);
+      var lip = off.is(Items.CRIMSON_FUNGUS) ? at.east() : at.west();
+      state.addProperty("broodPlantable", mc.level.isEmptyBlock(lip)
+          && mc.level.getBlockState(lip.below()).is(Blocks.CRIMSON_NYLIUM));
+    }
+    if ((brood && v.cleared() == 64) || (actorId >= 0 && v.deposit() == SpecimenVolume.Deposit.AMBER && v.cleared() == 120
+        && held.is(Items.HONEYCOMB))) {
+      var rock = new java.util.BitSet();
+      for (int i = 0; i < SpecimenVolume.CELLS; i++)
+        if (v.material(i) == SpecimenVolume.Material.ROCK) rock.set(i);
+      state.add(brood ? "broodRock" : "sapRock", cells(rock));
+    }
     state.addProperty("fieldVariant", v.deposit().name());
     state.addProperty("fieldPose", v.pose().name());
     state.addProperty("fieldEyeY", Math.round((mc.player.getEyePosition().y - at.getY()) * 100));
@@ -264,14 +483,23 @@ final class RegionalVisualQa {
     state.addProperty("fieldCondition", v.condition());
     state.addProperty("fieldLock", v.braided());
     state.addProperty("fieldPull", v.pullReady());
-    boolean traceBog = v.deposit() == SpecimenVolume.Deposit.BOG;
-    if (traceBog) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
+    boolean starfall = v.deposit() == SpecimenVolume.Deposit.STARFALL;
+    if (starfall) state.addProperty("starArrival", v.arrival() == null ? "none" : v.arrival().getSerializedName());
+    if (starfall) {
+      state.addProperty("starBlocked", mc.level.getBlockState(at.offset(1, 2, -1)).is(Blocks.STONE));
+      var rock = new java.util.BitSet();
+      for (int i = 0; i < SpecimenVolume.CELLS; i++)
+        if (v.material(i) == SpecimenVolume.Material.ROCK) rock.set(i);
+      state.add("starRock", cells(rock));
+    }
+    boolean traceCells = starfall || brood || v.deposit() == SpecimenVolume.Deposit.BOG || v.deposit() == SpecimenVolume.Deposit.AMBER;
+    if (traceCells) state.add("fieldCutCells", cells(java.util.BitSet.valueOf(v.cuts())));
     if (hit == null || be.target(hit) < 0) return;
     int i = be.target(hit);
     var stroke = v.preview(i, hit.getDirection(), SpecimenVolume.Tool.of(ArchaeologyContent.role(held)));
     state.addProperty("fieldHit", i);
     state.addProperty("fieldFace", hit.getDirection().name());
-    if (traceBog) state.add("fieldPreviewCells", cells(stroke.cells()));
+    if (traceCells) state.add("fieldPreviewCells", cells(stroke.cells()));
     state.addProperty("fieldPreview", stroke.cells().cardinality());
     state.addProperty("fieldRisk", stroke.damage());
   }
