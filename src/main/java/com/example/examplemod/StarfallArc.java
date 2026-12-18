@@ -7,8 +7,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Body center line for the Starfall approach. Preview and flight can follow the same segments. */
-record StarfallArc(Vec3 entry, Vec3 control, Vec3 hover) {
-  static final int SEGMENTS = 32;
+public record StarfallArc(Vec3 entry, Vec3 control, Vec3 hover) {
+  public static final int SEGMENTS = 32;
+
+  /** Local block coordinates, before any specimen mesh scaling. */
+  public static StarfallArc preview(SpecimenVolume volume, int span) {
+    return volume.arrival() != null && RegionalChallenge.STARFALL.ready(volume)
+        ? from(BlockPos.ZERO, span, volume.arrival()) : null;
+  }
 
   static StarfallArc from(BlockPos origin, int span, Direction side) {
     if (side != Direction.NORTH && side != Direction.WEST && side != Direction.EAST)
@@ -31,7 +37,7 @@ record StarfallArc(Vec3 entry, Vec3 control, Vec3 hover) {
     return from(origin, span, current.arrival()).clear(level) ? seal.release(current) : current;
   }
 
-  Vec3 point(int step) {
+  public Vec3 point(int step) {
     double t = (double) step / SEGMENTS;
     return entry.lerp(control, t).lerp(control.lerp(hover, t), t);
   }

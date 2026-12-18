@@ -91,11 +91,16 @@ public final class RegionalTests extends GameTestInstance {
         var corner = span == 3 && side == Direction.EAST ? origin.west() : origin;
         var center = Vec3.atLowerCornerOf(corner).add(span * .5, span + .5, span * .5);
         var arc = StarfallArc.from(corner, span, side);
+        var preview = StarfallArc.preview(prepared.redirectStarfall(side), span);
+        check(h, preview != null && preview.equals(StarfallArc.from(BlockPos.ZERO, span, side)),
+            "Preview uses the flight curve in local coordinates " + side + " at span " + span);
         check(h, arc.point(0).equals(center.add(side.getStepX() * (2 + span * .5), 1.5,
             side.getStepZ() * (2 + span * .5))) && arc.point(StarfallArc.SEGMENTS).equals(center)
             && arc.clear(level), "Clear Starfall approach " + side + " at span " + span);
       }
     }
+    check(h, StarfallArc.preview(pair, 1) == null && StarfallArc.preview(prepared, 1) == null,
+        "No flight preview for unfinished stars or an unassigned legacy save");
     var selected = prepared.redirectStarfall(NORTH);
     check(h, StarfallArc.confirm(level, origin, 1, pair, pair) == pair
         && StarfallArc.confirm(level, origin, 1, prepared, null) == prepared
@@ -118,6 +123,9 @@ public final class RegionalTests extends GameTestInstance {
           "Stone placed after preview preserves the prepared stars");
       var redirected = selected.redirectStarfall(Direction.WEST);
       var opened = StarfallArc.confirm(level, origin, 1, redirected, redirected);
+      check(h, west.equals(StarfallArc.from(origin, 1, redirected.arrival()))
+          && StarfallArc.preview(redirected, 1).equals(StarfallArc.from(BlockPos.ZERO, 1, Direction.WEST))
+          && StarfallArc.preview(opened, 1) == null, "Preview follows redirect and clears on release");
       check(h, opened != redirected && opened.condition() == prepared.condition()
           && Arrays.equals(opened.cuts(), RegionalChallenge.STARFALL.release(prepared).cuts())
           && StarfallArc.confirm(level, origin, 1, opened, redirected) == opened,

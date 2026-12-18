@@ -545,6 +545,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                         assert mask == reference_masks[hit], (first, hit, mask ^ reference_masks[hit])
                     else:
                         reference_masks[hit] = mask
+                    if len(starfall) == 2:
+                        command('regional_arc_' + first)
+                        clean(prefix + 'approach-before')
+                        command('regional_star_' + side)
+                        expect(fieldHit=hit, fieldFace='UP', fieldCuts=len(cuts), starArrival=first)
                     capture('regional-' + prefix + side, .4)
                     use()
                     cuts.update(mask)
@@ -565,6 +570,9 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
                     assert cuts == reference, first
                 else:
                     reference = cuts.copy()
+                command('regional_arc_' + first)
+                clean(prefix + 'approach')
+                command('regional_top')
                 starts[first] = starfall
                 print('STARFALL_PREPARED', [(s['hit'], len(s['cells']), s['arrival']) for s in starfall], flush=True)
             counts['starfall'] = len(reference)
@@ -866,6 +874,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
             data = base64.b64encode(sheet).decode('ascii')
             for offset in range(0, len(data), 2048):
                 print(f'STARFALL_{first.upper()}_PREVIEW', offset, data[offset:offset + 2048])
+        approaches = [str(qa / 'captures' / f'regional-star-{prefix}approach{suffix}.png')
+                      for prefix in ('', 'first-west-', 'first-east-') for suffix in ('-before', '')]
+        sheet = subprocess.check_output([
+            'montage', *approaches, '-tile', '2x3', '-geometry', '576x324+1+1',
+            '-background', 'black', '-quality', '88', 'jpg:-'])
+        data = base64.b64encode(sheet).decode('ascii')
+        for offset in range(0, len(data), 2048):
+            print('STARFALL_ARCS', offset, data[offset:offset + 2048])
         # Compare the same top view after the hint fades, in north, west, east order.
         roofs = [str(qa / 'captures' / f'regional-star-{prefix}ready.png')
                  for prefix in ('', 'first-west-', 'first-east-')]

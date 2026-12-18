@@ -307,6 +307,9 @@ final class RegionalVisualQa {
       case "regional_wide" -> look(player, foot.add(.94, 2.07, -2.07), foot.add(.91, .89, 0));
       case "regional_trio" -> look(player, Vec3.atCenterOf(origin).add(.05, 1.88, -2.62),
           Vec3.atCenterOf(origin).add(0, -.08, 0));
+      case "regional_arc_north" -> look(player, foot.add(-3.6, 3.75, -1.25), foot.add(0, 1.7, -1.25));
+      case "regional_arc_west" -> look(player, foot.add(-1.25, 3.75, 3.6), foot.add(-1.25, 1.7, 0));
+      case "regional_arc_east" -> look(player, foot.add(1.25, 3.75, -3.6), foot.add(1.25, 1.7, 0));
       case "regional_star_north", "regional_star_west", "regional_star_east" -> {
         double dx = action.endsWith("north") ? .03125 : action.endsWith("west") ? -.21875 : .21875;
         double dz = action.endsWith("north") ? -.21875 : .21875;
