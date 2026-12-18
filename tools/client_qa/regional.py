@@ -919,14 +919,6 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, *,
         data = base64.b64encode(sheet).decode('ascii')
         for offset in range(0, len(data), 2048):
             print('STARFALL_CONTROLS_PREVIEW', offset, data[offset:offset + 2048])
-        # Temporary original frames for draft review without ZIP extraction.
-        report = json.loads((qa / 'result.json').read_text())
-        print('STARFALL_RESULT', json.dumps({k: v for k, v in report.items() if k.startswith('starfall')}))
-        for stage, path in zip(stages, paths):
-            with open(path, 'rb') as frame:
-                data = base64.b64encode(frame.read()).decode('ascii')
-            for offset in range(0, len(data), 4096):
-                print('STARFALL_PNG', stage, offset, data[offset:offset + 4096])
         stars = [str(qa / 'captures' / f'regional-star-{stage}.png')
                  for stage in ('before', 'north', 'north-after', 'west', 'west-after', 'east', 'east-after', 'ready')]
         sheet = subprocess.check_output([

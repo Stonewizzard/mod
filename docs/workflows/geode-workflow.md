@@ -683,3 +683,15 @@ The design judge reviewed the reduced Minecraft log sheets. Across 24 preparatio
 Independent code review found no blocking issue. The GameTest checks preview eligibility, all three directions at spans one through three, free redirect and disappearance on release. Client evidence covers preparation on one block only. No human playtest ran.
 
 **Next** — Connect the sockets and gold pad to placed invitations with reach and permission checks. Explain a blocked approach and how to choose another socket. Capture a legacy choice, late obstruction, free redirect and single release with before, cursor and after views. Keep the live Orbit ray separate.
+
+## Starfall player controls · draft #136
+
+**Puzzle controls passed. Keep Starfall open for the live Orbit ray.** [2cb9aaa](https://github.com/Stonewizzard/mod/commit/2cb9aaa20aae46cdb052596b9642fce2fce6b584) lets players redirect with empty hands on a spent socket. Only the gold center simulates release in Creative. Survival can change the approach and still needs the helper.
+
+[Ten Minecraft frames in order](starfall/controls.jpg) · [Blocked pad](starfall/blocked.png) · [West redirect](starfall/redirected.png) · [Open roof](starfall/released.png) · [Original captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50201425349/artifacts/17185556387)
+
+The [regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50201425349/job/154823551743) reached REGIONAL_NATIVE_PASS. All three starts retained their side through 105 cuts. On a simulated old one-block save, the player chose north at 1224. Stone placed at the bend after selection blocked confirmation at 2248. Changing to west at 3012 preserved exactly 105 cuts and 100 condition. With the stone still in place, the center opened the roof. The release and repeat observations matched the same 1,617 cells at full condition.
+
+The design judge inspected ten original PNGs and the preparation comparisons. The selected socket, rim and dots move together. Bright dots slightly reduce contrast behind the routine hint. The blocked warning and targets remain clear. The opening hint now explains the first strike. Independent review caught a test where stone could hide a broken Survival or wrong-target check. Both denials now run with the approach verified clear before placing stone. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50201425239/job/154826128291) after retrying the unrelated forge_rune_integration failure. The temporary full PNG log export was removed. No human playtest ran.
+
+**Next** — Give the live Orbit ray a retained invitation and follow the previewed arc. Test obstruction during flight, redirection, competing helpers, physical contact and single delivery on all three spans. Keep the Creative shortcut separate from evidence for the animal.
