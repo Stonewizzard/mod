@@ -91,7 +91,29 @@ SHOTS = {
 }
 
 
-def stage_run(stage, world, launches, token, recording=None):
+def series_report(server, clients, token, releases):
+    marks = re.findall(r'PAIR_EXACT mark=(\S+) wear=7 xp=27,11', server)
+    shells = re.findall(r'PAIR_SHELL ([\w-]+) id=(\d+)', server)
+    drops = re.findall(r'PAIR_DROP ([\w-]+)', server)
+    pickups = re.findall(r'PAIR_PICKUP (\w+) ([\w-]+)', server)
+    check(marks == [f'{token}-{i+1}' for i in range(releases)] and server.count('PAIR_BANKED 7') == releases
+          and f'bank={3 * releases} ticks=0 shells=0 held={releases} drops=0' in server, 'Wrong repair series')
+    check(len({s for s, _ in shells}) == len(shells) == len(set(drops)) == len(drops) == releases
+          and [d for _, d in pickups] == drops, 'Expected distinct shells, drops and matching pickups')
+    records = [dict(mark=m, shell=s, drop=d, winner=w, frames={})
+               for m, (s, _), (w, d) in zip(marks, shells, pickups)]
+    for name, client in clients.items():
+        check(re.findall(r'PAIR_SENT shell=([\w-]+) id=(\d+)', client) == shells
+              and server.count(f'PAIR_USE ATTACK {name}') == releases, f'Missing {name} attack or ordered use')
+        for i, record in enumerate(records, 1):
+            rows = [row for row in client.splitlines() if 'PAIR_FRAME ' in row and f' round={i} ' in row]
+            record['frames'][name] = dict(total=len(rows), sealed=sum('binding=true' in r for r in rows),
+                marked=sum(f"dropId={record['drop']} marked=true" in r and 'item=true' in r for r in rows),
+                overlap=sum('overlap=true' in r for r in rows))
+    return records
+
+
+def stage_run(stage, world, launches, token, recording=None, releases=1):
     logs = {}
     children = {}
     ready = world / f'armed-{stage}'
@@ -135,6 +157,8 @@ simulation-distance=3
                 f'-Dpair.token={token}',
                 f'-Djava.io.tmpdir={temp}', f'-Djna.tmpdir={temp}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={temp}/lwjgl',
                 f'-XX:ErrorFile={folder}/hs_err_pid%p.log']
+        if releases > 1:
+            args.append(f'-Dpair.releases={releases}')
         if recording and not server:
             args.append('-Dpair.record=true')
             if name == PLAYERS[0]:
@@ -188,10 +212,12 @@ simulation-distance=3
         check(children['server'].wait(timeout=100) == 0, 'Unclean dedicated shutdown')
         for name in PLAYERS:
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
-        result = report(stage, read('server'), {name: read(name) for name in PLAYERS}, token)
+        clients = {name: read(name) for name in PLAYERS}
+        result = (series_report(read('server'), clients, token, releases) if releases > 1
+                  else report(stage, read('server'), clients, token))
         if recording:
-            if stage == 3:
-                (RESULTS / '3-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
+            if stage == 3 or releases > 1:
+                (RESULTS / f'{stage}-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
             recording.export(read(first), SHOTS[stage])
         print(json.dumps(result), flush=True)
         return result
@@ -216,21 +242,35 @@ simulation-distance=3
 
 
 def main():
+    global RESULTS
     def interrupt(signum, frame):
         raise SystemExit(128 + signum)
 
     signal.signal(signal.SIGTERM, interrupt)
     parser = argparse.ArgumentParser()
     parser.add_argument('--record', action='store_true', help='Capture both clients on a dedicated Xvfb display')
-    record = parser.parse_args().record
+    parser.add_argument('--repeat-releases', action='store_true', help='Record four full races in one boot')
+    args = parser.parse_args()
+    if args.repeat_releases:
+        RESULTS = RESULTS / 'fresh'
+    record = args.record or args.repeat_releases
     if record:
         sys.path.insert(0, str(ROOT / 'tools'))
         from pair_qa.recording import Recording
     launches = json.loads((ROOT / 'build/spindle-pair-test/launches.json').read_text())
     RESULTS.mkdir(exist_ok=True, parents=True)
-    (RESULTS / 'summary.json').unlink(missing_ok=True)
+    summary = RESULTS / ('release-series.json' if args.repeat_releases else 'summary.json')
+    summary.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix='spindle-pair-') as folder:
         token = uuid.uuid4()
+        if args.repeat_releases:
+            records = stage_run(1, Path(folder), launches, token, Recording(1, Path(folder), RESULTS), releases=4)
+            summary.write_text(json.dumps(records, indent=2) + '\n')
+            views = [view for rec in records for view in rec['frames'].values()]
+            covered = sum(bool(view['sealed'] and view['marked']) for view in views)
+            overlaps = sum(view['overlap'] for view in views)
+            print(f'SPINDLE_SERIES_COMPLETE sampled_views={covered}/{len(views)} overlap_frames={overlaps}')
+            return
         records = []
         for stage in EXPECTED:
             recording = Recording(stage, Path(folder), RESULTS) if record else None
@@ -238,7 +278,7 @@ def main():
         for key in ('link', 'players'):
             check(len({record[key] for record in records}) == 1, f'{key} changed across restarts')
         check(records[1]['shell'] != records[2]['shell'], 'Expected a rebuilt hitbox for the saved seal')
-    (RESULTS / 'summary.json').write_text(json.dumps(records, indent=2) + '\n')
+    summary.write_text(json.dumps(records, indent=2) + '\n')
     print('SPINDLE_PAIR_PASS: two clients, two restarts, one bank debit, one marked drill picked up.')
 
 

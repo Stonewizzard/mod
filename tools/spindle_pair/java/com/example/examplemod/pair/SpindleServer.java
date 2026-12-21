@@ -70,7 +70,7 @@ public final class SpindleServer {
       move(a, stand(step, A));
       move(b, stand(step, B));
     }
-    Files.writeString(flag(".tmp"), step);
+    Files.writeString(flag(".tmp"), REPEAT ? step + ":" + round : step);
     Files.move(flag(".tmp"), flag(""), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     System.out.println("PAIR_CUE " + step);
   }
@@ -104,7 +104,7 @@ public final class SpindleServer {
   public static void spawn(EntityJoinLevelEvent e) {
     if (STAGE == 0) return;
     if (e.getEntity() instanceof SpindleCocoon)
-      require(STAGE > 1 && ++spawned == 1, "Extra or early cocoon");
+      require((STAGE > 1 || REPEAT) && ++spawned == round, "Extra or early cocoon");
     if (e.getEntity() instanceof ItemEntity item && item.getItem().is(ExampleMod.ARCHAEOLOGY_DRILL.get())) {
       require(hits > 0 && drop == null && ItemStack.matches(item.getItem(), drill(7)), "Extra or altered drop");
       drop = item;
@@ -132,7 +132,7 @@ public final class SpindleServer {
     for (var p : new ServerPlayer[]{a,b}) {
       p.getInventory().clearContent();
       p.getInventory().setItem(0, new ItemStack(RunicContent.ROD.get()));
-      if (p == a) p.getInventory().setItem(1, drill(23));
+      if (p == a) for (int i = 1; i <= RELEASES; i++) p.getInventory().setItem(i, drill(23, i));
       p.giveExperiencePoints(p == a ? 27 : 11);
       p.inventoryMenu.broadcastChanges();
     }
@@ -187,7 +187,7 @@ public final class SpindleServer {
     int held = a.getInventory().countItem(ExampleMod.ARCHAEOLOGY_DRILL.get())
         + b.getInventory().countItem(ExampleMod.ARCHAEOLOGY_DRILL.get());
     require(AnvilExperience.available(a) == 27 && AnvilExperience.available(b) == 11, "Player XP changed");
-    require(held + p.target.getCount() + drops.size() == 1 && shells.size() <= 1, "Missing or duplicated drill or shell");
+    require(held + p.target.getCount() + drops.size() == RELEASES && shells.size() <= 1, "Missing or duplicated drill or shell");
     if (step.equals("LINK")) {
       if (users.size() < 2) return;
       require(bank == 0 && link.canCredit(a, 7) && other.canCredit(b, 7), "Missing live empty bank");
@@ -206,7 +206,7 @@ public final class SpindleServer {
     }
     if (step.equals("LOOSE")) {
       if (users.size() < 2) return;
-      require(bank == 7 && level.getEntitiesOfClass(ExperienceOrb.class, AREA).isEmpty()
+      require(bank == 7 + 3 * (round - 1) && level.getEntitiesOfClass(ExperienceOrb.class, AREA).isEmpty()
           && ((WorkshopBlockEntity)level.getBlockEntity(TREE)).process().ticks == 24, "Loose XP not banked once");
       System.out.println("PAIR_BANKED 7");
       cue("MEND", true);
@@ -214,11 +214,15 @@ public final class SpindleServer {
     }
     if (step.equals("MEND")) {
       if (users.size() < 2) return;
-      require(p.ticks == SpindlePose.DURATION && bank == 3, "Expected a single paid repair");
+      require(p.ticks == SpindlePose.DURATION && bank == 3 * round, "Expected a single paid repair");
       server.tickRateManager().setFrozen(false);
-      step = "WIND";
+      if (REPEAT) {
+        // RESUME checks the full duration on this very tick, then every tick through zero.
+        remaining = SpindlePose.DURATION + 1;
+        step = "RESUME";
+      } else step = "WIND";
     }
-    require(bank == 3 && link.canDebit(a, 2) && other.canDebit(b, 2), "Wrong bank balance or stale identity");
+    require(bank == 3 * round && link.canDebit(a, 2) && other.canDebit(b, 2), "Wrong bank balance or stale identity");
     if (drop == null) require(ItemStack.matches(p.target, drill(7)), "Wrong repaired stack");
     if (p.ticks > 0) require(p.phase == 2 && p.duration == SpindlePose.DURATION
         && !p.cocoon && shells.isEmpty(), "Early release or invalid clock");
@@ -247,7 +251,7 @@ public final class SpindleServer {
       case "RESUME", "RESTORE" -> {
         if (step.equals("RESUME")) require(p.ticks == --remaining, "Restarted or skipped repair");
         if (p.ticks > 0) return;
-        require(bed.formed() && p.cocoon && spawned == 1 && shells.size() == 1, "Expected one sealed tool");
+        require(bed.formed() && p.cocoon && spawned == round && shells.size() == 1, "Expected one sealed tool");
         shell = shells.getFirst();
         System.out.printf("PAIR_SHELL %s id=%d%n", shell.getUUID(), shell.getId());
         cue("SEALED", true);
@@ -262,7 +266,7 @@ public final class SpindleServer {
         // One hit can remove the shell before the other attack resolves. Wait for both ordered uses.
         if (users.size() < 2) return;
         require(hits > 0 && !p.cocoon && shells.isEmpty() && p.target.isEmpty()
-            && drops.size() == 1 && drops.getFirst() == drop && held == 0, "Expected a single released drill");
+            && drops.size() == 1 && drops.getFirst() == drop && held == RELEASES - 1, "Expected a single released drill");
         if (++settled < 15) return;
         step = "COLLECT";
         for (var player : new ServerPlayer[]{a,b}) {
@@ -271,7 +275,7 @@ public final class SpindleServer {
       }
       case "COLLECT", "PICKED" -> {
         if (winner == null) return;
-        require(held == 1 && drops.isEmpty() && shells.isEmpty() && !p.cocoon && p.target.isEmpty()
+        require(held == RELEASES && drops.isEmpty() && shells.isEmpty() && !p.cocoon && p.target.isEmpty()
             && winner.getInventory().findSlotMatchingItem(drill(7)) >= 0, "Wrong result after pickup");
         if (step.equals("COLLECT")) {
           Files.createFile(flag(".winner." + winner.getPlainTextName()));
@@ -282,8 +286,22 @@ public final class SpindleServer {
     if (!step.equals("DONE")) return;
     var actual = winner == null ? p.target : winner.getInventory().getItem(winner.getInventory().findSlotMatchingItem(drill(7)));
     require(ItemStack.matches(actual, drill(7)), "Marked drill lost");
-    System.out.printf("PAIR_EXACT mark=%s wear=%d xp=%d,%d%n", System.getProperty("pair.token"), actual.getDamageValue(),
+    System.out.printf("PAIR_EXACT mark=%s wear=%d xp=%d,%d%n", marker(round), actual.getDamageValue(),
         AnvilExperience.available(a), AnvilExperience.available(b));
+    if (REPEAT) {
+      for (int i = 1; i <= round; i++)
+        require((a.getInventory().findSlotMatchingItem(drill(7, i)) >= 0)
+            ^ (b.getInventory().findSlotMatchingItem(drill(7, i)) >= 0), "Lost or shared repaired drill " + i);
+      if (round < RELEASES) {
+        round++;
+        shell = null;
+        drop = null;
+        winner = null;
+        hits = 0;
+        cue("LOAD", true);
+        return;
+      }
+    }
     System.out.printf("PAIR_END stage=%d link=%s bank=%d ticks=%d shells=%d held=%d drops=%d%n",
         STAGE, link.identity(), bank, p.ticks, shells.size(), held, drops.size());
     server.halt(false);

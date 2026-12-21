@@ -53,6 +53,7 @@ public final class SpindleClient {
         s instanceof ItemEntityRenderState i && i.bobOffset == drop.bobOffs && AREA.contains(i.x, i.y, i.z));
     var inv = player.getInventory();
     pending = "PAIR_FRAME n=" + ++frames + " extractMs=" + now + " tick=" + player.tickCount
+        + (REPEAT ? " round=" + round : "")
         + " cue=" + last + " sealed=" + bed.process().cocoon + " target=" + ItemStack.matches(bed.process().target, marked)
         + " shells=" + shells.size() + " drops=" + drops.size() + " dropId=" + (drop == null ? "-" : drop.getUUID())
         + " marked=" + (drop != null && ItemStack.matches(drop.getItem(), marked))
@@ -94,6 +95,14 @@ public final class SpindleClient {
     }
     if (mc.gui.screen() != null || !Files.exists(flag(""))) return;
     String step = Files.readString(flag(""));
+    if (REPEAT) {
+      var cue = step.split(":");
+      step = cue[0];
+      int index = Integer.parseInt(cue[1]);
+      if (index != round) marked = null;
+      round = index;
+      if (step.equals("SEALED") && marked == null) marked = drill(7);
+    }
     if (RECORD && STAGE == 3 && marked == null) marked = drill(7);
     if (RECORD && !SpindleView.frame(mc, step, step.equals(last))) return;
     var inv = p.getInventory();
@@ -115,34 +124,36 @@ public final class SpindleClient {
     switch (step) {
       case "LINK" -> use(mc, BANK, aim(step), 0);
       case "LOAD" -> {
-        if (!first || !inv.getItem(1).is(ExampleMod.ARCHAEOLOGY_DRILL.get())) return;
-        use(mc, BED, center, 1);
+        if (!first || !inv.getItem(round).is(ExampleMod.ARCHAEOLOGY_DRILL.get())) return;
+        use(mc, BED, center, round);
       }
       case "LOOSE" -> use(mc, LAMP, aim(step), 0);
       case "MEND" -> use(mc, BUTTON, aim(step), 0);
       case "PAUSED", "SEALED", "PICKED" -> {
-        if (bank.storedExperience() != 3 || AnvilExperience.available(p) != (first ? 27 : 11)
+        if (bank.storedExperience() != 3 * round || AnvilExperience.available(p) != (first ? 27 : 11)
             || !RunicLink.read(inv.getItem(0)).pos().equals(BANK)) return;
+        int carried = REPEAT ? (inv.findSlotMatchingItem(marked) >= 0 ? 1 : 0)
+            : inv.countItem(ExampleMod.ARCHAEOLOGY_DRILL.get());
         var found = mc.level.getEntitiesOfClass(SpindleCocoon.class, AREA);
         if (step.equals("PICKED")) {
           var mine = Files.exists(flag(".winner." + name));
-          if (inv.countItem(ExampleMod.ARCHAEOLOGY_DRILL.get()) != (mine ? 1 : 0)) return;
+          if (carried != (mine ? 1 : 0)) return;
           if (!found.isEmpty() || tool.cocoon || !tool.target.isEmpty()
               || !mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, AREA,
                   e -> e.getItem().is(ExampleMod.ARCHAEOLOGY_DRILL.get())).isEmpty()) return;
         } else {
-          if (tool.target.getDamageValue() != 7 || inv.countItem(ExampleMod.ARCHAEOLOGY_DRILL.get()) != 0) return;
+          if (tool.target.getDamageValue() != 7 || carried != 0) return;
           if (step.equals("PAUSED")) {
             if (tool.ticks != 120 || bed.formed() || !found.isEmpty()) return;
           } else {
             if (!tool.cocoon || tool.ticks != 0 || found.size() != 1) return;
-            inv.setSelectedSlot(2);
+            inv.setSelectedSlot(EMPTY_SLOT);
             shell = found.getFirst();
             if (!p.getMainHandItem().isEmpty() || !p.isWithinAttackRange(ItemStack.EMPTY, shell.getBoundingBox(), 0)) return;
           }
         }
         System.out.printf("PAIR_OBSERVED %s shell=%s drills=%d%n", step,
-            found.isEmpty() ? "-" : found.getFirst().getUUID(), inv.countItem(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+            found.isEmpty() ? "-" : found.getFirst().getUUID(), carried);
         Files.createFile(flag("." + step + "." + name));
       }
       case "ATTACK" -> {
@@ -152,7 +163,7 @@ public final class SpindleClient {
         p.swing(MAIN_HAND, p.getMainHandItem().getAttackAnimation(), false);
         p.connection.send(ServerboundPunchPacket.INSTANCE);
         System.out.printf("PAIR_SENT shell=%s id=%d%n", shell.getUUID(), shell.getId());
-        use(mc, BED, center, 2); // Ordered after the attack on the same TCP connection.
+        use(mc, BED, center, EMPTY_SLOT); // Ordered after the attack on the same TCP connection.
       }
       default -> { return; }
     }

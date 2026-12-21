@@ -14,12 +14,18 @@ import net.minecraft.world.phys.Vec3;
 /** Shared coordinates and expected stacks. Only the first boot puts a drill into the game. */
 final class Trip {
   static final int STAGE = Integer.getInteger("pair.stage", 0);
+  static final int RELEASES = Integer.getInteger("pair.releases", 1);
+  static final boolean REPEAT = RELEASES > 1;
+  static final int EMPTY_SLOT = REPEAT ? 8 : 2;
+  static int round = 1;
   static final String A = "SpindleA", B = "SpindleB";
   static final BlockPos TREE = new BlockPos(4, 100, 3), BANK = TREE.south(10), BED = TREE.east(7);
   static final BlockPos LAMP = TREE.offset(1,2,1), BUTTON = BED.offset(2,1,0);
   static final AABB AREA = new AABB(TREE).inflate(16);
 
   static Path flag(String suffix) {
+    if (REPEAT && (suffix.startsWith(".SEALED.") || suffix.startsWith(".PICKED.") || suffix.startsWith(".winner.")))
+      suffix += "." + round;
     return Path.of(System.getProperty("pair.ready") + suffix);
   }
 
@@ -43,12 +49,20 @@ final class Trip {
     };
   }
 
+  static String marker(int index) {
+    return System.getProperty("pair.token") + (REPEAT ? "-" + index : "");
+  }
+
   static ItemStack drill(int wear) {
+    return drill(wear, round);
+  }
+
+  static ItemStack drill(int wear, int index) {
     var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
     tool.setDamageValue(wear);
     tool.set(DataComponents.CUSTOM_NAME, Component.literal("Riverbed"));
     var data = new CompoundTag();
-    data.putString("examplemod:spindle_pair", System.getProperty("pair.token"));
+    data.putString("examplemod:spindle_pair", marker(index));
     tool.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
     return tool;
   }
