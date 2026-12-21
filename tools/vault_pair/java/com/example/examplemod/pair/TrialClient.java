@@ -1,0 +1,86 @@
+package com.example.examplemod.pair;
+
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
+
+import com.example.examplemod.ExampleMod;
+import com.example.examplemod.VaultContent;
+import com.example.examplemod.VaultSmith;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/** Each client uses its normal multiplayer interaction controller over its own TCP connection. */
+@EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
+public final class TrialClient {
+  private static final int STAGE = Integer.getInteger("pair.stage", 0);
+  private static final BlockPos DOOR = new BlockPos(7, 100, 14);
+  private static boolean joined, signaled, used;
+  private static int lastAttack = -100;
+
+  @SubscribeEvent
+  public static void tick(ClientTickEvent.Post event) {
+    if (STAGE == 0) return;
+    var mc = Minecraft.getInstance();
+    var p = mc.player;
+    if (p == null || mc.level == null || mc.gameMode == null) {
+      if (joined && mc.level == null) mc.stop();
+      return;
+    }
+    if (!joined) {
+      if (mc.isLocalServer() || mc.getSingleplayerServer() != null) throw new IllegalStateException("Expected multiplayer");
+      joined = true;
+      System.out.printf("PAIR_CONNECTED stage=%d user=%s uuid=%s%n", STAGE, p.getPlainTextName(), p.getUUID());
+    }
+    Path armed = Path.of(System.getProperty("pair.ready"));
+    if (mc.gui.screen() != null || !Files.exists(armed)) return;
+    var found = mc.level.getEntitiesOfClass(VaultSmith.class, new AABB(DOOR).inflate(16));
+    if (found.size() != 1) return;
+    var smith = found.getFirst();
+    var owner = p.getPlainTextName().equals("VaultOwner");
+    if (!used) {
+      if (!p.getInventory().getItem(0).is(VaultContent.SEAL.get())
+          || !mc.level.getBlockState(DOOR).is(VaultContent.PEDESTAL.get())
+          || p.position().distanceToSqr(Vec3.atBottomCenterOf(DOOR.above())) > 5) return;
+      Path signal = armed.resolveSibling(armed.getFileName() + ".visitor");
+      if (!owner && !signaled) {
+        try {
+          Files.createFile(signal);
+        } catch (IOException e) {
+          throw new IllegalStateException("Unable to signal the visitor is in place", e);
+        }
+        signaled = true;
+      }
+      if (owner ? !Files.exists(signal) : smith.phase() == VaultSmith.Phase.DORMANT) return;
+      p.getInventory().setSelectedSlot(0);
+      mc.gameMode.useItemOn(p, MAIN_HAND,
+          new BlockHitResult(Vec3.atBottomCenterOf(DOOR.above()), Direction.UP, DOOR, false));
+      p.swing(MAIN_HAND, p.getMainHandItem().getInteractAnimation(), false);
+      used = true;
+      System.out.println("PAIR_USED_SEAL " + smith.phase());
+      return;
+    }
+    if (STAGE != 2) return;
+    p.getInventory().setSelectedSlot(1);
+    if (smith.phase() == VaultSmith.Phase.EXPOSED && Math.abs(p.getX() - smith.getX()) < .5
+        && p.onGround() && p.getMainHandItem().is(Items.NETHERITE_SWORD)
+        && p.tickCount - lastAttack >= 16 && p.getAttackStrengthScale(0) >= .99f) {
+      mc.gameMode.attack(p, smith);
+      p.swing(MAIN_HAND, p.getMainHandItem().getAttackAnimation(), false);
+      p.connection.send(ServerboundPunchPacket.INSTANCE);
+      lastAttack = p.tickCount;
+      System.out.println("PAIR_SWING " + smith.getHealth());
+    }
+  }
+}

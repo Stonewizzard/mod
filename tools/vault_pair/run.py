@@ -1,0 +1,161 @@
+"""Run a real dedicated development server and two 26.3 clients on loopback only."""
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import socket
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+RESULTS = ROOT / 'build/vault-pair-results'
+OWNERS = ('VaultOwner', 'VaultVisitor')
+EXPECTED = {
+    1: ('DORMANT', 40, 0, 'BRACE', 40, 18, 0),
+    2: ('DORMANT', 40, 0, 'DEFEATED', 1, 0, 1),
+    3: ('DEFEATED', 1, 1, 'DEFEATED', 1, 0, 1),
+}
+OPTIONS = """onboardAccessibility:false
+tutorialStep:none
+startedCleanly:true
+narrator:0
+enableVsync:false
+fullscreen:false
+maxFps:24
+pauseOnLostFocus:false
+renderDistance:3
+simulationDistance:5
+"""
+
+
+def check(ok, reason):
+    if not ok:
+        raise RuntimeError(reason)
+
+
+def report(stage, server, clients):
+    fields = re.search(rf'PAIR_BEGIN stage={stage} smith=([\w-]+) owner=([\w-]+) visitor=([\w-]+) peers=([^ ]+) phase=(\w+) hp=(\d+) lit=0 rewards=(\d+),0', server)
+    check(fields, 'Missing identity or initial state')
+    smith, owner, visitor, peers, phase, hp, reward = fields.groups()
+    check(owner != visitor, 'Mixed developer profiles')
+    first, life, before, last, end_life, lit, after = EXPECTED[stage]
+    check((phase, int(hp), int(reward)) == (first, life, before), 'Wrong initial phase, life or inventory')
+    end = f'PAIR_END stage={stage} phase={last} hp={end_life} lit={lit} seals=2 rewards={after},0 drops=0'
+    check(server.count(end) == 1, 'Missing end-state proof')
+    for name, identity in zip(OWNERS, (owner, visitor)):
+        check(f'PAIR_CONNECTED stage={stage} user={name} uuid={identity}' in clients[name], f'No matching client {name}')
+        check(f'PAIR_SEAL {name} ' in server and 'PAIR_USED_SEAL ' in clients[name], f'No seal interaction from {name}')
+    if stage == 2:
+        check('PAIR_VISITOR_REJECTED hp=40' in server, 'Missing blocked attack')
+        for name in OWNERS:
+            check(f'PAIR_ATTACK {name} ' in server and 'PAIR_SWING ' in clients[name], f'Missing attack from {name}')
+    return {'stage': stage, 'smith': smith, 'owner': owner, 'visitor': visitor, 'peers': peers,
+            'before': first, 'after': last, 'lit': lit, 'imprints': [after, 0], 'drops': 0}
+
+
+def stage_run(stage, world, launches):
+    logs = {}
+    children = {}
+    ready = world / f'armed-{stage}'
+    server_dir = world / 'server'
+    server_dir.mkdir(exist_ok=True)
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = probe.getsockname()[1]
+    # Rewrite the complete private config on every boot. No existing installation or public listener.
+    (server_dir / 'server.properties').write_text(f"""server-ip=127.0.0.1
+server-port={port}
+online-mode=false
+enforce-secure-profile=false
+enable-rcon=false
+enable-query=false
+enable-status=false
+management-server-enabled=false
+max-players=2
+level-name=trial
+level-type=minecraft:flat
+generate-structures=false
+spawn-protection=0
+gamemode=survival
+difficulty=peaceful
+view-distance=3
+simulation-distance=3
+""")
+    if stage > 1:
+        check((server_dir / 'trial/level.dat').is_file(), 'Missing saved world')
+
+    def launch(name):
+        server = name == 'server'
+        folder = world / name
+        folder.mkdir(exist_ok=True)
+        args = ['java', '-Xmx2304m', '-XX:ActiveProcessorCount=2', f'-Dpair.stage={stage}', f'-Dpair.ready={ready}']
+        args.extend(launches['Server' if server else 'Client'])
+        if not server:
+            (folder / 'options.txt').write_text(OPTIONS)
+            args += ['--username', name, '--offlineDeveloperMode', '--width', '640', '--height', '360',
+                     '--quickPlayMultiplayer', f'127.0.0.1:{port}']
+        logs[name] = RESULTS / f'{stage}-{name}.log'
+        with logs[name].open('wb') as output:
+            children[name] = subprocess.Popen(args, cwd=folder, stdin=subprocess.DEVNULL, stdout=output,
+                                              stderr=subprocess.STDOUT, start_new_session=True)
+        print(f'Stage {stage} started {name} PID {children[name].pid}', flush=True)
+
+    def read(name):
+        return logs[name].read_text(errors='replace')
+
+    def wait_until(complete, deadline):
+        end = time.monotonic() + deadline
+        while not complete():
+            for name, proc in children.items():
+                check(proc.poll() is None, f'{name} exited before completing stage {stage}')
+            check(time.monotonic() < end, f'Timeout in stage {stage}')
+            time.sleep(1)
+
+    try:
+        launch('server')
+        wait_until(lambda: f'PAIR_LISTENING {stage}' in read('server'), 300)
+        for name in OWNERS:
+            launch(name)
+        wait_until(lambda: f'PAIR_END stage={stage} ' in read('server'), 420)
+        check(children['server'].wait(timeout=100) == 0, 'Unclean dedicated shutdown')
+        for name in OWNERS:
+            check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
+        result = report(stage, read('server'), {name: read(name) for name in OWNERS})
+        print(json.dumps(result), flush=True)
+        return result
+    except BaseException:
+        for name in logs:
+            print(name, *read(name).splitlines()[-35:], sep='\n', flush=True)
+        raise
+    finally:
+        for proc in children.values():
+            if proc.poll() is None:
+                proc.terminate()
+        for proc in children.values():
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+def main():
+    def interrupt(signum, frame):
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, interrupt)
+    launches = json.loads((ROOT / 'build/vault-pair-test/launches.json').read_text())
+    RESULTS.mkdir(exist_ok=True, parents=True)
+    (RESULTS / 'summary.json').unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix='vault-pair-') as folder:
+        records = [stage_run(stage, Path(folder), launches) for stage in EXPECTED]
+        for key in ('smith', 'owner', 'visitor'):
+            check(len({record[key] for record in records}) == 1, f'{key} identity changed across restarts')
+    (RESULTS / 'summary.json').write_text(json.dumps(records, indent=2) + '\n')
+    print('VAULT_PAIR_PASS: two clients, two restarts, one owner imprint, zero visitor imprints or dropped copies.')
+
+
+if __name__ == '__main__':
+    main()
