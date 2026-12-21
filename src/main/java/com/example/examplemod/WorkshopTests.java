@@ -58,8 +58,9 @@ public final class WorkshopTests extends GameTestInstance {
     h.succeed();
   }
 
-  private static void loadGalleryTool(ServerPlayer player, WorkshopBlockEntity be, int role) {
-    var tool = new ItemStack(ArchaeologyTableMenu.tool(role));
+  private static void loadGalleryTool(ServerPlayer player, WorkshopBlockEntity be, int role, int tier) {
+    if (tier < 0 || tier > 2) throw new IllegalArgumentException("Unknown gallery tool tier " + tier);
+    var tool = new ItemStack(tier == 0 ? ArchaeologyTableMenu.tool(role) : ArchaeologyContent.upgrade(role, tier));
     tool.setDamageValue(21);
     player.setItemInHand(InteractionHand.MAIN_HAND, tool);
     be.use(player.level(), player, InteractionHand.MAIN_HAND, WorkshopPort.TARGET);
@@ -67,7 +68,7 @@ public final class WorkshopTests extends GameTestInstance {
 
   /** Drive the gallery from its fixed camera in the disposable client QA world.
    * Use actual operations and payments so the motion comes from server ticks. */
-  public static void galleryCycle(ServerPlayer player, BlockPos at, String action) {
+  public static void galleryCycle(ServerPlayer player, BlockPos at, String action, int spindleTier) {
     var level = player.level();
     if (!(level.getBlockEntity(at) instanceof WorkshopBlockEntity be) || !be.formed()) return;
     var hand = InteractionHand.MAIN_HAND;
@@ -84,7 +85,7 @@ public final class WorkshopTests extends GameTestInstance {
       };
       boolean mend = action.equals("shop_spindle_mend");
       if (role != 0) {
-        loadGalleryTool(player, be, role);
+        loadGalleryTool(player, be, role, spindleTier);
       } else if (!be.process().target.isEmpty() && !mend) {
         // Retrieve the finished piece before changing exhibits to avoid drops in the next shot.
         player.setItemInHand(hand, ItemStack.EMPTY);
@@ -100,7 +101,7 @@ public final class WorkshopTests extends GameTestInstance {
               at.getX() + .5, at.getY() + 1.2, at.getZ() + .5, 3));
         } else {
           bank.insertExperience(4, false);
-          if (!mend) loadGalleryTool(player, be, 1);
+          if (!mend) loadGalleryTool(player, be, 1, 0);
         }
         player.setItemInHand(hand, rod);
         be.use(level, player, hand, WorkshopPort.PULL);

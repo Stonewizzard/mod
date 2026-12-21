@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
+        workshop: ${{ fromJSON(github.head_ref == 'codex/spindle-resting-height' && '["spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -239,6 +239,7 @@ jobs:
         timeout-minutes: 16
         env:
           SPINDLE_CONTACT: ${{ matrix.workshop == 'spindle' && '1' || '0' }}
+          SPINDLE_TIERS: ${{ github.head_ref == 'codex/spindle-resting-height' && '1' || '0' }}
           CLIENT_QA_SCOPE: ${{ matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'

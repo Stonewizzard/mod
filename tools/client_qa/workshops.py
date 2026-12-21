@@ -166,7 +166,7 @@ def gallery(qa, process, command, expect, capture):
         process('xdotool', 'key', 'F1')
 
 
-def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process, quick=False, contact=False):
+def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process, quick=False, contact=False, tiers=False):
     if not prepared:
         # Match the Builder gallery's normal-speed camera on the same superflat grass.
         chat('gamemode spectator')
@@ -197,7 +197,8 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process
             detail = angle in ('low', 'profile')
             if detail:
                 expect(shopTps=10, shopHudHidden=True, shopTarget=True, shopCocoon=False, shopShells=0)
-                capture('workshop-' + name + '-seated', .75)
+                # Let the previous shell's particles clear the bed before judging contact.
+                capture('workshop-' + name + '-seated', 4)
             with record_clip(qa, 'workshop-live-' + name, fps):
                 time.sleep(.55)
                 mend(command, expect, role)
@@ -220,6 +221,20 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process
                     capture('workshop-' + label, .12)
                 break_shell(command, expect, role)
             clear_drop(command, expect)
+
+    def tier_seats():
+        # Keep the same spectator camera. An empty hand at TARGET retrieves each unwrapped tool.
+        command('shop_spindle_profile')
+        idle = dict(shopFormed=True, shopHudHidden=True, shopTps=20, shopPhase=0, shopTicks=0,
+                    shopCocoon=False, shopShells=0, shopDrops=0)
+        expect(shopScene='shop_spindle_profile', shopTarget=False, **idle)
+        for tier, grade in enumerate(('precision', 'resonant'), 1):
+            for role, tool in enumerate(('drill', 'brush', 'hammer'), 1):
+                command('shop_spindle_' + tool, spindleTier=tier)
+                expect(shopTarget=True, shopTool=role, shopToolTier=tier, shopWear=21, **idle)
+                capture(f'workshop-spindle-{grade}-{tool}-profile-seated', 4)
+                command('shop_gallery_cycle')
+                expect(shopScene='shop_gallery_cycle', shopTarget=False, shopTool=0, **idle)
 
     def repeat_repair():
         command('shop_spindle_collect')
@@ -250,6 +265,8 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process
                     film(angle, tools, 12)
         finally:
             chat('tick rate 20')
+        if tiers:
+            tier_seats()
         if not quick:
             repeat_repair()
     finally:
@@ -298,10 +315,11 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         native_chat_command('time set noon')
     quick = spindle_only and os.environ.get('SPINDLE_QUICK') == '1'
     contact = spindle_only and os.environ.get('SPINDLE_CONTACT') == '1'
-    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, process, quick, contact)
+    tiers = spindle_only and os.environ.get('SPINDLE_TIERS') == '1'
+    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, process, quick, contact, tiers)
     if spindle_only:
         (qa/'result.json').write_text(json.dumps({'pass': True, 'scope': 'spindle', 'quick': quick,
-                                                  'contact': contact, 'repairTicks': SPINDLE_TICKS}))
+                                                  'contact': contact, 'tiers': tiers, 'repairTicks': SPINDLE_TICKS}))
         return
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     if prepared:

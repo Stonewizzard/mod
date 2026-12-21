@@ -363,7 +363,7 @@ final class WorkshopVisualQa {
     }
   }
 
-  static void command(ServerPlayer p, String action) {
+  static void command(ServerPlayer p, String action, int spindleTier) {
     if (action.equals("shop_spindle_break")) {
       openCocoon(p);
       scene = action;
@@ -396,7 +396,7 @@ final class WorkshopVisualQa {
     }
     if (action.equals("shop_gallery_cycle") || action.equals("shop_spindle_mend")
         || action.equals("shop_spindle_drill") || action.equals("shop_spindle_brush") || action.equals("shop_spindle_hammer")) {
-      WorkshopTests.galleryCycle(p, at, action);
+      WorkshopTests.galleryCycle(p, at, action, spindleTier);
       scene = action;
       return;
     }
@@ -756,6 +756,7 @@ final class WorkshopVisualQa {
       state.addProperty("shopWear", p.target.getDamageValue());
       state.addProperty("shopDuration", p.duration);
       if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design())) {
+        state.addProperty("shopToolTier", ArchaeologyContent.tier(p.target));
         state.addProperty("shopCocoon", p.cocoon);
         state.addProperty("shopShells", mc.level.getEntitiesOfClass(SpindleCocoon.class, bed()).size());
         state.addProperty("shopAimShell", mc.hitResult instanceof EntityHitResult hit

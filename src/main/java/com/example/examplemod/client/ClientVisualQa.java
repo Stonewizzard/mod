@@ -392,7 +392,8 @@ public final class ClientVisualQa {
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
-                            server.execute(()->WorkshopVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                            int spindleTier=command.has("spindleTier") ? command.get("spindleTier").getAsInt() : 0;
+                            server.execute(()->WorkshopVisualQa.command(server.getPlayerList().getPlayer(uuid),action,spindleTier));
                         }
                         case "vise_fixture","vise_target","vise_cup","vise_collar","vise_near","vise_far"->{
                             var action=command.get("action").getAsString();
