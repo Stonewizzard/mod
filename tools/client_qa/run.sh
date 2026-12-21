@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+record_workshop_mix() {
+    export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
+    export ALSOFT_DRIVERS=wave,null
+    printf '[general]\nfrequency = 48000\nchannels = stereo\nsample-type = int16\n[wave]\nfile = %s\n' \
+        "$PWD/build/client-qa/$CLIENT_QA_SCOPE.wav" > "$ALSOFT_CONF"
+}
+
 mkdir -p build/client-qa run/visual-qa
 glxinfo -B >build/client-qa/graphics.txt 2>&1 || true
 for qa_lvp_icd in /usr/share/vulkan/icd.d/lvp_*.json; do
@@ -36,12 +43,14 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
 fi
 # These routes need the unmodified OpenAL stereo mix for their individual clips.
 case "${CLIENT_QA_SCOPE:-}" in
-  bell|wash_archive|realms_willow|wyrm|bank_trip|bank_repeat|spindle|cinderstamp|cinder_native|moonfall|moon_native)
+  bell|wash_archive|realms_willow|wyrm|bank_trip|spindle|cinderstamp|moonfall)
     echo 'soundCategory_music:0.0' >> run/visual-qa/options.txt
-    export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
-    export ALSOFT_DRIVERS=wave,null
-    printf '[general]\nfrequency = 48000\nchannels = stereo\nsample-type = int16\n[wave]\nfile = %s\n' \
-        "$PWD/build/client-qa/$CLIENT_QA_SCOPE.wav" > "$ALSOFT_CONF"
+    record_workshop_mix
+    ;;
+  bank_repeat|cinder_native|moon_native)
+    # The HUD footage should only show the actual control hints.
+    printf 'showSubtitles:false\nsoundCategory_music:0.0\n' >> run/visual-qa/options.txt
+    record_workshop_mix
     ;;
 esac
 if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then

@@ -1,6 +1,7 @@
 """Operate the linked Cinderstamp controls as a Survival player, including both confirmation clicks."""
 from contextlib import contextmanager
 import json
+import os
 import time
 
 from workshops import finish_clip, record_clip
@@ -142,6 +143,74 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     chat('time set noon')
     chat('experience add @s 25 points')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    if os.environ.get('CINDER_REACH') == '1':
+        # Exercise the exact bridge choice from the two Grafting Engine studies without freezing the press.
+        def cycle(facing):
+            name = 'grafting-reach-' + facing.lower()
+            stance = dict(reachFacing=facing, reachStance=True, reachError='', shopTps=20, shopFrozen=False,
+                          shopXP=25, shopHudHidden=False, shopKind='TRANSFER', shopLayout=1, shopDesign=0)
+            mark('reach-setup-' + facing, shopPhase=0, shopTargetCount=0, shopDonorCount=0, **stance)
+            hits = {}
+
+            def sight(where, **fields):
+                state = mark('reach-' + where, shopPhase=0, shopHit=True, reachLegal=True,
+                             shopSneak=where == 'confirm', **stance, **fields)
+                hits[where] = dict(pick=state['shopPick'], distance=state['reachDistance'],
+                                   control=state['shopControl'], crouching=state['shopSneak'])
+                return state
+
+            key(1)
+            with record(name):
+                tip = sight('target', shopHandCount=1)['cinderHand']
+                speed, = tip['rolls']
+                assert (tip['part'], tip['quality'], tip['actions']) == ('PICKAXE_LEFT', 80, 0), tip
+                assert (speed['id'], speed['tierRank'], speed['scaling']) == ('examplemod:mining_speed', 6, 'A')
+                use()
+                expect(cinderTarget=tip, shopHandCount=0, shopDonorCount=0, **stance)
+                key(2)
+                bridge = sight('cup', shopHandCount=1, cinderTarget=tip)['cinderHand']
+                assert (bridge['part'], bridge['quality'], bridge['actions']) == ('PICKAXE_BRIDGE', 70, 0)
+                _, fortune = bridge['rolls']
+                assert (fortune['id'], fortune['tierRank'], fortune['scaling']) == ('examplemod:fortune', 2, 'S')
+                use()
+                loaded = dict(shopTargetCount=1, shopDonorCount=1, cinderTarget=tip, cinderDonor=bridge, shopHandCount=0)
+                sight('stud', shopControl='SELECT', shopChoice=0, **loaded)
+                use()
+                expect(shopPhase=0, shopChoice=9, shopControl='SELECT', **loaded, **stance)
+                capture(name + '-fortune', .35)
+                sight('key', shopControl='PULL', shopChoice=9, **loaded)
+                use()
+                capture(name + '-review', .4)
+                expect(shopPhase=0, shopChoice=9, shopSneak=False, **loaded, **stance)
+                process('xdotool', 'keydown', 'Shift_L')
+                try:
+                    expect(shopSneak=True, **stance)
+                    sight('confirm', shopControl='PULL', shopChoice=9, **loaded)
+                    use()
+                    expect(shopPhase=5, shopChoice=9, **loaded, **stance)
+                finally:
+                    process('xdotool', 'keyup', 'Shift_L')
+                mark('reach-watch', shopSneak=False, shopPhase=5, shopChoice=9, **loaded, **stance)
+                capture(name + '-active', .7)
+                output = dict(tip, rolls=[speed, dict(fortune, qualityScale=.8)], actions=1)
+                done = dict(reachDone=True, reachTicks=50, shopChoice=16, shopTicks=0, shopHandCount=0,
+                            shopTargetCount=1, shopDonorCount=0, cinderTarget=output, cinderDonor={})
+                expect(shopPhase=0, **done, **stance)
+                sight('collect', **done)
+                use()
+                end = expect(reachCollected=True, reachTicks=50, shopPhase=0, shopHandCount=1,
+                             shopTargetCount=0, shopDonorCount=0, cinderHand=output, **stance)
+                capture(name + '-returned', .45)
+            takes.append(dict(facing=facing, hits=hits, before=tip, donor=bridge, choice=9, clip=name,
+                              ticks=end['reachTicks'], returned=end['cinderHand']))
+            print(name, 'passed', flush=True)
+
+        for facing in ('SOUTH', 'WEST', 'NORTH', 'EAST'):
+            cycle(facing)
+        result = dict(scope='cinder_native', route='grafting-reach', takes=takes, clips=clips)
+        (qa / 'result.json').write_text(json.dumps({'pass': True, **result}, indent=2))
+        print('GRAFTING_REACH_PASS', flush=True)
+        return
     command('shop_cinder')
     xp = expect(shopScene='shop_cinder', shopKind='TRANSFER', shopLayout=1, shopDesign=0,
                 shopFormed=True, shopFrozen=False, shopTps=20, shopXP=25)['shopXP']

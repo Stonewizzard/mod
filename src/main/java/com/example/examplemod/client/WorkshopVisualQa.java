@@ -31,6 +31,7 @@ final class WorkshopVisualQa {
   private static volatile BlockPos bank;
   private static Object lastSwing;
   private static int swings;
+  private static volatile GraftingReachQa reach;
 
   /** Supply fresh exhibits and aim the player. All operations, including linking the rod,
    * go through native clicks. Freeze while framing the altar and placing loose orbs. */
@@ -141,6 +142,17 @@ final class WorkshopVisualQa {
 
   /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
   static void treatment(ServerPlayer player, String mark) {
+    if (mark.startsWith("reach-")) {
+      if (mark.startsWith("reach-setup-")) {
+        at = player.blockPosition().above(7);
+        reach = new GraftingReachQa(player, at, Direction.valueOf(mark.substring("reach-setup-".length())));
+        aim = null;
+      } else {
+        aim = reach.aim(mark.substring("reach-".length()));
+      }
+      scene = "treatment_" + mark;
+      return;
+    }
     if (at == null) at = player.blockPosition().north(5);
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
@@ -733,6 +745,7 @@ final class WorkshopVisualQa {
       state.addProperty("wyrmLava", inv.countItem(Items.LAVA_BUCKET));
     }
     state.addProperty("shopScene", scene);
+    if (scene != null && scene.startsWith("treatment_reach-")) reach.observe(mc, state);
     state.addProperty("shopTps", mc.level.tickRateManager().tickrate());
     state.addProperty("shopHudHidden", mc.gui.hud.isHidden());
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
