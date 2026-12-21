@@ -80,9 +80,10 @@ def break_shell(command, expect, role, wear=5, punch=None):
         punch()
     else:
         command('shop_spindle_break')
-    expect(shopTarget=False, shopCocoon=False, shopShells=0, shopPhase=0,
-           shopDrops=1, shopDropCount=1, shopDropTool=role, shopDropWear=wear)
+    released = expect(shopTarget=False, shopCocoon=False, shopShells=0, shopPhase=0,
+                      shopDrops=1, shopDropCount=1, shopDropTool=role, shopDropWear=wear)
     time.sleep(1.15)
+    return released
 
 
 def clear_drop(command, expect):
@@ -166,7 +167,8 @@ def gallery(qa, process, command, expect, capture):
         process('xdotool', 'key', 'F1')
 
 
-def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process, quick=False, contact=False):
+def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process,
+            quick=False, contact=False, tiers=False, tier_video=False):
     if not prepared:
         # Match the Builder gallery's normal-speed camera on the same superflat grass.
         chat('gamemode spectator')
@@ -197,7 +199,8 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process
             detail = angle in ('low', 'profile')
             if detail:
                 expect(shopTps=10, shopHudHidden=True, shopTarget=True, shopCocoon=False, shopShells=0)
-                capture('workshop-' + name + '-seated', .75)
+                # Let the previous shell's particles clear the bed before judging contact.
+                capture('workshop-' + name + '-seated', 4)
             with record_clip(qa, 'workshop-live-' + name, fps):
                 time.sleep(.55)
                 mend(command, expect, role)
@@ -220,6 +223,57 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process
                     capture('workshop-' + label, .12)
                 break_shell(command, expect, role)
             clear_drop(command, expect)
+
+    def tier_pickup(role, tier, name):
+        # Both hooks stay visible from the close front camera. Keep the whole repair at 20 TPS.
+        with record_clip(qa, 'workshop-live-' + name, 24):
+            time.sleep(.55)
+            mend(command, expect, role)
+            # The bridge polls every few ticks. Check the actual phase and keep the video
+            # rolling through the handoff instead of pausing for an exact keyframe.
+            for tick, label in ((10, 'grip'), (20, 'lift')):
+                state = wait_for(lambda s: s.get('shopPhase') == 2 and
+                                 0 < s.get('shopTicks', 0) <= SPINDLE_TICKS - tick, name + '-' + label)
+                assert SPINDLE_TICKS - state['shopTicks'] <= tick + 10, state
+                assert state['shopTool'] == role and state['shopToolTier'] == tier and state['shopWear'] == 5, state
+                assert state['shopTps'] == 20 and not state['shopCocoon'] and not state['shopDrops'], state
+                capture(f'workshop-{name}-{label}', .035)
+            wrapped(expect, role)
+            expect(shopToolTier=tier, shopCocoon=True)
+            released = break_shell(command, expect, role)
+            assert released['shopDropTier'] == tier, released
+            capture('workshop-' + name + '-released', 0)
+        clear_drop(command, expect)
+
+    def tier_checks():
+        idle = dict(shopFormed=True, shopHudHidden=True, shopTps=20, shopPhase=0, shopTicks=0,
+                    shopCocoon=False, shopShells=0, shopDrops=0)
+
+        def camera(angle, loaded=False):
+            scene = 'shop_spindle_' + angle
+            command(scene)
+            expect(shopScene=scene, shopTarget=loaded, **idle)
+
+        camera('profile' if tiers else 'front')
+        for tier, grade in enumerate(('precision', 'resonant'), 1):
+            for role, tool in enumerate(('drill', 'brush', 'hammer'), 1):
+                command('shop_spindle_' + tool, spindleTier=tier)
+                expect(shopTarget=True, shopTool=role, shopToolTier=tier, shopWear=21, **idle)
+                name = f'spindle-{grade}-{tool}'
+                if tiers:
+                    capture('workshop-' + name + '-profile-seated', 4)
+                if not tier_video:
+                    # Retrieve the unwrapped tool with an empty hand at TARGET.
+                    command('shop_gallery_cycle')
+                    expect(shopScene='shop_gallery_cycle', shopTarget=False, shopTool=0, **idle)
+                    continue
+                if tiers:
+                    camera('front', loaded=True)
+                # Settle the camera or clear the previous release's particles.
+                time.sleep(.45 if tiers else 2)
+                tier_pickup(role, tier, name + '-front')
+                if tiers:
+                    camera('profile')
 
     def repeat_repair():
         command('shop_spindle_collect')
@@ -250,6 +304,8 @@ def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process
                     film(angle, tools, 12)
         finally:
             chat('tick rate 20')
+        if tiers or tier_video:
+            tier_checks()
         if not quick:
             repeat_repair()
     finally:
@@ -298,10 +354,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         native_chat_command('time set noon')
     quick = spindle_only and os.environ.get('SPINDLE_QUICK') == '1'
     contact = spindle_only and os.environ.get('SPINDLE_CONTACT') == '1'
-    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, process, quick, contact)
+    tiers = spindle_only and os.environ.get('SPINDLE_TIERS') == '1'
+    tier_video = spindle_only and os.environ.get('SPINDLE_TIER_VIDEO') == '1'
+    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, process,
+            quick, contact, tiers, tier_video)
     if spindle_only:
         (qa/'result.json').write_text(json.dumps({'pass': True, 'scope': 'spindle', 'quick': quick,
-                                                  'contact': contact, 'repairTicks': SPINDLE_TICKS}))
+                                                  'contact': contact, 'tiers': tiers, 'tierVideo': tier_video,
+                                                  'repairTicks': SPINDLE_TICKS}))
         return
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     if prepared:
