@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.UnveilingDesigns;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.WorkshopKind;
 import com.example.examplemod.WorkshopProcess;
@@ -81,7 +82,7 @@ public final class WorkshopRenderer
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
-    private boolean finished, corrupted;
+    private boolean finished, corrupted, revealAfterLock;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
   }
@@ -148,6 +149,7 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.revealAfterLock = UnveilingDesigns.revealAfterLock(be);
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
     s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
@@ -216,7 +218,7 @@ public final class WorkshopRenderer
           fitted ? 32 : 29 + 3 * mass, 9 * mass);
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
-    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
+    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0, s.revealAfterLock);
     layers.submit(poses, collector, f.light);
     if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1
         || WorkshopPattern.fittedValve(f.kind, f.layout, f.design)) {
