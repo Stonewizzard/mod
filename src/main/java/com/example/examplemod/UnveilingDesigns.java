@@ -3,7 +3,7 @@ package com.example.examplemod;
 /** Fitted selectors at the left, pulls on the right. In reveal mode the mechanism
  * exposes the inscription. The same moving parts close over it when locking.
  * The altar in the middle is the clickable controller, with a lip at y=15. */
-final class UnveilingDesigns {
+public final class UnveilingDesigns {
   // Tip of the archive's wick, in model pixels from the controller's bottom center.
   static final float WICK_X = -29.5F, WICK_Y = 46, WICK_Z = 13.5F;
 
@@ -18,11 +18,20 @@ final class UnveilingDesigns {
   private final boolean locking;
   private final float open, pull, time;
 
-  static void build(WorkshopGeometry m, float time, boolean active) {
+  // Confirmation has already applied the selected operation. Revealing the
+  // last hidden roll after a lock leaves no next action, so the idle map
+  // will be furled. Derive this on both sides without changing the save.
+  public static boolean revealAfterLock(WorkshopBlockEntity be) {
+    var p = be.process();
+    return be.kind() == WorkshopKind.UNVEILER && be.layout() == 1 && be.design() == 1
+        && p.phase == WorkshopProcess.TREAT && p.choice < 8 && !ComponentWork.locked(p.target).isEmpty();
+  }
+
+  static void build(WorkshopGeometry m, float time, boolean active, boolean revealAfterLock) {
     var table = new UnveilingDesigns(m, time, active);
     switch (m.design()) {
       case 0 -> table.folio();
-      case 1 -> table.archive();
+      case 1 -> table.archive(active ? m.progress() : 0, revealAfterLock);
       case 2 -> table.library();
     }
   }
@@ -215,56 +224,84 @@ final class UnveilingDesigns {
     light(0xffa341, x,WICK_Y-1,z, x+1,WICK_Y,z+1);
   }
 
-  // The reading glass lies flat in the old selector cell. The eight ticks
-  // at the edge of the leather pad keep the current choice visible from the front.
-  private void archiveLens() {
+  // The selected tab slides clear of its neighbours before crossing the pad.
+  // The lens meets it partway, keeping even the last offer and the full jade
+  // handle in the selector block. Only the lens and its reflection rise.
+  private void archiveLens(float t) {
     box(HIDE, -24,15,-6, -8,16,7);
     box(WOOD, -24,15,-7, -8,16,-6);
     for (int i=0; i<8; i++) {
       int x=-24+2*i;
-      if (i==choice) light(tint, x,16,-7, x+2,17,-5);
-      else box(BRASS, x,16,-7, x+1,17,-6);
+      if (i!=choice) box(BRASS, x,16,-7, x+1,17,-6);
     }
-
-    // The small corner steps join each side of the bezel to the next.
-    lensRim(BRASS,16,16.75F);
-    lensRim(GOLD,16.75F,17.5F);
-
-    // Let the glass rise just above the lip, with the reflection on its crown.
-    box("workshop/archive_lens", -21,16,-2, -16,18,3);
-    m.material("metal");
-    m.box(0x61b5ca, -20,16,-2.75F, -17,17.75F,-2);
-    m.box(0x397796, -20,16,3, -17,17.75F,3.75F);
-    m.box(0x4588a4, -21.75F,16,-1, -21,17.75F,2);
-    m.box(0x6dc2d7, -16,16,-1, -15.25F,17.75F,2);
-
-    // The jade grip points toward the operator and stops one pixel short of the ticks.
-    box(BRASS, -15,16,-2, -14,17.5F,-1);
-    box(GOLD, -14,16,-2.5F, -13.5F,17.75F,-.5F);
-    for (int i=0; i<4; i++) {
-      float z = -2.5F - i*.375F;
-      box("workshop/reveal3_onyx", -13.5F+i,16,z, -12.5F+i,16.5F,z+1.5F);
-      box(MOSS, -13.5F+i,16.5F,z, -12.5F+i,17.5F,z+1.5F);
+    float reach = ease(t,.05F,.24F) - ease(t,.40F,.61F);
+    float slide = ease(t,.13F,.24F) - ease(t,.40F,.52F);
+    float focus = ease(t,.24F,.29F) - ease(t,.36F,.40F);
+    float rise = 6*(ease(t,0,.16F) - ease(t,.46F,.64F)) - 3*focus;
+    float dx = choice*.25F - 1;
+    float tab = -23 + 2*choice;
+    float x = tab + (-18.5F+dx-tab)*slide;
+    float z = -6 + 3*reach;
+    light(tint, x-1,16,z-1, x+1,17,z+1);
+    new Lens(m, dx*reach, rise, -3.5F*reach).draw();
+    if (focus > 0) {
+      // Magnified image of the selected mark on the crown of the glass.
+      float r = 1.5F*focus;
+      light(tint, x-r,18+rise,z-r, x+r,18.25F+rise,z+r);
     }
-    box(GOLD, -9.5F,16,-4, -8.75F,17.75F,-2);
   }
 
-  private void lensRim(String rim, float y, float top) {
-    box(rim, -20,y,-4, -17,top,-2.75F);
-    box(rim, -20,y,3.75F, -17,top,5);
-    box(rim, -23,y,-1, -21.75F,top,2);
-    box(rim, -15.25F,y,-1, -14,top,2);
-    for (float z : new float[]{-2.5F,3}) {
-      box(rim, -21.5F,y,z, -21,top,z+.5F);
-      box(rim, -16,y,z, -15.5F,top,z+.5F);
+  private record Lens(WorkshopGeometry m, float dx, float dy, float dz) {
+    private void box(String texture, float x,float y,float z, float X,float Y,float Z) {
+      m.material(texture);
+      m.box(0xffffff, x+dx,y+dy,z+dz, X+dx,Y+dy,Z+dz);
     }
-    for (int z : new int[]{-3,3}) {
-      box(rim, -21,y,z, -20,top,z+1);
-      box(rim, -17,y,z, -16,top,z+1);
+
+    private void box(int color, float x,float y,float z, float X,float Y,float Z) {
+      m.material("metal");
+      m.box(color, x+dx,y+dy,z+dz, X+dx,Y+dy,Z+dz);
     }
-    for (int z : new int[]{-2,2}) {
-      box(rim, -22,y,z, -21,top,z+1);
-      box(rim, -16,y,z, -15,top,z+1);
+
+    private void draw() {
+      // The small corner steps join each side of the bezel to the next.
+      lensRim(BRASS,16,16.75F);
+      lensRim(GOLD,16.75F,17.5F);
+
+      // Let the glass rise just above the lip, with the reflection on its crown.
+      box("workshop/archive_lens", -21,16,-2, -16,18,3);
+      box(0x61b5ca, -20,16,-2.75F, -17,17.75F,-2);
+      box(0x397796, -20,16,3, -17,17.75F,3.75F);
+      box(0x4588a4, -21.75F,16,-1, -21,17.75F,2);
+      box(0x6dc2d7, -16,16,-1, -15.25F,17.75F,2);
+
+      // The jade grip points toward the operator and stops one pixel short of the ticks.
+      box(BRASS, -15,16,-2, -14,17.5F,-1);
+      box(GOLD, -14,16,-2.5F, -13.5F,17.75F,-.5F);
+      for (int i=0; i<4; i++) {
+        float z = -2.5F - i*.375F;
+        box("workshop/reveal3_onyx", -13.5F+i,16,z, -12.5F+i,16.5F,z+1.5F);
+        box(MOSS, -13.5F+i,16.5F,z, -12.5F+i,17.5F,z+1.5F);
+      }
+      box(GOLD, -9.5F,16,-4, -8.75F,17.75F,-2);
+    }
+
+    private void lensRim(String rim, float y, float top) {
+      box(rim, -20,y,-4, -17,top,-2.75F);
+      box(rim, -20,y,3.75F, -17,top,5);
+      box(rim, -23,y,-1, -21.75F,top,2);
+      box(rim, -15.25F,y,-1, -14,top,2);
+      for (float z : new float[]{-2.5F,3}) {
+        box(rim, -21.5F,y,z, -21,top,z+.5F);
+        box(rim, -16,y,z, -15.5F,top,z+.5F);
+      }
+      for (int z : new int[]{-3,3}) {
+        box(rim, -21,y,z, -20,top,z+1);
+        box(rim, -17,y,z, -16,top,z+1);
+      }
+      for (int z : new int[]{-2,2}) {
+        box(rim, -22,y,z, -21,top,z+1);
+        box(rim, -16,y,z, -15,top,z+1);
+      }
     }
   }
 
@@ -277,10 +314,26 @@ final class UnveilingDesigns {
     box(material, 16+end,y,-end, 16+radius,y+height,end);
   }
 
-  private void archiveStamp() {
+  private void archiveStamp(float t) {
     box(WOOD, 10,15,-6, 22,17,8);
     box(HIDE, 11,17,-4, 21,18,5);
-    float base = 21-3*pull;
+    // The die meets the wax, then flattens it. The rim spreads beyond
+    // the brass foot, so contact is visible even from eye level.
+    float strike = locking ? .60F : .46F;
+    float release = locking ? .79F : .56F;
+    float lift = ease(t,strike-.22F,strike-.10F);
+    float down = ease(t,strike-.10F,strike);
+    float up = ease(t,release,release+.12F);
+    float wax = ease(t,.29F,.37F) - ease(t,release+.12F,.98F);
+    float base = 21 + 3*(lift-down) - 2.5F*(down-up);
+    if (wax > 0) {
+      float squashed = Math.clamp((5.5F*down-4.75F)/.75F, 0F, 1F);
+      float r = (2.5F + 2*squashed)*wax;
+      float h = Math.min(base, 18 + (1.25F-.75F*squashed)*wax);
+      light(tint, 16-r*.7F,18,-r, 16+r*.7F,h,r);
+      light(tint, 16-r,18,-r*.7F, 16-r*.7F,h,r*.7F);
+      light(tint, 16+r*.7F,18,-r*.7F, 16+r,h,r*.7F);
+    }
     stampBand(GOLD, base,4,1,1);
     stampBand(BRASS, base+1,4,1,1);
     stampBand(GOLD, base+2,3,1,1);
@@ -290,15 +343,12 @@ final class UnveilingDesigns {
     stampBand(RED, base+7,4,2,3);
     stampBand(CHERRY, base+10,3,1,1);
     box(BRASS, 20,base,1, 22,base+2,5);
-    box(BRASS, 21,17,5, 22,23,8);
-    if (open>.05F && pull==0) {
-      light(tint, 13,18,-3, 13+open*6,18+.5F*open,3);
-    }
+    box(BRASS, 21,17,5, 22,Math.max(23,base+2),8);
   }
 
   // Cartographer's Archive. A treasure map hangs from the open case. The bottom
   // roller travels down two hide straps, revealing the lost half of the map.
-  private void archive() {
+  private void archive(float t, boolean revealAfterLock) {
     // A wooden trestle and broad plank desktop with a leather writing pad.
     pair(WOOD, 25,0,-6, 36,3,21);
     pair(OAK, 27,3,-4, 34,10,2);
@@ -341,6 +391,10 @@ final class UnveilingDesigns {
     box(BRASS, -2,59,4, 2,61,5);
     // Gold spine clasps and relief star that catches the first light.
     light(tint, -1,58,4, 1,59,5);
+    // A reveal pays out the route after stamping. A lock gathers the
+    // parchment first and keeps it furled when the stamp lets go.
+    float open = locking ? 1-ease(t,.22F,.56F)
+        : revealAfterLock ? ease(t,.46F,.69F)-ease(t,.79F,.98F) : ease(t,.46F,.83F);
     float y = 42-14*open;
     if (open > 0) {
       box(PAPER, -10,y,9, 10,42,11);
@@ -387,8 +441,8 @@ final class UnveilingDesigns {
     box(GREEN, -34,30,8, -32,33,9);
     box(GREEN, -28,30,8, -26,33,9);
     archiveCandle();
-    archiveLens();
-    archiveStamp();
+    archiveLens(t);
+    archiveStamp(t);
 
     // Inkwell and kingfisher feather.
     box(INK, 23,15,8, 35,18,21);

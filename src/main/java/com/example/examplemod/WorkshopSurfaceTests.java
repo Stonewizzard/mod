@@ -59,8 +59,57 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           test.choice = 16;
           test.model(plan.kind, plan.layout, false, false, 16, true);
         }
+        if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1 && style == 1)
+          test.archive();
       }
     }
+  }
+
+  private void archive() {
+    // Both ends of the selector must reach the centre of the raised glass.
+    for (choice = 0; choice < 16; choice++) {
+      archiveAt(16, false);
+      var lens = boxes.stream().filter(b -> b.y > 16 && b.y < 32 && b.X-b.x == 5 && b.Z-b.z == 5 && b.X < -8)
+          .findFirst().orElseThrow();
+      var mark = boxes.stream().filter(b -> b.y == 16 && b.Y == 17 && b.X-b.x == 2 && b.X <= -8)
+          .findFirst().orElseThrow();
+      if (lens.x+lens.X != mark.x+mark.X || lens.z+lens.Z != mark.z+mark.Z)
+        throw new IllegalStateException("Reading glass missed offer " + choice);
+    }
+    for (int code : new int[]{1,8}) {
+      choice = code;
+      for (int tick = 0; tick <= 50; tick++) {
+        archiveAt(tick, false);
+        if (choice < 8 ? tick >= 23 && tick <= 28 : tick >= 30 && tick <= 39) {
+          var die = boxes.stream().filter(b -> b.x == 13 && b.X == 19 && b.z == -4)
+              .findFirst().orElseThrow();
+          if (boxes.stream().noneMatch(b -> b.y == 18 && b.Y == die.y && b.z < -4 && b.Z > 4))
+            throw new IllegalStateException("Archive die missed the seal at tick " + tick);
+        }
+      }
+      // After reveal, lock is next. After lock, the sheet must stay rolled up.
+      float end = roller();
+      choice = code < 8 ? 8 : 0;
+      archiveAt(0, false);
+      if (roller() != end) throw new IllegalStateException("Map jumped at the end of " + code);
+    }
+    choice = 1;
+    archiveAt(37, true);
+    float exposed = roller();
+    archiveAt(49, true);
+    if (exposed != 28 || roller() != 42)
+      throw new IllegalStateException("Reveal after lock must show the route, then rewind");
+  }
+
+  private void archiveAt(int tick, boolean afterLock) {
+    boxes.clear();
+    progress = tick / 50F;
+    model(WorkshopKind.UNVEILER, 1, false, false, tick, tick != 0, afterLock);
+  }
+
+  private float roller() {
+    return boxes.stream().filter(b -> b.x == -2 && b.X == 2 && b.z == 9 && b.Z == 13)
+        .findFirst().orElseThrow().Y;
   }
 
   @Override public int design() { return design; }

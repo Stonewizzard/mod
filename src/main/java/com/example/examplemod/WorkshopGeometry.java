@@ -25,6 +25,11 @@ public interface WorkshopGeometry {
   void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float width);
 
   default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active) {
+    model(kind, layout, hot, cold, time, active, false);
+  }
+
+  default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active,
+                     boolean revealAfterLock) {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
       case ARRAY -> {
@@ -43,7 +48,7 @@ public interface WorkshopGeometry {
         else LegacyBath.build(this, kind, time, active);
       }
       case UNVEILER -> {
-        if (layout == 1) UnveilingDesigns.build(this, time, active);
+        if (layout == 1) UnveilingDesigns.build(this, time, active, revealAfterLock);
         else LegacyUnveiling.build(this, time, active);
       }
       case TRANSFER -> {
