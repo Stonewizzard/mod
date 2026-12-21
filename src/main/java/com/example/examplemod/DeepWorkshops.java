@@ -301,6 +301,8 @@ final class DeepWorkshops {
    * Small details like the interrupted bridge and the crooked chorus plant are
    * landmarks. Only the selected island sends sparks from its well. */
   private void kingdoms() {
+    float t = active ? m.progress() : 0;
+    float gate = chosen(-1) ? ease(t,0,.08F) - ease(t,.78F,.90F) : 0;
     block(SLATE, -38, 0, 8, 38, 5, 23);
     block(BRICK, -36, 5, 9, 36, 12, 21);
     block(TILE, -39, 12, 8, 39, 15, 23);
@@ -318,7 +320,12 @@ final class DeepWorkshops {
       if (s < 0) molten("lava_still", x-5,22,-4,x+5,23,5);
       else tint("crying_obsidian", 0xefaaff, x-5,22,-4,x+5,23,5);
       for (int j = -1; j <= 1; j += 2) {
-        block(GOLD, x+j*6, 22, -5, x+j*7, 24, 6);
+        if (gate > 0 && s < 0 && j > 0) {
+          // Lower the middle of the inner rim flush with the sill.
+          block(GOLD, -26,22,-5, -25,24,-2);
+          block(GOLD, -26,22,2, -25,24,6);
+          if (gate < 1) block(GOLD, -26,22,-2, -25,24-2*gate,2);
+        } else block(GOLD, x+j*6, 22, -5, x+j*7, 24, 6);
         block(SLATE, x+j*7, 5, -7, x+j*4, 12, -5);
       }
       if (chosen(s)) {
@@ -414,6 +421,61 @@ final class DeepWorkshops {
     block(PURPUR, 10, 40, -21, 22, 42, 8);
     block(DARK, 10, 32, -21, 22, 36, -13);
     lit(VOID, 15, 37, -19, 17, 39, -18);
+    if (t > 0) {
+      if (chosen(-1)) netherSpill(t);
+      else endArc(t);
+    }
+  }
+
+  private static float ease(float t, float start, float end) {
+    float f = Math.clamp((t-start)/(end-start), 0F, 1F);
+    return f*f*(3-2*f);
+  }
+
+  // The feed and the draining tail follow the same route. Five pixels from
+  // the pool to the lip, 4.5 down the fall, then 25 across the shelf and seal.
+  private void netherSpill(float t) {
+    // Drain the last two pixels inwards so the tip never overshoots the item.
+    float tail = 33.5F*ease(t,.72F,.96F);
+    float head = Math.min(34.5F*ease(t,.08F,.60F), 67-tail);
+    m.material("lava_flow");
+    if (head > 0 && tail < 5)
+      m.luminousEffect(0xffffff, -27+tail,22,-2, -27+Math.min(5,head),23,2);
+    if (head > 5 && tail < 9.5F)
+      m.luminousEffect(0xffffff, -24,27-Math.min(head,9.5F),-2, -22,27-Math.max(tail,5),2);
+    // Follow the red paving down one step onto the inlaid socket. The flow
+    // reaches through the centre of the real component at (0,17,0).
+    float left = tail-33.5F, right = head-33.5F;
+    lavaBed(left,right, -24,-23,15);
+    lavaBed(left,right, -23,-10,16);
+    lavaBed(left,right, -10,1,15);
+  }
+
+  private void lavaBed(float tail, float head, int start, int end, int y) {
+    float x = Math.max(tail,start), X = Math.min(head,end);
+    if (X > x) m.luminousEffect(0xffffff, x,y,-2, X,17.5F,2);
+  }
+
+  // The bright knot rises from the obsidian well and bends around the front
+  // of the bridge pier. Neighbouring slices share a face all the way down
+  // to the offering. This light and the lava never catch a player's cursor.
+  private void endArc(float t) {
+    float tail = 32*ease(t,.73F,.96F);
+    float head = Math.min(32.5F*ease(t,.03F,.63F), 64-tail);
+    m.material("white_concrete");
+    for (int i=0; i<33; i++) {
+      float start = Math.max(tail,i), end = Math.min(head,i+1);
+      if (end <= start) continue;
+      float d = (start+end)*.5F;
+      float u = Math.min(1,d/32);
+      float y = 23 + 6*(float)Math.sin(Math.PI*u) - 6*u*u*u;
+      float z = -2 - 3.5F*ease(u,.10F,.32F) + 5.5F*ease(u,.65F,.98F);
+      float knot = Math.max(0, 1-Math.abs(head-d-1.75F)/2.5F);
+      float r = (.875F + 1.125F*knot)*Math.min(1,32-tail);
+      int color = knot > .65F ? 0xffefff : knot > .15F ? 0xedbaff : 0xad53ff;
+      float bottom = i < 5 ? Math.max(23,y-r) : y-r;
+      m.luminousEffect(color, 32-end,bottom,z-r, 32-start,y+r,z+r);
+    }
   }
 
   private void molten(String material, int x,int y,int z,int X,int Y,int Z) {
