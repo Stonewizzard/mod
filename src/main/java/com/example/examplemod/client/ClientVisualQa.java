@@ -351,6 +351,24 @@ public final class ClientVisualQa {
                             String mark=command.get("mark").getAsString();
                             server.execute(()->WorkshopVisualQa.treatment(server.getPlayerList().getPlayer(uuid),mark));
                         }
+                        case "shop_realms_willow" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.realmsWillow(server.getPlayerList().getPlayer(uuid),mark));
+                        }
+                        case "shop_bank_trip" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->BankTripVisualQa.command(server.getPlayerList().getPlayer(uuid),mark));
+                        }
+                        case "shop_wyrm" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.wyrm(server.getPlayerList().getPlayer(uuid),mark));
+                        }
                         case "shop_gallery" -> {
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
@@ -550,6 +568,7 @@ public final class ClientVisualQa {
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
             WorkshopVisualQa.observe(minecraft,state);
+            BankTripVisualQa.observe(minecraft,state);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen creative)
                 CreativeVisualQa.observe(creative, state);
             ViseVisualQa.observe(minecraft,state);

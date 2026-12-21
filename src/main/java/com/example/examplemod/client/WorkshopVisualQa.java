@@ -5,9 +5,11 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -20,11 +22,78 @@ import net.minecraft.world.phys.Vec3;
 
 /** Disposable gallery with fixed-camera demonstrations and native player input checks. */
 final class WorkshopVisualQa {
+  private static final com.google.gson.Gson ARCHIVE_JSON = new com.google.gson.Gson();
   private static volatile BlockPos at;
   private static volatile BlockPos aim;
   private static volatile String scene;
   private static boolean guardian;
   private static volatile boolean galleryTemple;
+  private static volatile BlockPos bank;
+  private static Object lastSwing;
+  private static int swings;
+
+  /** Supply fresh exhibits and aim the player. All operations, including linking the rod,
+   * go through native clicks. Freeze while framing the altar and placing loose orbs. */
+  static void realmsWillow(ServerPlayer player, String mark) {
+    if (at == null) at = player.blockPosition().north(5);
+    var level = player.level();
+    var base = Vec3.atBottomCenterOf(at);
+    switch (mark) {
+      case "realms", "willow" -> {
+        boolean altar = mark.equals("realms");
+        gallery(player, altar ? 15 : 21, false);
+        var inv = player.getInventory();
+        inv.clearContent();
+        if (altar) {
+          for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.target());
+        } else {
+          bank = at.south(10);
+          level.setBlockAndUpdate(bank, AncientAnvilContent.ANVIL.get().defaultBlockState()
+              .setValue(AncientAnvilBlock.FACING, Direction.NORTH));
+          AncientAnvilBlockEntity.refresh(level, bank, level.getBlockState(bank));
+          inv.setItem(0, new ItemStack(RunicContent.ROD.get()));
+        }
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "hold", "resume" -> level.tickRateManager().setFrozen(mark.equals("hold"));
+      case "orb" -> {
+        level.tickRateManager().setFrozen(true);
+        level.addFreshEntity(new ExperienceOrb(level, base.x, base.y + 1.2, base.z, 3));
+      }
+      case "front", "detail" -> {
+        player.setGameMode(GameType.SPECTATOR);
+        boolean front = mark.equals("front");
+        var altar = (WorkshopBlockEntity) level.getBlockEntity(at);
+        int side = altar.process().choice == 0 ? -1 : 1;
+        if (front) RegionalVisualQa.look(player, base.add(0,2.60,3.89), base.add(0,1.86,-.3));
+        else if (side < 0) RegionalVisualQa.look(player, base.add(-1.55,2.45,2.35), base.add(-.55,1.54,0));
+        // Stay just below the bridge deck to see the entire arc past the pier.
+        else RegionalVisualQa.look(player, base.add(.42,1.60,2.10), base.add(.96,1.4,0));
+      }
+      default -> {
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        switch (mark) {
+          case "target", "nether", "end" -> {
+            int side = mark.equals("target") ? 0 : mark.equals("nether") ? -1 : 1;
+            aim = at.offset(side,0,0);
+            float pitch = side == 0 ? 14 : player.isShiftKeyDown() ? 16.5F : 23.8F;
+            player.connection.teleport(base.x + side*15./16, base.y, base.z + 2.84, 180, pitch);
+          }
+          case "bank" -> player.connection.teleport(base.x, base.y, base.z + 6.3, 0, 14.7F);
+          case "lantern-front", "lantern-detail" -> {
+            // The gold-capped lantern routes both its housing and its support to PULL.
+            aim = at.offset(1,2,1);
+            boolean front = mark.equals("lantern-front");
+            player.connection.teleport(base.x + (front ? 1 : 3.05), base.y, base.z + (front ? 4.9 : 3.48),
+                front ? 180 : 137.4F, front ? -10.7F : -12.9F);
+          }
+          default -> throw new IllegalArgumentException(mark);
+        }
+      }
+    }
+    scene = "rw_" + mark;
+  }
 
   /** Only the disposable bell route uses these marks. The camera never writes workshop state. */
   static void bell(ServerPlayer player, String mark) {
@@ -113,6 +182,30 @@ final class WorkshopVisualQa {
       default -> throw new IllegalArgumentException(mark);
     }
     scene = "treatment_" + mark;
+  }
+
+  /** Three real casts on one frame. Freeze only while moving away from the hot valve. */
+  static void wyrm(ServerPlayer player, String mark) {
+    var base = Vec3.atBottomCenterOf(at);
+    switch (mark) {
+      case "stock" -> {
+        // Keep the single lava bucket, first water bucket and missing frame block from shop_guardian.
+        var inv = player.getInventory();
+        inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get(), 3));
+        inv.setItem(3, new ItemStack(Items.COPPER_INGOT, 3));
+        inv.setItem(4, new ItemStack(Items.WATER_BUCKET));
+        inv.setItem(5, new ItemStack(Items.WATER_BUCKET));
+        inv.setItem(6, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      // Eye height for the complete travel. Looking across from the right separates the two chains.
+      case "low" -> RegionalVisualQa.look(player, base.add(.9,1.62,5.45), base.add(.05,2.24,0));
+      case "mouth" -> RegionalVisualQa.look(player, base.add(.18,2.2,2.1), base.add(-2.45,2.08,-.1));
+      case "mould" -> RegionalVisualQa.look(player, base.add(4.32,2.9,2.76), base.add(2.36,1.85,.02));
+      default -> throw new IllegalArgumentException(mark);
+    }
+    scene = "wyrm_" + mark;
   }
 
   /** Same sunlight and camera for each design, in the disposable Creative world. */
@@ -573,6 +666,50 @@ final class WorkshopVisualQa {
       state.addProperty("shopQuality", ArtifactQuality.score(tip));
       state.addProperty("shopOffers", ComponentWork.offers(tip).size());
       state.addProperty("shopLocked", !ComponentWork.locked(tip).isEmpty());
+      if (be.kind() == WorkshopKind.UNVEILER) {
+        state.add("shopArchiveRolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(tip)));
+        state.add("shopArchiveOffers", ARCHIVE_JSON.toJsonTree(ComponentWork.offers(tip)));
+        state.addProperty("shopLockId", ComponentWork.locked(tip));
+        state.addProperty("shopActions", ComponentWork.state(tip).getIntOr("Actions", 0));
+        state.addProperty("shopAmount", tip.getCount());
+        state.addProperty("shopRevealAfterLock", UnveilingDesigns.revealAfterLock(be));
+      }
+    }
+    if (scene != null && scene.startsWith("rw_")) {
+      var hand = mc.player.getMainHandItem();
+      var swing = mc.player.getCurrentSwing();
+      if (swing != null && swing != lastSwing) swings++;
+      lastSwing = swing;
+      state.addProperty("shopSwings", swings);
+      state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
+      var part = p.target.isEmpty() ? hand : p.target;
+      state.addProperty("shopInfluence", ComponentInfluences.current(part).name());
+      state.addProperty("shopActions", ComponentWork.state(part).getIntOr("Actions", 0));
+      if (bank != null && mc.level.getBlockEntity(bank) instanceof AncientAnvilBlockEntity anvil) {
+        state.addProperty("shopBank", anvil.storedExperience());
+        state.addProperty("shopRod", hand.is(RunicContent.ROD.get()));
+        state.addProperty("shopBound", RunicLink.read(hand).bound());
+        state.addProperty("shopBankHit", mc.hitResult instanceof BlockHitResult hit
+            && hit.getType() == HitResult.Type.BLOCK && bank.equals(AnvilWork.core(mc.level, hit.getBlockPos())));
+        var orbs = mc.level.getEntitiesOfClass(ExperienceOrb.class, new AABB(at).inflate(2,0,2).expandTowards(0,1,0));
+        state.addProperty("shopLoose", orbs.stream().mapToInt(ExperienceOrb::getValue).sum());
+      }
+    }
+    if (guardian) {
+      var hand = mc.player.getMainHandItem();
+      var inv = mc.player.getInventory();
+      state.addProperty("wyrmHand", BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
+      state.addProperty("wyrmCount", hand.getCount());
+      state.addProperty("wyrmFrozen", mc.level.tickRateManager().isFrozen());
+      state.addProperty("wyrmHeat", p.heat);
+      state.addProperty("wyrmChill", p.chill);
+      state.addProperty("wyrmFinished", p.finished());
+      state.addProperty("wyrmColdEmpty", p.cold.isEmpty());
+      state.addProperty("wyrmSpent", p.cold.is(Items.BUCKET));
+      state.addProperty("wyrmConnectors", inv.countItem(ForgedFittings.item(3)));
+      state.addProperty("wyrmBuckets", inv.countItem(Items.BUCKET));
+      state.addProperty("wyrmWater", inv.countItem(Items.WATER_BUCKET));
+      state.addProperty("wyrmLava", inv.countItem(Items.LAVA_BUCKET));
     }
     state.addProperty("shopScene", scene);
     state.addProperty("shopTps", mc.level.tickRateManager().tickrate());

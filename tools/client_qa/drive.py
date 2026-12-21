@@ -390,6 +390,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE') == 'wash_archive':
         import wash_archive
         return wash_archive.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'realms_willow':
+        import realms_willow
+        return realms_willow.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
         workshop_builder.run(QA, process, native_chat_command, expect, capture)
@@ -603,6 +606,12 @@ def run():
         toggle_anvil_guide();expect(anvilGuide=False);command('anvil_auto_overview');capture('ancient-anvil-auto-tier4-complete');command('anvil_lowered_height_view');capture('ancient-anvil-lowered-ring-and-bases')
         print('ANVIL_ALL_GUIDES_NATIVE_PASS: Tier 2 frame and manual fluids, synced Tier 3/4 ghosts, sequential inventory construction, release stops, exact costs and untouched filled buckets',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-all-guides'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE') == 'bank_trip':
+        import bank_trip
+        return bank_trip.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'wyrm':
+        import wyrm
+        return wyrm.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') in ('workshops', 'spindle'):
         import workshops
         return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for,

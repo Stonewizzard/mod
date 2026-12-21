@@ -1,4 +1,5 @@
 """Check live workshop operations from fixed cameras and through native player inputs."""
+from array import array
 from contextlib import contextmanager
 import json
 import os
@@ -8,21 +9,54 @@ import time
 SPINDLE_TICKS = 180
 
 
+def finish_clip(video, wave, offset, duration=0, fps=24):
+    # OpenAL finalizes the WAV header at shutdown. Use only the PCM recorded during
+    # this shot and apply one constant gain to the entire mix, preserving dynamics.
+    gain = None
+    if offset:
+        with wave.open('rb') as stream:
+            stream.seek(offset)
+            pcm = stream.read()
+        peak = max(map(abs, array('h', pcm)), default=0)
+        if peak:
+            gain = min(128, 17000 / peak)
+            mixed = video.with_suffix('.mixed.mp4')
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(video),
+                            '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', 'pipe:0',
+                            '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                            '-af', f'volume={gain},apad', '-shortest', '-movflags', '+faststart',
+                            '-y', str(mixed)], input=pcm, check=True)
+            mixed.replace(video)
+    streams = json.loads(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,duration,r_frame_rate',
+        '-of', 'json', str(video)]))['streams']
+    image = next(s for s in streams if s['codec_type'] == 'video')
+    assert (image['width'], image['height'], image['r_frame_rate']) == (1280, 720, f'{fps}/1'), streams
+    assert float(image['duration']) >= duration / 20, streams
+    return {'streams': streams, 'gain': gain}
+
+
 @contextmanager
 def record_clip(qa, name='workshop-temple', fps=12):
     """Record the live window during an interaction, without replaying the whole session."""
     video = qa / 'captures' / (name + '.mp4')
+    # These three older routes share this recorder and have no per-shot audio pass.
+    scope = os.environ.get('CLIENT_QA_SCOPE')
+    wave = qa / f'{scope}.wav' if scope in ('spindle', 'moonfall', 'cinderstamp') else None
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
                            '-video_size', '1280x720', '-framerate', str(fps), '-i', os.environ['DISPLAY'],
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', str(video)],
                           stdin=subprocess.PIPE) as recorder:
+        offset = wave.stat().st_size if wave and wave.is_file() else 0
         try:
             yield
         finally:
             recorder.communicate(b'q')
     if recorder.returncode != 0:
         raise RuntimeError('Could not save ' + name)
+    if wave and offset:
+        finish_clip(video, wave, offset, fps=fps)
 
 
 def mend(command, expect, role, repeat=False):

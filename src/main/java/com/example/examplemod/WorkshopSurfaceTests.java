@@ -17,12 +17,20 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       return x < b.X && b.x < X && y < b.Y && b.y < Y && z < b.Z && b.z < Z
           && (x == b.x || y == b.y || z == b.z || X == b.X || Y == b.Y || Z == b.Z);
     }
+
+    boolean touchesFace(Box b) {
+      float dx = Math.min(X,b.X) - Math.max(x,b.x);
+      float dy = Math.min(Y,b.Y) - Math.max(y,b.y);
+      float dz = Math.min(Z,b.Z) - Math.max(z,b.z);
+      return dx == 0 && dy > 0 && dz > 0 || dy == 0 && dx > 0 && dz > 0 || dz == 0 && dx > 0 && dy > 0;
+    }
   }
 
   private final int design;
   private final List<Box> boxes = new ArrayList<>();
   private final List<Box> packedIce = new ArrayList<>(), current = new ArrayList<>();
   private float surface;
+  private List<Box> realmPath;
   private final String name;
   private String material;
   private boolean trough;
@@ -167,6 +175,10 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         }
         if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1 && style == 1)
           test.archive();
+        if (plan.kind == WorkshopKind.INFLUENCE && plan.layout == 0 && style == 0)
+          test.kingdoms();
+        if (plan.kind == WorkshopKind.ARRAY && plan.layout == 2 && style == 0)
+          WillowMotionTests.check();
       }
     }
   }
@@ -422,9 +434,42 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         .findFirst().orElseThrow().Y;
   }
 
+  // Both paths are drawn in order from their well towards the one displayed
+  // component. They can detach from the well only after reaching the item.
+  private void kingdoms() {
+    realmPath = new ArrayList<>();
+    for (choice = 0; choice <= 1; choice++) {
+      int contact = 0;
+      for (int tick = 0; tick <= 50; tick++) {
+        boxes.clear();
+        realmPath.clear();
+        progress = tick / 50F;
+        model(WorkshopKind.INFLUENCE, 0, false, false, tick, true);
+        if (realmPath.isEmpty() && (tick < 5 || tick > 47)) continue;
+        String pose = name + " choice " + choice + " tick " + tick;
+        if (realmPath.isEmpty() || tick == 0 || tick == 50)
+          throw new IllegalStateException("Incorrect path duration on " + pose);
+        for (int i = 1; i < realmPath.size(); i++)
+          if (!realmPath.get(i-1).touchesFace(realmPath.get(i)))
+            throw new IllegalStateException("Broken influence path on " + pose);
+        var first = realmPath.getFirst();
+        boolean source = choice == 0 ? first.contains(-27,22.5F,0) : first.contains(32,23,-2);
+        boolean target = realmPath.stream().anyMatch(b -> b.contains(0,17,0));
+        if (!source && (!target || contact == 0))
+          throw new IllegalStateException("Detached influence on " + pose);
+        if (source && target) contact++;
+      }
+      if (contact < 5) throw new IllegalStateException("Brief or missing contact on " + name + " choice " + choice);
+    }
+  }
+
   @Override public int design() { return design; }
   @Override public int choice() { return choice; }
   @Override public void material(String texture) { material = texture; }
+  @Override public void luminousEffect(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    if (realmPath != null) realmPath.add(new Box(x,y,z,X,Y,Z));
+    glow(rgb,x,y,z,X,Y,Z);
+  }
   @Override public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
     if ("water_flow".equals(material)) current.add(new Box(x,y,z,X,Y,Z));
     if ("water_flow".equals(material) && x == -3 && X == 3 && Y == 25 && Z == 24)

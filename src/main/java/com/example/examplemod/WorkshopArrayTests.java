@@ -69,18 +69,44 @@ public final class WorkshopArrayTests {
     player.setItemInHand(MAIN_HAND, rod);
     var pair = stackedOrb(level, at);
     pull(ring, player);
-    check(h, pair.isAlive() && bank.storedExperience() == 0, "Unbound rod cannot collect");
+    check(h, idle(ring) && pair.isAlive() && bank.storedExperience() == 0, "Unbound rod cannot collect or pulse");
     link.write(rod);
+    if (style == 0) {
+      level.removeBlock(core, false);
+      pull(ring, player);
+      check(h, idle(ring) && pair.isAlive(), "Losing the linked bank must leave the Willow idle");
+      bank = bank(level, core);
+      pull(ring, player);
+      check(h, idle(ring) && pair.isAlive() && bank.storedExperience() == 0,
+          "A stale rod cannot light the Willow or credit a new bank in the same place");
+      RunicLink.select(player, core).write(rod);
+      pull(ring, player);
+      check(h, pair.isRemoved() && bank.storedExperience() == 6 && ring.process().phase == 1
+          && ring.process().ticks == 24 && ring.process().duration == 24,
+          "Rebinding must bank the intact stack and start one 24-tick Willow pulse");
+
+      // Leave a second stack for the next transfer and retry on the last tick of the first.
+      pair = stackedOrb(level, at);
+      for (int i = 0; i < 23; i++) WorkshopArray.tick(ring, level);
+      ring = WorkshopProcessTests.reload(h, ring);
+      pull(ring, player);
+      check(h, ring.process().phase == 1 && ring.process().ticks == 1 && ring.process().duration == 24
+          && pair.isAlive() && bank.storedExperience() == 6, "Retry after reload cannot credit or restart");
+      WorkshopArray.tick(ring, level);
+      check(h, idle(ring) && pair.isAlive() && bank.storedExperience() == 6,
+          "The pulse ends without draining another orb");
+      bank.extractExperience(6, false);
+    }
     var gate = at.west(2);
     var glass = level.getBlockState(gate);
     level.removeBlock(gate, false);
     pull(ring, player);
-    check(h, pair.isAlive() && bank.storedExperience() == 0,
+    check(h, idle(ring) && pair.isAlive() && bank.storedExperience() == 0,
         "A missing frame block invalidates the valve before the next structure tick");
     level.setBlockAndUpdate(gate, glass);
     bank.insertExperience(bank.experienceCapacity() - 5, false);
     pull(ring, player);
-    check(h, pair.isAlive() && bank.storedExperience() == bank.experienceCapacity() - 5,
+    check(h, idle(ring) && pair.isAlive() && bank.storedExperience() == bank.experienceCapacity() - 5,
         "Do not split or destroy a six-point stack to fit five points of space");
     bank.extractExperience(bank.storedExperience(), false);
     pull(ring, player);
@@ -263,6 +289,11 @@ public final class WorkshopArrayTests {
     check(h, hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(cell)
         && hit.getLocation().distanceToSqr(button) < 0.001, "Reach the blue cocoon button from the front");
     player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
+  }
+
+  private static boolean idle(WorkshopBlockEntity be) {
+    var p = be.process();
+    return p.phase == WorkshopProcess.IDLE && p.duration == 0 && p.ticks == 0;
   }
 
   private static void pull(WorkshopBlockEntity be, ServerPlayer player) {

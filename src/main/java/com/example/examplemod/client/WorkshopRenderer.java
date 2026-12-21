@@ -276,6 +276,7 @@ public final class WorkshopRenderer
     layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0, s.revealAfterLock);
     layers.submit(poses, collector, f.light);
     if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1
+        || f.kind == WorkshopKind.INFLUENCE && f.layout == 0 && f.design == 0
         || WorkshopPattern.fittedValve(f.kind, f.layout, f.design)) {
       poses.popPose();
       return;
