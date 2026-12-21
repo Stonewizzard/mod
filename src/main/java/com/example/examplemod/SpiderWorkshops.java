@@ -1,6 +1,8 @@
 package com.example.examplemod;
 
-/** Each spider spins the linked anvil's experience into threads over the tool at y=17. */
+import com.example.examplemod.SpindleWeave.Point;
+
+/** Each spider spins the linked anvil's experience into threads around the tool. */
 final class SpiderWorkshops {
   private static final String TILE = "workshop/spider3_";
   private static final String IRON = "iron_block", GOLD = "gold_block", LIGHT = "quartz_block_top",
@@ -34,12 +36,12 @@ final class SpiderWorkshops {
   private SpiderWorkshops(WorkshopGeometry m, float time, boolean active) {
     this.m = m;
     this.active = active;
-    // Twenty-four poses, shared with the swept bounds on the server.
+    // Retired rail layouts still use the original twenty-four poses.
     tick = active ? Math.round(m.progress() * 24) : 0;
     blink = !active && (int) time % 89 >= 86;
   }
 
-  private void box(String tile, int x,int y,int z, int X,int Y,int Z) {
+  private void box(String tile, float x,float y,float z, float X,float Y,float Z) {
     m.material(tile);
     m.box(0xffffff, x,y,z, X,Y,Z);
   }
@@ -49,7 +51,7 @@ final class SpiderWorkshops {
     box(tile,-X,y,z,-x,Y,Z);
   }
 
-  private void lit(int color, int x,int y,int z, int X,int Y,int Z) {
+  private void lit(int color, float x,float y,float z, float X,float Y,float Z) {
     m.material(LIGHT);
     m.glow(color, x,y,z, X,Y,Z);
   }
@@ -86,7 +88,7 @@ final class SpiderWorkshops {
   }
 
   // The two large eyes close briefly. The small eyes stay open.
-  private void eyes(int y, int z, int color, int accent) {
+  private void eyes(float y, int z, int color, int accent) {
     for (int s : new int[]{-1,1}) {
       int x = 3*s;
       lit(color,x-2,y,z-2,x+2,y+(blink ? 1 : 4),z);
@@ -135,8 +137,7 @@ final class SpiderWorkshops {
     box(CAP, -36,17,8, -28,19,11);
     lit(0xffed97,-34,19,8,-30,23,9);
     for (int x : new int[]{-35,-30}) box(CAP,x,19,8,x+1,24,9);
-    // Three pairs of legs grip the stone, lintel and walls. The last pair weave.
-    int drop = stroke(4);
+    // The rear feet and lintel grips take the load while the front legs lift.
     box(SHELL, -11,34,9, 11,43,21);
     box(SHELL, -12,43,10, 12,51,12);
     box(SHELL, -12,48,12, 12,57,22);
@@ -144,26 +145,25 @@ final class SpiderWorkshops {
     box(SILK, -3,48,9, 3,57,10);
     pair(SILK,3,51,9,7,54,10);
     lit(0x7ffbff,-1,51,8,1,54,9);
-    pair(SHELL,13,38,13,25,42,19);
-    pair(SHELL,16,32,13,22,38,19);
-    pair(SILK,16,30,13,22,32,19);
-    pair(SHELL,17,14,14,21,30,18);
+    var pose = !legacy && m.design() == 1 ? SpindlePose.sample(active ? m.progress() : 0,m.cocoon()) : null;
+    var weave = pose == null ? null : SpindleWeave.at(pose);
+    for (int side = -1; side <= 1; side += 2) {
+      brace(side, true, pose == null ? 0 : pose.spread(side, true));
+      var arm = weave == null ? null : weave.arm(pose,side);
+      if (arm == null || arm.lift() == 0) {
+        brace(side, false, pose == null ? 0 : pose.spread(side, false));
+        box(SHELL,14*side-3,11,-1,14*side+3,15,6);
+        box(SILK,14*side-2,5,0,14*side+2,11,4);
+      } else {
+        weaveArm(arm,side);
+      }
+    }
     pair(SILK,18,6,15,20,14,17);
     pair(SHELL,16,48,13,22,60,18);
     pair(SILK,16,50,12,22,52,13);
     pair(SILK,17,60,14,21,62,17);
     pair(SHELL,12,54,14,16,58,18);
-    pair(SHELL,11,37,0,17,43,8);
-    pair(SHELL,11,30,0,17,37,5);
-    pair(SILK,11,28,0,17,30,5);
-    pair(SHELL,12,15,1,16,28,5);
-    pair(SHELL,11,11,-1,17,15,6);
-    pair(SILK,12,5,0,16,11,4);
-    pair(SHELL,8,38,3,11,42,8);
     pair(SHELL,11,38,8,13,42,13);
-    pair(SHELL,4,28-drop,-3,8,32-drop,2);
-    pair(SILK,5,25-drop,-3,7,28-drop,0);
-    pair(SILK,4,24-drop,-3,7,25-drop,-1);
     // Wrapped ore at the cut end of the lintel.
     box(PLANK, 29,40,-4, 35,44,8);
     box(SILK, 31,33,-2, 33,40,0);
@@ -179,12 +179,125 @@ final class SpiderWorkshops {
       box(SHELL, 11,34,-20, 21,38,-12);
       box(SILK, 10,32,-21, 22,34,-11);
     }
+    if (pose != null) {
+      mend(pose);
+      return;
+    }
+    int drop = stroke(4);
+    pair(SHELL,4,28-drop,-3,8,32-drop,2);
+    pair(SILK,5,25-drop,-3,7,28-drop,0);
+    pair(SILK,4,24-drop,-3,7,25-drop,-1);
     box(SHELL,-8,32-drop,-4,8,46-drop,9);
     eyes(36-drop,-4,active ? 0x98fff2 : 0x53e7ff,0x209bdb);
     // Twin warp threads descend from the fangs. The travelling weft tightens across them.
     if (active) pair(SILK,5,15,-4,6,25-drop,-3);
     else box(SILK,-1,26,0,1,32,1);
     stitch(0x85f6ff);
+  }
+
+  // Solve the two fixed lengths from a planted ankle and the knee's outward travel.
+  // The shoulder settles as the knee folds. The top grips never leave the lintel.
+  private void brace(int side, boolean rear, float spread) {
+    float x = side * (rear ? 19 : 14), foot = rear ? 14 : 13;
+    float lower = rear ? 17 : 16, upper = rear ? 9 : 11;
+    float rise = (float)Math.sqrt(lower*lower - spread*spread);
+    float climb = (float)Math.sqrt(upper*upper - spread*spread);
+    float knee = foot + rise, shoulder = knee + climb;
+    float dx = side*spread, z = rear ? 13 : 0;
+    if (rear) {
+      box(SHELL,x-6,shoulder-2,13,x+6,shoulder+2,19);
+    } else {
+      box(SHELL,x-3,shoulder-3,0,x+3,shoulder+3,8);
+      box(SHELL,9.5F*side-1.5F,shoulder-2,3,9.5F*side+1.5F,shoulder+2,8);
+    }
+    box(SILK,x+dx-3,knee-1,z,x+dx+3,knee+1,rear ? 19 : 5);
+    segment(x,foot,z+1,dx,rise,lower,2,4,rear ? 0 : 2,1);
+    segment(x+dx,knee,z,-dx,climb,upper,3,rear ? 6 : 5,1,rear ? 2 : 3);
+  }
+
+  private void segment(float x, float y, float z, float dx, float dy, float length,
+      float halfWidth, float depth, float start, float end) {
+    if (dx == 0) {
+      box(SHELL,x-halfWidth,y+start,z,x+halfWidth,y+length-end,z+depth);
+      return;
+    }
+    float sin = dx/length, cos = dy/length;
+    // Seat the angled ends inside the joint caps and keep their faces distinct.
+    float tuck = Math.abs(sin) * halfWidth * .6F;
+    float span = length - start - end + 2*tuck;
+    m.material(SHELL);
+    m.limb(0xffffff, new WorkshopGeometry.Limb(x + sin*(start-tuck), y + cos*(start-tuck),
+        z + Math.abs(sin)*.5F, sin*span, cos*span, depth, cos*halfWidth, -sin*halfWidth));
+  }
+
+  private void link(String tile, Point a, Point b, float width, float depth) {
+    m.material(tile);
+    m.link(0xffffff,a.x(),a.y(),a.z(),b.x(),b.y(),b.z(),width,depth);
+  }
+
+  private void weaveArm(SpindleWeave.Arm arm, int side) {
+    var shoulder = arm.shoulder();
+    var elbow = arm.elbow();
+    var wrist = arm.wrist();
+    float y = shoulder.y();
+    box(SHELL,14*side-3,y-3,0,14*side+3,y+3,8);
+    box(SHELL,9.5F*side-1.5F,y-2,3,9.5F*side+1.5F,y+2,8);
+
+    // The bent links end inside the cuffs, even when the arm reaches forward.
+    link(SHELL,elbow.to(shoulder,.05F),shoulder.to(elbow,.17F),6,5);
+    link(SILK,new Point(elbow.x(),elbow.y()-1,elbow.z()),
+        new Point(elbow.x(),elbow.y()+1,elbow.z()),6,5.25F);
+    link(SHELL,wrist.to(elbow,.075F),elbow.to(wrist,.035F),4,4);
+    link(SHELL,new Point(wrist.x(),wrist.y()-2,wrist.z()),
+        new Point(wrist.x(),wrist.y()+2,wrist.z()),6,7);
+
+    // Split the ivory end into two opposed digits. They shut on the strand
+    // before the pull, then spread to let the other hand take the weight.
+    Point tip = arm.tip();
+    float dx = (wrist.x()-tip.x())/7.85F, dy = (wrist.y()-tip.y())/7.85F;
+    float width = 2 - .9F*arm.lift();
+    for (int finger = -1; finger <= 1; finger += 2) {
+      float base = finger*(width/2 + .07F*arm.lift());
+      float gap = base + finger*arm.open()*1.05F*arm.lift();
+      // Approach opposite faces of the knot without crossing the other claw.
+      float inset = (dx*.22F - dy*gap)*(1-arm.lift()) + side*.42F*arm.lift();
+      Point end = new Point(tip.x() + inset,tip.y() + dy*.22F + dx*gap,tip.z());
+      Point root = new Point(wrist.x() - dy*base,wrist.y() + dx*base,wrist.z());
+      link(SILK,end,root,width,2*width);
+    }
+  }
+
+  private void mend(SpindlePose p) {
+    float head = p.headY(), y = p.jawY(), z = p.toolZ(), grip = p.grip();
+    box(SHELL,-8,head,-4,8,head+14,9);
+    eyes(head+4,-4,active ? 0x98fff2 : 0x53e7ff,0x209bdb);
+
+    // The left hook follows the back of the forming bundle and the right
+    // one curls under the front. The two wrists take turns pulling.
+    float tip = (.125F+p.grasp())*grip + (4+3.65F*p.splay())*(1-grip);
+    for (int side = -1; side <= 1; side += 2) {
+      float tug = p.tug(side);
+      float elbow = Math.max(6 - 1.4F*grip + 1.9F*tug,tip+.75F);
+      float wrist = Math.max(6 - 2.2F*grip + 2.25F*tug,tip+1.25F);
+      float joint = head - 4 - 1.65F*tug;
+      float knuckle = y + .5F - side*(.42F*grip - .38F*p.winding() + .4F*p.drive());
+      float back = side < 0 ? p.hookBack() : 0;
+      float depth = z + (-3 + (side < 0 ? 2.875F : 1.25F)*grip) + back;
+      float shaft = depth + grip;
+      box(SHELL,side*elbow-2,joint,-3+z+back,side*elbow+2,head,2+z+back);
+      box(SILK,side*wrist-1,knuckle,shaft,side*wrist+1,joint,shaft+3);
+      if (side > 0) box(SILK,tip,knuckle-1,depth,wrist+1,knuckle,depth+2);
+      else box(SILK,-wrist-1,knuckle-1,depth,-tip,knuckle,depth+2);
+    }
+
+    // The first vertical line from the mouth seeds the rest of the web.
+    float width = 1 - .75F*grip;
+    float end = head - 6 + (y + 3.75F*p.cover() - head + 6) * p.stitch();
+    box(SILK,-width,end,z,width,head,z+1);
+    if (m.cocoon() || active && p.tick() > 16) {
+      m.material(LIGHT);
+      m.web(p);
+    }
   }
 
   // Silkweaver's Loom. The spider has taken the full width of a disused winding

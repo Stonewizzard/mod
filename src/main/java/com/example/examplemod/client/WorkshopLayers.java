@@ -20,6 +20,8 @@ final class WorkshopLayers implements WorkshopGeometry {
   private List<Consumer<WorkshopMesh>> current;
   private final int design, choice;
   private final float progress;
+  boolean wrapped;
+  @Override public boolean cocoon() { return wrapped; }
   @Override public float progress() { return progress; }
 
   WorkshopLayers(int design, int choice) {
@@ -62,6 +64,22 @@ final class WorkshopLayers implements WorkshopGeometry {
 
   @Override public void beam(int rgb, float x, float y, float z, float X, float Y, float Z, float w) {
     current.add(m -> m.beam(rgb, x, y, z, X, Y, Z, w));
+  }
+
+  @Override public void thread(int rgb, float x, float y, float z, float X, float Y, float Z, float w) {
+    current.add(m -> m.thread(rgb, x, y, z, X, Y, Z, w));
+  }
+
+  @Override public void sheet(SilkVertex a, SilkVertex b, SilkVertex c, SilkVertex d) {
+    current.add(m -> m.sheet(a, b, c, d));
+  }
+
+  @Override public void limb(int rgb, Limb part) {
+    current.add(m -> m.limb(rgb, part));
+  }
+
+  @Override public void link(int rgb, Link part) {
+    current.add(m -> m.link(rgb, part));
   }
 
   // Entity geometry samples the original vertical texture strip. Follow the pack's
@@ -134,9 +152,11 @@ final class WorkshopLayers implements WorkshopGeometry {
     var level = Minecraft.getInstance().level;
     int frame = strip.count == 1 || level == null ? 0
         : strip.order[Math.floorMod(level.getGameTime() / strip.duration, strip.order.length)];
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
+    var type = name.equals("cobweb") ? RenderTypes.entityCutout(texture) : RenderTypes.entitySolid(texture);
+    collector.submitCustomGeometry(poses, type, (pose, vertices) -> {
       var mesh = new WorkshopMesh(pose, vertices, light);
       mesh.tile = tile;
+      mesh.spindleWrap = name.equals("workshop/spindle_wrap");
       mesh.frameHeight = 1F / strip.count;
       mesh.frame = frame;
       mesh.flow = name.endsWith("_flow");
