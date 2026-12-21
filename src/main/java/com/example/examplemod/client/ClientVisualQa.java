@@ -351,6 +351,8 @@ public final class ClientVisualQa {
                              "shop_moon_back","shop_moon_arc","shop_moon_lights","shop_moonfall","shop_crescent","shop_optics","shop_lens_top",
                              "shop_yoke","shop_quench","shop_trough","shop_ice","shop_atlas","shop_lens","shop_stamp","shop_key","shop_nether","shop_end",
                              "shop_suspension","shop_clearance","shop_basin","shop_waterfall","shop_candle","shop_lantern","shop_spindle",
+                             "shop_spindle_view","shop_spindle_front","shop_spindle_side","shop_spindle_drill","shop_spindle_brush","shop_spindle_hammer","shop_spindle_mend",
+                             "shop_spindle_break","shop_spindle_clear","shop_spindle_collect",
                              "shop_sanctuary","shop_gallery_cycle","shop_spindle_walk","shop_roof","shop_axle","shop_realms","shop_river","shop_reference","shop_temple","shop_temple_side","shop_stairs",
                              "shop_temple_scream","shop_temple_fault","shop_temple_sun",
                              "shop_temple_target","shop_temple_pull","shop_temple_view","shop_temple_pulse","shop_transfer_pull","shop_transfer","shop_brassworks","shop_wraith","shop_influence","shop_sculk","shop_ring","shop_cross" -> {

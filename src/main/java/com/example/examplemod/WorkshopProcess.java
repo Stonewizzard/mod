@@ -19,6 +19,8 @@ public final class WorkshopProcess {
   public ItemStack hot = ItemStack.EMPTY;
   public ItemStack cold = ItemStack.EMPTY;
   public int heat, chill, fluid, ticks, duration, phase, choice;
+  // A completed Spindle repair stays sealed even during subsequent paid passes.
+  public boolean cocoon;
 
   // Deliberately not saved. Only the same player may approve that exact preview for 15 seconds.
   private record Preview(int player, long expires, WorkshopPort port, int choice, int units,

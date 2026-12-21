@@ -58,9 +58,16 @@ public final class WorkshopTests extends GameTestInstance {
     h.succeed();
   }
 
+  private static void loadGalleryTool(ServerPlayer player, WorkshopBlockEntity be, int role) {
+    var tool = new ItemStack(ArchaeologyTableMenu.tool(role));
+    tool.setDamageValue(21);
+    player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+    be.use(player.level(), player, InteractionHand.MAIN_HAND, WorkshopPort.TARGET);
+  }
+
   /** Drive the gallery from its fixed camera in the disposable client QA world.
    * Use actual operations and payments so the motion comes from server ticks. */
-  public static void galleryCycle(ServerPlayer player, BlockPos at) {
+  public static void galleryCycle(ServerPlayer player, BlockPos at, String action) {
     var level = player.level();
     if (!(level.getBlockEntity(at) instanceof WorkshopBlockEntity be) || !be.formed()) return;
     var hand = InteractionHand.MAIN_HAND;
@@ -68,12 +75,23 @@ public final class WorkshopTests extends GameTestInstance {
     var mode = player.gameMode.getGameModeForPlayer();
     try {
       player.setGameMode(GameType.CREATIVE);
-      if (!be.process().target.isEmpty()) {
+      // For close-up shots, let the tool rest on the bed before pulling the cocoon.
+      int role = switch (action) {
+        case "shop_spindle_drill" -> 1;
+        case "shop_spindle_brush" -> 2;
+        case "shop_spindle_hammer" -> 3;
+        default -> 0;
+      };
+      boolean mend = action.equals("shop_spindle_mend");
+      if (role != 0) {
+        loadGalleryTool(player, be, role);
+      } else if (!be.process().target.isEmpty() && !mend) {
         // Retrieve the finished piece before changing exhibits to avoid drops in the next shot.
         player.setItemInHand(hand, ItemStack.EMPTY);
         be.use(level, player, hand, WorkshopPort.TARGET);
       } else if (be.kind() == WorkshopKind.ARRAY) {
-        var core = at.south(10).above(4);
+        // The close cameras need a nearer bank for the initial eight-block rod binding.
+        var core = at.south(mend ? 5 : 10).above(4);
         var bank = WorkshopArrayTests.bank(level, core);
         var rod = new ItemStack(RunicContent.ROD.get());
         RunicLink.select(player, core).write(rod);
@@ -82,10 +100,7 @@ public final class WorkshopTests extends GameTestInstance {
               at.getX() + .5, at.getY() + 1.2, at.getZ() + .5, 3));
         } else {
           bank.insertExperience(4, false);
-          var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
-          tool.setDamageValue(21);
-          player.setItemInHand(hand, tool);
-          be.use(level, player, hand, WorkshopPort.TARGET);
+          if (!mend) loadGalleryTool(player, be, 1);
         }
         player.setItemInHand(hand, rod);
         be.use(level, player, hand, WorkshopPort.PULL);

@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class WorkshopBlockEntity extends BlockEntity {
   private final WorkshopKind kind;
   private final WorkshopProcess process;
+  private SpindleCocoon shell;
   private int layout, design;
   // An old world may resume and repair its own retired layout until the controller is rebuilt.
   private boolean legacy;
@@ -54,6 +55,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
   public boolean formed() { return getBlockState().getValue(WorkshopBlock.FORMED); }
   public int layout() { return layout; }
 
+  SpindleCocoon shell() { return shell; }
+
+  void clearShell() {
+    if (shell != null) shell.discard();
+    shell = null;
+  }
+
+  void restoreShell(ServerLevel server) {
+    if (process.cocoon && process.ticks == 0 && formed() && (shell == null || shell.isRemoved()))
+      shell = SpindleCocoon.spawn(server, worldPosition);
+  }
+
   static void ambience(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
     if (!be.formed() || be.layout != 1) return;
     var front = be.front();
@@ -80,7 +93,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (!(level instanceof ServerLevel server)) return;
     var p = be.process;
     // Stagger idle frames. Every operating tick must see a complete, loaded structure.
-    if (p.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0) return;
+    if (p.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0
+        && !(p.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
     if (!be.refresh(server) || p.ticks == 0) return;
     int prior = p.phase;
     boolean changed = be.kind == WorkshopKind.ARRAY
@@ -166,6 +180,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
       } else process.disarm();
       changed = true;
     }
+    // A rune rebuilt as another array still allows normal recovery of its tool.
+    if (process.cocoon && (process.target.isEmpty() || valid && !SpindlePose.appliesTo(kind, layout, design))) {
+      process.cocoon = false;
+      changed = true;
+    }
+    if (valid && process.cocoon && process.ticks == 0) restoreShell(server);
+    else if (shell != null) clearShell();
     if (changed) sync();
     return valid;
   }
@@ -227,7 +248,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     sync();
   }
 
-  private void sync() {
+  void sync() {
     setChanged();
     level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
   }
@@ -237,6 +258,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     super.saveAdditional(out);
     var p = process;
     if (!p.target.isEmpty()) out.store("Target", ItemStack.CODEC, p.target);
+    if (p.cocoon) out.putBoolean("Cocoon", true);
     if (!p.donor.isEmpty()) out.store("Donor", ItemStack.CODEC, p.donor);
     if (!p.hot.isEmpty()) out.store("Hot", ItemStack.CODEC, p.hot);
     if (!p.cold.isEmpty()) out.store("Cold", ItemStack.CODEC, p.cold);
@@ -258,7 +280,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
     var p = process;
     reconcile = true;
     p.disarm();
+    clearShell();
     p.target = in.read("Target", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.cocoon = kind == WorkshopKind.ARRAY && !p.target.isEmpty() && in.getBooleanOr("Cocoon", false);
     p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.hot = in.read("Hot", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.cold = in.read("Cold", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -293,9 +317,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   public void preRemoveSideEffects(BlockPos pos, BlockState state) {
     if (level instanceof ServerLevel server) {
+      clearShell();
       if (formed()) WorkshopPattern.of(kind, layout).assemble(server, pos, front(), false);
       var p = process;
       var inventory = List.of(p.target, p.donor, p.hot, p.cold);
+      p.cocoon = false;
       p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;
       for (var stack : inventory) if (!stack.isEmpty())
         Containers.dropItemStack(server, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, stack);
