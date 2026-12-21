@@ -469,9 +469,13 @@ final class DeepWorkshops {
       float d = (start+end)*.5F;
       float u = Math.min(1,d/32);
       float y = 23 + 6*(float)Math.sin(Math.PI*u) - 6*u*u*u;
-      float z = -2 - 3.5F*ease(u,.10F,.32F) + 5.5F*ease(u,.65F,.98F);
+      // Curl behind the tilted component once clear of the pier. The last
+      // three steps taper down its back to the centre, leaving its face clear.
+      float bend = -2 - 3.5F*ease(u,.10F,.32F) + 9.5F*ease(u,.60F,.90F);
+      float z = Math.min(bend, 1.3F*Math.max(0,32-d));
       float knot = Math.max(0, 1-Math.abs(head-d-1.75F)/2.5F);
-      float r = (.875F + 1.125F*knot)*Math.min(1,32-tail);
+      float radius = .875F - .2F*ease(u,.83F,.95F) + 1.125F*knot*(1-ease(u,.63F,.83F));
+      float r = radius*Math.min(1,32-tail);
       int color = knot > .65F ? 0xffefff : knot > .15F ? 0xedbaff : 0xad53ff;
       float bottom = i < 5 ? Math.max(23,y-r) : y-r;
       m.luminousEffect(color, 32-end,bottom,z-r, 32-start,y+r,z+r);

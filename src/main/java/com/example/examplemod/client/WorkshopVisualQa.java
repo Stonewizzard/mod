@@ -60,8 +60,10 @@ final class WorkshopVisualQa {
         boolean front = mark.equals("front");
         var altar = (WorkshopBlockEntity) level.getBlockEntity(at);
         int side = altar.process().choice == 0 ? -1 : 1;
-        RegionalVisualQa.look(player, front ? base.add(0,2.60,3.89) : base.add(side*1.55,2.45,2.35),
-            front ? base.add(0,1.86,-.3) : base.add(side*.55,1.54,0));
+        if (front) RegionalVisualQa.look(player, base.add(0,2.60,3.89), base.add(0,1.86,-.3));
+        else if (side < 0) RegionalVisualQa.look(player, base.add(-1.55,2.45,2.35), base.add(-.55,1.54,0));
+        // Stay just below the bridge deck to see the entire arc past the pier.
+        else RegionalVisualQa.look(player, base.add(.42,1.60,2.10), base.add(.96,1.4,0));
       }
       default -> {
         player.setGameMode(GameType.SURVIVAL);
