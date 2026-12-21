@@ -349,6 +349,10 @@ public final class UnveilingDesigns {
   // Cartographer's Archive. A treasure map hangs from the open case. The bottom
   // roller travels down two hide straps, revealing the lost half of the map.
   private void archive(float t, boolean revealAfterLock) {
+    // The selector shows the next choice. The lamps only warm during a
+    // confirmed lock and return to jade before the selector resets.
+    float warmth = ease(t,0,.12F) - ease(t,.86F,.98F);
+    int lamp = net.minecraft.util.ARGB.srgbLerp(warmth, 0x6afdde, tint);
     // A wooden trestle and broad plank desktop with a leather writing pad.
     pair(WOOD, 25,0,-6, 36,3,21);
     pair(OAK, 27,3,-4, 34,10,2);
@@ -369,7 +373,7 @@ public final class UnveilingDesigns {
     box(HIDE, -8,13,-8, 8,15,8);
     box(BRASS, -4,8,-5, 4,10,-3);
     box(HIDE, -3,3,-6, 3,8,-3);
-    light(tint, -1,4,-7, 1,7,-6);
+    light(lamp, -1,4,-7, 1,7,-6);
     // Tall walnut back, headboard and two slots for the scroll pins.
     box(WOOD, -13,15,16, 13,58,23);
     box(OAK, -10,58,15, 10,61,23);
@@ -390,7 +394,7 @@ public final class UnveilingDesigns {
     box(BRASS, -5,58,5, 5,60,8);
     box(BRASS, -2,59,4, 2,61,5);
     // Gold spine clasps and relief star that catches the first light.
-    light(tint, -1,58,4, 1,59,5);
+    light(lamp, -1,58,4, 1,59,5);
     // A reveal pays out the route after stamping. A lock gathers the
     // parchment first and keeps it furled when the stamp lets go.
     float open = locking ? 1-ease(t,.22F,.56F)
@@ -405,14 +409,14 @@ public final class UnveilingDesigns {
         int row = 41-i;
         if (row < y) break;
         int x=trail[i];
-        light(locking ? 0xba5829 : 0x16857d, x,row,8, x+2,row+1,9);
+        light(0x16857d, x,row,8, x+2,row+1,9);
       }
       for (int i=0; i<5; i++) {
         int row = 35-i;
         if (row < y) break;
         int dx=Math.abs(2-i);
-        light(locking ? 0xff8f22 : 0xe43826, 4-dx,row,8, 5-dx,row+1,9);
-        if (dx>0) light(locking ? 0xff8f22 : 0xe43826, 4+dx,row,8, 5+dx,row+1,9);
+        light(0xe43826, 4-dx,row,8, 5-dx,row+1,9);
+        if (dx>0) light(0xe43826, 4+dx,row,8, 5+dx,row+1,9);
       }
       if (y <= 34) {
         box(MOSS, -10,32+Math.max(0,y-32),8, -8,36,9);
@@ -427,7 +431,7 @@ public final class UnveilingDesigns {
     pair(BRASS, 10,y-4,10, 13,y-1,11);
     pair(PAPER, 2,y-5,8, 8,y,13);
     box(BRASS, -2,y-5,9, 2,y,13);
-    light(tint, -1,y-4,8, 1,y-2,9);
+    light(lamp, -1,y-4,8, 1,y-2,9);
     // A wax candle, a stack of bound ledgers and the left-hand reading glass.
     box(WOOD, -35,15,8, -16,19,21);
     box(HIDE, -34,19,8, -17,21,21);
