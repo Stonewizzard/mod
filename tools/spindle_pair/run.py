@@ -190,6 +190,8 @@ simulation-distance=3
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
         result = report(stage, read('server'), {name: read(name) for name in PLAYERS}, token)
         if recording:
+            if stage == 3:
+                (RESULTS / '3-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
             recording.export(read(first), SHOTS[stage])
         print(json.dumps(result), flush=True)
         return result

@@ -45,3 +45,9 @@ Each boot writes a 1280 × 360 live clip at 20 frames per second, an uncompresse
 copy of SpindleA's OpenAL mix with background music off, and stills to
 `build/spindle-pair-results/gameplay/`. The stills use times logged by SpindleA.
 The audio start is estimated from the bytes OpenAL had written when capture began.
+
+During the third recorded boot the clients log one `PAIR_FRAME` per extracted
+world frame at the frame flip. Compare `binding`, `item` and `overlap` against
+the entity ID, hand and inventory counts. A slow software renderer can hold a
+single game frame across many samples of the 20 FPS recording. Use the
+timestamps in the logs and `3-capture-start-ms.txt` to locate that frame.

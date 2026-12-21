@@ -7,9 +7,11 @@ import com.example.examplemod.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -17,6 +19,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.FlipFrameEvent;
 
 @EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public final class SpindleClient {
@@ -25,6 +29,44 @@ public final class SpindleClient {
   private static String last = "", waiting = "";
   private static int grounded;
   private static SpindleCocoon shell;
+
+  // One sample per extracted game frame. Xvfb can capture a single presentation many times.
+  private static ItemStack marked;
+  private static String pending;
+  private static int frames;
+
+  @SubscribeEvent
+  public static void extract(ExtractLevelRenderStateEvent e) {
+    var player = Minecraft.getInstance().player;
+    if (marked == null || player == null) return;
+    var level = e.getLevel();
+    if (!(level.getBlockEntity(BED) instanceof WorkshopBlockEntity bed)) return;
+    long now = System.currentTimeMillis();
+    var shells = level.getEntitiesOfClass(SpindleCocoon.class, AREA);
+    var drops = level.getEntitiesOfClass(ItemEntity.class, AREA, d -> d.getItem().is(marked.getItem()));
+    var drop = drops.size() == 1 ? drops.getFirst() : null;
+    var state = e.getRenderState();
+    boolean binding = bed.formed() && bed.process().cocoon
+        && state.blockEntityRenderStates.stream().anyMatch(s -> BED.equals(s.blockPos));
+    // ItemEntityRenderer copies this instance's bob offset into its extracted item state.
+    boolean item = drop != null && state.entityRenderStates.stream().anyMatch(s ->
+        s instanceof ItemEntityRenderState i && i.bobOffset == drop.bobOffs && AREA.contains(i.x, i.y, i.z));
+    var inv = player.getInventory();
+    pending = "PAIR_FRAME n=" + ++frames + " extractMs=" + now + " tick=" + player.tickCount
+        + " cue=" + last + " sealed=" + bed.process().cocoon + " target=" + ItemStack.matches(bed.process().target, marked)
+        + " shells=" + shells.size() + " drops=" + drops.size() + " dropId=" + (drop == null ? "-" : drop.getUUID())
+        + " marked=" + (drop != null && ItemStack.matches(drop.getItem(), marked))
+        + " inventory=" + inv.countItem(marked.getItem()) + " slot=" + inv.findSlotMatchingItem(marked)
+        + " hand=" + ItemStack.matches(player.getMainHandItem(), marked)
+        + " binding=" + binding + " item=" + item + " overlap=" + (binding && item);
+  }
+
+  @SubscribeEvent
+  public static void flip(FlipFrameEvent e) {
+    if (pending == null) return;
+    System.out.println(pending + " flipMs=" + System.currentTimeMillis());
+    pending = null;
+  }
 
   private static void use(Minecraft mc, BlockPos pos, Vec3 hit, int slot) {
     var p = mc.player;
@@ -52,6 +94,7 @@ public final class SpindleClient {
     }
     if (mc.gui.screen() != null || !Files.exists(flag(""))) return;
     String step = Files.readString(flag(""));
+    if (RECORD && STAGE == 3 && marked == null) marked = drill(7);
     if (RECORD && !SpindleView.frame(mc, step, step.equals(last))) return;
     var inv = p.getInventory();
     if (step.equals(last) || !inv.getItem(0).is(RunicContent.ROD.get())
