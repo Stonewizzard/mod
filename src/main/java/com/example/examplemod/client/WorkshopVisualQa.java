@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,6 +22,30 @@ final class WorkshopVisualQa {
   private static volatile String scene;
   private static boolean guardian;
   private static volatile boolean galleryTemple;
+
+  /** Three real casts on one frame. Freeze only while moving away from the hot valve. */
+  static void wyrm(ServerPlayer player, String mark) {
+    var base = Vec3.atBottomCenterOf(at);
+    switch (mark) {
+      case "stock" -> {
+        // Keep the single lava bucket, first water bucket and missing frame block from shop_guardian.
+        var inv = player.getInventory();
+        inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get(), 3));
+        inv.setItem(3, new ItemStack(Items.COPPER_INGOT, 3));
+        inv.setItem(4, new ItemStack(Items.WATER_BUCKET));
+        inv.setItem(5, new ItemStack(Items.WATER_BUCKET));
+        inv.setItem(6, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      // Eye height for the complete travel. Looking across from the right separates the two chains.
+      case "low" -> RegionalVisualQa.look(player, base.add(.9,1.62,5.45), base.add(.05,2.24,0));
+      case "mouth" -> RegionalVisualQa.look(player, base.add(.18,2.2,2.1), base.add(-2.45,2.08,-.1));
+      case "mould" -> RegionalVisualQa.look(player, base.add(4.32,2.9,2.76), base.add(2.36,1.85,.02));
+      default -> throw new IllegalArgumentException(mark);
+    }
+    scene = "wyrm_" + mark;
+  }
 
   /** Same sunlight and camera for each design, in the disposable Creative world. */
   static void gallery(ServerPlayer p, int index, boolean second) {
@@ -346,6 +371,22 @@ final class WorkshopVisualQa {
     if (at == null || mc.level == null || mc.player == null
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
+    if (guardian) {
+      var hand = mc.player.getMainHandItem();
+      var inv = mc.player.getInventory();
+      state.addProperty("wyrmHand", BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
+      state.addProperty("wyrmCount", hand.getCount());
+      state.addProperty("wyrmFrozen", mc.level.tickRateManager().isFrozen());
+      state.addProperty("wyrmHeat", p.heat);
+      state.addProperty("wyrmChill", p.chill);
+      state.addProperty("wyrmFinished", p.finished());
+      state.addProperty("wyrmColdEmpty", p.cold.isEmpty());
+      state.addProperty("wyrmSpent", p.cold.is(Items.BUCKET));
+      state.addProperty("wyrmConnectors", inv.countItem(ForgedFittings.item(3)));
+      state.addProperty("wyrmBuckets", inv.countItem(Items.BUCKET));
+      state.addProperty("wyrmWater", inv.countItem(Items.WATER_BUCKET));
+      state.addProperty("wyrmLava", inv.countItem(Items.LAVA_BUCKET));
+    }
     state.addProperty("shopScene", scene);
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
     state.addProperty("shopAltitude", mc.player.getY() - at.getY());

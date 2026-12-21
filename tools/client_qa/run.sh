@@ -34,6 +34,13 @@ fi
 if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
     printf 'showSubtitles:true\nsoundCategory_music:0.0\n' >> run/visual-qa/options.txt
 fi
+if [ "${CLIENT_QA_SCOPE:-}" = "wyrm" ]; then
+    echo "soundCategory_music:0.0" >> run/visual-qa/options.txt
+    export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
+    export ALSOFT_DRIVERS=wave,null
+    printf '[general]\nfrequency = 48000\nchannels = stereo\nsample-type = int16\n[wave]\nfile = %s\n' \
+        "$PWD/build/client-qa/wyrm.wav" > "$ALSOFT_CONF"
+fi
 # Capture the real OpenAL mix for the bite sequence when the wave backend is available.
 if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
