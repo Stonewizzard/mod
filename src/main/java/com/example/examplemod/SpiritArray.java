@@ -18,13 +18,14 @@ final class SpiritArray {
       FRET = "workshop/willow3_stone", EMBER = "workshop/willow3_ember";
   private static final int WHITE = 0xffffff;
   private final WorkshopGeometry mesh;
-  private final float time;
+  private final float time, tick;
   private final boolean active;
 
   private SpiritArray(WorkshopGeometry mesh, float time, boolean active) {
     this.mesh = mesh;
     this.time = time;
     this.active = active;
+    tick = active ? 24 * mesh.progress() : 0;
   }
 
   static void build(WorkshopGeometry mesh, boolean ring, float time, boolean active) {
@@ -39,7 +40,7 @@ final class SpiritArray {
       case 2 -> tree.ghostwater();
       default -> tree.lanternheart();
     }
-    if (active) tree.gather();
+    if (active && mesh.design() != 0) tree.gather();
   }
 
   private void block(String tile, int x, int y, int z, int X, int Y, int Z) {
@@ -69,6 +70,40 @@ final class SpiritArray {
     lantern(34, 39, 0, 53, false);
     lantern(-15, 38, -16, 56, false);
     lantern(16, 32, -16, 51, true);
+    if (active) conduct();
+  }
+
+  // The bank has already accepted the orb. Follow that single server pulse,
+  // including after a reload, rather than starting another on a rod swing.
+  private int sap(float peak, int rest, int lit) {
+    float strength = 1 - Math.abs(tick-peak)/2;
+    if (strength <= 0) return rest;
+    return net.minecraft.util.ARGB.srgbLerp(strength*strength*(3-2*strength), rest, lit);
+  }
+
+  private void conduct() {
+    // Leave the root cup, then climb the exposed sap scar into the mask.
+    // The eyes and forehead carry the light through the solid knot.
+    if (tick > 3 && tick < 10) {
+      float inward = Math.clamp((tick-3)/2, 0, 1);
+      float rise = Math.clamp((tick-5)/5, 0, 1);
+      float x = .5F + 2*(1-Math.abs(2*rise-1));
+      spark(x, 13+4*inward+13*rise, 6.6F*inward, Math.min(tick-3,10-tick));
+    }
+    // Under the right bough, turn toward the player and follow the iron
+    // hanger down to the working lantern. Keep the rod's hit area clear.
+    if (tick > 12 && tick < 20) {
+      float across = Math.clamp((tick-12)/3, 0, 1);
+      float forward = Math.clamp((tick-15)/3.5F, 0, 1);
+      float down = Math.clamp((tick-18.5F)/1.5F, 0, 1);
+      spark(2+11.6F*across, 49.6F-5.6F*down, 6.6F-22.6F*forward, Math.min(tick-12,20-tick));
+    }
+  }
+
+  private void spark(float x, float y, float z, float size) {
+    float r = 1.4F*Math.min(1, size);
+    mesh.material(GEM);
+    mesh.luminousEffect(0xfffa86, x-r,y-r,z-r, x+r,y+r,z+r);
   }
 
   // Form a pair of descending spirals only during the 24-tick XP transfer.
@@ -97,12 +132,13 @@ final class SpiritArray {
     pair(BONE, 5,10,-6, 6,14,-3);
     pair(BONE, 4,10,4, 6,15,7);
     block(BRASS, -5,10,-6, 5,11,4);
-    glow(surge(.81F,0x64ebbb), -4,11,-5, 4,12,3);
-    glow(surge(.96F,0x29876f), -2,12,-3, 2,13,1);
+    glow(sap(3,0x64ebbb,0xcaff5b), -4,11,-5, 4,12,3);
+    glow(sap(4,0x29876f,0xffffa1), -2,12,-3, 2,13,1);
     block(JADE, -3,4,-6, 3,8,-5);
-    glow(0x91ffd3, -1,4,-7, 1,8,-6);
-    glow(0x91ffd3, -2,6,-7, -1,7,-6);
-    glow(0x91ffd3, 1,6,-7, 2,7,-6);
+    int root = sap(2,0x91ffd3,0xffffa1);
+    glow(root, -1,4,-7, 1,8,-6);
+    glow(root, -2,6,-7, -1,7,-6);
+    glow(root, 1,6,-7, 2,7,-6);
   }
 
   private void roots() {
@@ -131,7 +167,7 @@ final class SpiritArray {
     pair(BRASS, 29,11,-4, 36,12,4);
     for (int s = -1; s <= 1; s += 2) {
       int x = 32*s;
-      glow(surge(.33F,0x62ff9e), x-2,12,-3, x+3,14,2);
+      glow(0x62ff9e, x-2,12,-3, x+3,14,2);
     }
 
     // A second shoot curls around each buried seed.
@@ -154,9 +190,9 @@ final class SpiritArray {
     pair(MOSS, 13,3,-37, 18,6,-33);
     block(JADE, -8,6,-35, 8,7,-25);
     block(COPPER, -6,7,-34, 6,8,-27);
-    glow(surge(.14F,0x67e584), -4,8,-34, 4,9,-27);
-    glow(surge(.19F,0xabff7b), -3,9,-33, 3,11,-28);
-    glow(surge(.24F,0xe6ff8a), -2,11,-32, 2,12,-29);
+    glow(0x67e584, -4,8,-34, 4,9,-27);
+    glow(0xabff7b, -3,9,-33, 3,11,-28);
+    glow(0xe6ff8a, -2,11,-32, 2,12,-29);
     pair(GNARL, 7,7,-35, 8,11,-28);
     pair(BONE, 3,9,-32, 5,12,-28);
     pair(BARK, 16,9,-33, 20,11,-26);
@@ -193,8 +229,8 @@ final class SpiritArray {
     for (int i = 0; i < 8; i++) {
       int x = i < 3 ? -1 : i < 6 ? 1 : 0;
       int y = 6+3*i;
-      int tint = (i+(int)(time*(active ? .42F : .08F)))%8;
-      glow(surge(.7F-.034F*i, tint < 2 ? 0xedff88 : 0x53efa2), x-1,y,8, x+2,y+3,9);
+      int tint = (i+(int)(time*.08F))%8;
+      glow(sap(3+i, tint < 2 ? 0xedff88 : 0x53efa2, 0xffffa1), x-1,y,8, x+2,y+3,9);
     }
     // The mask is let into the heartwood. Roots form the two inward-turning antlers.
     block(IRON, -6,30,10, 8,43,13);
@@ -205,8 +241,9 @@ final class SpiritArray {
     block(BONE, -4,33,9, 6,35,10);
     block(BONE, -3,30,9, -1,33,10);
     block(BONE, 3,30,9, 5,33,10);
-    glow(active ? 0xf3ff90 : 0x69ffbd, -4,36,9, -1,39,10);
-    glow(active ? 0xf3ff90 : 0x69ffbd, 3,36,9, 6,39,10);
+    int eyes = sap(11,0x69ffbd,0xf3ff90);
+    glow(eyes, -4,36,9, -1,39,10);
+    glow(eyes, 3,36,9, 6,39,10);
     block(BARK, -8,43,10, -4,49,15);
     block(BARK, 6,43,10, 10,49,13);
     block(BONE, -8,47,8, -4,49,10);
@@ -214,7 +251,7 @@ final class SpiritArray {
     block(BONE, -5,49,8, -1,51,11);
     block(BONE, 3,49,8, 7,51,11);
     block(JADE, -4,43,10, 6,47,13);
-    glow(active ? 0xffed79 : 0x47e9ac, -1,43,9, 3,47,10);
+    glow(sap(12.5F,0x47e9ac,0xffed79), -1,43,9, 3,47,10);
     // The white antlers grow from the mask into crooked branches.
     block(BONE, -8,43,8, -6,47,10);
     block(BONE, -13,48,8, -10,52,10);
@@ -348,7 +385,7 @@ final class SpiritArray {
     block(SPRAY, x,mid,z, x+3,top,z+3);
     block(TIP, x,y+3,z, x+3,mid,z+3);
     int heartbeat = Math.floorMod((int)(time*.17F) + x - z, 13);
-    glow(surge(.06F,heartbeat < 2 ? 0xe2ff86 : 0x83d87b), x+1,y,z+1, x+3,y+3,z+3);
+    glow(heartbeat < 2 ? 0xe2ff86 : 0x83d87b, x+1,y,z+1, x+3,y+3,z+3);
   }
 
   private void lantern(int x, int y, int z, int height, boolean pull) {
@@ -359,18 +396,18 @@ final class SpiritArray {
     for (int i = -5; i <= 3; i += 8) for (int j = -5; j <= 3; j += 8)
       block(JADE, x+i,y+2,z+j, x+i+2,y+9,z+j+2);
     // A pear-shaped flame inside the cage. The gold base wraps the working lamp.
-    glow(active ? 0x9eff44 : 0x3df3be, x-3,y+2,z-3, x+3,y+7,z+3);
-    glow(active ? 0xd2ff57 : 0x48fcbd, x-2,y+7,z-2, x+2,y+9,z+2);
-    glow(active ? 0xffffaa : 0xc2fff5, x-1,y+3,z-4, x+1,y+7,z-3);
+    glow(pull ? sap(20,0x3df3be,0xcaff44) : 0x3df3be, x-3,y+2,z-3, x+3,y+7,z+3);
+    glow(pull ? sap(19,0x48fcbd,0xd2ff57) : 0x48fcbd, x-2,y+7,z-2, x+2,y+9,z+2);
+    glow(pull ? sap(20,0xc2fff5,0xffffaa) : 0xc2fff5, x-1,y+3,z-4, x+1,y+7,z-3);
     if (pull) {
       // Lower the casing into the valve cell. The whole lamp responds to the rod.
       block(BRONZE, x-4,y-2,z-4, x+4,y,z+4);
       block(JADE, x-3,y-3,z-3, x+3,y-2,z+3);
-      glow(surge(.20F,0x89ffc4), x-2,y-4,z-2, x+2,y-3,z+2);
+      glow(sap(21,0x89ffc4,0xffffa1), x-2,y-4,z-2, x+2,y-3,z+2);
     } else {
       block(COPPER, x-2,y-1,z-2, x+2,y,z+2);
       block(GNARL, x-1,y-3,z-1, x+1,y-1,z+1);
-      glow(surge(.20F,0x89ffc4), x-1,y-5,z-1, x+1,y-3,z+1);
+      glow(0x89ffc4, x-1,y-5,z-1, x+1,y-3,z+1);
     }
   }
 
@@ -602,7 +639,8 @@ final class SpiritArray {
       block(mesh.design()==2 ? RIBBON : TIP, x,y+1,z, x+width,top,z+dz);
     }
     int pulse = ((int)(time*.18F) + phase*3) % 11;
-    glow(surge(.05F + phase%3*.09F, pulse<2 ? 0xe2ff8c : 0x87dd83),
+    int rest = pulse<2 ? 0xe2ff8c : 0x87dd83;
+    glow(mesh.design() == 0 ? rest : surge(.05F + phase%3*.09F, rest),
         x,y,z, x+2,y+(top-y > 4 ? 2 : 1),z+2);
   }
 

@@ -4,11 +4,18 @@ import static com.example.examplemod.WorkshopPort.*;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Exercise each process with a real Survival hand, including previews from competing players. */
 public final class WorkshopProcessTests {
@@ -114,16 +121,7 @@ public final class WorkshopProcessTests {
     tap(altar, p, SELECT, false);
     execute(h, altar, p);
     check(h, ComponentInfluences.current(altar.target) == ModifierInfluence.END, "The chosen End influence applies");
-    var realms = new WorkshopProcess(WorkshopKind.INFLUENCE);
-    load(realms, p, TARGET, StrengthViseTests.target());
-    tap(realms, p, LEFT, false);
-    tap(realms, p, RIGHT, false);
-    tap(realms, p, LEFT, true);
-    tap(realms, survival(h), RIGHT, true);
-    check(h, realms.phase == WorkshopProcess.IDLE, "Only the same player and latest realm can confirm");
-    tap(realms, p, RIGHT, true);
-    check(h, realms.phase == WorkshopProcess.TREAT && ComponentInfluences.current(realms.target) == ModifierInfluence.END,
-        "The lower right button applies End");
+    realms(h, p, survival(h));
     var sculk = new WorkshopProcess(WorkshopKind.SCULK);
     load(sculk, p, TARGET, StrengthViseTests.target());
     tap(sculk, p, PULL, false);
@@ -183,6 +181,81 @@ public final class WorkshopProcessTests {
     var message = process.use(player, MAIN_HAND, port);
     player.setShiftKeyDown(false);
     return message;
+  }
+
+  private static void realms(GameTestHelper h, ServerPlayer owner, ServerPlayer other) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    var altar = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.INFLUENCE, 0);
+    owner.snapTo(pos.getX() + .1, pos.getY(), pos.getZ() - 2.5);
+    other.snapTo(pos.getX() + .9, pos.getY(), pos.getZ() - 2.5);
+    for (var port : new WorkshopPort[] {LEFT, RIGHT}) {
+      var opposite = port == LEFT ? RIGHT : LEFT;
+      var realm = port == LEFT ? ModifierInfluence.NETHER : ModifierInfluence.END;
+      int choice = port == LEFT ? 0 : 1;
+      var piece = StrengthViseTests.target();
+      piece.set(DataComponents.CUSTOM_NAME, Component.literal("Survey " + realm.label));
+      load(altar.process(), owner, TARGET, piece.copy());
+      button(h, altar, owner, port, false);
+      altar = reload(h, altar);
+      button(h, altar, owner, port, true);
+      check(h, altar.process().phase == WorkshopProcess.IDLE && altar.process().choice == choice
+          && ItemStack.matches(piece, altar.process().target), "Reload keeps the offering but disarms " + realm);
+
+      button(h, altar, owner, opposite, false);
+      button(h, altar, owner, port, false);
+      button(h, altar, owner, opposite, true);
+      button(h, altar, other, port, true);
+      check(h, altar.process().phase == WorkshopProcess.IDLE && altar.process().choice == choice
+          && ItemStack.matches(piece, altar.process().target), "Only the latest button and player may confirm " + realm);
+      button(h, altar, owner, port, true);
+      var result = altar.process().target.copy();
+      check(h, altar.process().phase == WorkshopProcess.TREAT && altar.process().ticks == 50
+          && ComponentInfluences.current(result) == realm
+          && ComponentWork.recovered(result).equals(ComponentWork.recovered(piece))
+          && piece.get(DataComponents.CUSTOM_NAME).equals(result.get(DataComponents.CUSTOM_NAME)),
+          "Confirm " + realm + " on the original named offering before the first tick");
+
+      advance(h, altar.process(), 20);
+      altar = reload(h, altar);
+      button(h, altar, other, opposite, true);
+      advance(h, altar.process(), 29);
+      tap(altar.process(), other, TARGET, false);
+      check(h, altar.process().phase == WorkshopProcess.TREAT && altar.process().ticks == 1
+          && altar.process().duration == 50 && altar.process().choice == choice
+          && ItemStack.matches(result, altar.process().target) && other.getMainHandItem().isEmpty(),
+          "Keep the confirmed " + realm + " rolls and selection until the last tick");
+      advance(h, altar.process(), 1);
+      button(h, altar, owner, opposite, false);
+      button(h, altar, owner, opposite, true);
+      tap(altar.process(), owner, TARGET, false);
+      tap(altar.process(), other, TARGET, false);
+      check(h, altar.process().target.isEmpty() && ItemStack.matches(result, owner.getMainHandItem())
+          && other.getMainHandItem().isEmpty(), "Collect the exact " + realm + " result once without rerolling");
+      owner.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    }
+  }
+
+  private static void button(GameTestHelper h, WorkshopBlockEntity altar, ServerPlayer player,
+      WorkshopPort port, boolean confirm) {
+    var aim = Vec3.atBottomCenterOf(altar.getBlockPos()).add((port == LEFT ? 15 : -15) / 16.0, 9 / 16.0, -6.5 / 16);
+    var hit = player.level().clip(new ClipContext(player.getEyePosition(), aim,
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getType() == HitResult.Type.BLOCK && WorkshopTests.aimedControl(altar, hit) == port,
+        "Reach the lower " + port + " button from the front");
+    player.setShiftKeyDown(confirm);
+    player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
+    player.setShiftKeyDown(false);
+  }
+
+  static WorkshopBlockEntity reload(GameTestHelper h, WorkshopBlockEntity be) {
+    var level = h.getLevel();
+    var registry = level.registryAccess();
+    var loaded = BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), be.saveWithFullMetadata(registry), registry);
+    if (!(loaded instanceof WorkshopBlockEntity restored)) throw h.assertionException("Reload " + be.kind());
+    level.setBlockEntity(restored);
+    check(h, restored.refresh(level), "Re-form " + be.kind() + " after reload");
+    return restored;
   }
 
   private static void execute(GameTestHelper h, WorkshopProcess process, ServerPlayer player) {
