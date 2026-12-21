@@ -62,6 +62,10 @@ public final class TrialServer {
   @SubscribeEvent
   public static void attack(AttackEntityEvent event) {
     if (!armed || event.getTarget() != smith || smith.phase() != Phase.EXPOSED) return;
+    var p = event.getEntity();
+    require(p.onGround() && p.getMainHandItem().is(Items.NETHERITE_SWORD)
+        && p.position().distanceToSqr(smith.position().add(0, 0, 3)) < .25,
+        "Expected a grounded sword strike from the center lane");
     if (event.getEntity() == visitor) visitorHit = true;
     if (event.getEntity() == owner) ownerAttacks++;
     System.out.println("PAIR_ATTACK " + event.getEntity().getPlainTextName() + " before=" + smith.getHealth());
@@ -69,8 +73,10 @@ public final class TrialServer {
 
   private static void stand(ServerPlayer p, double x, double z) {
     var pos = Vec3.atBottomCenterOf(FEET).add(x, 0, z);
-    p.setDeltaMovement(Vec3.ZERO);
-    p.connection.teleport(pos.x, pos.y, pos.z, 180, z > 7 ? 48 : 0);
+    // The full player teleport resets the connection's movement baseline before the acknowledgement.
+    float yaw = z > 7 ? (float) Math.toDegrees(Math.atan2(x, 10 - z)) : 180;
+    require(p.teleportTo(p.level(), pos.x, pos.y, pos.z, Set.of(), yaw, z > 7 ? 48 : 0, true),
+        "Could not position " + p.getPlainTextName());
   }
 
   private static InetSocketAddress socket(ServerPlayer p) {

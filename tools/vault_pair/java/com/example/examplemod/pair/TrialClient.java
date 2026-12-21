@@ -27,7 +27,7 @@ public final class TrialClient {
   private static final int STAGE = Integer.getInteger("pair.stage", 0);
   private static final BlockPos DOOR = new BlockPos(7, 100, 14);
   private static boolean joined, signaled, used;
-  private static int lastAttack = -100;
+  private static int grounded, lastAttack = -100;
 
   @SubscribeEvent
   public static void tick(ClientTickEvent.Post event) {
@@ -52,7 +52,11 @@ public final class TrialClient {
     if (!used) {
       if (!p.getInventory().getItem(0).is(VaultContent.SEAL.get())
           || !mc.level.getBlockState(DOOR).is(VaultContent.PEDESTAL.get())
-          || p.position().distanceToSqr(Vec3.atBottomCenterOf(DOOR.above())) > 5) return;
+          || p.position().distanceToSqr(Vec3.atBottomCenterOf(DOOR.above())) > 5 || !p.onGround()) {
+        grounded = 0;
+        return;
+      }
+      if (++grounded < 8) return;
       Path signal = armed.resolveSibling(armed.getFileName() + ".visitor");
       if (!owner && !signaled) {
         try {
@@ -68,13 +72,18 @@ public final class TrialClient {
           new BlockHitResult(Vec3.atBottomCenterOf(DOOR.above()), Direction.UP, DOOR, false));
       p.swing(MAIN_HAND, p.getMainHandItem().getInteractAnimation(), false);
       used = true;
+      grounded = 0;
       System.out.println("PAIR_USED_SEAL " + smith.phase());
       return;
     }
     if (STAGE != 2) return;
     p.getInventory().setSelectedSlot(1);
-    if (smith.phase() == VaultSmith.Phase.EXPOSED && Math.abs(p.getX() - smith.getX()) < .5
-        && p.onGround() && p.getMainHandItem().is(Items.NETHERITE_SWORD)
+    if (smith.phase() != VaultSmith.Phase.EXPOSED || !p.onGround()
+        || p.position().distanceToSqr(smith.position().add(0, 0, 3)) >= .25) {
+      grounded = 0;
+      return;
+    }
+    if (++grounded >= 4 && p.getMainHandItem().is(Items.NETHERITE_SWORD)
         && p.tickCount - lastAttack >= 16 && p.getAttackStrengthScale(0) >= .99f) {
       mc.gameMode.attack(p, smith);
       p.swing(MAIN_HAND, p.getMainHandItem().getAttackAnimation(), false);
