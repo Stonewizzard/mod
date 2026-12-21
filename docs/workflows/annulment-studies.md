@@ -24,6 +24,8 @@ For B, hold the hammers apart for a beat before they strike together. Give the b
 
 ## Extraction · Grafting Engine
 
+[Watch the two motion studies with game sound](grafting-engine.md)
+
 The magnifying glass stays. Its grippers carry one intact gold rune from the sacrificed donor on the left to the recipient on the right. The empty donor tray makes the cost visible.
 
 | Inspect the donor | Carry the modifier | Seat it on the recipient |
