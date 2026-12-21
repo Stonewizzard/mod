@@ -56,6 +56,24 @@ final class WorkshopVisualQa {
         player.inventoryMenu.broadcastChanges();
       }
       case "hold", "resume" -> level.tickRateManager().setFrozen(mark.equals("hold"));
+      case "swap-spindle", "swap-willow" -> {
+        boolean spider = mark.equals("swap-spindle");
+        WorkshopArrayTests.swapFrame(level, at, spider ? 11 : 2);
+        level.tickRateManager().setTickRate(spider ? 5 : 20);
+        player.connection.teleport(base.x, base.y, base.z + (spider ? 3.1 : 5.7), 180, spider ? -3 : -6);
+      }
+      case "swap-bed", "swap-button" -> {
+        boolean load = mark.equals("swap-bed");
+        if (load) {
+          level.tickRateManager().setTickRate(20);
+          var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          tool.setDamageValue(11);
+          player.getInventory().setItem(1, tool);
+          player.inventoryMenu.broadcastChanges();
+        }
+        aim = load ? at : at.offset(2,1,0);
+        player.connection.teleport(base.x + (load ? 0 : 2), base.y, base.z + 2.7, 180, load ? 14.5F : 3.8F);
+      }
       case "orb" -> {
         level.tickRateManager().setFrozen(true);
         level.addFreshEntity(new ExperienceOrb(level, base.x, base.y + 1.2, base.z, 3));

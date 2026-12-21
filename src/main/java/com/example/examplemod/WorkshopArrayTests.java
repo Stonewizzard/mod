@@ -27,6 +27,36 @@ import net.minecraft.world.phys.Vec3;
 public final class WorkshopArrayTests {
   private WorkshopArrayTests() {}
 
+  /** Disposable visual QA only. Rebuild around the original controller, without touching its process. */
+  public static void swapFrame(ServerLevel level, BlockPos at, int layout) {
+    var be = (WorkshopBlockEntity) level.getBlockEntity(at);
+    var front = be.front();
+    var p = be.process();
+    int phase = p.phase, duration = p.duration;
+    if (!level.tickRateManager().isFrozen() || p.ticks != duration || duration == 0 || be.layout() == layout)
+      throw new IllegalStateException("Expected a frozen, newly activated array");
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, be.layout()).cells)
+      if (c.symbol() != '@') level.removeBlock(c.at(at, front), false);
+    for (var c : WorkshopPattern.of(WorkshopKind.ARRAY, layout).cells)
+      if (c.symbol() != '@') level.setBlockAndUpdate(c.at(at, front), c.state(WorkshopKind.ARRAY, front));
+    if (level.getBlockEntity(at) != be || !be.refresh(level) || be.layout() != layout || p.ticks != duration)
+      throw new IllegalStateException("Swap lost the original controller or timer");
+    var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+    var type = net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class;
+    bus.addListener(type, new java.util.function.Consumer<net.neoforged.neoforge.event.tick.ServerTickEvent.Post>() {
+      int previous = duration + 1;
+      @Override public void accept(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (p.ticks == previous) return; // frozen
+        if (p.ticks != --previous || p.phase != (previous == 0 ? 0 : phase) || level.getBlockEntity(at) != be
+            || !be.formed() || p.target.isEmpty() != (phase == 1) || p.cocoon || be.shell() != null
+            || !level.getEntitiesOfClass(SpindleCocoon.class, new AABB(at).inflate(2)).isEmpty())
+          throw new IllegalStateException("Unexpected array transition at " + previous);
+        System.out.printf("ARRAY_SWAP layout=%d ticks=%d tool=%d shell=0%n", layout, previous, p.target.getCount());
+        if (previous == 0) bus.unregister(this);
+      }
+    });
+  }
+
   public static void run(GameTestHelper h) {
     // A five-layer canopy plus the expanded anvil above it exceeds the test room.
     // Keep both entirely in one loaded chunk, clear of the enclosing ceiling.
