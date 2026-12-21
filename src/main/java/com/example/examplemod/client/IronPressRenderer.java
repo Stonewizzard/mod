@@ -3,9 +3,11 @@ package com.example.examplemod.client;
 import static com.example.examplemod.client.GuardianRenderer.ease;
 
 import com.example.examplemod.IronPressModel;
+import com.example.examplemod.MoonfallMotion;
 import com.example.examplemod.WorkshopGeometry;
 import com.example.examplemod.WorkshopProcess;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 
@@ -14,7 +16,8 @@ final class IronPressRenderer {
   private IronPressRenderer() {}
 
   static void submit(PoseStack poses, SubmitNodeCollector collector, int phase, float t, int light,
-      float pull, float level, int choice, ItemStackRenderState target, ItemStackRenderState donor, int design) {
+      float pull, float level, MoonfallMotion moon, int choice,
+      ItemStackRenderState target, ItemStackRenderState donor, int design) {
     boolean distill = phase == WorkshopProcess.DISTILL;
     boolean infuse = phase == WorkshopProcess.INFUSE;
     var pose = IronPressModel.pose(phase, t, pull);
@@ -23,30 +26,33 @@ final class IronPressRenderer {
       if (layer.part() == IronPressModel.Part.RATCHET)
         GuardianRenderer.spin(poses, 80, 51, pose.turn());
       else if (layer.part() == IronPressModel.Part.SCOPE)
-        GuardianRenderer.spin(poses, IronPressModel.PIVOT_X, IronPressModel.PIVOT_Y, IronPressModel.SIGHT_ANGLE);
+        GuardianRenderer.spin(poses, IronPressModel.PIVOT_X, IronPressModel.PIVOT_Y, pose.sight());
       else if (layer.part() != IronPressModel.Part.FIXED)
         poses.translate(0, pose.lift(layer.part()), 0);
       WorkshopLayers.submitLayer(poses, collector, light, layer.texture(), layer::draw);
       poses.popPose();
     }
-    // Clear the ram before contact. On the telescope the donor rises into the optics instead.
-    float mass = distill ? 1 - ease(t, .13F, .27F) : 1;
-    float height = design == 2 ? 42 - 12 * mass : 24 + 6 * mass;
-    WorkshopRenderer.display(poses, collector, donor, light, 63, height, 13 * mass);
-    WorkshopRenderer.display(poses, collector, target, infuse ? 0xf000f0 : light, 0,
-        design == 2 ? 20 : 21, design == 2 ? 8 : 10);
-
     var g = new WorkshopLayers(design, choice);
     int tooth = Math.floorMod(choice, 8);
     float x = -22 + 2*(tooth%4), y = tooth < 4 ? 26 : 23;
     g.glow(0xffdc75, x, y, -13, x+2, y+2, -12);
     pose.cable(g, design);
-    switch (design) {
-      case 0 -> mill(g, level, distill, t);
-      case 1 -> hive(g, level, distill, t, pose.close());
-      case 2 -> moon(g, level, distill, t);
+    if (moon != null) {
+      WorkshopRenderer.display(poses, collector, donor, light, 63, moon.donorY(), moon.donorSize());
+      poses.pushPose();
+      poses.translate(0, moon.targetY(), moon.targetZ());
+      poses.rotateDegrees(Axis.XP, 25 * moon.impact() - 18 * moon.reach());
+      WorkshopRenderer.display(poses, collector, target, infuse ? 0xf000f0 : light, 0, 0, 8 + 2 * moon.reach());
+      poses.popPose();
+      moon.draw(g, pose);
+    } else {
+      float mass = distill ? 1 - ease(t, .13F, .27F) : 1;
+      WorkshopRenderer.display(poses, collector, donor, light, 63, 24 + 6 * mass, 13 * mass);
+      WorkshopRenderer.display(poses, collector, target, infuse ? 0xf000f0 : light, 0, 21, 10);
+      if (design == 0) mill(g, level, distill, t);
+      else hive(g, level, distill, t, pose.close());
+      if (infuse) pour(g, t, design);
     }
-    if (infuse) pour(g, t, design);
     g.submit(poses, collector, light);
   }
 
@@ -115,42 +121,12 @@ final class IronPressRenderer {
     }
   }
 
-  private static void moon(WorkshopGeometry g, float level, boolean distill, float t) {
-    g.material("workshop/moon_lit");
-    float stars = level * IronPressModel.STARS.size();
-    for (var s : IronPressModel.STARS) {
-      if (stars <= 0) break;
-      int x = s.x(), y = s.y(), z = s.front();
-      float top = y - 2 + Math.min(1, stars) * 4;
-      g.glow(0xffffff, x-2,y-2,z-1, x+2,top,z);
-      stars--;
-    }
-    if (!distill) return;
-    g.material("sea_lantern");
-    // Shooting stars pass from the eyepiece to the suspended prism. A second
-    // pulse follows the light from the prism to each newly illuminated socket.
-    for (int i = 0; i < 7; i++) {
-      float u = (t-.28F-.022F*i)/.55F;
-      if (u <= 0 || u >= 1) continue;
-      float count = level * IronPressModel.STARS.size();
-      int index = Math.min(11, (int)count);
-      var from = IronPressModel.STARS.get(Math.max(0, index-1));
-      var to = IronPressModel.STARS.get(index);
-      float a = Math.min(1,u*2), b = Math.max(0,u*2-1);
-      float x = 25 - 24*a + b*(from.x()-1 + (to.x()-from.x())*(count-index));
-      float y = 48 + 13*a + b*(from.y()-61 + (to.y()-from.y())*(count-index));
-      float r = i == 0 ? 1.5F : .85F;
-      float z = -7.9F - 9*(1-ease(x,18,22))*(1-ease(y,72,78)) + .08F*i;
-      g.glow(i == 0 ? 0xffffff : 0xcc8bff, x-r,y-r,z, x+r,y+r,z+1);
-    }
-  }
-
   private static void pour(WorkshopGeometry g, float t, int design) {
     int tip = 26 - design;
     float lo = tip - (tip-16)*ease(t,.04F,.19F), hi = tip - (tip-16)*ease(t,.79F,.94F);
     if (hi <= lo) return;
-    int body = switch (design) { case 1 -> 0xffa520; case 2 -> 0xb796ff; default -> 0x3bf4af; };
-    int light = switch (design) { case 1 -> 0xffef9c; case 2 -> 0xd7eaff; default -> 0xb6ffad; };
+    int body = design == 1 ? 0xffa520 : 0x3bf4af;
+    int light = design == 1 ? 0xffef9c : 0xb6ffad;
     g.material("water_flow");
     g.glow(body, -2,lo,-2, 2,hi,2);
     g.glow(light, -2,lo,-3, -1,hi,-2);

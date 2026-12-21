@@ -102,6 +102,10 @@ final class WorkshopVisualQa {
       case "shop_moon_arc" -> RegionalVisualQa.look(p, c.add(-1.12,4.57,2.47), c.add(-1.02,4.62,0));
       case "shop_moon_lights" -> RegionalVisualQa.look(p, c.add(-.51,2.14,1.78), c.add(-.43,2.2,0));
       case "shop_moonfall" -> RegionalVisualQa.look(p, c.add(1.83,1.68,5.75), c.add(1.83,2.82,0));
+      case "shop_moon_tray" -> RegionalVisualQa.look(p, c.add(4.36,3.72,4.47), c.add(2.36,3.06,0));
+      case "shop_moon_pool" -> RegionalVisualQa.look(p, c.add(-2.32,3.67,4.82), c.add(.05,3.01,0));
+      case "shop_moon_lens" -> RegionalVisualQa.look(p, c.add(3.05,2.27,1.79), c.add(3.94,2.31,0));
+      case "shop_moon_drop" -> RegionalVisualQa.look(p, c.add(-.83,1.96,1.59), c.add(0,1.32,0));
       case "shop_crescent" -> RegionalVisualQa.look(p, c.add(-.64,3.77,3.85), c.add(-.17,3.78,0));
       case "shop_optics" -> RegionalVisualQa.look(p, c.add(7.62,5.1,3.6), c.add(4.08,3.46,0));
       case "shop_lens_top" -> RegionalVisualQa.look(p, c.add(-1.42,2.20,.54), c.add(-1.03,1.125,.08));
@@ -197,6 +201,37 @@ final class WorkshopVisualQa {
         || action.equals("shop_spindle_drill") || action.equals("shop_spindle_brush") || action.equals("shop_spindle_hammer")) {
       WorkshopTests.galleryCycle(p, at, action);
       scene = action;
+      return;
+    }
+    if (action.equals("shop_moon_slow") || action.equals("shop_moon_contact") || action.equals("shop_moon_full")) {
+      // Repeat on the same empty still. Keep the prior results in the player's inventory.
+      boolean full = action.equals("shop_moon_full");
+      if (full) p.getInventory().setItem(0, StrengthViseTests.donor());
+      int slot = full ? 1 : action.equals("shop_moon_slow") ? 8 : 7;
+      p.getInventory().setItem(slot, StrengthViseTests.target());
+      p.inventoryMenu.broadcastChanges();
+      p.level().tickRateManager().setTickRate(full ? 20 : 10);
+      scene = action;
+      return;
+    }
+    if (action.equals("shop_moon_confirm")) {
+      // Load through the port, then operate from a fixed camera. Use the ordinary
+      // preview and confirmation paths so the real server clock drives the shot.
+      if (p.level().getBlockEntity(at) instanceof WorkshopBlockEntity be
+          && be.formed() && be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var process = be.process();
+        var port = process.donor.isEmpty() ? WorkshopPort.PULL : WorkshopPort.DONOR;
+        try {
+          p.setShiftKeyDown(false);
+          process.use(p, hand, port);
+          p.setShiftKeyDown(true);
+          process.use(p, hand, port);
+        } finally {
+          p.setShiftKeyDown(false);
+        }
+        scene = action;
+      }
       return;
     }
     if (action.equals("shop_sanctuary")) {
@@ -400,6 +435,8 @@ final class WorkshopVisualQa {
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
     state.addProperty("shopScene", scene);
+    state.addProperty("shopTps", mc.level.tickRateManager().tickrate());
+    state.addProperty("shopHudHidden", mc.gui.hud.isHidden());
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
     state.addProperty("shopAltitude", mc.player.getY() - at.getY());
     state.addProperty("shopAtBed", mc.player.onGround() && Math.abs(mc.player.getY()-at.getY()) < .01
@@ -448,6 +485,8 @@ final class WorkshopVisualQa {
     }
     state.addProperty("shopDonor", !p.donor.isEmpty());
     state.addProperty("shopHandEmpty", mc.player.getMainHandItem().isEmpty());
+    var held = ArtifactModifiers.read(mc.player.getMainHandItem());
+    if (!held.isEmpty()) state.addProperty("shopHandGrade", held.getFirst().scaling().name());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));
     var rolls = ArtifactModifiers.read(p.target);
     if (!rolls.isEmpty()) {
