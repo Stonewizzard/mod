@@ -68,6 +68,8 @@ def stage_run(stage, world, launches):
     (server_dir / 'server.properties').write_text(f"""server-ip=127.0.0.1
 server-port={port}
 online-mode=false
+white-list=true
+enforce-whitelist=true
 enforce-secure-profile=false
 enable-rcon=false
 enable-query=false
@@ -118,7 +120,17 @@ simulation-distance=3
         wait_until(lambda: f'PAIR_LISTENING {stage}' in read('server'), 300)
         for name in OWNERS:
             launch(name)
-        wait_until(lambda: f'PAIR_END stage={stage} ' in read('server'), 420)
+
+        def stage_complete():
+            server_log = read('server')
+            if f'PAIR_END stage={stage} ' in server_log:
+                return True
+            refusal = re.search(r'ServerLoginPacketListenerImpl\]: .*?lost connection: .*', server_log)
+            if refusal:
+                raise RuntimeError(refusal.group())
+            return False
+
+        wait_until(stage_complete, 420)
         check(children['server'].wait(timeout=100) == 0, 'Unclean dedicated shutdown')
         for name in OWNERS:
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')

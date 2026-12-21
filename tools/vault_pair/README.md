@@ -4,7 +4,8 @@ The **Cold Vault multiplayer** workflow runs on a same-repository pull request f
 `codex/vault-pair` that changes this directory or its workflow. Manual dispatch is
 limited to that branch. The test uses a disposable development server bound to
 `127.0.0.1` and two Minecraft 26.3 clients with offline developer profiles.
-It requires no game credentials or existing world.
+Only `VaultOwner` and `VaultVisitor` are on its allowlist. The server checks both
+entries after each restart. It requires no game credentials or existing world.
 
 1. Both Survival clients use a reusable seal at the same pedestal. The owner
    starts the trial and the visitor tries to join it. Shut down when all 18

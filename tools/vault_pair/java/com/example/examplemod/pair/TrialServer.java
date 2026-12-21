@@ -18,6 +18,8 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.server.players.UserWhiteListEntry;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -135,8 +137,17 @@ public final class TrialServer {
     if (STAGE == 0 || ended) return;
     var server = event.getServer();
     var level = server.overworld();
+    var list = server.getPlayerList();
     if (!started) {
       require(server.isDedicatedServer() && server.getLocalIp().equals("127.0.0.1"), "Private dedicated server required");
+      var allowed = list.getWhiteList();
+      require(list.isUsingWhitelist(), "Expected an active allowlist");
+      for (String name : new String[] {"VaultOwner", "VaultVisitor"}) {
+        var profile = NameAndId.createOffline(name);
+        if (STAGE == 1) allowed.add(new UserWhiteListEntry(profile));
+        require(allowed.isWhiteListed(profile), "Missing test profile " + name);
+      }
+      require(allowed.getEntries().size() == 2, "Unexpected allowlist entry");
       started = true;
       if (STAGE == 1) {
         for (int z : new int[] {0, 1}) {
@@ -148,7 +159,6 @@ public final class TrialServer {
       }
       System.out.println("PAIR_LISTENING " + STAGE);
     }
-    var list = server.getPlayerList();
     var a = list.getPlayerByName("VaultOwner");
     var b = list.getPlayerByName("VaultVisitor");
     if (!armed) {
