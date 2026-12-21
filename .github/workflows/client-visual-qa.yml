@@ -168,8 +168,7 @@ jobs:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshop_pack\n')
               raise SystemExit(0)
           if 'tools/client_qa/realms_willow.py' in paths:
-              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=realms_willow
-')
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=realms_willow\n')
               raise SystemExit(0)
           if 'tools/client_qa/workshops.py' in paths:
               with open(os.environ['GITHUB_ENV'],'a') as f:f.write('CLIENT_QA_SCOPE=workshops\n')
