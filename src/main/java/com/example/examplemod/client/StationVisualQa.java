@@ -4,6 +4,7 @@ import com.example.examplemod.ArtifactModifiers;
 import com.example.examplemod.ArtifactProfile;
 import com.example.examplemod.ArtifactQuality;
 import com.example.examplemod.ReconstructionContent;
+import com.example.examplemod.SpecimenBlock;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SurveyChartItem;
@@ -18,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -27,8 +29,11 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /** Native QA in a seeded default Overworld. Never constructs a station or fills a cache. */
 final class StationVisualQa {
@@ -37,8 +42,21 @@ final class StationVisualQa {
   private static volatile String biome;
   private static volatile long seed;
   private static volatile boolean departed, unloaded;
+  private static volatile boolean stickContact, restored;
+  private static volatile int totalTips = -1, droppedTips = -1, remainingCells = -1;
+  // Server-only. Keep the identity and cuts across a real ticket release.
+  private static SpecimenBlockEntity beforeLeave;
+  private static byte[] cuts;
+  private static int span;
   private static volatile ItemStack original = ItemStack.EMPTY;
   private static volatile int attempts, landings, footings;
+
+  private static void observeStick(PlayerInteractEvent.RightClickBlock event) {
+    if (!(event.getEntity() instanceof ServerPlayer player) || !event.getItemStack().is(Items.STICK)) return;
+    var study = SpecimenBlock.study(player.level(), event.getPos());
+    if (study != null && study.getBlockPos().equals(home) && study.volume().cleared() == 0)
+      stickContact = true;
+  }
 
   private static void prepare(ServerPlayer player) {
     var level = player.level();
@@ -126,9 +144,10 @@ final class StationVisualQa {
       }
       case "station_bench" -> {
         // Keep the generated structure intact. A raised platform has clearance for every cut angle.
-        original = player.getMainHandItem().copy();
-        if (!original.is(ExampleMod.SPECIMEN_ITEM.get()) || !ArtifactProfile.sealed(original))
-          throw new IllegalStateException("No sealed station reward in hand");
+        // The test swaps the find into slot 2. Selection packets may still be in flight.
+        var find = player.getInventory().getItem(1).copy();
+        if (!find.is(ExampleMod.SPECIMEN_ITEM.get()) || !ArtifactProfile.sealed(find))
+          throw new IllegalStateException("No sealed station reward in slot 2");
         home = marker.above(16);
         for (int x = -4; x <= 6; x++)
           for (int z = -4; z <= 6; z++)
@@ -136,9 +155,14 @@ final class StationVisualQa {
         level.setBlockAndUpdate(home.below(2), Blocks.POLISHED_ANDESITE.defaultBlockState());
         level.setBlockAndUpdate(home.below(), Blocks.POLISHED_ANDESITE.defaultBlockState());
         RegionalVisualQa.current = home;
+        NeoForge.EVENT_BUS.addListener(StationVisualQa::observeStick);
         SpecimenVisualQa.followStudy(player, home);
+        original = find;
       }
       case "station_leave" -> {
+        beforeLeave = SpecimenBlock.study(level, home);
+        span = beforeLeave.span();
+        cuts = beforeLeave.volume().cuts().clone();
         var eye = Vec3.atCenterOf(home).add(512, 70, 0);
         RegionalVisualQa.look(player, eye, eye.add(0,-1,1));
         departed = true;
@@ -149,6 +173,26 @@ final class StationVisualQa {
       case "station_return" -> {
         var eye = Vec3.atCenterOf(home).add(0,2.4,-2.7);
         RegionalVisualQa.look(player, eye, Vec3.atCenterOf(home));
+      }
+      case "station_verify_restore" -> {
+        var study = SpecimenBlock.study(level, home);
+        restored = unloaded && study != null && study != beforeLeave && beforeLeave.isRemoved()
+            && study.span() == span && java.util.Arrays.equals(study.volume().cuts(), cuts);
+        beforeLeave = null;
+      }
+      case "station_verify_pickup" -> {
+        var tip = ReconstructionContent.LEFT.get();
+        int held = 0;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++)
+          if (inv.getItem(i).is(tip)) held += inv.getItem(i).getCount();
+        droppedTips = level.getEntitiesOfClass(ItemEntity.class, new AABB(home).inflate(8))
+            .stream().filter(e -> e.getItem().is(tip)).mapToInt(e -> e.getItem().getCount()).sum();
+        totalTips = held + droppedTips;
+        int left = 0;
+        for (var pos : BlockPos.betweenClosed(home, home.offset(span-1,span-1,span-1)))
+          if (!level.isEmptyBlock(pos)) left++;
+        remainingCells = left;
       }
       case "station_side" -> {
         var eye = at(13.5, 8, -4);
@@ -197,6 +241,8 @@ final class StationVisualQa {
     state.addProperty("stationClear", landings);
     state.addProperty("stationSupported", footings);
     state.addProperty("stationAim", mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(cache));
+    state.addProperty("stationSelected", mc.player.getMainHandItem().is(ExampleMod.SPECIMEN_ITEM.get()));
+    state.addProperty("stationCursorEmpty", mc.player.containerMenu.getCarried().isEmpty());
     state.addProperty("stationTaken", inv.getItem(1).is(ExampleMod.SPECIMEN_ITEM.get()));
     int occupied = 0, tips = 0;
     for (int i = 0; i < 36; i++) {
@@ -205,12 +251,19 @@ final class StationVisualQa {
     }
     state.addProperty("stationOccupied", occupied);
     state.addProperty("stationTips", tips);
-    if (!original.isEmpty()) {
+    if (!original.isEmpty() && home != null) {
+      state.addProperty("stationStick", mc.player.getMainHandItem().is(Items.STICK));
+      state.addProperty("stationStickContact", stickContact);
       state.addProperty("stationUnloaded", unloaded);
+      state.addProperty("stationRestored", restored);
+      state.addProperty("stationTotalTips", totalTips);
+      state.addProperty("stationDropped", droppedTips);
+      state.addProperty("stationLeft", remainingCells);
       if (mc.level.getBlockEntity(home) instanceof SpecimenBlockEntity placed) {
         state.addProperty("stationCuts", placed.volume().cleared());
         state.addProperty("stationCondition", placed.volume().condition());
         state.addProperty("stationSpan", placed.span());
+        state.addProperty("stationComplete", placed.volume().complete());
       }
       var tip = inv.getItem(1);
       if (tip.is(ReconstructionContent.LEFT.get()) && tip.has(DataComponents.CUSTOM_DATA)) {

@@ -86,7 +86,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     try:
         process('xdotool', 'click', '1')
         time.sleep(.65)
-        expect(stationOccupied=36, stationStudies=1, stationTaken=False)
+        expect(stationOccupied=36, stationStudies=1, stationTaken=False, stationCursorEmpty=True)
     finally:
         process('xdotool', 'keyup', 'Shift_L')
     key(2)
@@ -98,6 +98,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     key('Escape')
     expect(screen='InGame')
     key(2)
+    expect(stationSelected=True, stationTaken=True, stationCursorEmpty=True)
     view('bench')
     expect(fieldHeld='find', fieldFloor=True)
     use()
@@ -112,6 +113,10 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     s = expect(fieldCondition=100, fieldVariant=deposit, fieldCuts=0, fieldLock=False)
     assert s['stationClear'] == 30 and s['stationSupported'] > 0, s
     result = {k: v for k, v in s.items() if k.startswith('station') or k.startswith('field')}
+    for key_name in ('stationCuts', 'fieldCuts', 'fieldHeld', 'stationOccupied', 'stationTips', 'stationRestored',
+                     'stationUnloaded', 'stationStickContact', 'stationTotalTips', 'stationDropped', 'stationLeft',
+                     'stationComplete', 'stationStick'):
+        result.pop(key_name, None)
     result.update(scope='station', walkedSideStairs=True, passed=True, rareStudy=True, reopenedWithoutRefill=True)
     result.update(finish_study(qa, process, command, expect, capture, wait_for, key, use, clean, fix))
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
@@ -127,12 +132,13 @@ def finish_study(qa, process, command, expect, capture, wait_for, key, use, clea
         expect(sampleRole={3: 1, 4: 3, 5: 2}.get(n, 0))
 
     tool(6)  # A stick cannot cut the cover.
+    expect(stationStick=True, stationStickContact=False)
     command('specimen_face')
     wait_for(lambda s: s.get('sampleHit', -1) >= 0 and s.get('stationCuts') == 0
              and s.get('stationCondition') == 100, 'stick aimed at intact study')
     use()
     capture('station-wrong-tool', .45)
-    expect(stationCuts=0, stationCondition=100)
+    expect(stationStickContact=True, stationCuts=0, stationCondition=100)
     cleared = 0
     for count in range(1, 241):
         command('specimen_next')
@@ -143,6 +149,8 @@ def finish_study(qa, process, command, expect, capture, wait_for, key, use, clea
         s = wait_for(lambda q: q.get('stationCuts', 0) > cleared, 'native stroke removes cover')
         cleared = s['stationCuts']
         assert s['stationCondition'] == 100, s
+        if count == 1 or count % 20 == 0:
+            print(f'Excavation {count} strokes, {cleared} cells cleared', flush=True)
         if count == 1:
             capture('station-first-cut', .45)
             command('station_leave')
@@ -157,8 +165,10 @@ def finish_study(qa, process, command, expect, capture, wait_for, key, use, clea
                 raise AssertionError('Display chunk remained loaded after departure')
             command('station_return')
             s = expect(stationCuts=cleared, stationCondition=100, stationFix=fix, stationUnloaded=True)
+            command('station_verify_restore')
+            s = expect(stationRestored=True, stationCuts=cleared, stationCondition=100)
             capture('station-resumed')
-        if s.get('sampleProgress') == 100:
+        if s['stationComplete']:
             break
     else:
         raise AssertionError('Station study never completed')
@@ -183,7 +193,9 @@ def finish_study(qa, process, command, expect, capture, wait_for, key, use, clea
                        stationOccupied=36, stationFix=fix)
             use()  # Retry from the same full hotbar.
             time.sleep(.6)
-            expect(tipHeld=True, stationTips=1, stationMatches=True)
+            command('station_verify_pickup')
+            s = expect(tipHeld=True, stationTips=1, stationMatches=True, stationLeft=0,
+                       stationTotalTips=1, stationDropped=0, stationRestored=True)
         finally:
             process('xdotool', 'keyup', 'Shift_L')
     expect(sampleSneak=False)
@@ -199,4 +211,6 @@ def finish_study(qa, process, command, expect, capture, wait_for, key, use, clea
         mixed.replace(clip)
     return dict(stationStrokes=count, stationCutCells=cleared, stationMatches=s['stationMatches'],
                 stationTips=s['stationTips'], stationUnloaded=s['stationUnloaded'],
-                stationOccupied=s['stationOccupied'], stationWrongToolRefused=True)
+                stationOccupied=s['stationOccupied'], stationWrongToolRefused=s['stationStickContact'],
+                stationRestored=s['stationRestored'], stationTotalTips=s['stationTotalTips'],
+                stationDropped=s['stationDropped'], stationLeft=s['stationLeft'])
