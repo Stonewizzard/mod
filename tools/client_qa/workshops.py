@@ -9,15 +9,15 @@ import time
 SPINDLE_TICKS = 180
 
 
-def finish_clip(video, wave, offset, duration=0, fps=24):
+def finish_clip(video, wave, offset, duration=0, fps=24, *, end=None, shared_peak=None):
     # OpenAL finalizes the WAV header at shutdown. Use only the PCM recorded during
     # this shot and apply one constant gain to the entire mix, preserving dynamics.
     gain = None
     if offset:
         with wave.open('rb') as stream:
             stream.seek(offset)
-            pcm = stream.read()
-        peak = max(map(abs, array('h', pcm)), default=0)
+            pcm = stream.read() if end is None else stream.read(end - offset)
+        peak = shared_peak or max(map(abs, array('h', pcm)), default=0)
         if peak:
             gain = min(128, 17000 / peak)
             mixed = video.with_suffix('.mixed.mp4')

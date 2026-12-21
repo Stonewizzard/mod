@@ -36,7 +36,7 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
 fi
 # These routes need the unmodified OpenAL stereo mix for their individual clips.
 case "${CLIENT_QA_SCOPE:-}" in
-  bell|wash_archive|realms_willow|wyrm|bank_trip|spindle|cinderstamp|moonfall|moon_reentry)
+  bell|wash_archive|realms_willow|wyrm|bank_trip|spindle|cinderstamp|cinder_sound|moonfall|moon_reentry)
     echo 'soundCategory_music:0.0' >> run/visual-qa/options.txt
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
     export ALSOFT_DRIVERS=wave,null
@@ -49,7 +49,14 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
-./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
+qa_args=()
+if [ "${CLIENT_QA_SCOPE:-}" = "cinder_sound" ]; then
+    qa_args=(--init-script tools/client_qa/cinder_study.init.gradle)
+    for source in ambient weather hostile neutral players; do
+        echo "soundCategory_${source}:0.0" >> run/visual-qa/options.txt
+    done
+fi
+./gradlew "${qa_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
 video_pid=""
