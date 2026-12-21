@@ -36,7 +36,7 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
 fi
 # These routes need the unmodified OpenAL stereo mix for their individual clips.
 case "${CLIENT_QA_SCOPE:-}" in
-  bell|wash_archive|realms_willow|wyrm|bank_trip|spindle|cinderstamp|moonfall)
+  bell|wash_archive|realms_willow|wyrm|bank_trip|bank_repeat|spindle|cinderstamp|cinder_native|moonfall|moon_native)
     echo 'soundCategory_music:0.0' >> run/visual-qa/options.txt
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
     export ALSOFT_DRIVERS=wave,null
@@ -62,7 +62,7 @@ trap cleanup EXIT
 # Keep the five-minute crop recording compact while retaining the live gait at 10 fps.
 preset=ultrafast
 if [ "${CLIENT_QA_SCOPE:-}" = "rootsnout" ]; then preset=veryfast; fi
-if [[ "${CLIENT_QA_SCOPE:-}" != wash_archive && "${CLIENT_QA_SCOPE:-}" != realms_willow && "${CLIENT_QA_SCOPE:-}" != bank_trip ]]; then
+if [[ "${CLIENT_QA_SCOPE:-}" != wash_archive && "${CLIENT_QA_SCOPE:-}" != realms_willow && "${CLIENT_QA_SCOPE:-}" != bank_trip && "${CLIENT_QA_SCOPE:-}" != bank_repeat ]]; then
     ffmpeg -nostdin -loglevel error -f x11grab -video_size 1280x720 -framerate 10 -i "$DISPLAY" -c:v libx264 -preset "$preset" -crf 30 -pix_fmt yuv420p -y build/client-qa/session.mp4 >build/client-qa/video.log 2>&1 &
     video_pid=$!
 fi
