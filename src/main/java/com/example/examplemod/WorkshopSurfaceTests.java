@@ -235,18 +235,6 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       threads = 0;
       progress = tick / SpindlePose.DURATION;
       pose = SpindlePose.sample(progress,wrapped);
-      if (!wrapped && tick <= 11) {
-        // Project the lowest corners of both tool lengths onto the bed normal.
-        double tilt = Math.toRadians(pose.tilt());
-        for (int halfRows : new int[] {13, 14}) {
-          double y = pose.toolY() + (halfRows == 14 ? pose.handleOffset() : 0);
-          double tip = y - (halfRows*Math.cos(tilt) + Math.sin(tilt))*10/32;
-          if (Math.abs(tip-15) > .001)
-            throw new IllegalStateException("Spindle tool must touch the bed before lift at tick " + tick);
-        }
-      }
-      if ((wrapped || tick >= 16) && pose.handleOffset() != 0)
-        throw new IllegalStateException("Long handle offset must clear before winding");
       var weave = SpindleWeave.at(pose);
       boolean tying = pose.tick() > SpindleWeave.LAST && pose.tick() <= 143;
       for (int i = 0; i < 2; i++) {
@@ -256,6 +244,18 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         tipsAtKnot[i] = 0;
       }
       model(plan.kind, plan.layout, false, false, tick, true);
+      if (!wrapped && tick <= 22) {
+        // Project the entire 10 x 10 item and its thickness onto the bed normal.
+        double tilt = Math.toRadians(pose.tilt()), roll = Math.toRadians(pose.roll());
+        double depth = 5*Math.abs(Math.cos(tilt)) + 10D/32*Math.abs(Math.sin(tilt));
+        double low = pose.toolY() - 5*Math.abs(Math.sin(roll)) - depth*Math.abs(Math.cos(roll));
+        if (tick <= 11 && (pose.tilt() != 90 || pose.roll() != 0 || Math.abs(low-15) > .001))
+          throw new IllegalStateException("Spindle tool must lie flat before lift at tick " + tick);
+        if (tick > 11 && low <= 15 || tick == 22 && pose.tilt() != 30)
+          throw new IllegalStateException("Spindle tool must tip clear of the bed at tick " + tick);
+        if (boxes.stream().anyMatch(b -> b.x < 8 && b.X > -8 && b.z < 8 && b.Z > -8 && b.y < 15 && b.Y > 15))
+          throw new IllegalStateException("Spindle hooks crossed the bed at tick " + tick);
+      }
       boolean resting = tick == 0 || tick >= SpindlePose.DURATION - 1;
       if (resting && (pose.reach() != 0 || pose.grip() != 0 || pose.lift() != 0
           || threads != 0 || texels != 0 || !boxes.containsAll(knees) || !boxes.containsAll(frontKnees)

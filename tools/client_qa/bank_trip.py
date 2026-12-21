@@ -54,6 +54,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     mark('bed', tripAim='bed', tripHand='drill')
     click()
     check('loaded', 0, 23)
+    capture('bank-trip-seated', .7)
     key(1)
     mark('button', tripAim='button', tripHand='rod')
     reject('bank-trip-empty', tripAim='button', tripBank=0, tripTicks=0)

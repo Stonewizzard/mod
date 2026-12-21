@@ -766,6 +766,7 @@ final class WorkshopVisualQa {
         if (drops.size() == 1) {
           var drop = drops.getFirst().getItem();
           state.addProperty("shopDropTool", ArchaeologyContent.role(drop));
+          state.addProperty("shopDropTier", ArchaeologyContent.tier(drop));
           state.addProperty("shopDropWear", drop.getDamageValue());
           state.addProperty("shopDropCount", drop.getCount());
         }

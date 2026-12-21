@@ -59,21 +59,13 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
     return u * u * (3 - 2 * u);
   }
 
-  // At scale 10 and 30 degrees, the drill bit ends 6½ sprite rows below
-  // the pivot. Include half the thickness of the tilted item in its reach.
-  private static final float HALF_ROW = 10F / 32 * (float)Math.cos(Math.toRadians(30));
-  private static final float TIP_DEPTH = 13 * HALF_ROW + 10F / 64;
+  // Lie on the broad face until both hooks close. Tip upright during the lift.
+  float flat() { return (1-cover) * (1-ease(tick,11,22)); }
 
   public float toolY() {
     float bed = 1 - ease(tick,11,22) + ease(tick,148,160);
-    // Keep both hooks with the bare tool until it clears the top face at Y=15.
-    float pickup = (1-cover) * (1-ease(tick,11,22));
-    return 17 + lift + 1.75F*cover*bed + (TIP_DEPTH-2)*pickup;
-  }
-  // The longer handles extend another half row. Settle them into the grip
-  // during the rise, before the first silk strand.
-  public float handleOffset() {
-    return HALF_ROW * (1-cover) * (1-ease(tick,11,16));
+    // Bed at Y=15 plus half the item's thickness at scale 10.
+    return 17 + lift + 1.75F*cover*bed + (15 + 10F/32 - 17)*flat();
   }
 
   public float toolZ() { return .1F*lift; }
@@ -85,7 +77,7 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
     float roll = 2*lift + 120*(whole + ease(turns-whole,0,1));
     return roll + (405-roll)*ease(tick,76,86);
   }
-  public float tilt() { return 30*(1-ease(tick,76,86)); }
+  public float tilt() { return 30*(1-ease(tick,76,86)) + 60*flat(); }
   public float spin() { return 1080*ease(tick,86,128) + 360*ease(tick,126,141); }
 
   // The hooks move apart with the advancing ends of the silk. Open out

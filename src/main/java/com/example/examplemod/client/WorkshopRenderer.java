@@ -92,7 +92,6 @@ public final class WorkshopRenderer
     private int turn;
     private boolean finished, corrupted, revealAfterLock;
     private float drillSeat;
-    private boolean longHandle;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
   }
@@ -162,12 +161,8 @@ public final class WorkshopRenderer
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
     s.drillSeat = 0;
-    s.longHandle = false;
-    if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design())) {
-      int role = ArchaeologyContent.role(p.target);
-      if (role == 1) s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
-      s.longHandle = role == 2 || (role == 3 && ArchaeologyContent.tier(p.target) > 0);
-    }
+    if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
+      s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
     s.revealAfterLock = UnveilingDesigns.revealAfterLock(be);
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
@@ -253,7 +248,6 @@ public final class WorkshopRenderer
       if (s.target != null && spindle.cover() < 1) {
         // Fit the crossbar along the diagonal of the wrapping. The field
         // drill and its upgrades carry their cranks on opposite sides.
-        if (s.longHandle) poses.translate(0, spindle.handleOffset(), 0);
         float seat = smooth(spindle.cover()*5);
         poses.rotateDegrees(Axis.XP, 37*seat);
         poses.translate(0, s.drillSeat*seat, 0);
