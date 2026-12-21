@@ -287,17 +287,35 @@ final class RelicWorkshops {
     float edge = 4*ease((tick-19)/3), tail = 4*ease((tick-41)/2);
     float lower = 16 - (16-surface)*ease((tick-22)/2);
     float upper = 16 - (16-surface)*ease((tick-43)/2);
-    float foam = surge(tick-24);
     for (int side = -1; side <= 1; side += 2) {
       if (edge > tail) mesh.flowToFront(0xaffaff, side < 0 ? -edge : tail,16,0,
           side < 0 ? -tail : edge,17,1);
       float x = side*3.5F;
       if (upper > lower) mesh.flowToFront(0x84ceff, x-1,lower,-1, x+1,upper,1);
-      if (foam > 0) mesh.flowToFront(0xddffff, x-1.25F*foam,surface,-1-2*foam,
-          x+1.25F*foam,surface+foam,-1);
+      // The first impact throws two drops. A smaller pair follows as the gate closes.
+      float age = tick - (side < 0 ? 20 : 21.5F);
+      splash(side, age, surface, .5F);
+      splash(side, age-12, surface, .38F);
     }
     mesh.material(POOL);
     mesh.box(0x69d5ff, -5,11,-5, 5,surface,5);
+  }
+
+  private void splash(int side, float age, float surface, float radius) {
+    if (age < 0 || age >= 12.5F) return;
+    if (age < 6) {
+      // Leave the front of the jet and descend just ahead of the side runoff.
+      float t = age/6;
+      float x = side*(.5F + 2.75F*t);
+      float z = -radius - (1.9F-radius)*t;
+      float y = 17.25F + 20*radius*t*(1-t) + (surface-17.25F)*t*t;
+      mesh.flowToFront(0xddffff, x-radius,y,z-radius, x+radius,y+2*radius,z+radius);
+    } else {
+      float t = (age-6)/6.5F;
+      float x = side*3.25F, z = -1.9F-2.3F*t;
+      float width = radius + t, depth = radius*(1-t);
+      mesh.flowToFront(0xaffaff, x-width,surface,z-depth, x+width,surface+.5F*depth,z+depth);
+    }
   }
 
   private void cliff(int x, int y, int z, int X, int Y, int Z) {
