@@ -80,6 +80,14 @@ public final class SpindleCocoon extends Entity {
     return true;
   }
 
+  // The drop is tracked inside addFreshEntity. The normal block update is batched
+  // until later in the tick, which can leave the old silk on top of the new item.
+  private void sendBed(ServerLevel server, WorkshopBlockEntity be) {
+    var packet = be.getUpdatePacket();
+    for (var player : server.getChunkSource().chunkMap.getPlayers(chunkPosition(), false))
+      player.connection.send(packet);
+  }
+
   private void open(ServerLevel server, WorkshopBlockEntity be) {
     // Reserve the slot before spawning the drop. A second hit on an old
     // entity can never release this tool or a later tool on the same bed.
@@ -91,9 +99,11 @@ public final class SpindleCocoon extends Entity {
     var drop = new ItemEntity(server, getX(), getY() + .18, getZ(), tool.copy(),
         front.getStepX() * .08, .14, front.getStepZ() * .08);
     drop.setDefaultPickUpDelay();
+    sendBed(server, be);
     if (!server.addFreshEntity(drop)) {
       p.target = tool;
       p.cocoon = true;
+      sendBed(server, be); // Restore the same seal if a spawn listener vetoed the drop.
       return;
     }
     be.clearShell();
