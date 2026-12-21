@@ -15,7 +15,6 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / 'build/spindle-pair-results'
 PLAYERS = ('SpindleA', 'SpindleB')
-REQUIRE_CLEARED_BED = False  # Observe the baseline. Enable once release ordering is fixed.
 # Ticks left, shells, marked drills held. All three shutdowns require an empty ground.
 EXPECTED = {1: (120, 0, 0), 2: (0, 1, 0), 3: (0, 0, 1)}
 OPTIONS = """onboardAccessibility:false
@@ -62,9 +61,7 @@ def write_summary(path, records):
     path.write_text(json.dumps(records, indent=2) + '\n')
     stale = [(rec['drop'], name) for rec in records if 'drop' in rec
              for name, flags in rec['arrival'].items() if flags['sealed'] or flags['target']]
-    if stale:
-        print(f'PAIR_STALE_BED {stale}', flush=True)
-        check(not REQUIRE_CLEARED_BED, f'Bed still occupied at drop arrival: {stale}')
+    check(not stale, f'Bed still occupied at drop arrival: {stale}')
 
 
 def report(stage, server, clients, token):
