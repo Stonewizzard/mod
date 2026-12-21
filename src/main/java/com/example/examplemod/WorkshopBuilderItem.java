@@ -81,6 +81,22 @@ final class WorkshopBuilderItem extends BlockItem {
     super(block, properties);
   }
 
+  // The temporary Creative item places its own controller, outside the Builder's saved cycle.
+  static final class Bell extends BlockItem {
+    private final Footprint footprint = new Footprint(WorkshopPattern.of(WorkshopKind.BELL, 0),
+        WorkshopKind.BELL.title);
+
+    Bell(WorkshopBlock block, Properties properties) {
+      super(block, properties);
+    }
+
+    @Override
+    public InteractionResult place(BlockPlaceContext context) {
+      if (!allowed(context.getPlayer())) return InteractionResult.FAIL;
+      return placeWorkshop(context, footprint, footprint.label());
+    }
+  }
+
   static Design selected(ItemStack stack) {
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var id = data.getStringOr(KEY, "");
@@ -158,9 +174,13 @@ final class WorkshopBuilderItem extends BlockItem {
     if (!allowed(player)) return InteractionResult.FAIL;
     var stack = context.getItemInHand();
     if (player.isShiftKeyDown()) return cycle(player, stack);
+    return placeWorkshop(context, selected(stack).footprint(), label(stack));
+  }
+
+  private static InteractionResult placeWorkshop(BlockPlaceContext context, Footprint design, String label) {
     if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
-    if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
-    var design = selected(stack).footprint();
+    if (!(context.getPlayer() instanceof ServerPlayer server)) return InteractionResult.FAIL;
+    var stack = context.getItemInHand();
     var front = context.getHorizontalDirection().getOpposite();
     var origin = design.origin(context.getClickedPos(), front);
     var right = front.getCounterClockWise();
@@ -183,8 +203,8 @@ final class WorkshopBuilderItem extends BlockItem {
       AnvilWork.message(server, "Could not place the workshop here");
       return InteractionResult.FAIL;
     }
-    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(style(stack));
-    AnvilWork.message(server, label(stack));
+    if (level.getBlockEntity(origin) instanceof WorkshopBlockEntity be) be.setDesign(design.pattern.buildDesign());
+    AnvilWork.message(server, label);
     return InteractionResult.SUCCESS;
   }
 

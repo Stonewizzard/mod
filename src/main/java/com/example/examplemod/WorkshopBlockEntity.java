@@ -241,7 +241,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (temple) {
       if (vacant && !process.target.isEmpty())
         server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .8F, .65F);
-    } else if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
+    } else if (kind != WorkshopKind.BELL
+        && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL))
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
           .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
     player.containerMenu.broadcastChanges();

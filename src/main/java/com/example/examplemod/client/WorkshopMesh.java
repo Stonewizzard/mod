@@ -43,6 +43,12 @@ final class WorkshopMesh implements com.example.examplemod.WorkshopGeometry {
   }
 
   @Override
+  public void quad(int rgb, float... p) {
+    face(light, rgb, new Point(p[0], p[1], p[2]), new Point(p[3], p[4], p[5]),
+        new Point(p[6], p[7], p[8]), new Point(p[9], p[10], p[11]));
+  }
+
+  @Override
   public void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
     box(light, rgb, x, y, z, X, Y, Z);
   }

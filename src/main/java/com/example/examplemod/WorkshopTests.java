@@ -146,6 +146,7 @@ public final class WorkshopTests extends GameTestInstance {
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
     var middle = builderSpace(h);
+    BellBuilderTests.run(h, middle);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
@@ -341,6 +342,28 @@ public final class WorkshopTests extends GameTestInstance {
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
         if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
+        if (pattern.kind == WorkshopKind.BELL) {
+          var stump = pos.relative(front);
+          var stone = pos.relative(front.getCounterClockWise(), 3).above(2);
+          for (var control : java.util.List.of(stump, stone)) {
+            var state = level.getBlockState(control);
+            if (!state.is(WorkshopContent.FRAME.get()) || state.getShape(level, control).isEmpty())
+              throw h.assertionException("Missing bell control " + label + " at " + control);
+          }
+          var gap = pos.relative(front, 2).above(2);
+          if (!level.getBlockState(gap).getShape(level, gap).isEmpty())
+            throw h.assertionException("Bell blocks the approach at rest " + label);
+          level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
+          if (be.refresh(level) || !level.getBlockState(gap).is(Blocks.BARREL))
+            throw h.assertionException("Bell obstruction " + label);
+          level.removeBlock(gap, false);
+          if (!be.refresh(level)) throw h.assertionException("Bell restoration " + label);
+          level.destroyBlock(stone, true);
+          for (var c : pattern.cells)
+            if (!level.getBlockState(c.at(pos, front)).isAir())
+              throw h.assertionException("Bell dismantle " + label + " " + c);
+          continue;
+        }
         if (pattern.guardian()) guardian(h, be, pattern);
         if (pattern.press()) press(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();

@@ -40,7 +40,7 @@ final class WorkshopBounds implements WorkshopGeometry {
       var p = be.process();
       boolean hot = plan.guardian() && p.hot.is(net.minecraft.world.item.Items.LAVA_BUCKET);
       boolean cold = plan.guardian() && p.cold.is(net.minecraft.world.item.Items.WATER_BUCKET);
-      if (p.phase == WorkshopProcess.IDLE && p.choice == 0 && !hot && !cold) return resting;
+      if (p.phase == WorkshopProcess.IDLE && (p.choice == 0 || plan.kind == WorkshopKind.BELL) && !hot && !cold) return resting;
       var current = new Pose(plan, be.front(), be.design(), p.phase, p.ticks, p.duration, p.choice, hot, cold, p.cocoon);
       if (!current.equals(pose)) {
         pose = current;
