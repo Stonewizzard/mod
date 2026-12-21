@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/vault-pair.yml'
       - 'tools/vault_pair/**'
+      - 'tools/pair_qa/**'
 permissions:
   contents: read
 concurrency:

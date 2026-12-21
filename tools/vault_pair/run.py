@@ -7,6 +7,7 @@ import re
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -18,6 +19,9 @@ EXPECTED = {
     2: ('DORMANT', 40, 0, 'DEFEATED', 1, 0, 1),
     3: ('DEFEATED', 1, 1, 'DEFEATED', 1, 0, 1),
 }
+# Offset from the first client-side observation of each phase, in seconds.
+SHOTS = {1: [('BRACE', .85)], 2: [('BRACE', 1.75), ('EXPOSED', .95), ('DEFEATED', .45)],
+         3: [('DEFEATED', 1.3)]}
 OPTIONS = """onboardAccessibility:false
 tutorialStep:none
 startedCleanly:true
@@ -68,7 +72,8 @@ def report(stage, server, clients):
 def stage_run(stage, world, launches, record=False):
     recording = None
     if record:
-        from recording import Recording
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from pair_qa.recording import Recording
         recording = Recording(stage, world, RESULTS)
     logs = {}
     children = {}
@@ -167,7 +172,7 @@ simulation-distance=3
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
         result = report(stage, read('server'), {name: read(name) for name in OWNERS})
         if recording:
-            recording.export(read(owner))
+            recording.export(read(owner), SHOTS[stage])
         print(json.dumps(result), flush=True)
         return result
     except BaseException:

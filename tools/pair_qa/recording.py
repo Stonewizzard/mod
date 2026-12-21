@@ -1,13 +1,11 @@
 """Live capture of just the two adjacent Minecraft windows on the test's private Xvfb."""
+import json
 import os
 import re
 import subprocess
 import time
 
 FFMPEG = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y']
-# Offset from the first client-side observation of each phase, in seconds.
-SHOTS = {1: [('BRACE', .85)], 2: [('BRACE', 1.75), ('EXPOSED', .95), ('DEFEATED', .45)],
-         3: [('DEFEATED', 1.3)]}
 
 
 class Recording:
@@ -22,7 +20,8 @@ class Recording:
 
     def owner_audio(self, env):
         conf = self.wave.with_suffix('.conf')
-        conf.write_text(f'[wave]\nfile = {self.wave}\n')
+        conf.write_text('[general]\nfrequency = 48000\nchannels = stereo\nsample-type = int16\n'
+                        f'[wave]\nfile = {self.wave}\n')
         env.update(ALSOFT_DRIVERS='wave,null', ALSOFT_CONF=str(conf))
 
     def start(self):
@@ -63,25 +62,31 @@ class Recording:
         if proc.returncode:
             raise RuntimeError(f'X11 recorder exited with status {proc.returncode}')
 
-    def export(self, owner_log):
+    def export(self, owner_log, shots):
         target = self.folder / f'{self.stage}-pair.mp4'
-        # Keep native video timestamps and stream-copy the captured frames. Exclude shutdown.
-        args = FFMPEG + ['-i', str(self.raw)]
-        if self.offset is not None:
-            if self.stage == 2:
-                subprocess.run(FFMPEG + ['-ss', str(self.offset), '-i', str(self.wave), '-t', str(self.duration - .15),
-                                         '-c:a', 'copy', str(self.folder / '2-owner.wav')], check=True)
-            args += ['-ss', str(self.offset), '-i', str(self.wave), '-map', '0:v', '-map', '1:a',
-                     '-c:a', 'aac', '-b:a', '192k']
-        subprocess.run(args + ['-t', str(self.duration - .15), '-c:v', 'copy', '-movflags', '+faststart',
-                               str(target)], check=True)
-        for phase, delay in SHOTS[self.stage]:
+        # Preserve the original window frames, including slow ones, and trim disconnect.
+        duration = self.duration - .15
+        if self.offset is None or duration <= 0:
+            raise RuntimeError('Missing first-client audio or timed recording')
+        owner = self.folder / f'{self.stage}-owner.wav'
+        subprocess.run(FFMPEG + ['-ss', str(self.offset), '-i', str(self.wave), '-t', str(duration),
+                                 '-c:a', 'copy', str(owner)], check=True)
+        subprocess.run(FFMPEG + ['-i', str(self.raw), '-i', str(owner), '-map', '0:v', '-map', '1:a',
+                                 '-t', str(duration), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                                 '-movflags', '+faststart', str(target)], check=True)
+        streams = json.loads(subprocess.check_output([
+            'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,channels,duration',
+            '-of', 'json', str(target)]))['streams']
+        if not any(s.get('width') == 1280 and s.get('height') == 360 for s in streams) or not any(
+                s.get('channels') == 2 and float(s.get('duration', 0)) > 0 for s in streams):
+            raise RuntimeError(f'Expected paired windows and stereo game audio in {target}')
+        for phase, delay in shots:
             marker = re.search(rf'PAIR_VIEW {phase} (\d+)', owner_log)
             if not marker:
-                raise RuntimeError(f'Owner did not observe {phase} in stage {self.stage}')
-            seconds = min(int(marker[1]) / 1000 - self.started + delay, self.duration - .5)
+                raise RuntimeError(f'First client did not observe {phase} in stage {self.stage}')
+            seconds = max(0, min(int(marker[1]) / 1000 - self.started + delay, self.duration - .35))
             shot = self.folder / f'{self.stage}-{phase.lower()}.png'
             subprocess.run(FFMPEG + ['-ss', str(seconds), '-i', str(target), '-frames:v', '1', str(shot)], check=True)
             if not shot.is_file():
                 raise RuntimeError(f'No captured frame for {phase}')
-        print(f'Captured {target.name}, owner mix: {self.offset is not None}', flush=True)
+        print(f'Captured {target.name} with {owner.name}', flush=True)

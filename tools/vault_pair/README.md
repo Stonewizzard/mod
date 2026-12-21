@@ -56,7 +56,8 @@ The hotbars, combat feedback and server-controlled positioning remain visible.
 Find three live clips and five stills in `build/vault-pair-results/gameplay/`.
 FFmpeg samples both windows together at 20 frames per second. Playback uses
 the original timing, including any slow frames on the software renderer.
-The stills come from the clips at phases logged by the owner. When OpenAL's
-wave backend is available, the clips use the owner's in-game mix. The audio
-start is estimated from the number of bytes written when recording starts.
-`2-owner.wav` retains the combat segment of that mix before AAC encoding.
+The stills come from the clips at phases logged by the owner. The clips use
+the owner's stereo in-game mix. The start is estimated from the bytes OpenAL
+had written when recording began. Each boot includes the original WAV as well.
+The shared `tools/pair_qa/recording.py` validates the two-window dimensions and
+the audio stream. The Vault's camera positions and shot timings stay here.
