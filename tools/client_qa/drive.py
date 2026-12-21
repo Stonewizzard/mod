@@ -600,7 +600,7 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='strength-vise':
         import vise
         return vise.run(QA, process, native_chat_command, command, expect, capture, wait_for, WINDOW)
-    if os.environ.get('CLIENT_QA_SCOPE')=='moonfall':
+    if os.environ.get('CLIENT_QA_SCOPE') in ('moonfall', 'moon_reentry'):
         import workshops
         return workshops.moonfall(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-stages':

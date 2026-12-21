@@ -109,10 +109,11 @@ jobs:
     # Keep the native graphics/capture stack stable across ubuntu-latest releases.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    # The survey PR is the only route using natural terrain. Other clients run once.
+    # The survey PR is the only route using natural terrain.
     strategy:
       fail-fast: false
       matrix:
+        workshop: ${{ fromJSON(github.head_ref == 'codex/moonfall-distillation-infusion' && '["moonfall","moon_reentry"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -234,7 +235,7 @@ jobs:
       - name: Drive the actual Minecraft window
         timeout-minutes: 16
         env:
-          CLIENT_QA_SCOPE: ${{ github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
+          CLIENT_QA_SCOPE: ${{ matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEODRIVER: x11
@@ -247,11 +248,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: real-minecraft-visual-qa${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
+          name: real-minecraft-visual-qa${{ matrix.workshop && format('-{0}', matrix.workshop) || '' }}${{ matrix.seed != 20261213 && format('-{0}', matrix.seed) || '' }}
           path: build/client-qa/
           retention-days: 14
       - name: Upload compact anvil design comparison evidence
-        if: always() && matrix.seed == 20261213
+        if: always() && matrix.seed == 20261213 && !matrix.workshop
         uses: actions/upload-artifact@v4
         with:
           name: anvil-design-previews

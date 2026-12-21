@@ -386,6 +386,62 @@ def previews(qa, process):
                 'PNG8:' + str(shot))
 
 
+def moon_reentry(qa, use, command, expect, capture, wait_for):
+    """Miss idle on a single loaded controller between a three- and a two-measure infusion."""
+    name = 'moonfall-reentry'
+    # Two bridge donors supply six. A third bridge as target takes one for D to C.
+    for slot, bank in ((1, 0), (2, 3)):
+        use('shop_press_donor', slot)
+        expect(shopHandEmpty=True, shopDonor=True, shopTank=bank)
+        command('shop_moon_confirm')
+        expect(shopPhase=3, shopTank=bank)
+        expect(shopPhase=0, shopTank=bank + 3, shopDonor=False)
+    use('shop_press_target', 3)
+    expect(shopHandEmpty=True, shopTarget=True, shopGrade='D')
+    command('shop_moon_confirm')
+    expect(shopPhase=4, shopTank=6)
+    expect(shopPhase=0, shopTank=5, shopGrade='C')
+    use('shop_press_target')
+    expect(shopTarget=False, shopHandGrade='C')
+
+    command('shop_moon_slow')
+    expect(shopScene='shop_moon_slow', shopTps=10)
+    use('shop_press_target', 9)
+    expect(shopHandEmpty=True, shopTarget=True, shopChoice=0, shopGrade='A', moonSecondGrade='B')
+    command('shop_moon_pool')
+    start = expect(shopScene='shop_moon_pool', moonVisible=True, shopPhase=0, shopTank=5)
+    same = dict(moonController=start['moonController'], moonRenderer=start['moonRenderer'],
+                shopTps=10, shopHudHidden=True, shopFormed=True, shopTarget=True, shopTier=6)
+    second = dict(same, shopChoice=1, shopGrade='S', moonSecondGrade='B', shopTank=2)
+    with record_clip(qa, name, fps=24):
+        time.sleep(.6)
+        command('shop_moon_confirm')
+        expect(shopPhase=4, shopChoice=0, shopTank=5, moonVisible=True, **same)
+        wait_for(lambda s: s.get('shopPhase') == 4 and s['shopTicks'] <= 26, 'first infusion')
+        capture(name + '-three', 0)
+        command('shop_moon_away')
+        expect(shopScene='shop_moon_away', moonVisible=False, shopPhase=4, shopTank=5, **same)
+        expect(moonVisible=False, shopPhase=0, **second)
+        capture(name + '-idle-away', .2)
+        # The same tip now offers only Fortune B to A. Start it without turning towards the still.
+        command('shop_moon_confirm')
+        expect(moonVisible=False, shopPhase=4, **second)
+        command('shop_moon_pool')
+        back = expect(shopScene='shop_moon_pool', moonVisible=True, shopPhase=4, **second)
+        assert back['shopTicks'] > 43, 'Return before tick 17, when a stale third measure would leave'
+        capture(name + '-back', 0)
+        wait_for(lambda s: s.get('shopPhase') == 4 and s['shopTicks'] <= 22, 'two-measure landing')
+        capture(name + '-two', 0)
+        expect(moonVisible=True, shopPhase=4, **second)
+        expect(moonVisible=True, shopPhase=0, shopTank=0, shopGrade='S', moonSecondGrade='A', **same)
+        capture(name + '-empty', .7)
+    use('shop_press_target')
+    expect(shopTarget=False, shopHandGrade='S', moonSecondGrade='A', shopTank=0)
+    (qa / 'result.json').write_text(json.dumps({
+        'pass': True, 'scope': 'moon_reentry', 'tank': [0, 3, 6, 5, 2, 0],
+        'ticksRemainingOnReturn': back['shopTicks'], 'gradesCollected': ['S', 'A']}, indent=2))
+
+
 def moonfall(qa, process, native_chat_command, command, expect, capture, wait_for):
     """Record the whole operation at playing distance first, then check contact at half speed."""
     balances = []
@@ -427,6 +483,8 @@ def moonfall(qa, process, native_chat_command, command, expect, capture, wait_fo
     balances.append(formed['shopTank'])
     process('xdotool', 'key', 'F1')
     try:
+        if os.environ.get('CLIENT_QA_SCOPE') == 'moon_reentry':
+            return moon_reentry(qa, use, command, expect, capture, wait_for)
         for view, setup, donor, target, tray, pool in (
                 ('20tps', None, 5, 6, 'shop_press_view', 'shop_press_view'),
                 ('10tps', 'shop_moon_slow', 1, 9, 'shop_moon_tray', 'shop_moon_pool'),

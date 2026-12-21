@@ -349,7 +349,7 @@ public final class ClientVisualQa {
                         case "shop_press","shop_press_view","shop_press_gap","shop_press_donor","shop_press_target","shop_press_dial","shop_guardian","shop_casting","shop_crucible","shop_result","shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
                              "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
                              "shop_moon_back","shop_moon_arc","shop_moon_lights","shop_moonfall","shop_crescent","shop_optics","shop_lens_top",
-                             "shop_moon_slow","shop_moon_confirm","shop_moon_tray","shop_moon_pool",
+                             "shop_moon_away","shop_moon_slow","shop_moon_confirm","shop_moon_tray","shop_moon_pool",
                              "shop_moon_contact","shop_moon_full","shop_moon_lens","shop_moon_drop",
                              "shop_yoke","shop_quench","shop_trough","shop_ice","shop_atlas","shop_lens","shop_stamp","shop_key","shop_nether","shop_end",
                              "shop_suspension","shop_clearance","shop_basin","shop_waterfall","shop_candle","shop_lantern","shop_spindle",

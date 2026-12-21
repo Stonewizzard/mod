@@ -94,6 +94,8 @@ final class WorkshopVisualQa {
       case "shop_ice" -> RegionalVisualQa.look(p, c.add(-.29,2.74,-1.13), c.add(-.75,2.23,-1.875));
       case "shop_basin" -> detail(p, c.add(1.84,1.64,2.35),
           c.add(29.5/16,17.5/16,2./16), at.offset(2,1,0));
+      // Keep the same controller loaded but entirely behind the camera during a batch change.
+      case "shop_moon_away" -> RegionalVisualQa.look(p, c.add(0,3,10), c.add(0,3,16));
       case "shop_moon_back" -> RegionalVisualQa.look(p, c.add(2.13,2.42,-5.14), c.add(1.88,2.68,0));
       case "shop_moon_arc" -> RegionalVisualQa.look(p, c.add(-1.12,4.57,2.47), c.add(-1.02,4.62,0));
       case "shop_moon_lights" -> RegionalVisualQa.look(p, c.add(-.51,2.14,1.78), c.add(-.43,2.2,0));
@@ -417,6 +419,17 @@ final class WorkshopVisualQa {
     if (!held.isEmpty()) state.addProperty("shopHandGrade", held.getFirst().scaling().name());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));
     var rolls = ArtifactModifiers.read(p.target);
+    if (be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2) {
+      var renderer = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+      if (renderer != null) {
+        state.addProperty("moonController", System.identityHashCode(be));
+        state.addProperty("moonRenderer", System.identityHashCode(renderer));
+        state.addProperty("moonVisible", mc.gameRenderer.mainCamera().getCullFrustum()
+            .isVisible(renderer.getRenderBoundingBox(be)));
+      }
+      var tip = p.target.isEmpty() ? held : rolls;
+      if (tip.size() > 1) state.addProperty("moonSecondGrade", tip.get(1).scaling().name());
+    }
     if (!rolls.isEmpty()) {
       state.addProperty("shopGrade", rolls.getFirst().scaling().name());
       state.addProperty("shopTier", rolls.getFirst().tierRank());
