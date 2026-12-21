@@ -59,10 +59,23 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
     return u * u * (3 - 2 * u);
   }
 
+  // At scale 10 and 30 degrees, the drill bit ends 6½ sprite rows below
+  // the pivot. Include half the thickness of the tilted item in its reach.
+  private static final float HALF_ROW = 10F / 32 * (float)Math.cos(Math.toRadians(30));
+  private static final float TIP_DEPTH = 13 * HALF_ROW + 10F / 64;
+
   public float toolY() {
     float bed = 1 - ease(tick,11,22) + ease(tick,148,160);
-    return 17 + lift + 1.75F*cover*bed;
+    // Keep both hooks with the bare tool until it clears the top face at Y=15.
+    float pickup = (1-cover) * (1-ease(tick,11,22));
+    return 17 + lift + 1.75F*cover*bed + (TIP_DEPTH-2)*pickup;
   }
+  // The longer handles extend another half row. Settle them into the grip
+  // during the rise, before the first silk strand.
+  public float handleOffset() {
+    return HALF_ROW * (1-cover) * (1-ease(tick,11,16));
+  }
+
   public float toolZ() { return .1F*lift; }
 
   // Swing the loaded tool level, then turn it about the long axis of the bundle.

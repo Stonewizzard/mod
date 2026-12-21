@@ -235,6 +235,18 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       threads = 0;
       progress = tick / SpindlePose.DURATION;
       pose = SpindlePose.sample(progress,wrapped);
+      if (!wrapped && tick <= 11) {
+        // Project the lowest corners of both tool lengths onto the bed normal.
+        double tilt = Math.toRadians(pose.tilt());
+        for (int halfRows : new int[] {13, 14}) {
+          double y = pose.toolY() + (halfRows == 14 ? pose.handleOffset() : 0);
+          double tip = y - (halfRows*Math.cos(tilt) + Math.sin(tilt))*10/32;
+          if (Math.abs(tip-15) > .001)
+            throw new IllegalStateException("Spindle tool must touch the bed before lift at tick " + tick);
+        }
+      }
+      if ((wrapped || tick >= 16) && pose.handleOffset() != 0)
+        throw new IllegalStateException("Long handle offset must clear before winding");
       var weave = SpindleWeave.at(pose);
       boolean tying = pose.tick() > SpindleWeave.LAST && pose.tick() <= 143;
       for (int i = 0; i < 2; i++) {
