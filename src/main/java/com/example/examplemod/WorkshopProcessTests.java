@@ -90,6 +90,7 @@ public final class WorkshopProcessTests {
     check(h, still.phase == 0 && still.fluid == 11 && !still.donor.isEmpty(), "No wasted overflow donor");
     tap(still, p, DONOR, false);
     check(h, ItemStack.matches(p.getMainHandItem(), StrengthViseTests.donor()), "Retrieve a declined donor");
+    missedMoonfallBatch(h);
     for (int units = 1; units <= 3; units++) {
       for (int stored = 0; stored + units <= WorkshopProcess.CAPACITY; stored++) {
         moonfall(h, stored, stored + units);
@@ -178,6 +179,31 @@ public final class WorkshopProcessTests {
     temple.offer(p, MAIN_HAND, TARGET);
     check(h, ComponentWork.corrupted(p.getMainHandItem()) && temple.target.isEmpty()
         && AnvilExperience.available(p) == 105, "Collect exactly once and reject repeat corruption");
+  }
+
+  private static void missedMoonfallBatch(GameTestHelper h) {
+    var batch = new MoonfallMotion.Batch();
+    var p = new WorkshopProcess(WorkshopKind.STILL);
+    p.phase = WorkshopProcess.INFUSE;
+    p.target = StrengthViseTests.target();
+    check(h, batch.signedUnits(p) == -3, "View the A roll");
+    p.choice = 1; // The observer missed the idle state between two infusions.
+    check(h, batch.signedUnits(p) == -2, "Use the newly selected B roll on return");
+    p.choice = 0;
+    check(h, batch.signedUnits(p) == -3, "Back to the first roll");
+    p.target = StrengthViseTests.donor();
+    check(h, batch.signedUnits(p) == -1, "Same dial, new stack");
+    p.phase = WorkshopProcess.DISTILL;
+    p.donor = StrengthViseTests.donor();
+    check(h, batch.signedUnits(p) == 3, "View the first distillation");
+    p.donor = ItemStack.EMPTY;
+    check(h, batch.signedUnits(p) == 0, "Do not animate a missing donor");
+    var fill = MoonfallMotion.sample(WorkshopProcess.DISTILL, 1, 10, 3);
+    var drain = MoonfallMotion.sample(WorkshopProcess.INFUSE, 1, 2, 3);
+    check(h, fill.units() == 2 && fill.lit() == 12 && drain.units() == 2 && drain.lit() == 0,
+        "Visible paths end at the first or last physical socket");
+    check(h, IronPressModel.pull(WorkshopProcess.INFUSE, 4F/60) == 1
+        && IronPressModel.pull(WorkshopProcess.INFUSE, 17F/60) == 0, "A late view cannot replay the pull");
   }
 
   private static void moonfall(GameTestHelper h, int from, int to) {

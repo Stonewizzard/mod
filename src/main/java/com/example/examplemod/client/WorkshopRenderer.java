@@ -91,7 +91,8 @@ public final class WorkshopRenderer
 
   // Fill the gap between server updates, without predicting a phase change or recipe result.
   private static final class Motion {
-    private int ticks, phase = -1, heat, chill, units;
+    private int ticks, phase = -1, heat, chill;
+    private MoonfallMotion.Batch batch;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -101,12 +102,10 @@ public final class WorkshopRenderer
         if (chill != p.chill || (!forge && phase != p.phase && p.phase > 0
             && p.phase != WorkshopProcess.DISTILL)) right = now;
       }
-      if (phase != p.phase) {
-        units = switch (p.phase) {
-          case WorkshopProcess.DISTILL -> p.yieldUnits();
-          case WorkshopProcess.INFUSE -> -p.infusionCost();
-          default -> 0;
-        };
+      int units = 0;
+      if (be.kind() == WorkshopKind.STILL) {
+        if (batch == null) batch = new MoonfallMotion.Batch();
+        units = batch.signedUnits(p);
       }
       if (phase != p.phase || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
       phase = p.phase;
