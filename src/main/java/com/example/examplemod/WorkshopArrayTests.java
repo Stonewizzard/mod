@@ -40,6 +40,10 @@ public final class WorkshopArrayTests {
     }
     dismantle(h, at);
     clear(h.getLevel(), at);
+    // Fit both arrays side by side, still in this one chunk.
+    WorkshopBankTests.run(h, at.west(4), at.east(3));
+    clear(h.getLevel(), at.west(4));
+    clear(h.getLevel(), at.east(3));
   }
 
   private static void clear(ServerLevel level, BlockPos at) {
@@ -249,7 +253,7 @@ public final class WorkshopArrayTests {
     check(h, p.phase == WorkshopProcess.IDLE && p.ticks == 0 && p.cocoon, "Seal once on the last tick");
   }
 
-  private static void tapCocoon(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player) {
+  static void tapCocoon(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player) {
     var front = be.front();
     var cell = be.getBlockPos().relative(front.getCounterClockWise(), 2).above();
     var normal = new Vec3(front.getStepX(), 0, front.getStepZ());
