@@ -384,6 +384,15 @@ def run():
         # The dropped-item check leaves the player in the world with no screen open.
         import regional
         return regional.run(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=True)
+    if os.environ.get('CLIENT_QA_SCOPE')=='bell':
+        import bell
+        return bell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'wash_archive':
+        import wash_archive
+        return wash_archive.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'realms_willow':
+        import realms_willow
+        return realms_willow.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
         workshop_builder.run(QA, process, native_chat_command, expect, capture)
@@ -395,6 +404,9 @@ def run():
             return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture, prepared=True)
         finally:
             workshops.previews(QA, process)
+    if os.environ.get('CLIENT_QA_SCOPE')=='cinderstamp':
+        import workshops
+        return workshops.cinderstamp(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)
@@ -594,12 +606,22 @@ def run():
         toggle_anvil_guide();expect(anvilGuide=False);command('anvil_auto_overview');capture('ancient-anvil-auto-tier4-complete');command('anvil_lowered_height_view');capture('ancient-anvil-lowered-ring-and-bases')
         print('ANVIL_ALL_GUIDES_NATIVE_PASS: Tier 2 frame and manual fluids, synced Tier 3/4 ghosts, sequential inventory construction, release stops, exact costs and untouched filled buckets',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-all-guides'},indent=2));return
-    if os.environ.get('CLIENT_QA_SCOPE')=='workshops':
+    if os.environ.get('CLIENT_QA_SCOPE') == 'bank_trip':
+        import bank_trip
+        return bank_trip.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'wyrm':
+        import wyrm
+        return wyrm.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('workshops', 'spindle'):
         import workshops
-        return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+        return workshops.run(QA, process, native_chat_command, command, expect, capture, wait_for,
+                             spindle_only=os.environ['CLIENT_QA_SCOPE'] == 'spindle')
     if os.environ.get('CLIENT_QA_SCOPE')=='strength-vise':
         import vise
         return vise.run(QA, process, native_chat_command, command, expect, capture, wait_for, WINDOW)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('moonfall', 'moon_reentry'):
+        import workshops
+        return workshops.moonfall(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='anvil-stages':
         process('xdotool','key','Escape');expect(screen='InGame');command('forge_fixture');command('anvil_tier2_fixture');expect(anvilTier=2)
         command('anvil_tier3');expect(anvilTier=3);process('xdotool','key','F1');capture('ancient-anvil-tier3-pillars');process('xdotool','key','F1')

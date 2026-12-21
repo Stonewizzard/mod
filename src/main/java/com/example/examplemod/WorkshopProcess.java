@@ -13,12 +13,15 @@ import net.minecraft.world.item.Items;
 public final class WorkshopProcess {
   public static final int IDLE = 0, MELT = 1, QUENCH = 2, DISTILL = 3, INFUSE = 4, TREAT = 5;
   public static final int CAPACITY = 12;
+  public static final int BELL_TICKS = 168;
   private final WorkshopKind kind;
   public ItemStack target = ItemStack.EMPTY;
   public ItemStack donor = ItemStack.EMPTY;
   public ItemStack hot = ItemStack.EMPTY;
   public ItemStack cold = ItemStack.EMPTY;
   public int heat, chill, fluid, ticks, duration, phase, choice;
+  // A completed Spindle repair stays sealed even during subsequent paid passes.
+  public boolean cocoon;
 
   // Deliberately not saved. Only the same player may approve that exact preview for 15 seconds.
   private record Preview(int player, long expires, WorkshopPort port, int choice, int units,
@@ -73,7 +76,8 @@ public final class WorkshopProcess {
     if (!player.isAlive() || player.isSpectator() || !player.getAbilities().mayBuild)
       return "Cannot operate this workshop";
     if (kind == WorkshopKind.FOUNDRY) return foundry(player, hand, port);
-    if (phase != IDLE) return "Working • Wait for the chime";
+    if (phase != IDLE) return kind == WorkshopKind.BELL
+        ? "Wait for the bell to settle" : "Working • Wait for the chime";
     var held = player.getItemInHand(hand);
     if (port == WorkshopPort.TARGET) return seat(player, hand, false, builderControls);
     if (port == WorkshopPort.DONOR && (kind == WorkshopKind.STILL || kind == WorkshopKind.TRANSFER)) {
@@ -83,6 +87,10 @@ public final class WorkshopProcess {
     }
     if (kind == WorkshopKind.STILL && port == WorkshopPort.FRAME)
       return "Runic Distillate • " + fluid + "/" + CAPACITY + " measures";
+    if (kind == WorkshopKind.BELL) {
+      if (target.isEmpty()) return "Place a recovered component on the stump";
+      if (port != WorkshopPort.PULL) return describe(builderControls);
+    }
     if (target.isEmpty()) return "Place a recovered component on the work surface";
     boolean realm = kind == WorkshopKind.INFLUENCE && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT);
     if (!realm && port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe(builderControls);
@@ -116,11 +124,12 @@ public final class WorkshopProcess {
     if (!player.isShiftKeyDown()) {
       arm(player, port);
       if (realm) return action.hint() + " • Sneak + tap this button to confirm";
-      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
+      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind == WorkshopKind.BELL
           || builderControls && (kind == WorkshopKind.TRANSFER || kind == WorkshopKind.UNVEILER)
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
     if (!approved(player, port)) {
+      if (kind == WorkshopKind.BELL) return "Stand and tap the Witness Stone to review first";
       if (realm || builderControls && (kind == WorkshopKind.UNVEILER || kind == WorkshopKind.TRANSFER))
         return "Use this control standing to review before confirming";
       return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
@@ -138,7 +147,7 @@ public final class WorkshopProcess {
         return "Need 100 XP points to corrupt";
       ComponentWork.apply(action.station(), target, action.code() % 8, player.getRandom());
     }
-    start(TREAT, 50);
+    start(TREAT, kind == WorkshopKind.BELL ? BELL_TICKS : 50);
     return action.hint();
   }
 
@@ -175,6 +184,7 @@ public final class WorkshopProcess {
   private String describe(boolean builderControls) {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
     if (option != null) return option.hint() + switch (kind) {
+      case BELL -> " • Review at the Witness Stone";
       case BATH -> builderControls ? " • Tap the right copper button to review" : " • Tap the right bank to review";
       case INFLUENCE -> builderControls ? " • Choose Nether or End below" : " • Pull to review";
       case TRANSFER -> builderControls ? " • Tap the center key to review" : " • Pull to review";
@@ -184,6 +194,7 @@ public final class WorkshopProcess {
     };
     if (target.isEmpty()) return "Place a recovered component on the work surface";
     return switch (kind) {
+      case BELL -> "No unlocked roll to annul";
       case BATH -> "Already at maximum quality";
       case UNVEILER -> "No eligible ancient choice or unlocked modifier";
       case TRANSFER -> donor.isEmpty() ? "Add a donor to transfer a modifier"
@@ -314,6 +325,17 @@ public final class WorkshopProcess {
     int rate = phase == MELT ? heat : phase == QUENCH ? chill : 1;
     if (rate <= 0) return false;
     ticks = Math.max(0, ticks - rate);
+    // The annulment was committed once on confirmation. Strikes only follow the saved motion.
+    if (kind == WorkshopKind.BELL && phase == TREAT) {
+      float volume = switch (duration - ticks) {
+        case 61 -> .90F;
+        case 78 -> .57F;
+        case 95 -> .32F;
+        default -> 0F;
+      };
+      if (volume > 0)
+        level.playSound(null, pos.above(2), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, volume, .772F);
+    }
     if (ticks > 0) return true;
     if (kind == WorkshopKind.FOUNDRY && loaded()) {
       if (phase == MELT) {
@@ -340,7 +362,8 @@ public final class WorkshopProcess {
     }
     start(IDLE, 0);
     resetSelection();
-    level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .8F, 1.15F);
+    if (kind != WorkshopKind.BELL)
+      level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .8F, 1.15F);
     return true;
   }
 }

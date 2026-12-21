@@ -1,7 +1,12 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.SpindleBinding;
+import com.example.examplemod.SpindlePose;
+import com.example.examplemod.UnveilingDesigns;
 import com.example.examplemod.WorkshopBlockEntity;
+import com.example.examplemod.MoonfallMotion;
 import com.example.examplemod.WorkshopKind;
 import com.example.examplemod.WorkshopProcess;
 import com.example.examplemod.WorkshopPattern;
@@ -21,6 +26,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -68,6 +74,8 @@ public final class WorkshopRenderer
 
   @Override
   public AABB getRenderBoundingBox(WorkshopBlockEntity be) {
+    if (be.kind() == WorkshopKind.BELL)
+      return new AABB(be.getBlockPos()).inflate(4, 0, 4).expandTowards(0, 6, 0);
     if (be.kind() == WorkshopKind.SCULK && be.layout() == 1)
       return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, -5, 0).expandTowards(0, 2, 0);
     return new AABB(be.getBlockPos()).inflate(6, 0, 6).expandTowards(0, 5, 0);
@@ -75,20 +83,23 @@ public final class WorkshopRenderer
 
   /** Snapshot all mutable process data before the deferred geometry pass. */
   private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
+      MoonfallMotion moon,
       float time, float progress, float leftPull, float rightPull, float level,
-      boolean hot, boolean cold, int light) {}
+      boolean hot, boolean cold, boolean cocoon, int light) {}
 
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
-    private boolean finished, corrupted;
+    private boolean finished, corrupted, revealAfterLock;
+    private float drillSeat;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
   }
 
   // Fill the gap between server updates, without predicting a phase change or recipe result.
   private static final class Motion {
-    private int ticks, phase = -1, heat, chill, units;
+    private int ticks, phase = -1, heat, chill;
+    private MoonfallMotion.Batch batch;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -98,12 +109,10 @@ public final class WorkshopRenderer
         if (chill != p.chill || (!forge && phase != p.phase && p.phase > 0
             && p.phase != WorkshopProcess.DISTILL)) right = now;
       }
-      if (phase != p.phase) {
-        units = switch (p.phase) {
-          case WorkshopProcess.DISTILL -> p.yieldUnits();
-          case WorkshopProcess.INFUSE -> -p.infusionCost();
-          default -> 0;
-        };
+      int units = 0;
+      if (be.kind() == WorkshopKind.STILL) {
+        if (batch == null) batch = new MoonfallMotion.Batch();
+        units = batch.signedUnits(p);
       }
       if (phase != p.phase || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
       phase = p.phase;
@@ -115,9 +124,12 @@ public final class WorkshopRenderer
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
-      return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill, now % 65536 + partial,
+      var moon = be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2
+          ? MoonfallMotion.sample(phase, t, p.fluid, Math.abs(units)) : null;
+      return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill,
+          moon, now % 65536 + partial,
           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
-          p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), light);
+          p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), p.cocoon, light);
     }
 
     private static float tug(float age) {
@@ -148,11 +160,21 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.drillSeat = 0;
+    if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
+      s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
+    s.revealAfterLock = UnveilingDesigns.revealAfterLock(be);
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
     s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
         ? offerings.skin(p.target) : null;
-    s.target = item(be, p.target, 0);
+    var target = p.target;
+    if (s.frame.moon != null && s.frame.moon.finishing() && !target.isEmpty()) {
+      // Let the last drop catch the edges of the item. Only the display copy glints.
+      target = target.copy();
+      target.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+    }
+    s.target = item(be, target, 0);
     s.donor = item(be, p.donor, 1);
   }
 
@@ -171,9 +193,14 @@ public final class WorkshopRenderer
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+    if (f.kind == WorkshopKind.BELL) {
+      BellRenderer.submit(poses, collector, f.progress, f.light, s.target);
+      poses.popPose();
+      return;
+    }
     if (f.kind == WorkshopKind.STILL && f.layout == 1) {
       IronPressRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.rightPull,
-          f.level, f.choice, s.target, s.donor, f.design);
+          f.level, f.moon, f.choice, s.target, s.donor, f.design);
       poses.popPose();
       return;
     }
@@ -196,12 +223,40 @@ public final class WorkshopRenderer
       poses.popPose();
       return;
     }
-    if (f.kind == WorkshopKind.FOUNDRY) {
+    if (f.kind == WorkshopKind.TRANSFER && f.layout == 1 && f.design == 0 && f.phase == WorkshopProcess.TREAT) {
+      var press = com.example.examplemod.CinderstampMotion.sample(f.progress, f.choice);
+      display(poses, collector, s.target, BRIGHT, 0, press.targetY(), press.targetZ(),
+          press.targetTilt(), press.targetSize(), OverlayTexture.pack(press.sheen(), false));
+      display(poses, collector, s.donor, BRIGHT, -48, press.donorY(), press.donorZ(),
+          press.donorTilt(), press.donorSize(), OverlayTexture.NO_OVERLAY);
+    } else if (f.kind == WorkshopKind.FOUNDRY) {
       float remaining = f.phase == WorkshopProcess.QUENCH ? 0 : 1 - smooth(f.progress);
       float x = s.donor == null || s.target == null ? 0 : 2.8F;
       float size = (x == 0 ? 10 : 6) * remaining;
       display(poses, collector, s.target, f.light, -x, 15 + 2 * remaining, size);
       display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
+    } else if (SpindlePose.appliesTo(f.kind, f.layout, f.design)) {
+      var spindle = SpindlePose.sample(f.progress,f.cocoon);
+      poses.pushPose();
+      poses.translate(0, spindle.toolY(), spindle.toolZ());
+      poses.rotateDegrees(Axis.XP, spindle.spin());
+      if (spindle.cover() > 0) {
+        var silk = new WorkshopLayers(f.design,0);
+        SpindleBinding.draw(silk, spindle);
+        silk.submit(poses, collector, f.light);
+      }
+      if (s.target != null && spindle.cover() < 1) {
+        // Fit the crossbar along the diagonal of the wrapping. The field
+        // drill and its upgrades carry their cranks on opposite sides.
+        float seat = smooth(spindle.cover()*5);
+        poses.rotateDegrees(Axis.XP, 37*seat);
+        poses.translate(0, s.drillSeat*seat, 0);
+        poses.rotateDegrees(Axis.ZP, spindle.roll());
+        poses.rotateDegrees(Axis.XP, spindle.tilt());
+        poses.scale(10, 10, 10);
+        s.target.submit(poses, collector, f.light, OverlayTexture.NO_OVERLAY, 0);
+      }
+      poses.popPose();
     } else {
       float contact = f.kind == WorkshopKind.ARRAY && f.layout == 3 ? sin(f.progress * 3.14159F) : 0;
       poses.pushPose();
@@ -216,9 +271,11 @@ public final class WorkshopRenderer
           fitted ? 32 : 29 + 3 * mass, 9 * mass);
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
-    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
+    layers.wrapped = f.cocoon;
+    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0, s.revealAfterLock);
     layers.submit(poses, collector, f.light);
     if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1
+        || f.kind == WorkshopKind.INFLUENCE && f.layout == 0 && f.design == 0
         || WorkshopPattern.fittedValve(f.kind, f.layout, f.design)) {
       poses.popPose();
       return;
@@ -239,13 +296,18 @@ public final class WorkshopRenderer
 
   static void display(PoseStack poses, SubmitNodeCollector collector,
       ItemStackRenderState item, int light, float x, float y, float size) {
+    display(poses, collector, item, light, x, y, 0, 30, size, OverlayTexture.NO_OVERLAY);
+  }
+
+  private static void display(PoseStack poses, SubmitNodeCollector collector, ItemStackRenderState item,
+      int light, float x, float y, float z, float tilt, float size, int overlay) {
     if (item == null || size < .2F) return;
     poses.pushPose();
     // From the front of a north-facing workshop, the player's right points west.
-    poses.translate(-x, y, 0);
-    poses.rotateDegrees(Axis.XP, 30);
+    poses.translate(-x, y, z);
+    poses.rotateDegrees(Axis.XP, tilt);
     poses.scale(size, size, size);
-    item.submit(poses, collector, light, OverlayTexture.NO_OVERLAY, 0);
+    item.submit(poses, collector, light, overlay, 0);
     poses.popPose();
   }
 

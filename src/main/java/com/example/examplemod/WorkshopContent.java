@@ -1,12 +1,14 @@
 package com.example.examplemod;
 
 import java.util.ArrayList;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.component.ItemLore;
 import java.util.EnumMap;
 import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -45,14 +47,30 @@ public final class WorkshopContent {
     return block;
   }
 
+  private static ItemLore bellLore() {
+    return new ItemLore(List.of(
+        Component.translatable("tooltip.examplemod.creaking_heart_bell.size"),
+        Component.translatable("tooltip.examplemod.creaking_heart_bell.place"),
+        Component.translatable("tooltip.examplemod.creaking_heart_bell.load"),
+        Component.translatable("tooltip.examplemod.creaking_heart_bell.preview"),
+        Component.translatable("tooltip.examplemod.creaking_heart_bell.confirm")));
+  }
+
   static {
     ITEMS.add(BUILDER_ITEM);
     ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem("runic_sluice", SLUICE));
     for (var kind : WorkshopKind.values()) {
-      var rune = ExampleMod.BLOCKS.registerBlock(kind.id, p -> new WorkshopBlock(kind, p),
-          p -> material(p).dynamicShape().lightLevel(s -> s.getValue(WorkshopBlock.FORMED) ? 8 : 0));
+      var rune = ExampleMod.BLOCKS.registerBlock(kind.id, p -> new WorkshopBlock(kind, p), p -> {
+        if (kind == WorkshopKind.BELL) p.noLootTable();
+        return material(p).dynamicShape().lightLevel(s -> s.getValue(WorkshopBlock.FORMED) ? 8 : 0);
+      });
       RUNES.put(kind, rune);
-      ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem(kind.id, rune));
+      if (kind == WorkshopKind.BELL) {
+        ITEMS.add(ExampleMod.ITEMS.registerItem(kind.id, p -> new WorkshopBuilderItem.Bell(rune.get(), p),
+            p -> p.useBlockDescriptionPrefix().stacksTo(1).component(DataComponents.LORE, bellLore())));
+      } else {
+        ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem(kind.id, rune));
+      }
     }
   }
 
@@ -60,6 +78,11 @@ public final class WorkshopContent {
       ExampleMod.BLOCK_ENTITIES.register("runic_workshop", () ->
           new BlockEntityType<>(WorkshopBlockEntity::new,
               RUNES.values().stream().map(r -> r.get()).toArray(Block[]::new)));
+
+  // The controller persists the sealed tool and reconstructs its hitbox on load.
+  static final DeferredHolder<EntityType<?>, EntityType<SpindleCocoon>> COCOON =
+      ExampleMod.ENTITIES.registerEntityType("spindle_cocoon", SpindleCocoon::new, MobCategory.MISC,
+          b -> b.sized(.88F, .47F).noSave().noSummon().noLootTable().fireImmune().noUpdateInterval());
 
   static void register() {}
 

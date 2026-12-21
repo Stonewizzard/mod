@@ -339,6 +339,36 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "shop_bell" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.bell(server.getPlayerList().getPlayer(uuid),mark));
+                          }
+                        case "shop_treatment" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.treatment(server.getPlayerList().getPlayer(uuid),mark));
+                        }
+                        case "shop_realms_willow" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.realmsWillow(server.getPlayerList().getPlayer(uuid),mark));
+                        }
+                        case "shop_bank_trip" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->BankTripVisualQa.command(server.getPlayerList().getPlayer(uuid),mark));
+                        }
+                        case "shop_wyrm" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.wyrm(server.getPlayerList().getPlayer(uuid),mark));
+                        }
                         case "shop_gallery" -> {
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
@@ -349,10 +379,15 @@ public final class ClientVisualQa {
                         case "shop_press","shop_press_view","shop_press_gap","shop_press_donor","shop_press_target","shop_press_dial","shop_guardian","shop_casting","shop_crucible","shop_result","shop_gap","shop_cup","shop_spill","shop_setup","shop_hot","shop_cold","shop_left","shop_right","shop_target","shop_wide",
                              "shop_still","shop_column","shop_nozzle","shop_pull","shop_donor","shop_bath","shop_unveil",
                              "shop_moon_back","shop_moon_arc","shop_moon_lights","shop_moonfall","shop_crescent","shop_optics","shop_lens_top",
+                             "shop_moon_away","shop_moon_slow","shop_moon_confirm","shop_moon_tray","shop_moon_pool",
+                             "shop_moon_contact","shop_moon_full","shop_moon_lens","shop_moon_drop",
                              "shop_yoke","shop_quench","shop_trough","shop_ice","shop_atlas","shop_lens","shop_stamp","shop_key","shop_nether","shop_end",
                              "shop_suspension","shop_clearance","shop_basin","shop_waterfall","shop_candle","shop_lantern","shop_spindle",
+                             "shop_spindle_view","shop_spindle_front","shop_spindle_side","shop_spindle_drill","shop_spindle_brush","shop_spindle_hammer","shop_spindle_mend",
+                             "shop_spindle_break","shop_spindle_clear","shop_spindle_collect","shop_spindle_low","shop_spindle_profile",
                              "shop_sanctuary","shop_gallery_cycle","shop_spindle_walk","shop_roof","shop_axle","shop_realms","shop_river","shop_reference","shop_temple","shop_temple_side","shop_stairs",
                              "shop_temple_scream","shop_temple_fault","shop_temple_sun",
+                             "shop_cinder","shop_cinder_view","shop_cinder_oblique","shop_cinder_side","shop_cinder_confirm",
                              "shop_temple_target","shop_temple_pull","shop_temple_view","shop_temple_pulse","shop_transfer_pull","shop_transfer","shop_brassworks","shop_wraith","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -533,6 +568,7 @@ public final class ClientVisualQa {
             state.addProperty("guiWidth",window.getGuiScaledWidth());state.addProperty("guiHeight",window.getGuiScaledHeight());state.addProperty("guiScale",window.getGuiScale());state.addProperty("inWorld",minecraft.level!=null);
 
             WorkshopVisualQa.observe(minecraft,state);
+            BankTripVisualQa.observe(minecraft,state);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen creative)
                 CreativeVisualQa.observe(creative, state);
             ViseVisualQa.observe(minecraft,state);

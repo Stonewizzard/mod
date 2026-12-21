@@ -101,6 +101,8 @@ public final class WorkshopPattern {
     return new WorkshopPattern(kind, 0, left, front, layers);
   }
 
+  private static final String BELL_LAYER = "_________/_________/_________/_________/_________";
+
   static final List<WorkshopPattern> ALL = List.of(
       plan(WorkshopKind.FOUNDRY, 6, 1,
           "###.......###/###.##@##.###/###.#####.###",
@@ -231,7 +233,11 @@ public final class WorkshopPattern {
           "...../g#@#g/#####/..#..",
           "...P./.#_##/##r##/.....",
           "...#./.#r##/#####/.....",
-          "...../...../.###./....."));
+          "...../...../.###./....."),
+      // The Creative bell is one controller. Every other cell returns to air.
+      plan(WorkshopKind.BELL, 4, 2,
+          "_________/_________/____@____/_________/_________",
+          BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER));
 
   static final int SPINDLE = 11;
   private static final List<Integer> ARRAYS = List.of(2, SPINDLE);
@@ -285,6 +291,7 @@ public final class WorkshopPattern {
   // shapes and restore air on teardown, without consuming construction blocks.
   boolean extension(Cell cell) {
     if (cell.symbol != '_') return false;
+    if (kind == WorkshopKind.BELL) return true;
     if (press()) return cell.x == 4 && cell.y == 3 && cell.z == 1;
     if (!guardian()) return false;
     // The ladle travels along the front, suspended from the winch in the
@@ -316,7 +323,8 @@ public final class WorkshopPattern {
   boolean spindle() { return kind == WorkshopKind.ARRAY && layout == SPINDLE; }
 
   boolean singleDesign() {
-    return guardian() || spindle() || kind == WorkshopKind.ARRAY && retired() && layout != 7;
+    return guardian() || spindle() || kind == WorkshopKind.BELL
+        || kind == WorkshopKind.ARRAY && retired() && layout != 7;
   }
 
   int fixedDesign() {
@@ -369,15 +377,15 @@ public final class WorkshopPattern {
       if (!cell.frame() && !addedFrame(cell)) continue;
       var pos = cell.at(origin, front);
       if (!level.hasChunkAt(pos)) continue;
-      var raw = cell.state(kind, front);
-      var framed = WorkshopFrameBlock.formed(this, cell, front, design);
       var state = level.getBlockState(pos);
       boolean matches = WorkshopFrameBlock.matches(state, this, cell, front);
       boolean cover = assemble && (realmFitting(cell) ? design == 0 : cell.symbol != 'P' || fittedValve(design));
-      if (cover && (state == raw || matches && state != framed))
-        level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
-      else if (!cover && matches)
-        level.setBlock(pos, raw, Block.UPDATE_CLIENTS);
+      if (!cover) {
+        if (matches) level.setBlock(pos, cell.state(kind, front), Block.UPDATE_CLIENTS);
+      } else if (matches || (kind == WorkshopKind.BELL ? state.isAir() : state == cell.state(kind, front))) {
+        var framed = WorkshopFrameBlock.formed(this, cell, front, design);
+        if (state != framed) level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
+      }
     }
   }
 
