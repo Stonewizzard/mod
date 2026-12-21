@@ -1,0 +1,55 @@
+package com.example.examplemod.pair;
+
+import com.example.examplemod.ExampleMod;
+import java.nio.file.Path;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Shared coordinates and expected stacks. Only the first boot puts a drill into the game. */
+final class Trip {
+  static final int STAGE = Integer.getInteger("pair.stage", 0);
+  static final String A = "SpindleA", B = "SpindleB";
+  static final BlockPos TREE = new BlockPos(4, 100, 3), BANK = TREE.south(10), BED = TREE.east(7);
+  static final BlockPos LAMP = TREE.offset(1,2,1), BUTTON = BED.offset(2,1,0);
+  static final AABB AREA = new AABB(TREE).inflate(16);
+
+  static Path flag(String suffix) {
+    return Path.of(System.getProperty("pair.ready") + suffix);
+  }
+
+  static Vec3 stand(String step, String name) {
+    var side = name.equals(A) ? -.48 : .48;
+    return switch (step) {
+      case "LINK" -> Vec3.atBottomCenterOf(BANK).add(side,0,-3.4);
+      case "LOOSE" -> Vec3.atBottomCenterOf(TREE).add(1 + side,0,4.35);
+      case "MEND" -> Vec3.atBottomCenterOf(BED).add(2 + side,0,2.7);
+      default -> Vec3.atBottomCenterOf(BED).add(side,0,2.7);
+    };
+  }
+
+  static Vec3 aim(String step) {
+    return switch (step) {
+      case "LINK" -> Vec3.atCenterOf(BANK);
+      case "LOAD" -> Vec3.atBottomCenterOf(BED).add(0,15/16.,0);
+      case "LOOSE" -> Vec3.atBottomCenterOf(LAMP).add(0,.0625,0);
+      case "MEND" -> Vec3.atCenterOf(BUTTON).add(0,0,.5);
+      default -> Vec3.atBottomCenterOf(BED).add(0,1.17,0);
+    };
+  }
+
+  static ItemStack drill(int wear) {
+    var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+    tool.setDamageValue(wear);
+    tool.set(DataComponents.CUSTOM_NAME, Component.literal("Riverbed"));
+    var data = new CompoundTag();
+    data.putString("examplemod:spindle_pair", System.getProperty("pair.token"));
+    tool.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+    return tool;
+  }
+}
