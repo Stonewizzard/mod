@@ -52,6 +52,14 @@ public final class WorkshopProcessTests {
     tap(still, survival(h), DONOR, true);
     check(h, still.phase == 0, "One player cannot approve another player's sacrifice");
     tap(still, p, DONOR, true);
+    boolean tilted = false;
+    for (int tick = 0; tick <= still.duration; tick++) {
+      float angle = IronPressModel.pose(still.phase, (float)tick / still.duration, 0).sight();
+      check(h, angle >= -25 && angle <= -20, "Moonfall must stay within the telescope mount");
+      if (tick == 0 || tick == still.duration) check(h, angle == -20, "Telescope must return to rest");
+      tilted |= angle < -20;
+    }
+    check(h, tilted, "The telescope pivots during distillation");
     advance(h, still, 79);
     check(h, still.fluid == 0 && !still.donor.isEmpty(), "Donor remains intact during distillation");
     advance(h, still, 1);
@@ -82,6 +90,13 @@ public final class WorkshopProcessTests {
     check(h, still.phase == 0 && still.fluid == 11 && !still.donor.isEmpty(), "No wasted overflow donor");
     tap(still, p, DONOR, false);
     check(h, ItemStack.matches(p.getMainHandItem(), StrengthViseTests.donor()), "Retrieve a declined donor");
+    missedMoonfallBatch(h);
+    for (int units = 1; units <= 3; units++) {
+      for (int stored = 0; stored + units <= WorkshopProcess.CAPACITY; stored++) {
+        moonfall(h, stored, stored + units);
+        moonfall(h, stored + units, stored);
+      }
+    }
 
     var transfer = new WorkshopProcess(WorkshopKind.TRANSFER);
     load(transfer, p, TARGET, StrengthViseTests.target());
@@ -164,6 +179,63 @@ public final class WorkshopProcessTests {
     temple.offer(p, MAIN_HAND, TARGET);
     check(h, ComponentWork.corrupted(p.getMainHandItem()) && temple.target.isEmpty()
         && AnvilExperience.available(p) == 105, "Collect exactly once and reject repeat corruption");
+  }
+
+  private static void missedMoonfallBatch(GameTestHelper h) {
+    var batch = new MoonfallMotion.Batch();
+    var p = new WorkshopProcess(WorkshopKind.STILL);
+    p.phase = WorkshopProcess.INFUSE;
+    p.target = StrengthViseTests.target();
+    check(h, batch.signedUnits(p) == -3, "View the A roll");
+    p.choice = 1; // The observer missed the idle state between two infusions.
+    check(h, batch.signedUnits(p) == -2, "Use the newly selected B roll on return");
+    p.choice = 0;
+    check(h, batch.signedUnits(p) == -3, "Back to the first roll");
+    p.target = StrengthViseTests.donor();
+    check(h, batch.signedUnits(p) == -1, "Same dial, new stack");
+    p.phase = WorkshopProcess.DISTILL;
+    p.donor = StrengthViseTests.donor();
+    check(h, batch.signedUnits(p) == 3, "View the first distillation");
+    p.donor = ItemStack.EMPTY;
+    check(h, batch.signedUnits(p) == 0, "Do not animate a missing donor");
+    var fill = MoonfallMotion.sample(WorkshopProcess.DISTILL, 1, 10, 3);
+    var drain = MoonfallMotion.sample(WorkshopProcess.INFUSE, 1, 2, 3);
+    check(h, fill.units() == 2 && fill.lit() == 12 && drain.units() == 2 && drain.lit() == 0,
+        "Visible paths end at the first or last physical socket");
+    check(h, IronPressModel.pull(WorkshopProcess.INFUSE, 4F/60) == 1
+        && IronPressModel.pull(WorkshopProcess.INFUSE, 17F/60) == 0, "A late view cannot replay the pull");
+  }
+
+  private static void moonfall(GameTestHelper h, int from, int to) {
+    boolean distill = to > from;
+    int phase = distill ? WorkshopProcess.DISTILL : WorkshopProcess.INFUSE;
+    int units = Math.abs(to - from), duration = distill ? 80 : 60;
+    String batch = "Moonfall " + from + " to " + to + " • ";
+    var start = MoonfallMotion.sample(phase, 0, from, units);
+    var end = MoonfallMotion.sample(phase, 1, from, units);
+    check(h, start.lit() == from && end.lit() == to, batch + "Socket count must match the bank");
+    check(h, end.targetY() == 20 && end.targetZ() == 0 && end.impact() == 0,
+        batch + "The target settles in the pool before idle");
+    if (distill) {
+      check(h, start.donorY() == 30 && start.donorSize() == 13 && end.donorSize() == 0,
+          batch + "The donor leaves the tray and disappears");
+    }
+    // Use the individual measure clocks so the test does not duplicate the choreography.
+    for (int i = 0; i < units; i++) {
+      float tick = -start.age(i);
+      int prior = from + (distill ? i : -i);
+      var before = MoonfallMotion.sample(phase, (tick - .01F) / duration, from, units);
+      var event = MoonfallMotion.sample(phase, tick / duration, from, units);
+      check(h, before.age(i) < 0 && before.lit() == prior && event.age(i) == 0
+          && event.lit() == prior + (distill ? 1 : -1), batch + "Socket changes on measure " + (i + 1));
+      if (!distill) {
+        float landing = (tick + MoonfallMotion.FALL_END) / duration;
+        var hit = MoonfallMotion.sample(phase, landing, from, units);
+        check(h, landing < 1 && hit.impact() == 1 && hit.reach() == 1,
+            batch + "Pool receives measure " + (i + 1));
+        check(h, hit.finishing() == (i == units-1), batch + "Glint starts on the last impact");
+      }
+    }
   }
 
   private static ServerPlayer survival(GameTestHelper h) {
