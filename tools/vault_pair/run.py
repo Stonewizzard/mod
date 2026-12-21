@@ -35,6 +35,15 @@ def check(ok, reason):
         raise RuntimeError(reason)
 
 
+def save_crash_reports(stage, name, folder):
+    # Keep the failing native thread and stack. Omit HotSpot's process/environment dump.
+    for path in [*folder.glob('hs_err_pid*.log'), *folder.glob('crash-reports/*.txt')]:
+        report = path.read_text(errors='replace').split('---------------  P R O C E S S  ---------------', 1)[0]
+        dest = RESULTS / f'{stage}-{name}-{path.name}'
+        dest.write_text(report)
+        print(f'Saved {dest.name}', flush=True)
+
+
 def report(stage, server, clients):
     fields = re.search(rf'PAIR_BEGIN stage={stage} smith=([\w-]+) owner=([\w-]+) visitor=([\w-]+) peers=([^ ]+) phase=(\w+) hp=(\d+) lit=0 rewards=(\d+),0', server)
     check(fields, 'Missing identity or initial state')
@@ -92,7 +101,12 @@ simulation-distance=3
         server = name == 'server'
         folder = world / name
         folder.mkdir(exist_ok=True)
-        args = ['java', '-Xmx2304m', '-XX:ActiveProcessorCount=2', f'-Dpair.stage={stage}', f'-Dpair.ready={ready}']
+        temp = folder / f'tmp-{stage}'
+        temp.mkdir()
+        env = dict(os.environ, TMPDIR=str(temp), XDG_CACHE_HOME=str(temp / 'cache'))
+        args = ['java', '-Xmx2304m', '-XX:ActiveProcessorCount=2', f'-Dpair.stage={stage}', f'-Dpair.ready={ready}',
+                f'-Djava.io.tmpdir={temp}', f'-Djna.tmpdir={temp}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={temp}/lwjgl',
+                f'-XX:ErrorFile={folder}/hs_err_pid%p.log']
         args.extend(launches['Server' if server else 'Client'])
         if not server:
             (folder / 'options.txt').write_text(OPTIONS)
@@ -100,7 +114,7 @@ simulation-distance=3
                      '--quickPlayMultiplayer', f'127.0.0.1:{port}']
         logs[name] = RESULTS / f'{stage}-{name}.log'
         with logs[name].open('wb') as output:
-            children[name] = subprocess.Popen(args, cwd=folder, stdin=subprocess.DEVNULL, stdout=output,
+            children[name] = subprocess.Popen(args, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output,
                                               stderr=subprocess.STDOUT, start_new_session=True)
         print(f'Stage {stage} started {name} PID {children[name].pid}', flush=True)
 
@@ -110,27 +124,24 @@ simulation-distance=3
     def wait_until(complete, deadline):
         end = time.monotonic() + deadline
         while not complete():
+            refusal = re.search(r'ServerLoginPacketListenerImpl\]: .*?lost connection: .*', read('server'))
+            if refusal:
+                raise RuntimeError(refusal.group())
             for name, proc in children.items():
-                check(proc.poll() is None, f'{name} exited before completing stage {stage}')
+                code = proc.poll()
+                check(code is None, f'{name} exited with status {code} before completing stage {stage}')
             check(time.monotonic() < end, f'Timeout in stage {stage}')
             time.sleep(1)
 
     try:
         launch('server')
         wait_until(lambda: f'PAIR_LISTENING {stage}' in read('server'), 300)
-        for name in OWNERS:
-            launch(name)
-
-        def stage_complete():
-            server_log = read('server')
-            if f'PAIR_END stage={stage} ' in server_log:
-                return True
-            refusal = re.search(r'ServerLoginPacketListenerImpl\]: .*?lost connection: .*', server_log)
-            if refusal:
-                raise RuntimeError(refusal.group())
-            return False
-
-        wait_until(stage_complete, 420)
+        # Avoid concurrent native library extraction. Both players stay connected for the trial.
+        owner, visitor = OWNERS
+        launch(owner)
+        wait_until(lambda: f'PAIR_CONNECTED stage={stage} user={owner} ' in read(owner), 300)
+        launch(visitor)
+        wait_until(lambda: f'PAIR_END stage={stage} ' in read('server'), 420)
         check(children['server'].wait(timeout=100) == 0, 'Unclean dedicated shutdown')
         for name in OWNERS:
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
@@ -151,6 +162,8 @@ simulation-distance=3
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+        for name in logs:
+            save_crash_reports(stage, name, world / name)
 
 
 def main():

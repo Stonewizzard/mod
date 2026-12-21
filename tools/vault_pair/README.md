@@ -36,7 +36,10 @@ LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 ALSOFT_DRIVERS=null SDL_VIDEODRIVER=x11
 ```
 
 Only the explicit Gradle init script adds these test listeners and switches
-build output to `build/vault-pair-test/`. The supervisor closes remaining
+build output to `build/vault-pair-test/`. Each JVM has a private temporary
+directory for native libraries. The visitor starts once the owner connects,
+and both stay connected throughout each trial. The supervisor closes remaining
 processes and deletes the temporary game directories on exit. Look for
 `VAULT_PAIR_PASS` and `build/vault-pair-results/summary.json` after a successful
-run. The workflow uploads the available process logs even on failure.
+run. The workflow uploads process logs, available Minecraft crash reports and
+the failing thread from any HotSpot fatal error report even on failure.
