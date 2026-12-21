@@ -339,6 +339,12 @@ public final class ClientVisualQa {
                                 }
                             });
                         }
+                        case "shop_treatment" -> {
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            String mark=command.get("mark").getAsString();
+                            server.execute(()->WorkshopVisualQa.treatment(server.getPlayerList().getPlayer(uuid),mark));
+                        }
                         case "shop_gallery" -> {
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

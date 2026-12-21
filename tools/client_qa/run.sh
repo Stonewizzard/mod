@@ -35,6 +35,13 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
     printf 'showSubtitles:true\nsoundCategory_music:0.0\n' >> run/visual-qa/options.txt
 fi
 # Capture the real OpenAL mix for the bite sequence when the wave backend is available.
+if [ "${CLIENT_QA_SCOPE:-}" = "wash_archive" ]; then
+    echo 'soundCategory_music:0.0' >> run/visual-qa/options.txt
+    export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
+    export ALSOFT_DRIVERS=wave,null
+    printf '[general]\nfrequency = 48000\nchannels = stereo\nsample-type = int16\n[wave]\nfile = %s\n' \
+        "$PWD/build/client-qa/wash_archive.wav" > "$ALSOFT_CONF"
+fi
 if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
     export ALSOFT_DRIVERS=wave,null
@@ -53,13 +60,17 @@ trap cleanup EXIT
 # Keep the five-minute crop recording compact while retaining the live gait at 10 fps.
 preset=ultrafast
 if [ "${CLIENT_QA_SCOPE:-}" = "rootsnout" ]; then preset=veryfast; fi
-ffmpeg -nostdin -loglevel error -f x11grab -video_size 1280x720 -framerate 10 -i "$DISPLAY" -c:v libx264 -preset "$preset" -crf 30 -pix_fmt yuv420p -y build/client-qa/session.mp4 >build/client-qa/video.log 2>&1 &
-video_pid=$!
+if [ "${CLIENT_QA_SCOPE:-}" != "wash_archive" ]; then
+    ffmpeg -nostdin -loglevel error -f x11grab -video_size 1280x720 -framerate 10 -i "$DISPLAY" -c:v libx264 -preset "$preset" -crf 30 -pix_fmt yuv420p -y build/client-qa/session.mp4 >build/client-qa/video.log 2>&1 &
+    video_pid=$!
+fi
 set +e
 python3 tools/client_qa/drive.py
 qa_result=$?
-kill -INT "$video_pid" 2>/dev/null
-wait "$video_pid" 2>/dev/null
+if [ -n "$video_pid" ]; then
+    kill -INT "$video_pid" 2>/dev/null
+    wait "$video_pid" 2>/dev/null
+fi
 # The bridge requests a graceful native client shutdown, allowing Gradle to exit.
 for attempt in $(seq 1 30); do
     if ! kill -0 "$client_pid" 2>/dev/null; then break; fi
