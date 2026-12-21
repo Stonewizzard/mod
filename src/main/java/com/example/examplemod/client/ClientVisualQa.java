@@ -357,6 +357,7 @@ public final class ClientVisualQa {
                              "shop_spindle_break","shop_spindle_clear","shop_spindle_collect",
                              "shop_sanctuary","shop_gallery_cycle","shop_spindle_walk","shop_roof","shop_axle","shop_realms","shop_river","shop_reference","shop_temple","shop_temple_side","shop_stairs",
                              "shop_temple_scream","shop_temple_fault","shop_temple_sun",
+                             "shop_cinder","shop_cinder_view","shop_cinder_oblique","shop_cinder_side","shop_cinder_confirm",
                              "shop_temple_target","shop_temple_pull","shop_temple_view","shop_temple_pulse","shop_transfer_pull","shop_transfer","shop_brassworks","shop_wraith","shop_influence","shop_sculk","shop_ring","shop_cross" -> {
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();

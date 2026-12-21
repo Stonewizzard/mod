@@ -496,6 +496,77 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         'distillate': 3, 'tier': 'T6 to T3', 'walkedToSpindle': prepared, 'templeClimbed': prepared, 'shrineStyles': 3 if prepared else 0, 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
+def cinderstamp(qa, process, native_chat_command, command, expect, capture, wait_for):
+    """Keep one forge and run the same upgrade, annulment and extraction as WorkshopProcessTests."""
+    clips = []
+
+    def use(where, slot=None):
+        if slot:
+            process('xdotool', 'key', str(slot))
+        command(where)
+        expect(shopScene=where, shopHit=True, shopHandCount=int(slot is not None))
+        # Allow for the four-tick use cooldown, even during the half-speed takes.
+        time.sleep(.7)
+        process('xdotool', 'click', '3')
+        # Keep the crosshair on the socket until the server acknowledges the click.
+        expect(shopHandEmpty=slot is not None)
+
+    def take(operation, view, tps, tick, choice, before, after):
+        name = f'cinderstamp-{operation}-{tps}tps'
+        camera = 'shop_cinder_' + view
+        command(camera)
+        loaded = dict(shopTargetCount=1, shopDonorCount=int(choice != 16), shopChoice=choice)
+        expect(shopScene=camera, shopHudHidden=True, shopTps=tps, shopPhase=0, shopRolls=before,
+               shopHandEmpty=True, **loaded)
+        time.sleep(.5)
+        with record_clip(qa, name, fps=24):
+            time.sleep(.8)
+            command('shop_cinder_confirm')
+            # Annulment commits immediately. Donor operations keep both original stacks until idle.
+            active = dict(shopPhase=5, shopRolls=after if choice == 16 else before, **loaded)
+            expect(shopScene='shop_cinder_confirm', **active)
+            remaining = 50 - tick + (2 if tps == 20 else 1)  # Allow for polling and presentation.
+            wait_for(lambda s: s.get('shopPhase') == 5 and s['shopTicks'] <= remaining, name)
+            capture(name, .025)
+            expect(**active)
+            result = dict(shopTier=3, shopGrade='A') if choice == 0 else {}
+            expect(shopPhase=0, shopTicks=0, shopTargetCount=1, shopDonorCount=0, shopChoice=16,
+                   shopRolls=after, **result)
+            time.sleep(.85)
+        use('shop_target')
+        expect(shopTargetCount=0, shopDonorCount=0, shopHandCount=1, shopHandRolls=after)
+        clips.append(dict(clip=name, choice=choice, rollsCollected=after))
+        print(f'{name} complete', flush=True)
+
+    process('xdotool', 'key', 'Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    command('shop_cinder')
+    expect(shopScene='shop_cinder', shopKind='TRANSFER', shopFormed=True, shopLayout=1, shopDesign=0)
+    process('xdotool', 'key', 'F1')
+    try:
+        for slot, view, tick in ((1, 'view', 18), (3, 'oblique', 30), (5, 'side', 39)):
+            use('shop_target', slot)
+            expect(shopTargetCount=1, shopTier=6, shopGrade='A', shopHandEmpty=True)
+            use('shop_cup', slot + 1)
+            expect(shopDonorCount=1, shopHandEmpty=True)
+            take('upgrade' if slot == 1 else view, view, 20 if slot == 1 else 10, tick, 0, 2, 2)
+        use('shop_target', 6)
+        take('annul', 'view', 20, 21, 16, 2, 1)
+        use('shop_target', 6)
+        expect(shopTargetCount=1, shopRolls=1, shopHandEmpty=True)
+        use('shop_cup', 7)
+        # Which modifier was randomly removed determines the matching donor index.
+        choice = expect(shopDonorCount=1, shopHandEmpty=True)['shopChoice']
+        if choice not in (8, 9):
+            raise AssertionError(f'Expected an extraction, got choice {choice}')
+        take('extract', 'view', 20, 38, choice, 1, 2)
+    finally:
+        process('xdotool', 'key', 'F1')
+    (qa / 'result.json').write_text(json.dumps({
+        'pass': True, 'scope': 'cinderstamp', 'tier': 'T6 to T3', 'takes': clips}, indent=2))
+
+
 def previews(qa, process):
     # Keep the original full-colour PNGs with the video. The smaller workflow preview
     # artifact has a 32 MiB review limit. Preserve both angles and the details at native resolution.
