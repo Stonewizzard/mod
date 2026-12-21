@@ -280,6 +280,8 @@ final class WorkshopVisualQa {
       case "shop_ice" -> RegionalVisualQa.look(p, c.add(-.29,2.74,-1.13), c.add(-.75,2.23,-1.875));
       case "shop_basin" -> detail(p, c.add(1.84,1.64,2.35),
           c.add(29.5/16,17.5/16,2./16), at.offset(2,1,0));
+      // Keep the same controller loaded but entirely behind the camera during a batch change.
+      case "shop_moon_away" -> RegionalVisualQa.look(p, c.add(0,3,10), c.add(0,3,16));
       case "shop_moon_back" -> RegionalVisualQa.look(p, c.add(2.13,2.42,-5.14), c.add(1.88,2.68,0));
       case "shop_moon_arc" -> RegionalVisualQa.look(p, c.add(-1.12,4.57,2.47), c.add(-1.02,4.62,0));
       case "shop_moon_lights" -> RegionalVisualQa.look(p, c.add(-.51,2.14,1.78), c.add(-.43,2.2,0));
@@ -325,6 +327,10 @@ final class WorkshopVisualQa {
       case "shop_spindle_front" -> RegionalVisualQa.look(p, c.add(0,1.94,1.66), c.add(0,1.60,0));
       // Look past the planted foreleg at the working tips and the edge of the tool.
       case "shop_spindle_side" -> RegionalVisualQa.look(p, c.add(-1.37,2.01,.97), c.add(0,1.53,0));
+      // Sight under the near forearm to see the shaft when the rear hook moves onto the silk.
+      case "shop_spindle_low" -> RegionalVisualQa.look(p, c.add(1.20,1.10,1.90), c.add(0,1.45,0));
+      // The top of the bed is at 15/16. Keep the eye one model pixel higher and outside the cuff.
+      case "shop_spindle_profile" -> RegionalVisualQa.look(p, c.add(1.10,1,.62), c.add(0,1.31,0));
       default -> { return false; }
     }
     scene = action;
@@ -777,6 +783,17 @@ final class WorkshopVisualQa {
       state.addProperty("shopRolls", rolls.size());
       state.addProperty("shopHandCount", hand.getCount());
       state.addProperty("shopHandRolls", ArtifactModifiers.read(hand).size());
+    }
+    if (be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2) {
+      var renderer = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+      if (renderer != null) {
+        state.addProperty("moonController", System.identityHashCode(be));
+        state.addProperty("moonRenderer", System.identityHashCode(renderer));
+        state.addProperty("moonVisible", mc.gameRenderer.mainCamera().getCullFrustum()
+            .isVisible(renderer.getRenderBoundingBox(be)));
+      }
+      var tip = p.target.isEmpty() ? held : rolls;
+      if (tip.size() > 1) state.addProperty("moonSecondGrade", tip.get(1).scaling().name());
     }
     if (!rolls.isEmpty()) {
       state.addProperty("shopGrade", rolls.getFirst().scaling().name());

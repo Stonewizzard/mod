@@ -36,7 +36,7 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
 fi
 # These routes need the unmodified OpenAL stereo mix for their individual clips.
 case "${CLIENT_QA_SCOPE:-}" in
-  bell|wash_archive|realms_willow|wyrm|bank_trip|spindle|cinderstamp|moonfall)
+  bell|wash_archive|realms_willow|wyrm|bank_trip|spindle|cinderstamp|moonfall|moon_reentry)
     echo 'soundCategory_music:0.0' >> run/visual-qa/options.txt
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
     export ALSOFT_DRIVERS=wave,null
