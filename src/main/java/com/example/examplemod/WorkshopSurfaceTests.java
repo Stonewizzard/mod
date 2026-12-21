@@ -21,6 +21,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
 
   private final int design;
   private final List<Box> boxes = new ArrayList<>();
+  private final List<Box> packedIce = new ArrayList<>(), current = new ArrayList<>();
+  private float surface;
   private final String name;
   private String material;
   private boolean trough;
@@ -152,6 +154,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         if (plan.kind == WorkshopKind.BATH && plan.layout == 1 && style == 0) {
           if (!test.trough || test.frozenSteps != 3)
             throw new IllegalStateException("Bluefall needs a forward current and three fixed ice steps");
+          test.checkWash(plan);
         }
         test.boxes.clear();
         test.choice = 1;
@@ -162,6 +165,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           test.choice = 16;
           test.model(plan.kind, plan.layout, false, false, 16, true);
         }
+        if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1 && style == 1)
+          test.archive();
       }
     }
   }
@@ -341,10 +346,87 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     if (largestChange > peakArea / 2) throw new IllegalStateException("Spindle web appeared or vanished abruptly");
   }
 
+  private boolean wet(float x, float y, float z) {
+    return current.stream().anyMatch(b -> b.x <= x && x <= b.X && b.y <= y && y <= b.Y && b.z <= z && z <= b.Z);
+  }
+
+  private void checkWash(WorkshopPattern plan) {
+    float previous = surface;
+    for (int tick = 0; tick <= 50; tick++) {
+      var frame = new WorkshopSurfaceTests(plan, 0);
+      frame.progress = tick / 50F;
+      frame.model(plan.kind, plan.layout, false, false, tick, true);
+      if (!packedIce.equals(frame.packedIce) || !frame.trough)
+        throw new IllegalStateException("Bluefall shifted the ice or stopped the channel at tick " + tick);
+      if ((tick == 0 || tick >= 49) && !boxes.equals(frame.boxes))
+        throw new IllegalStateException("Bluefall needs to match idle at tick " + tick);
+      // The target is centered at y=17 and leans back 30 degrees. Probe just above its center.
+      boolean contact = frame.wet(0,17.5F,.29F);
+      boolean open = frame.wet(0,24,9);
+      if (tick == 8 && (!frame.wet(0,28,23.5F) || open)
+          || tick == 15 && (!open || !frame.wet(0,24,7.5F) || contact)
+          || tick == 28 && (!contact || !frame.wet(-3.5F,15,0) || !frame.wet(3.5F,15,0))
+          || tick == 36 && (open || !contact))
+        throw new IllegalStateException("Bluefall lost the wash from pool to component at tick " + tick);
+      if (frame.surface < surface || frame.surface > 14 || frame.surface > previous && !contact
+          || tick == 32 && frame.surface <= surface || tick == 46 && frame.surface >= previous)
+        throw new IllegalStateException("Bluefall bowl filled or drained out of sequence at tick " + tick);
+      previous = frame.surface;
+    }
+  }
+
+  private void archive() {
+    // Both ends of the selector must reach the centre of the raised glass.
+    for (choice = 0; choice < 16; choice++) {
+      archiveAt(16, false);
+      var lens = boxes.stream().filter(b -> b.y > 16 && b.y < 32 && b.X-b.x == 5 && b.Z-b.z == 5 && b.X < -8)
+          .findFirst().orElseThrow();
+      var mark = boxes.stream().filter(b -> b.y == 16 && b.Y == 17 && b.X-b.x == 2 && b.X <= -8)
+          .findFirst().orElseThrow();
+      if (lens.x+lens.X != mark.x+mark.X || lens.z+lens.Z != mark.z+mark.Z)
+        throw new IllegalStateException("Reading glass missed offer " + choice);
+    }
+    for (int code : new int[]{1,8}) {
+      choice = code;
+      for (int tick = 0; tick <= 50; tick++) {
+        archiveAt(tick, false);
+        if (choice < 8 ? tick >= 23 && tick <= 28 : tick >= 30 && tick <= 39) {
+          var die = boxes.stream().filter(b -> b.x == 13 && b.X == 19 && b.z == -4)
+              .findFirst().orElseThrow();
+          if (boxes.stream().noneMatch(b -> b.y == 18 && b.Y == die.y && b.z < -4 && b.Z > 4))
+            throw new IllegalStateException("Archive die missed the seal at tick " + tick);
+        }
+      }
+      // After reveal, lock is next. After lock, the sheet must stay rolled up.
+      float end = roller();
+      choice = code < 8 ? 8 : 0;
+      archiveAt(0, false);
+      if (roller() != end) throw new IllegalStateException("Map jumped at the end of " + code);
+    }
+    choice = 1;
+    archiveAt(37, true);
+    float exposed = roller();
+    archiveAt(49, true);
+    if (exposed != 28 || roller() != 42)
+      throw new IllegalStateException("Reveal after lock must show the route, then rewind");
+  }
+
+  private void archiveAt(int tick, boolean afterLock) {
+    boxes.clear();
+    progress = tick / 50F;
+    model(WorkshopKind.UNVEILER, 1, false, false, tick, tick != 0, afterLock);
+  }
+
+  private float roller() {
+    return boxes.stream().filter(b -> b.x == -2 && b.X == 2 && b.z == 9 && b.Z == 13)
+        .findFirst().orElseThrow().Y;
+  }
+
   @Override public int design() { return design; }
   @Override public int choice() { return choice; }
   @Override public void material(String texture) { material = texture; }
   @Override public void flowToFront(int rgb, float x, float y, float z, float X, float Y, float Z) {
+    if ("water_flow".equals(material)) current.add(new Box(x,y,z,X,Y,Z));
     if ("water_flow".equals(material) && x == -3 && X == 3 && Y == 25 && Z == 24)
       trough = true;
     box(rgb, x, y, z, X, Y, Z);
@@ -353,6 +435,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
     if (x >= X || y >= Y || z >= Z) return;
     if ("packed_ice".equals(material) && x == -13 && X == -11 && Z == 33) frozenSteps++;
     var box = new Box(x,y+offset,z,X,Y+offset,Z);
+    if ("packed_ice".equals(material)) packedIce.add(box);
+    if ("water_still".equals(material)) surface = Y;
     for (var other : boxes) if (other.fights(box))
       throw new IllegalStateException(name + " coplanar surfaces on " + box + " and " + other);
     boxes.add(box);

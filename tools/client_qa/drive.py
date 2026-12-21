@@ -387,6 +387,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='bell':
         import bell
         return bell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'wash_archive':
+        import wash_archive
+        return wash_archive.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_builder':
         import workshop_builder
         workshop_builder.run(QA, process, native_chat_command, expect, capture)

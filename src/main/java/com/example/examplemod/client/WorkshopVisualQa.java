@@ -67,6 +67,54 @@ final class WorkshopVisualQa {
     scene = "bell_" + mark;
   }
 
+  /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
+  static void treatment(ServerPlayer player, String mark) {
+    if (at == null) at = player.blockPosition().north(5);
+    var base = Vec3.atBottomCenterOf(at);
+    switch (mark) {
+      case "bath", "archive" -> {
+        boolean bath = mark.equals("bath");
+        gallery(player, bath ? 6 : 10, false);
+        player.getInventory().clearContent();
+        var tip = bath ? StrengthViseTests.target() : CreativeAncientParts.variants().getFirst();
+        for (int slot = 0; slot < 2; slot++) player.getInventory().setItem(slot, tip.copy());
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "target", "lens", "stamp", "button", "crouch" -> {
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        double x = switch (mark) {
+          case "target" -> 0;
+          case "lens" -> -18.5/16;
+          case "stamp" -> 1;
+          default -> 29.5/16;
+        };
+        aim = mark.equals("target") ? at : at.offset((int)Math.round(x), 1, 0);
+        // The copper button is only three pixels tall. Lift the crosshair after crouching.
+        float pitch = switch (mark) {
+          case "target" -> 18;
+          case "lens", "button" -> 13;
+          case "stamp" -> -4;
+          default -> 4.5F;
+        };
+        player.connection.teleport(base.x + x, base.y, base.z + 2.35, 180, pitch);
+      }
+      case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      case "front", "detail" -> {
+        player.setGameMode(GameType.SPECTATOR);
+        boolean front = mark.equals("front");
+        if (player.level().getBlockEntity(at) instanceof WorkshopBlockEntity be && be.kind() == WorkshopKind.BATH)
+          RegionalVisualQa.look(player, front ? base.add(0,3.65,4.46) : base.add(-1.58,2.55,1.75),
+              front ? base.add(0,2.1,-1.02) : base.add(0,1.4,-.35));
+        else
+          RegionalVisualQa.look(player, front ? base.add(0,2.60,3.89) : base.add(-1.6,2.7,1.65),
+              front ? base.add(0,1.86,-.3) : base.add(0,1.6,-.2));
+      }
+      default -> throw new IllegalArgumentException(mark);
+    }
+    scene = "treatment_" + mark;
+  }
+
   /** Same sunlight and camera for each design, in the disposable Creative world. */
   static void gallery(ServerPlayer p, int index, boolean second) {
     var level = p.level();
@@ -518,6 +566,13 @@ final class WorkshopVisualQa {
       state.addProperty("bellDuration", p.duration);
       state.addProperty("bellTargetRolls", ArtifactModifiers.read(p.target).size());
       state.addProperty("bellHandRolls", ArtifactModifiers.read(mc.player.getMainHandItem()).size());
+    }
+    if (scene != null && scene.startsWith("treatment_")) {
+      var tip = p.target.isEmpty() ? mc.player.getMainHandItem() : p.target;
+      state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
+      state.addProperty("shopQuality", ArtifactQuality.score(tip));
+      state.addProperty("shopOffers", ComponentWork.offers(tip).size());
+      state.addProperty("shopLocked", !ComponentWork.locked(tip).isEmpty());
     }
     state.addProperty("shopScene", scene);
     state.addProperty("shopTps", mc.level.tickRateManager().tickrate());

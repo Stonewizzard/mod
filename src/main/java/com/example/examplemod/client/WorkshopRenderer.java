@@ -4,6 +4,7 @@ import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SpindleBinding;
 import com.example.examplemod.SpindlePose;
+import com.example.examplemod.UnveilingDesigns;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.MoonfallMotion;
 import com.example.examplemod.WorkshopKind;
@@ -89,7 +90,7 @@ public final class WorkshopRenderer
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
     private int turn;
-    private boolean finished, corrupted;
+    private boolean finished, corrupted, revealAfterLock;
     private float drillSeat;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
@@ -163,6 +164,7 @@ public final class WorkshopRenderer
     s.drillSeat = 0;
     if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
       s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
+    s.revealAfterLock = UnveilingDesigns.revealAfterLock(be);
     s.corrupted = be.kind() == WorkshopKind.SCULK
         && com.example.examplemod.ComponentWork.corrupted(p.target);
     s.skin = be.kind()==WorkshopKind.SCULK && be.layout()==1 && !p.target.isEmpty()
@@ -271,7 +273,7 @@ public final class WorkshopRenderer
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.wrapped = f.cocoon;
-    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0);
+    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0, s.revealAfterLock);
     layers.submit(poses, collector, f.light);
     if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1
         || WorkshopPattern.fittedValve(f.kind, f.layout, f.design)) {

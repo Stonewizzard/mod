@@ -139,13 +139,15 @@ final class RelicWorkshops {
     pair(COPPER, 8,46,34, 10,52,39);
     block(RIME, -11,32,29, 11,34,41);
     pair(ICE, 7,34,30, 11,36,41);
-    // Snowflake cast in bronze. Its center wakes before the ice melts.
+    // The bronze snowflake wakes as the upper pool feeds the channel.
+    float tick = active ? 50 * mesh.progress() : 0;
+    float supply = surge(tick);
     block(ROCK, -8,50,31, 8,61,32);
     block(CREST, -8,48,29, 8,64,31);
     block(ICE, -8,62,31, 8,64,34);
-    glow("white_concrete", active ? 0xd1feff : 0x42abbf, -1,55,28, 1,57,29);
-    if (active) {
-      int arm = 1 + Math.round(5*pulse);
+    glow("white_concrete", supply > 0 ? 0xd1feff : 0x42abbf, -1,55,28, 1,57,29);
+    if (supply > 0) {
+      int arm = 1 + Math.round(5*supply);
       for (int i=-1; i<=1; i+=2) {
         glow(RIME, 0xdbffff, i<0 ? -arm-1 : 1,55,28, i<0 ? -1 : arm+1,57,29);
         glow(RIME, 0xdbffff, -1,i<0 ? 55-arm : 57,28, 1,i<0 ? 55 : 57+arm,29);
@@ -155,10 +157,9 @@ final class RelicWorkshops {
     // Tint the thin edge and the eddies where it breaks against the ice.
     flow(-8,48,33, 8,52,39);
     flow(-7,34,33, 7,48,38);
-    float surge = 2 * pulse;
-    flow(-5-surge,34,31, -4,49,33);
+    flow(-5-2*supply,34,31, -4,49,33);
     mesh.flowToFront(0x60b6ff, -4,34,31, 3,49,33);
-    mesh.flowToFront(0x84ceff, 3,34,31, 4+surge,49,33);
+    mesh.flowToFront(0x84ceff, 3,34,31, 4+2*supply,49,33);
     mesh.flowToFront(0x83cfff, -7,34,29, 7,35,31);
     mesh.flowToFront(0x58adf7, -6,32,28, 6,35,29);
     // Foam clings to the spillway. None of it contributes to the outline.
@@ -217,16 +218,13 @@ final class RelicWorkshops {
 
     block(ROCK, -5,21,8, 5,23,12);
     pair(COPPER, 3,23,8, 5,27,14);
-    flow(-3,23,active ? 8 : 11, 3,25,24);
-    float gate = active ? 25 + pulse*2 : 23;
-    block(COPPER, -3,gate,8, 3,gate+3,11);
     block(IRON, -8,0,-6, 8,7,8);
     block(SHALE, -8,7,-7, 8,11,8);
     pair(ICE, 5,11,-6, 8,15,7);
     block(RIME, -5,11,-7, 5,14,-5);
     block(COPPER, -5,11,5, 5,14,7);
     glow("white_concrete", 0x83edff, -2,8,-8, 2,10,-7);
-    pour(24, fill(11,0x69d5ff));
+    wash(tick);
 
     // Step the ice back from the bowl, clear of the copper valve farther right.
     block(BLUE, 11,15,-7, 22,20,0);
@@ -238,6 +236,68 @@ final class RelicWorkshops {
     block(RIME, 16,26,-9, 22,30,4);
     block(ICE, 18,30,-9, 22,33,3);
     block(SNOW, 18,33,-9, 22,34,2);
+  }
+
+  private static float ease(float t) {
+    t = Math.clamp(t, 0, 1);
+    return t*t*(3-2*t);
+  }
+
+  // Sample the same release progressively later down the channel. Closing the
+  // gate cuts off the head of the jet while the water in flight keeps falling.
+  private static float surge(float age) {
+    return ease(age/3) * ease((22-age)/4);
+  }
+
+  private void wash(float tick) {
+    flow(-3,23,11, 3,25,24);
+    // The three real source blocks end at z=24. Skim the pool, spill over
+    // its edge, then run between the banks toward the closed gate at z=11.
+    for (int i=0; i<2; i++) {
+      float h = surge(tick-i);
+      if (h > 0) mesh.flowToFront(0x84ceff, -4,30,26-2*i, 4,30+2*h,28-2*i);
+    }
+    // Both edges travel down. Lifting the lower edge on shutoff would pull
+    // the last of the water back into the upper pool.
+    float bottom = 30.5F - 5.5F*ease((tick-2)/3);
+    float top = 30.5F - 5.5F*ease((tick-20)/3);
+    if (top > bottom) mesh.flowToFront(0x60b6ff, -3,bottom,23, 3,top,24);
+    for (int i=0; i<6; i++) {
+      float h = surge(tick-5-i);
+      if (h > 0) mesh.flowToFront(0x84ceff, -3,25,21-2*i, 3,25+1.5F*h,23-2*i);
+    }
+    float gate = 23 + 4*surge(tick-11);
+    block(COPPER, -3,gate,8, 3,gate+3,11);
+    if (gate > 23) flow(-3,23,8, 3,Math.min(gate,25),11);
+
+    // Narrow the falling sheet as it accelerates. The last step reaches the
+    // center of the actual tilted component at (0,17,0) from behind.
+    mesh.material(FLOW);
+    for (int i=0; i<8; i++) {
+      float h = surge(tick-12-i);
+      if (h <= 0) continue;
+      float w = (2.75F-.2F*i)*h;
+      float hi = 25-6*i*i/64F, lo = 23-6*(i+1)*(i+1)/64F;
+      mesh.flowToFront(0x60b6ff, -w,lo,7-i, w,hi,8-i);
+    }
+
+    // Split around the part, then drain below the front rim after the last
+    // of the falling water has reached the bowl.
+    float surface = 12 + 2*ease((tick-24)/8)*ease((49-tick)/6);
+    float edge = 4*ease((tick-19)/3), tail = 4*ease((tick-41)/2);
+    float lower = 16 - (16-surface)*ease((tick-22)/2);
+    float upper = 16 - (16-surface)*ease((tick-43)/2);
+    float foam = surge(tick-24);
+    for (int side = -1; side <= 1; side += 2) {
+      if (edge > tail) mesh.flowToFront(0xaffaff, side < 0 ? -edge : tail,16,0,
+          side < 0 ? -tail : edge,17,1);
+      float x = side*3.5F;
+      if (upper > lower) mesh.flowToFront(0x84ceff, x-1,lower,-1, x+1,upper,1);
+      if (foam > 0) mesh.flowToFront(0xddffff, x-1.25F*foam,surface,-1-2*foam,
+          x+1.25F*foam,surface+foam,-1);
+    }
+    mesh.material(POOL);
+    mesh.box(0x69d5ff, -5,11,-5, 5,surface,5);
   }
 
   private void cliff(int x, int y, int z, int X, int Y, int Z) {

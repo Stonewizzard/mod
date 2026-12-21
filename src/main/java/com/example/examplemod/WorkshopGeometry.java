@@ -113,6 +113,11 @@ public interface WorkshopGeometry {
   default void link(int rgb, Link part) { part.bounds(this, rgb, 1); }
 
   default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active) {
+    model(kind, layout, hot, cold, time, active, false);
+  }
+
+  default void model(WorkshopKind kind, int layout, boolean hot, boolean cold, float time, boolean active,
+                     boolean revealAfterLock) {
     switch (kind) {
       case STILL, FOUNDRY -> WorkshopHeavy.build(this, kind, hot, cold, time);
       case ARRAY -> {
@@ -131,7 +136,7 @@ public interface WorkshopGeometry {
         else LegacyBath.build(this, kind, time, active);
       }
       case UNVEILER -> {
-        if (layout == 1) UnveilingDesigns.build(this, time, active);
+        if (layout == 1) UnveilingDesigns.build(this, time, active, revealAfterLock);
         else LegacyUnveiling.build(this, time, active);
       }
       case BELL -> BellModel.bounds(this, BellMotion.sample(active ? progress() : 0));
