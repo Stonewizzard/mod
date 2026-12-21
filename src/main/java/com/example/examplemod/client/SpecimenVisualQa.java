@@ -31,6 +31,11 @@ final class SpecimenVisualQa {
     server.execute(() -> command(server.getPlayerList().getPlayer(uuid), action));
   }
 
+  static void followStudy(ServerPlayer player, BlockPos origin) {
+    at = origin;
+    command(player, "specimen_floor");
+  }
+
   private static void command(ServerPlayer p, String action) {
     var level = p.level();
     if (action.startsWith("sizes_")) {
@@ -80,8 +85,9 @@ final class SpecimenVisualQa {
         double pitch = Math.toRadians(pose == Pose.FLAT ? 65 : pose == Pose.UPRIGHT ? 14 : 22);
         double angle = Math.toRadians((pose == Pose.DIAGONAL ? 32 : 0) + (action.equals("tip_oblique") ? -32 : 0));
         double radius = Math.cos(pitch) * 1.42;
-        view(p, .5 + radius * Math.sin(angle), height + 1.42 * Math.sin(pitch),
-            .5 + radius * Math.cos(angle), .5, height, .5);
+        int span = ((SpecimenBlockEntity) level.getBlockEntity(at)).span();
+        view(p, span * (.5 + radius * Math.sin(angle)), span * (height + 1.42 * Math.sin(pitch)),
+            span * (.5 + radius * Math.cos(angle)), .5 * span, height * span, .5 * span);
       }
       case "tip_pickup" -> {
         // Stand on the actual highest remaining surface, looking straight down while sneaking.
@@ -90,10 +96,11 @@ final class SpecimenVisualQa {
         for (int i = 0; i < CELLS; i++)
           if (s.material(i).relic() && (top == OUTSIDE || y(i) > y(top))) top = i;
         if (top == OUTSIDE) throw new IllegalStateException("No tip for collection");
-        double x = (x(top) + .5) / 16, z = (z(top) + .5) / 16;
+        int span = ((SpecimenBlockEntity) level.getBlockEntity(at)).span();
+        double x = span * (x(top) + .5) / 16, z = span * (z(top) + .5) / 16;
         p.getAbilities().flying = false;
         p.onUpdateAbilities();
-        view(p, x, (y(top) + 1) / 16.0 + p.getEyeHeight(), z, x, 0, z);
+        view(p, x, span * (y(top) + 1) / (double)s.height() + p.getEyeHeight(), z, x, 0, z);
       }
       case "specimen_detail" -> view(p, 1.42, 1.36, -.94, .5, .47, .5);
       case "specimen_pickup" -> {
@@ -151,8 +158,10 @@ final class SpecimenVisualQa {
               }
             }
         if (chosen == OUTSIDE) throw new IllegalStateException("No reachable pixel");
-        double x = (x(chosen) + .5) / 16, y = (y(chosen) + .5) / 16, z = (z(chosen) + .5) / 16;
-        view(p, x + 2 * side.getStepX(), y + 2 * side.getStepY(), z + 2 * side.getStepZ(), x, y, z);
+        int span = ((SpecimenBlockEntity) level.getBlockEntity(at)).span();
+        double x = span * (x(chosen) + .5) / 16, y = span * (y(chosen) + .5) / s.height();
+        double z = span * (z(chosen) + .5) / 16, distance = span + 1;
+        view(p, x + distance*side.getStepX(), y + distance*side.getStepY(), z + distance*side.getStepZ(), x,y,z);
         aim = chosen;
       }
     }
