@@ -43,3 +43,20 @@ processes and deletes the temporary game directories on exit. Look for
 `VAULT_PAIR_PASS` and `build/vault-pair-results/summary.json` after a successful
 run. The workflow uploads process logs, available Minecraft crash reports and
 the failing thread from any HotSpot fatal error report even on failure.
+
+### Record both views
+
+The workflow adds `--record` to the Python command. Use this option only on a
+dedicated Xvfb display as shown above, with FFmpeg installed. Each client
+positions its own 640 × 360 window. The owner is on the left and the visitor
+is on the right. Both verify their window placement and reach the pedestal
+before capture starts. After each seal use the players turn to watch the smith.
+The hotbars, combat feedback and server-controlled positioning remain visible.
+
+Find three live clips and five stills in `build/vault-pair-results/gameplay/`.
+FFmpeg samples both windows together at 20 frames per second. Playback uses
+the original timing, including any slow frames on the software renderer.
+The stills come from the clips at phases logged by the owner. When OpenAL's
+wave backend is available, the clips use the owner's in-game mix. The audio
+start is estimated from the number of bytes written when recording starts.
+`2-owner.wav` retains the combat segment of that mix before AAC encoding.

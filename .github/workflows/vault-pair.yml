@@ -36,7 +36,7 @@ jobs:
             fi
           done
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install --no-install-recommends -y xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64
+          sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install --no-install-recommends -y xvfb xauth ffmpeg mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64
       - name: Restart during the warning and again after victory
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -44,8 +44,8 @@ jobs:
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEODRIVER: x11
           SDL_VIDEO_FORCE_EGL: '1'
-        run: xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/vault_pair/run.py
-      - name: Upload process logs and verification summary
+        run: xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/vault_pair/run.py --record
+      - name: Upload paired footage, process logs and verification summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
