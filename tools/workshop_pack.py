@@ -34,10 +34,12 @@ for codes, fitting in (("hHcCoO", "intake"), ("lLqRpP", "valve"), ("dD", "dial")
 
 
 def plans():
-    kinds = dict(re.findall(r'([A-Z]+)\("([a-z]+)",', (JAVA / "WorkshopKind.java").read_text()))
+    kinds = dict(re.findall(r'([A-Z]+)\("([a-z_]+)",', (JAVA / "WorkshopKind.java").read_text()))
     source = (JAVA / "WorkshopPattern.java").read_text().split("ALL = List.of(")[1].split("));")[0]
     result = {}
     for kind, args in re.findall(r'(?:plan|new WorkshopPattern)\(WorkshopKind\.(\w+),([^)]*)', source):
+        if kind == "BELL":  # The standalone bell is outside the nine-workshop yard.
+            continue
         numbers = [int(n) for n in re.findall(r'\d+', args.split('"')[0])]
         layout, left, front = ([0] + numbers if len(numbers) == 2 else numbers)
         layers = [s.split("/") for s in re.findall(r'"([^"]+)"', args)]
@@ -50,7 +52,7 @@ def plans():
         if (layout == 0 and kind in ("FOUNDRY", "STILL", "BATH", "UNVEILER", "TRANSFER", "SCULK")
                 or kind == "ARRAY" and layout not in (2, 11)):
             continue
-        result[kind, layout] = (layers, kinds[kind] + "_rune")
+        result[kind, layout] = (layers, kinds[kind])
     assert result.keys() == COURT.keys()
     return result
 

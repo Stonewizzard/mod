@@ -15,8 +15,14 @@ def run(root, qa, process, native_chat_command, expect, capture, prepared=False)
     if prepared:
         # The builder tour ends in Survival, standing on the raised test platform.
         # Return to the flat world well away from the gallery and previous placements.
+        # Superflat can generate a village here. Prepare just the disposable yard
+        # and its standing point before adding the deliberate Spindle obstruction.
+        chat("gamemode spectator")
+        chat("tp @s 144.5 -56 8.5 180 0")
+        chat("fill 130 -60 -22 158 -53 9 air")
+        chat("fill 130 -61 -22 158 -61 9 grass_block")
+        chat("tp @s 144.5 -60 8.5 180 0")
         chat("gamemode creative")
-        chat("tp @s 144.5 ~ 8.5 180 0")
     else:
         process("xdotool", "key", "Escape")
         expect(screen="InGame")

@@ -7,11 +7,11 @@ import time
 
 
 @contextmanager
-def record_clip(qa, name='workshop-temple'):
+def record_clip(qa, name='workshop-temple', fps=12):
     """Record the live window during an interaction, without replaying the whole session."""
     video = qa / 'captures' / (name + '.mp4')
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
-                           '-video_size', '1280x720', '-framerate', '12', '-i', os.environ['DISPLAY'],
+                           '-video_size', '1280x720', '-framerate', str(fps), '-i', os.environ['DISPLAY'],
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', str(video)],
                           stdin=subprocess.PIPE) as recorder:

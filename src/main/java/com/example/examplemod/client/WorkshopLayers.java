@@ -40,6 +40,10 @@ final class WorkshopLayers implements WorkshopGeometry {
     current = layers.computeIfAbsent(texture, k -> new ArrayList<>());
   }
 
+  @Override public void quad(int rgb, float... points) {
+    current.add(m -> m.quad(rgb, points));
+  }
+
   @Override public void box(int rgb, float x, float y, float z, float X, float Y, float Z) {
     current.add(m -> m.box(rgb, x, y, z, X, Y, Z));
   }
@@ -134,7 +138,8 @@ final class WorkshopLayers implements WorkshopGeometry {
     var level = Minecraft.getInstance().level;
     int frame = strip.count == 1 || level == null ? 0
         : strip.order[Math.floorMod(level.getGameTime() / strip.duration, strip.order.length)];
-    collector.submitCustomGeometry(poses, RenderTypes.entitySolid(texture), (pose, vertices) -> {
+    boolean cutout = name.startsWith("pale_hanging_moss") || name.equals("pale_oak_leaves");
+    collector.submitCustomGeometry(poses, cutout ? RenderTypes.entityCutoutCull(texture) : RenderTypes.entitySolid(texture), (pose, vertices) -> {
       var mesh = new WorkshopMesh(pose, vertices, light);
       mesh.tile = tile;
       mesh.frameHeight = 1F / strip.count;
