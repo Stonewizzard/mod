@@ -45,9 +45,20 @@ public final class FireboxProcessTests {
             for(int t=0;t<299;t++)forge.process.tick(l);check(h,forge.getItem(5).isEmpty(),"Output waits for the final tick");forge.process.tick(l);
             check(h,forge.process.finished()&&forge.getItem(5).getCount()==4&&forge.getItem(0).isEmpty()&&forge.getItem(1).isEmpty()&&forge.getItem(2).isEmpty(),"Completion atomically consumes the exact recipe and makes four ingots");
             check(h,!forge.process.start(l),"Uncollected finished output cannot be processed twice");ForgeProcess.interact(l,core,player,InteractionHand.MAIN_HAND);check(h,forge.getItem(5).isEmpty()&&!forge.process.finished()&&countInventory(player,AncientAnvilContent.INGOT.get())==4,"Empty-hand collection delivers exactly four ingots without opening a UI");
-            forge.setItem(0,ArchaeologyContent.specimen(1437,0));check(h,forge.process.start(l),"Artifacts use the same ignition and timer");
-            int before=countWorld(l,core,ExampleMod.ANCIENT_ARTIFACT.get());l.destroyBlock(core,true);
-            check(h,countWorld(l,core,ExampleMod.ANCIENT_ARTIFACT.get())==before+1&&countWorld(l,core,AncientAnvilContent.INGOT.get())==0,"Breaking a burning core returns the original artifact, never an early refined result");
+            var original=ArchaeologyContent.specimen(1437,0);
+            forge.setItem(0,original.copy());check(h,forge.process.start(l),"Artifacts use the same ignition and timer");
+            // Neighboring tests can leave ingots in range. Inspect only entities created
+            // by this break, synchronously before any pickups or item merges.
+            var area=new net.minecraft.world.phys.AABB(core).inflate(8);
+            var before=l.getEntitiesOfClass(ItemEntity.class,area);
+            check(h,l.destroyBlock(core,true),"The burning core must break");
+            var drops=l.getEntitiesOfClass(ItemEntity.class,area).stream()
+                .filter(e->!before.contains(e)).map(ItemEntity::getItem).toList();
+            var artifacts=drops.stream().filter(s->s.is(ExampleMod.ANCIENT_ARTIFACT.get())).toList();
+            check(h,artifacts.size()==1&&ItemStack.matches(original,artifacts.getFirst()),
+                "Breaking a burning core returns exactly one original artifact with its data");
+            check(h,drops.stream().noneMatch(s->s.is(AncientAnvilContent.SCRAP_ITEM.get())||s.is(AncientAnvilContent.INGOT.get())),
+                "Breaking a burning core never drops premature scrap or ingots");
             // Relocation must never overwrite an unrelated block entity.
             var blocked=core.north(2);l.setBlock(blocked,AncientForgeContent.CORE.get().defaultBlockState(),3);l.setBlock(core,Blocks.CHEST.defaultBlockState(),3);
             var blockedSource=(ReconstructionTableBlockEntity)l.getBlockEntity(blocked);blockedSource.setItem(0,new ItemStack(Items.DIAMOND));var oldData=blockedSource.saveWithFullMetadata(l.registryAccess());oldData.remove("ForgeLayout");blockedSource=(ReconstructionTableBlockEntity)BlockEntity.loadStatic(blocked,blockedSource.getBlockState(),oldData,l.registryAccess());l.setBlockEntity(blockedSource);
