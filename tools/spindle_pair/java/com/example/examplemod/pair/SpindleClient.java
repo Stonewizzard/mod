@@ -21,6 +21,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.FlipFrameEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 @EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public final class SpindleClient {
@@ -29,6 +30,20 @@ public final class SpindleClient {
   private static String last = "", waiting = "";
   private static int grounded;
   private static SpindleCocoon shell;
+
+  // The add packet already supplied the UUID. The stack metadata follows later in the bundle.
+  // Both clients saw the shell before either attack, even if the other punch wins first.
+  @SubscribeEvent
+  public static void arrival(EntityJoinLevelEvent e) {
+    if (shell == null || !(e.getEntity() instanceof ItemEntity item)
+        || e.getLevel() != Minecraft.getInstance().level) return;
+    if (!(e.getLevel().getBlockEntity(BED) instanceof WorkshopBlockEntity bed)) {
+      System.out.printf("PAIR_ARRIVAL drop=%s bed=missing%n", item.getUUID());
+      return;
+    }
+    var p = bed.process();
+    System.out.printf("PAIR_ARRIVAL drop=%s sealed=%b target=%b%n", item.getUUID(), p.cocoon, !p.target.isEmpty());
+  }
 
   // One sample per extracted game frame. Xvfb can capture a single presentation many times.
   private static ItemStack marked;

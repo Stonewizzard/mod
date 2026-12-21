@@ -15,6 +15,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / 'build/spindle-pair-results'
 PLAYERS = ('SpindleA', 'SpindleB')
+REQUIRE_CLEARED_BED = False  # Observe the baseline. Enable once release ordering is fixed.
 # Ticks left, shells, marked drills held. All three shutdowns require an empty ground.
 EXPECTED = {1: (120, 0, 0), 2: (0, 1, 0), 3: (0, 0, 1)}
 OPTIONS = """onboardAccessibility:false
@@ -44,6 +45,28 @@ def save_crash_reports(stage, name, folder):
         print(f'Saved {dest.name}', flush=True)
 
 
+def arrivals(clients, drop):
+    check(str(uuid.UUID(drop)) == drop, f'Invalid drop UUID {drop}')
+    result = {}
+    for name in PLAYERS:
+        prefix = f'PAIR_ARRIVAL drop={drop} '
+        rows = [line.split(prefix, 1)[1] for line in clients[name].splitlines() if prefix in line]
+        check(len(rows) == 1, f'Expected one {name} arrival for {drop}, got {len(rows)}')
+        flags = re.fullmatch(r'sealed=(true|false) target=(true|false)', rows[0])
+        check(flags, f'Missing {name} bed state at arrival of {drop}: {rows[0]}')
+        result[name] = dict(sealed=flags[1] == 'true', target=flags[2] == 'true')
+    return result
+
+
+def write_summary(path, records):
+    path.write_text(json.dumps(records, indent=2) + '\n')
+    stale = [(rec['drop'], name) for rec in records if 'drop' in rec
+             for name, flags in rec['arrival'].items() if flags['sealed'] or flags['target']]
+    if stale:
+        print(f'PAIR_STALE_BED {stale}', flush=True)
+        check(not REQUIRE_CLEARED_BED, f'Bed still occupied at drop arrival: {stale}')
+
+
 def report(stage, server, clients, token):
     check(f'PAIR_EXACT mark={token} wear=7 xp=27,11' in server, 'Wrong drill or player XP')
     fields = re.search(rf'PAIR_BEGIN stage={stage} players=([\w-]+),([\w-]+) peers=(\S+)', server)
@@ -63,7 +86,7 @@ def report(stage, server, clients, token):
         pickup = re.findall(r'PAIR_PICKUP (\w+) ([\w-]+)', server)
         check('PAIR_HIT ' in server and len(drop) == len(pickup) == 1
               and pickup[0][0] in PLAYERS and pickup[0][1] == drop[0], 'Expected one opening and one pickup')
-        result.update(winner=pickup[0][0], drop=drop[0])
+        result.update(winner=pickup[0][0], drop=drop[0], arrival=arrivals(clients, drop[0]))
     for name, identity in zip(PLAYERS, result['players']):
         client = clients[name]
         check(f'PAIR_CONNECTED stage={stage} user={name} uuid={identity}' in client, f'Wrong client {name}')
@@ -100,7 +123,7 @@ def series_report(server, clients, token, releases):
           and f'bank={3 * releases} ticks=0 shells=0 held={releases} drops=0' in server, 'Wrong repair series')
     check(len({s for s, _ in shells}) == len(shells) == len(set(drops)) == len(drops) == releases
           and [d for _, d in pickups] == drops, 'Expected distinct shells, drops and matching pickups')
-    records = [dict(mark=m, shell=s, drop=d, winner=w, frames={})
+    records = [dict(mark=m, shell=s, drop=d, winner=w, arrival=arrivals(clients, d), frames={})
                for m, (s, _), (w, d) in zip(marks, shells, pickups)]
     for name, client in clients.items():
         check(re.findall(r'PAIR_SENT shell=([\w-]+) id=(\d+)', client) == shells
@@ -265,7 +288,7 @@ def main():
         token = uuid.uuid4()
         if args.repeat_releases:
             records = stage_run(1, Path(folder), launches, token, Recording(1, Path(folder), RESULTS), releases=4)
-            summary.write_text(json.dumps(records, indent=2) + '\n')
+            write_summary(summary, records)
             views = [view for rec in records for view in rec['frames'].values()]
             covered = sum(bool(view['sealed'] and view['marked']) for view in views)
             overlaps = sum(view['overlap'] for view in views)
@@ -278,7 +301,7 @@ def main():
         for key in ('link', 'players'):
             check(len({record[key] for record in records}) == 1, f'{key} changed across restarts')
         check(records[1]['shell'] != records[2]['shell'], 'Expected a rebuilt hitbox for the saved seal')
-    summary.write_text(json.dumps(records, indent=2) + '\n')
+    write_summary(summary, records)
     print('SPINDLE_PAIR_PASS: two clients, two restarts, one bank debit, one marked drill picked up.')
 
 
