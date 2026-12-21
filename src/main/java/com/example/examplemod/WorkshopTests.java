@@ -52,7 +52,10 @@ public final class WorkshopTests extends GameTestInstance {
     switch (scenario) {
       case "workshop_builder" -> builder(h);
       case "workshop_shapes" -> shapes(h);
-      case "workshop_controls" -> WorkshopProcessTests.run(h);
+      case "workshop_controls" -> {
+        WorkshopProcessTests.run(h);
+        PausedWorkshopTests.run(h, builderSpace(h));
+      }
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
     h.succeed();
