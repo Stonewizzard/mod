@@ -31,3 +31,17 @@ successful summary under `build/spindle-pair-results/`.
 The clients use their multiplayer interaction controllers at fixed targets.
 This covers clean restarts and competing requests with two local connections.
 It does not exercise manual aiming, a process crash or remote network latency.
+
+### Optional paired recording
+
+With FFmpeg installed on the dedicated Xvfb display, add `--record` to the
+workflow's Python command. SpindleA is on the left and SpindleB is on the
+right. The clients verify their 640 × 360 windows and wait for the recorder
+before the first input of each boot. Each player turns from the control
+toward the working spider and follows the dropped drill with their own camera.
+The hotbars remain visible. The server controls movement and timing as usual.
+
+Each boot writes a 1280 × 360 live clip at 20 frames per second, an uncompressed
+copy of SpindleA's OpenAL mix with background music off, and stills to
+`build/spindle-pair-results/gameplay/`. The stills use times logged by SpindleA.
+The audio start is estimated from the bytes OpenAL had written when capture began.

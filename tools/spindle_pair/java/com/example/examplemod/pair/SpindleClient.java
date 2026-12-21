@@ -20,6 +20,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 @EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public final class SpindleClient {
+  private static final boolean RECORD = Boolean.getBoolean("pair.record");
   private static boolean joined;
   private static String last = "", waiting = "";
   private static int grounded;
@@ -45,11 +46,13 @@ public final class SpindleClient {
     var name = p.getPlainTextName();
     if (!joined) {
       if (mc.isLocalServer() || mc.getSingleplayerServer() != null) throw new IllegalStateException("Expected multiplayer");
+      if (RECORD) SpindleView.position(mc);
       joined = true;
       System.out.printf("PAIR_CONNECTED stage=%d user=%s uuid=%s%n", STAGE, name, p.getUUID());
     }
     if (mc.gui.screen() != null || !Files.exists(flag(""))) return;
     String step = Files.readString(flag(""));
+    if (RECORD && !SpindleView.frame(mc, step, step.equals(last))) return;
     var inv = p.getInventory();
     if (step.equals(last) || !inv.getItem(0).is(RunicContent.ROD.get())
         || !(mc.level.getBlockEntity(BANK) instanceof AncientAnvilBlockEntity bank)

@@ -1,4 +1,5 @@
 """Run a real dedicated development server and two 26.3 clients on loopback only."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -6,6 +7,7 @@ import re
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -81,7 +83,15 @@ def report(stage, server, clients, token):
     return result
 
 
-def stage_run(stage, world, launches, token):
+# Still times relative to client observations. Negative offsets show the pre-input hold.
+SHOTS = {
+    1: [('LINK', .15), ('LOAD', .18), ('LOOSE', .2), ('MEND', .16), ('LIFT', 1.4)],
+    2: [('PAUSED', -.18), ('WRAP', 2.2), ('SEALED', .12)],
+    3: [('SEALED', -.18), ('DROP', .25), ('PICKED', .35)],
+}
+
+
+def stage_run(stage, world, launches, token, recording=None):
     logs = {}
     children = {}
     ready = world / f'armed-{stage}'
@@ -125,9 +135,13 @@ simulation-distance=3
                 f'-Dpair.token={token}',
                 f'-Djava.io.tmpdir={temp}', f'-Djna.tmpdir={temp}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={temp}/lwjgl',
                 f'-XX:ErrorFile={folder}/hs_err_pid%p.log']
+        if recording and not server:
+            args.append('-Dpair.record=true')
+            if name == PLAYERS[0]:
+                recording.owner_audio(env)
         args.extend(launches['Server' if server else 'Client'])
         if not server:
-            (folder / 'options.txt').write_text(OPTIONS)
+            (folder / 'options.txt').write_text(OPTIONS + ('soundCategory_music:0.0\n' if recording else ''))
             args += ['--username', name, '--offlineDeveloperMode', '--width', '640', '--height', '360',
                      '--quickPlayMultiplayer', f'127.0.0.1:{port}']
         logs[name] = RESULTS / f'{stage}-{name}.log'
@@ -139,31 +153,44 @@ simulation-distance=3
     def read(name):
         return logs[name].read_text(errors='replace')
 
-    def wait_until(complete, deadline):
+    def wait_until(complete, deadline, interval=1):
         end = time.monotonic() + deadline
-        while not complete():
-            refusal = re.search(r'ServerLoginPacketListenerImpl\]: .*?lost connection: .*', read('server'))
+        while True:
+            with logs['server'].open('rb') as log:
+                log.seek(max(0, log.seek(0, os.SEEK_END) - 65536))
+                recent = log.read().decode(errors='replace')
+            if complete(recent):
+                return
+            refusal = re.search(r'ServerLoginPacketListenerImpl\]: .*?lost connection: .*', recent)
             if refusal:
                 raise RuntimeError(refusal.group())
             for name, proc in children.items():
                 code = proc.poll()
                 check(code is None, f'{name} exited with status {code} before completing stage {stage}')
             check(time.monotonic() < end, f'Timeout in stage {stage}')
-            time.sleep(1)
+            time.sleep(interval)
 
     try:
         launch('server')
-        wait_until(lambda: f'PAIR_LISTENING {stage}' in read('server'), 300)
+        wait_until(lambda recent: f'PAIR_LISTENING {stage}' in recent, 300)
         # Avoid concurrent native library extraction. Both players stay connected for the trial.
         first, second = PLAYERS
         launch(first)
-        wait_until(lambda: f'PAIR_CONNECTED stage={stage} user={first} ' in read(first), 300)
+        wait_until(lambda _: f'PAIR_CONNECTED stage={stage} user={first} ' in read(first), 300)
         launch(second)
-        wait_until(lambda: f'PAIR_END stage={stage} ' in read('server'), 420)
+        if recording:
+            wait_until(lambda _: all(ready.with_suffix('.window.' + name).exists() for name in PLAYERS), 300, .1)
+            recording.start()
+            ready.with_suffix('.recording').touch()
+        wait_until(lambda recent: f'PAIR_END stage={stage} ' in recent, 420, .05 if recording else 1)
+        if recording:
+            recording.stop()
         check(children['server'].wait(timeout=100) == 0, 'Unclean dedicated shutdown')
         for name in PLAYERS:
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
         result = report(stage, read('server'), {name: read(name) for name in PLAYERS}, token)
+        if recording:
+            recording.export(read(first), SHOTS[stage])
         print(json.dumps(result), flush=True)
         return result
     except BaseException:
@@ -182,6 +209,8 @@ simulation-distance=3
                 proc.wait()
         for name in logs:
             save_crash_reports(stage, name, world / name)
+        if recording:
+            recording.stop()
 
 
 def main():
@@ -189,12 +218,21 @@ def main():
         raise SystemExit(128 + signum)
 
     signal.signal(signal.SIGTERM, interrupt)
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--record', action='store_true', help='Capture both clients on a dedicated Xvfb display')
+    record = parser.parse_args().record
+    if record:
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from pair_qa.recording import Recording
     launches = json.loads((ROOT / 'build/spindle-pair-test/launches.json').read_text())
     RESULTS.mkdir(exist_ok=True, parents=True)
     (RESULTS / 'summary.json').unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(prefix='spindle-pair-') as folder:
         token = uuid.uuid4()
-        records = [stage_run(stage, Path(folder), launches, token) for stage in EXPECTED]
+        records = []
+        for stage in EXPECTED:
+            recording = Recording(stage, Path(folder), RESULTS) if record else None
+            records.append(stage_run(stage, Path(folder), launches, token, recording))
         for key in ('link', 'players'):
             check(len({record[key] for record in records}) == 1, f'{key} changed across restarts')
         check(records[1]['shell'] != records[2]['shell'], 'Expected a rebuilt hitbox for the saved seal')
