@@ -52,7 +52,7 @@ fi
 qa_args=()
 if [ "${CLIENT_QA_SCOPE:-}" = "cinder_sound" ]; then
     qa_args=(--init-script tools/client_qa/cinder_study.init.gradle)
-    for source in ambient weather hostile neutral players; do
+    for source in ambient weather hostile neutral player; do
         echo "soundCategory_${source}:0.0" >> run/visual-qa/options.txt
     done
 fi

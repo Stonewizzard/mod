@@ -72,6 +72,6 @@ public final class CinderSoundQa {
       level.playSeededSound(null, point.x, point.y + top / 16, point.z, sound,
           SoundSource.BLOCKS, volume, pitch, first ? 4096L : 6144L);
     }
-    System.out.println("CINDER_CONTACT " + slot + " " + t + " " + level.getGameTime());
+    ExampleMod.LOGGER.info("CINDER_CONTACT {} {} {}", slot, t, level.getGameTime());
   }
 }
