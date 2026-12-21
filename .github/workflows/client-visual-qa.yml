@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
+        seed: ${{ fromJSON((github.head_ref == 'codex/survey-station' || github.head_ref == 'codex/field-audit') && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:

@@ -68,6 +68,8 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
         expect(stationReady=False, stationFix=fix)
         capture('station-' + action, .38)
         clean(action + '-clear')
+    view('pack')
+    expect(stationOccupied=36)
     key(9)
     view('cache')
     expect(stationAim=True)
@@ -79,6 +81,14 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     py = round(((s['guiHeight']-168)//2 + 26 + 18*(slot // 9)) * s['windowHeight']/s['guiHeight'])
     process('xdotool', 'mousemove', str(px), str(py))
     capture('station-reward')
+    # A full inventory must leave the sealed stack in the generated barrel.
+    process('xdotool', 'keydown', 'Shift_L')
+    try:
+        process('xdotool', 'click', '1')
+        time.sleep(.65)
+        expect(stationOccupied=36, stationStudies=1, stationTaken=False)
+    finally:
+        process('xdotool', 'keyup', 'Shift_L')
     key(2)
     expect(stationTaken=True, stationStudies=0)
     key('Escape')
@@ -88,7 +98,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     key('Escape')
     expect(screen='InGame')
     key(2)
-    view('home')
+    view('bench')
     expect(fieldHeld='find', fieldFloor=True)
     use()
     # The first block packet can carry a new block entity's empty, plain default.
@@ -96,11 +106,97 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for):
     deposit = 'ERODED' if s['stationBiome'] == 'minecraft:eroded_badlands' else 'PLAIN'
     s = expect(fieldHeld='empty', fieldCuts=0, fieldCondition=100, fieldLock=False, stationFix=fix,
                fieldVariant=deposit)
-    view('exhibit')
+    command('specimen_detail')
+    time.sleep(.7)
     clean('study')
     s = expect(fieldCondition=100, fieldVariant=deposit, fieldCuts=0, fieldLock=False)
     assert s['stationClear'] == 30 and s['stationSupported'] > 0, s
     result = {k: v for k, v in s.items() if k.startswith('station') or k.startswith('field')}
     result.update(scope='station', walkedSideStairs=True, passed=True, rareStudy=True, reopenedWithoutRefill=True)
+    result.update(finish_study(qa, process, command, expect, capture, wait_for, key, use, clean, fix))
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('STATION_NATIVE_PASS', result, flush=True)
+
+
+def finish_study(qa, process, command, expect, capture, wait_for, key, use, clean, fix):
+    """Work the actual barrel find, including a trip far enough to unload the display."""
+    from workshops import record_clip
+
+    def tool(n):
+        key(n)
+        expect(sampleRole={3: 1, 4: 3, 5: 2}.get(n, 0))
+
+    tool(6)  # A stick cannot cut the cover.
+    command('specimen_face')
+    wait_for(lambda s: s.get('sampleHit', -1) >= 0 and s.get('stationCuts') == 0
+             and s.get('stationCondition') == 100, 'stick aimed at intact study')
+    use()
+    capture('station-wrong-tool', .45)
+    expect(stationCuts=0, stationCondition=100)
+    cleared = 0
+    for count in range(1, 241):
+        command('specimen_next')
+        slot = wait_for(lambda s: s.get('sampleSlot'), 'center a visible cut')['sampleSlot']
+        tool(slot)
+        expect(sampleReady=True, sampleSlot=slot)
+        use()
+        s = wait_for(lambda q: q.get('stationCuts', 0) > cleared, 'native stroke removes cover')
+        cleared = s['stationCuts']
+        assert s['stationCondition'] == 100, s
+        if count == 1:
+            capture('station-first-cut', .45)
+            command('station_leave')
+            for _ in range(40):
+                time.sleep(1)
+                command('station_probe_load')
+                time.sleep(.3)
+                s = expect(stationFix=fix)
+                if s.get('stationUnloaded'):
+                    break
+            else:
+                raise AssertionError('Display chunk remained loaded after departure')
+            command('station_return')
+            s = expect(stationCuts=cleared, stationCondition=100, stationFix=fix, stationUnloaded=True)
+            capture('station-resumed')
+        if s.get('sampleProgress') == 100:
+            break
+    else:
+        raise AssertionError('Station study never completed')
+    key(2)
+    expect(sampleRole=0, fieldHeld='empty', stationTips=0)
+    for mark in ('tip_detail', 'tip_oblique'):
+        command(mark)
+        expect(sampleProgress=100, stationCondition=100)
+        time.sleep(.6)
+        clean(mark)
+    command('tip_pickup')
+    time.sleep(.85)
+    wave = qa.parents[1] / 'run/visual-qa/station.wav'
+    with record_clip(qa, 'station-claim'):
+        offset = wave.stat().st_size if wave.is_file() else 0
+        time.sleep(.45)
+        process('xdotool', 'keydown', 'Shift_L')
+        try:
+            expect(sampleSneak=True)
+            use()
+            s = expect(tipHeld=True, stationTips=1, stationMatches=True, stationStrokes=count,
+                       stationOccupied=36, stationFix=fix)
+            use()  # Retry from the same full hotbar.
+            time.sleep(.6)
+            expect(tipHeld=True, stationTips=1, stationMatches=True)
+        finally:
+            process('xdotool', 'keyup', 'Shift_L')
+    expect(sampleSneak=False)
+    capture('station-tip')
+    if offset and wave.stat().st_size > offset:
+        import subprocess
+        clip = qa / 'captures' / 'station-claim.mp4'
+        mixed = clip.with_suffix('.mixed.mp4')
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(clip), '-skip_initial_bytes', str(offset),
+                        '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', str(wave),
+                        '-c:v', 'copy', '-c:a', 'aac', '-af', 'apad', '-shortest',
+                        '-movflags', '+faststart', '-y', str(mixed)], check=True)
+        mixed.replace(clip)
+    return dict(stationStrokes=count, stationCutCells=cleared, stationMatches=s['stationMatches'],
+                stationTips=s['stationTips'], stationUnloaded=s['stationUnloaded'],
+                stationOccupied=s['stationOccupied'], stationWrongToolRefused=True)

@@ -1,6 +1,10 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.ArtifactModifiers;
 import com.example.examplemod.ArtifactProfile;
+import com.example.examplemod.ArtifactQuality;
+import com.example.examplemod.ReconstructionContent;
+import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SurveyChartItem;
 import com.example.examplemod.SurveyContent;
@@ -8,12 +12,15 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -29,6 +36,8 @@ final class StationVisualQa {
   private static volatile Direction east;
   private static volatile String biome;
   private static volatile long seed;
+  private static volatile boolean departed, unloaded;
+  private static volatile ItemStack original = ItemStack.EMPTY;
   private static volatile int attempts, landings, footings;
 
   private static void prepare(ServerPlayer player) {
@@ -106,6 +115,41 @@ final class StationVisualQa {
     }
     if (marker == null) return;
     switch (action) {
+      case "station_pack" -> {
+        var inv = player.getInventory();
+        // Fill the ordinary backpack before the player tries to quick-move the study.
+        for (int slot = 1; slot < 36; slot++) inv.setItem(slot, new ItemStack(Items.STICK, 64));
+        inv.setItem(2, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+        inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+        inv.setItem(4, new ItemStack(Items.BRUSH));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "station_bench" -> {
+        // Keep the generated structure intact. A raised platform has clearance for every cut angle.
+        original = player.getMainHandItem().copy();
+        if (!original.is(ExampleMod.SPECIMEN_ITEM.get()) || !ArtifactProfile.sealed(original))
+          throw new IllegalStateException("No sealed station reward in hand");
+        home = marker.above(16);
+        for (int x = -4; x <= 6; x++)
+          for (int z = -4; z <= 6; z++)
+            level.setBlockAndUpdate(home.offset(x,-3,z), Blocks.STONE_BRICKS.defaultBlockState());
+        level.setBlockAndUpdate(home.below(2), Blocks.POLISHED_ANDESITE.defaultBlockState());
+        level.setBlockAndUpdate(home.below(), Blocks.POLISHED_ANDESITE.defaultBlockState());
+        RegionalVisualQa.current = home;
+        SpecimenVisualQa.followStudy(player, home);
+      }
+      case "station_leave" -> {
+        var eye = Vec3.atCenterOf(home).add(512, 70, 0);
+        RegionalVisualQa.look(player, eye, eye.add(0,-1,1));
+        departed = true;
+      }
+      case "station_probe_load" -> {
+        if (departed && !level.hasChunkAt(home)) unloaded = true;
+      }
+      case "station_return" -> {
+        var eye = Vec3.atCenterOf(home).add(0,2.4,-2.7);
+        RegionalVisualQa.look(player, eye, Vec3.atCenterOf(home));
+      }
       case "station_side" -> {
         var eye = at(13.5, 8, -4);
         var where = BlockPos.containing(eye);
@@ -154,6 +198,31 @@ final class StationVisualQa {
     state.addProperty("stationSupported", footings);
     state.addProperty("stationAim", mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(cache));
     state.addProperty("stationTaken", inv.getItem(1).is(ExampleMod.SPECIMEN_ITEM.get()));
+    int occupied = 0, tips = 0;
+    for (int i = 0; i < 36; i++) {
+      if (!inv.getItem(i).isEmpty()) occupied++;
+      if (inv.getItem(i).is(ReconstructionContent.LEFT.get())) tips += inv.getItem(i).getCount();
+    }
+    state.addProperty("stationOccupied", occupied);
+    state.addProperty("stationTips", tips);
+    if (!original.isEmpty()) {
+      state.addProperty("stationUnloaded", unloaded);
+      if (mc.level.getBlockEntity(home) instanceof SpecimenBlockEntity placed) {
+        state.addProperty("stationCuts", placed.volume().cleared());
+        state.addProperty("stationCondition", placed.volume().condition());
+        state.addProperty("stationSpan", placed.span());
+      }
+      var tip = inv.getItem(1);
+      if (tip.is(ReconstructionContent.LEFT.get()) && tip.has(DataComponents.CUSTOM_DATA)) {
+        var origin = tip.get(DataComponents.CUSTOM_DATA).copyTag().getCompoundOrEmpty(ArtifactQuality.RECOVERED);
+        var profile = ArtifactProfile.read(original);
+        state.addProperty("stationStrokes", origin.getIntOr("Strokes", 0));
+        state.addProperty("stationMatches", origin.getLongOr("Seed", 0) == profile.seed()
+            && origin.getIntOr("Rarity", -1) == profile.rarity() && ArtifactQuality.score(tip) == 100
+            && !ArtifactModifiers.read(tip).isEmpty()
+            && ArtifactModifiers.read(tip).equals(ArtifactModifiers.read(original)));
+      }
+    }
     var menu = mc.player.containerMenu;
     if (menu == mc.player.inventoryMenu || menu.slots.size() != 63) return;
     int studies = 0, brushes = 0;
