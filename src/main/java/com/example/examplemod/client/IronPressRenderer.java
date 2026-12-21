@@ -20,7 +20,7 @@ final class IronPressRenderer {
       ItemStackRenderState target, ItemStackRenderState donor, int design) {
     boolean distill = phase == WorkshopProcess.DISTILL;
     boolean infuse = phase == WorkshopProcess.INFUSE;
-    var pose = IronPressModel.pose(phase, t, pull);
+    var pose = IronPressModel.pose(phase, t, moon == null ? pull : IronPressModel.pull(phase, t));
     for (var layer : IronPressModel.layers(design)) {
       poses.pushPose();
       if (layer.part() == IronPressModel.Part.RATCHET)

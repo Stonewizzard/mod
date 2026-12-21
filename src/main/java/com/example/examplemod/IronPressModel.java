@@ -727,11 +727,14 @@ public final class IronPressModel {
     bounds(g, design, WorkshopProcess.IDLE, 0);
   }
 
-  static void bounds(WorkshopGeometry g, int design, int phase, float progress) {
-    // The operating pull travels for the first eight ticks of the 60-tick infusion.
+  // A late viewer should see the same eight-tick pull as the server hitbox.
+  public static float pull(int phase, float progress) {
     float age = progress * 60;
-    float pull = phase == WorkshopProcess.INFUSE && age < 8 ? (float)Math.sin(age * Math.PI / 8) : 0;
-    var pose = pose(phase, progress, pull);
+    return phase == WorkshopProcess.INFUSE && age < 8 ? (float)Math.sin(age * Math.PI / 8) : 0;
+  }
+
+  static void bounds(WorkshopGeometry g, int design, int phase, float progress) {
+    var pose = pose(phase, progress, pull(phase, progress));
     for (Layer layer : layers(design)) {
       float dy = (float) pose.lift(layer.part);
       for (Block b : layer.blocks) {

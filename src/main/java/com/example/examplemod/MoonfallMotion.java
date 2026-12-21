@@ -5,6 +5,9 @@ import static com.example.examplemod.IronPressModel.STARS;
 import static com.example.examplemod.WorkshopProcess.DISTILL;
 import static com.example.examplemod.WorkshopProcess.INFUSE;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
+
 /** Moonfall's lights and the two real item poses share a clock. Age zero is
  * the instant a measure docks with (or leaves) its socket, in game ticks. */
 public record MoonfallMotion(int phase, int stored, int units, float first, float spacing,
@@ -12,6 +15,32 @@ public record MoonfallMotion(int phase, int stored, int units, float first, floa
   private static final int AT_PENDANT = 18;
   static final int FALL_END = AT_PENDANT + 14;
   private static final int VIOLET = 0x966aff, ICE = 0x83ffff, GOLD = 0xffde74, WHITE = 0xffffff;
+
+  /** A renderer may miss the idle frame between two batches. Reuse a roll lookup
+   * only for the same synced item data and dial setting, even in the same phase. */
+  public static final class Batch {
+    private CustomData rolls;
+    private int phase, choice, units;
+
+    public int signedUnits(WorkshopProcess p) {
+      var data = switch (p.phase) {
+        case DISTILL -> p.donor.get(DataComponents.CUSTOM_DATA);
+        case INFUSE -> p.target.get(DataComponents.CUSTOM_DATA);
+        default -> null;
+      };
+      if (rolls != data || phase != p.phase || choice != p.choice) {
+        rolls = data;
+        phase = p.phase;
+        choice = p.choice;
+        units = switch (phase) {
+          case DISTILL -> p.yieldUnits();
+          case INFUSE -> -p.infusionCost();
+          default -> 0;
+        };
+      }
+      return units;
+    }
+  }
 
   float age(int i) { return first - spacing * i; }
 
@@ -21,6 +50,9 @@ public record MoonfallMotion(int phase, int stored, int units, float first, floa
 
   public static MoonfallMotion sample(int phase, float progress, int stored, int units) {
     boolean filling = phase == DISTILL;
+    // Bound visual paths to physical sockets even for an inconsistent saved batch.
+    stored = Math.clamp(stored, 0, STARS.size());
+    units = Math.clamp(units, 0, filling ? STARS.size() - stored : phase == INFUSE ? stored : 0);
     float tick = progress * (filling ? 80 : 60);
     // Lead with the first measure earlier for larger batches. Three arrive at
     // ticks 58, 67, 76 or leave at 3, 10, 17. The final drop lands at tick 49.
