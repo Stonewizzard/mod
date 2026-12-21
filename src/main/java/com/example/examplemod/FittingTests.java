@@ -63,7 +63,11 @@ public final class FittingTests extends GameTestInstance {
   public void run(GameTestHelper h) {
     checkSourceRates(h);
     var level = h.getLevel();
-    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    // The six-block no-spill check reaches past an 8-block plot. Keep the entire
+    // search volume above the ground fixtures and below the canopy.
+    var pos = h.absolutePos(new BlockPos(3, 104, 3));
+    check(h, level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6)).isEmpty(),
+        "Fitting bench must start with no unrelated drops nearby");
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(pos.getX() + 5, pos.getY() + 2, pos.getZ() + 5);
@@ -111,6 +115,7 @@ public final class FittingTests extends GameTestInstance {
     for (int i = 1; i <= 4; i++) bench.hit(i == 4);
     var other = h.makeMockServerPlayerInLevel();
     other.setGameMode(GameType.SURVIVAL);
+    other.snapTo(pos.getX() - 2, pos.getY() + 1, pos.getZ() + .5);
     other.setItemInHand(MAIN_HAND, new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get()));
     check(h, !AnvilWork.strike(anvil, other, MAIN_HAND) && other.getMainHandItem().getDamageValue() == 0,
         "A second player cannot forge against a completed tool");

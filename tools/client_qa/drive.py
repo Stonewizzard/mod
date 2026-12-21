@@ -567,8 +567,24 @@ def run():
         toggle_anvil_guide();expect(anvilGuide=False);command('canopy_overview');capture('ancient-anvil-tier5-canopy-top')
         command('canopy_oblique');capture('ancient-anvil-tier5-canopy-side')
         command('canopy_night');time.sleep(.8);capture('ancient-anvil-tier5-canopy-night')
-        command('canopy_break_node');expect(anvilTier=4,guideTier=5,guideMissing=1)
-        print('ANVIL_CANOPY_NATIVE_PASS: synced aerial guide, native survival inventory construction, exact 156 Runestone/16 keystones, release stops, filled buckets untouched, daylight/night captures and broken-keystone downgrade',flush=True)
+        # Reaching Tier 5 pins the Tier 6 plan. The broken keystone adds one repair to its 113 targets.
+        command('canopy_break_node')
+        expect(anvilTier=4,guideTier=6,guideMissing=114,anvilGuide=False,guideKeystones=0)
+        command('anvil_auto_close');expect(aimedAtAnvil=True,holdingForgeHammer=True)
+        toggle_anvil_guide()
+        expect(anvilTier=4,guideTier=6,guideMissing=114,anvilGuide=True,guideSneaking=False)
+        native_chat_command('give @s examplemod:canopy_keystone 1')
+        expect(guideKeystones=1,holdingForgeHammer=True,aimedAtAnvil=True)
+        process('xdotool','keydown','Shift_L')
+        try:
+            expect(guideSneaking=True,aimedAtAnvil=True)
+            process('xdotool','mousedown','3')
+            expect(anvilTier=5,guideTier=6,guideMissing=113,anvilGuide=True,guideKeystones=0,
+                   smithRunes=0,guideBuckets=2,holdingForgeHammer=True,smithHammerDamage=0)
+        finally:
+            process('xdotool','mouseup','3','keyup','Shift_L')
+        capture('ancient-anvil-tier5-repaired')
+        print('ANVIL_CANOPY_NATIVE_PASS: synced aerial guide, native survival inventory construction, exact 156 Runestone/16 keystones, release stops, filled buckets untouched, daylight/night captures and one-keystone repair from Tier 4 to 5 with the Tier 6 guide',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-canopy'},indent=2));return
     if os.environ.get('CLIENT_QA_SCOPE')=='rootsnout':
         import rootsnout
