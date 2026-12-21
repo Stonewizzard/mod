@@ -1,6 +1,9 @@
 package com.example.examplemod;
 
 import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -10,6 +13,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -25,6 +30,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class WorkshopTests extends GameTestInstance {
@@ -532,10 +539,19 @@ public final class WorkshopTests extends GameTestInstance {
     if (be.formed() || batch.ticks != 2 || !level.getBlockState(gap).is(Blocks.BARREL))
       throw h.assertionException("Obstruction must survive and suspend the hoist");
     var tag = be.getUpdateTag(level.registryAccess());
-    be.loadAdditional(TagValueInput.create(
+    Runnable reload = () -> be.loadAdditional(TagValueInput.create(
         ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    reload.run();
     if (be.layout() != 1 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
     level.removeBlock(gap, false);
+    if (front == Direction.NORTH) {
+      for (int rate = 1; rate <= 3; rate++) {
+        quenchSounds(h, be, rate, false);
+        reload.run();
+      }
+      quenchSounds(h, be, 3, true);
+      reload.run();
+    }
     for (int i = 0; i < 82; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (!be.formed() || !batch.finished() || batch.target.getCount() != 1 || !batch.donor.isEmpty()
         || !batch.cold.is(Items.BUCKET)
@@ -551,5 +567,48 @@ public final class WorkshopTests extends GameTestInstance {
     drops.getFirst().discard();
     level.setBlockAndUpdate(at, intake.state(pattern.kind, front));
     if (!be.refresh(level) || !batch.finished()) throw h.assertionException("Rebuild a loaded guardian");
+  }
+
+  private static void quenchSounds(GameTestHelper h, WorkshopBlockEntity be, int rate, boolean pause) {
+    var level = h.getLevel();
+    var p = be.process();
+    Runnable tick = () -> WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
+    record Cue(SoundEvent sound, int remaining) {}
+    var heard = new ArrayList<Cue>();
+    Consumer<PlayLevelSoundEvent> listener = event -> {
+      if (event.getLevel() != level || event.getSound() == null) return;
+      var sound = event.getSound().value();
+      if (sound == SoundEvents.BUCKET_EMPTY_LAVA || sound == SoundEvents.FIRE_EXTINGUISH)
+        heard.add(new Cue(sound, p.ticks));
+    };
+    NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
+    int contact = -1;
+    try {
+      // Resume the saved melt two ticks before the ladle tips.
+      tick.run();
+      tick.run();
+      if (pause) {
+        // Close just above the water, then skip from 45 to 42 remaining on restart.
+        for (int i = 0; i < 35; i++) tick.run();
+        p.chill = 0;
+        for (int i = 0; i < 3; i++) tick.run();
+        if (p.ticks != 45) throw h.assertionException("Closed valve must hold the tray");
+      }
+      p.chill = rate;
+      for (int i = 0; i < 80 && !p.finished(); i++) {
+        tick.run();
+        if (p.phase != WorkshopProcess.QUENCH || contact >= 0) continue;
+        var pose = GuardianFoundryModel.pose(p.phase, 1 - (float)p.ticks / p.duration);
+        // The casting rests at Y=20 and the water surface is at Y=16.
+        if (20 - pose.dip() <= 16) contact = p.ticks;
+      }
+    } finally {
+      NeoForge.EVENT_BUS.unregister(listener);
+    }
+    if (!p.finished() || contact < 0 || !heard.equals(List.of(
+        new Cue(SoundEvents.BUCKET_EMPTY_LAVA, 80), new Cue(SoundEvents.FIRE_EXTINGUISH, contact),
+        new Cue(SoundEvents.FIRE_EXTINGUISH, 0))))
+      throw h.assertionException("Wyrm pour, contact, release at rate " + rate + ", pause " + pause
+          + ", contact at " + contact + " remaining, heard " + heard);
   }
 }

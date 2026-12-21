@@ -105,7 +105,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
           server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
               SoundSource.BLOCKS, .75F, .72F);
-        if (prior == WorkshopProcess.QUENCH && p.ticks <= 50 && p.ticks + p.chill > 50)
+        // The hot cast reaches water 36 ticks into the 80-tick quench.
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 44 && p.ticks + p.chill > 44)
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
       }
