@@ -387,6 +387,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='bell':
         import bell
         return bell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'moon_native':
+        import moon_native
+        return moon_native.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') == 'wash_archive':
         import wash_archive
         return wash_archive.run(QA, process, native_chat_command, command, expect, capture, wait_for)
@@ -404,6 +407,9 @@ def run():
             return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture, prepared=True)
         finally:
             workshops.previews(QA, process)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'cinder_native':
+        import cinder_native
+        return cinder_native.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='cinderstamp':
         import workshops
         return workshops.cinderstamp(QA, process, native_chat_command, command, expect, capture, wait_for)
@@ -606,7 +612,7 @@ def run():
         toggle_anvil_guide();expect(anvilGuide=False);command('anvil_auto_overview');capture('ancient-anvil-auto-tier4-complete');command('anvil_lowered_height_view');capture('ancient-anvil-lowered-ring-and-bases')
         print('ANVIL_ALL_GUIDES_NATIVE_PASS: Tier 2 frame and manual fluids, synced Tier 3/4 ghosts, sequential inventory construction, release stops, exact costs and untouched filled buckets',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'anvil-all-guides'},indent=2));return
-    if os.environ.get('CLIENT_QA_SCOPE') == 'bank_trip':
+    if os.environ.get('CLIENT_QA_SCOPE') in ('bank_trip', 'bank_repeat'):
         import bank_trip
         return bank_trip.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') == 'wyrm':

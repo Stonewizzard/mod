@@ -31,6 +31,7 @@ final class WorkshopVisualQa {
   private static volatile BlockPos bank;
   private static Object lastSwing;
   private static int swings;
+  private static volatile GraftingReachQa reach;
 
   /** Supply fresh exhibits and aim the player. All operations, including linking the rod,
    * go through native clicks. Freeze while framing the altar and placing loose orbs. */
@@ -107,7 +108,7 @@ final class WorkshopVisualQa {
       case "parts" -> {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
-        for (int slot = 0; slot < 2; slot++)
+        for (int slot = 0; slot < 3; slot++)
           player.getInventory().setItem(slot, StrengthViseTests.target());
         player.inventoryMenu.broadcastChanges();
       }
@@ -127,6 +128,9 @@ final class WorkshopVisualQa {
         switch (mark) {
           case "front" -> RegionalVisualQa.look(player, base.add(0,3.52,8.44), base.add(0,3.16,0));
           case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
+          // Look across the fore/aft swing from beside the Witness Stone.
+          // The low eye sees the shoulder inside both cheeks, including the far return.
+          case "underside" -> RegionalVisualQa.look(player, base.add(1.85,.8,0), base.add(0,2,0));
           case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
           case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
           default -> throw new IllegalArgumentException(mark);
@@ -138,6 +142,17 @@ final class WorkshopVisualQa {
 
   /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
   static void treatment(ServerPlayer player, String mark) {
+    if (mark.startsWith("reach-")) {
+      if (mark.startsWith("reach-setup-")) {
+        at = player.blockPosition().above(7);
+        reach = new GraftingReachQa(player, at, Direction.valueOf(mark.substring("reach-setup-".length())));
+        aim = null;
+      } else {
+        aim = reach.aim(mark.substring("reach-".length()));
+      }
+      scene = "treatment_" + mark;
+      return;
+    }
     if (at == null) at = player.blockPosition().north(5);
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
@@ -148,6 +163,13 @@ final class WorkshopVisualQa {
         var tip = bath ? StrengthViseTests.target() : CreativeAncientParts.variants().getFirst();
         for (int slot = 0; slot < 2; slot++) player.getInventory().setItem(slot, tip.copy());
         player.inventoryMenu.broadcastChanges();
+      }
+      case "cinder-stud" -> {
+        // Sight the real upper-left selector at model (11,28,-6) from the ground.
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        aim = at.offset(1,1,0);
+        player.connection.teleport(base.x + 11./16, base.y, base.z + 2.35, 180, -3.77F);
       }
       case "target", "lens", "stamp", "button", "crouch" -> {
         player.setGameMode(GameType.SURVIVAL);
@@ -650,6 +672,17 @@ final class WorkshopVisualQa {
     scene = action;
   }
 
+  private static JsonObject cinderPart(ItemStack stack) {
+    var part = new JsonObject();
+    if (stack.isEmpty()) return part;
+    var find = ComponentWork.find(stack);
+    part.addProperty("part", find == null ? "" : find.name());
+    part.addProperty("quality", ArtifactQuality.score(stack));
+    part.addProperty("actions", ComponentWork.state(stack).getIntOr("Actions", 0));
+    part.add("rolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(stack)));
+    return part;
+  }
+
   static void observe(Minecraft mc, JsonObject state) {
     if ("bell_place".equals(scene) && mc.player != null) {
       state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit
@@ -718,6 +751,7 @@ final class WorkshopVisualQa {
       state.addProperty("wyrmLava", inv.countItem(Items.LAVA_BUCKET));
     }
     state.addProperty("shopScene", scene);
+    if (scene != null && scene.startsWith("treatment_reach-")) reach.observe(mc, state);
     state.addProperty("shopTps", mc.level.tickRateManager().tickrate());
     state.addProperty("shopHudHidden", mc.gui.hud.isHidden());
     state.addProperty("shopXP", AnvilExperience.available(mc.player));
@@ -778,6 +812,12 @@ final class WorkshopVisualQa {
     var rolls = ArtifactModifiers.read(p.target);
     if (be.kind() == WorkshopKind.TRANSFER) {
       var hand = mc.player.getMainHandItem();
+      if (be.layout() == 1 && be.design() == 0) {
+        state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
+        state.add("cinderTarget", cinderPart(p.target));
+        state.add("cinderDonor", cinderPart(p.donor));
+        state.add("cinderHand", cinderPart(hand));
+      }
       state.addProperty("shopTargetCount", p.target.getCount());
       state.addProperty("shopDonorCount", p.donor.getCount());
       state.addProperty("shopRolls", rolls.size());

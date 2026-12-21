@@ -58,7 +58,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     key('F1')
     mark('parts')
     clips = {}
-    for slot, angle in enumerate(('front', 'side'), 1):
+    for slot, angle in enumerate(('front', 'side', 'underside'), 1):
         key(slot)
         mark('stump', shopControl='TARGET', bellHandRolls=2, shopTarget=False)
         if slot == 1:
@@ -91,9 +91,11 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             offset = wave.stat().st_size if wave.is_file() else 0
             time.sleep(.5)
             mark('resume', bellFrozen=False, shopPhase=5)
-            for ticks, label in ((140, 'lift'), (108, 'strike'), (90, 'return')):
-                wait_for(lambda s: s.get('shopPhase') == 5 and s.get('shopTicks', 168) <= ticks, label)
-                capture('bell-' + angle + '-' + label, 0)
+            # Leave the close-up free of X11 still grabs during the three strikes.
+            if angle != 'underside':
+                for ticks, label in ((140, 'lift'), (108, 'strike'), (90, 'return')):
+                    wait_for(lambda s: s.get('shopPhase') == 5 and s.get('shopTicks', 168) <= ticks, label)
+                    capture('bell-' + angle + '-' + label, 0)
             expect(shopPhase=0, shopTicks=0, shopTarget=True, bellTargetRolls=1)
             capture('bell-' + angle + '-settled', .8)
         key('F1')
