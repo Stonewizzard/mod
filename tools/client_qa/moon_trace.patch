@@ -1,0 +1,12 @@
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -139,4 +139,9 @@
+       var moon = be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2
+           ? MoonfallMotion.sample(phase, t, p.fluid, Math.abs(units)) : null;
++      if (moon != null) {
++        System.out.println("MOON_DRAW " + System.identityHashCode(be) + " " + phase + " " + ticks + " " + units
++            + " " + now + " " + partial + " " + elapsed + " " + (60 * t) + " " + moon.impact()
++            + " " + be.getLevel().tickRateManager().isFrozen());
++      }
+       // The selector resets when the offering settles. Keep the light on its permanent
+       // realm until the item leaves the plinth, without changing the next preview.

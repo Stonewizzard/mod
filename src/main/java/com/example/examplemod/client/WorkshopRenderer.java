@@ -103,7 +103,10 @@ public final class WorkshopRenderer
   private static final class Motion {
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
+    private int stored, measures;
     private long update, left = -100, right = -100;
+    private boolean resuming;
+    private float lastElapsed;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
       boolean forge = be.kind() == WorkshopKind.FOUNDRY;
@@ -117,8 +120,22 @@ public final class WorkshopRenderer
       if (be.kind() == WorkshopKind.STILL) {
         if (batch == null) batch = new MoonfallMotion.Batch();
         units = batch.signedUnits(p);
+        // A second batch can first appear at the same countdown if we missed idle.
+        // Its drops start at this snapshot, even if the old clock is two ticks ahead.
+        if (stored != p.fluid || measures != units) {
+          update = now;
+          lastElapsed = 0;
+        }
+        stored = p.fluid;
+        measures = units;
       }
-      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
+      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) {
+        // An interaction can send a one-tick update between regular packets.
+        // Carry only the portion of a still's prediction that is still ahead.
+        lastElapsed = be.kind() == WorkshopKind.STILL && phase == visible && ticks > p.ticks
+            ? Math.max(0, lastElapsed - (ticks - p.ticks)) : 0;
+        update = now;
+      }
       phase = visible;
       ticks = p.ticks;
       heat = p.heat;
@@ -126,7 +143,25 @@ public final class WorkshopRenderer
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       ValveClock valve = forge ? WyrmValves.clock(be, now) : null;
       if (valve != null) valve.observe(phase, ticks, rate, now, partial);
-      float elapsed = Math.clamp(now - update + partial, 0F, 2F);
+      // A frozen server can still correct the client's game time. The still
+      // must wait for the actual landing tick even if the client jumps ahead.
+      boolean frozenStill = be.kind() == WorkshopKind.STILL && be.getLevel() != null
+          && be.getLevel().tickRateManager().isFrozen();
+      // On the first frame after /tick unfreeze, the client can still report
+      // the frozen value 1 before resuming fractional ticks in that same tick.
+      if (frozenStill) {
+        update = now;
+        lastElapsed = 0;
+        resuming = true;
+      } else if (partial < 1) {
+        resuming = false;
+      }
+      float elapsed = Math.clamp(now - update + (resuming ? 0 : partial), 0F, 2F);
+      // A time correction must not undo a contact within one server snapshot.
+      if (be.kind() == WorkshopKind.STILL) {
+        elapsed = Math.max(elapsed, lastElapsed);
+        lastElapsed = elapsed;
+      }
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));

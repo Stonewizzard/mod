@@ -1,0 +1,15 @@
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -160,4 +160,5 @@
+     var base = Vec3.atBottomCenterOf(at);
+     switch (mark) {
++      case "moon_match" -> new MoonReturnProbe(player, at);
+       case "bath", "archive" -> {
+         boolean bath = mark.equals("bath");
+@@ -832,4 +833,6 @@
+       var renderer = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+       if (renderer != null) {
++        state.addProperty("moonFrozen", mc.level.tickRateManager().isFrozen());
++        state.addProperty("moonClock", mc.level.getGameTime());
+         state.addProperty("moonController", System.identityHashCode(be));
+         state.addProperty("moonRenderer", System.identityHashCode(renderer));
