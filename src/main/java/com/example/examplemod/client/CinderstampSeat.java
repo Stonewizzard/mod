@@ -12,14 +12,15 @@ final class CinderstampSeat implements Consumer<Vector3fc> {
   private static final float EPSILON = .00001F;
   private int corners;
   private boolean slab = true;
-  private float bottom = Float.POSITIVE_INFINITY;
+  private float front = Float.POSITIVE_INFINITY, back = Float.POSITIVE_INFINITY;
 
   static float edge(ItemStack part, ItemStackRenderState item) {
     if (item == null || !part.is(ReconstructionContent.BRIDGE.get())) return Float.NaN;
     var seat = new CinderstampSeat();
     item.visitExtents(seat);
     // Leave custom 3D models and missing extrusion data at their authored heights.
-    return seat.slab && seat.corners == 255 && Float.isFinite(seat.bottom) ? seat.bottom : Float.NaN;
+    return seat.slab && seat.corners == 255 && Math.abs(seat.front - seat.back) <= EPSILON
+        ? seat.front : Float.NaN;
   }
 
   @Override public void accept(Vector3fc v) {
@@ -32,7 +33,8 @@ final class CinderstampSeat implements Consumer<Vector3fc> {
       corners |= 1 << corner;
     } else {
       // Side edges follow the generated perimeter and extend to both depth planes.
-      bottom = Math.min(bottom, v.y());
+      if (v.z() > 0) front = Math.min(front, v.y());
+      else back = Math.min(back, v.y());
     }
   }
 

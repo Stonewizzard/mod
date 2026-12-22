@@ -8,7 +8,7 @@ from workshops import record_clip
 
 
 def check_edges(qa):
-    counts = {'bed': 0, 'cup': 0, 'bed_idle': 0, 'cup_idle': 0, 'first': 0, 'second': 0}
+    counts = dict.fromkeys(('bed', 'cup', 'bed_idle', 'cup_idle', 'tipping', 'flow', 'first', 'second', 'return'), 0)
     for line in (qa / 'client.log').read_text(errors='replace').splitlines():
         if not line.startswith('PRESS_EDGE '):
             continue
@@ -18,6 +18,11 @@ def check_edges(qa):
         part, level = ('bed', 16) if x == 0 else ('cup', 29)
         assert abs(bottom - level) < .0001, line
         counts[part + ('_idle' if tick < 0 else '')] += 1
+        if part == 'bed' and 30 < tilt < 90:
+            if 8 < tick < 19:
+                counts['tipping'] += 1
+            if 44 < tick < 50:
+                counts['return'] += 1
         if part == 'bed' and 19 <= tick <= 44:
             assert abs(tilt - 90) < .001 and abs(top - 16.625) < .0001, line
             if 29 <= tick <= 30:
@@ -26,6 +31,7 @@ def check_edges(qa):
                 counts['second'] += 1
         if part == 'cup' and 9 <= tick <= 10.5:
             assert top > 31, line
+            counts['flow'] += 1
     assert all(counts.values()), counts
     return counts
 
