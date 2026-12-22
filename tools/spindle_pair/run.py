@@ -35,11 +35,11 @@ def check(ok, reason):
         raise RuntimeError(reason)
 
 
-def save_crash_reports(stage, name, folder):
+def save_crash_reports(stage, name, folder, results):
     # Keep the failing native thread and stack. Omit HotSpot's process/environment dump.
     for path in [*folder.glob('hs_err_pid*.log'), *folder.glob('crash-reports/*.txt')]:
         report = path.read_text(errors='replace').split('---------------  P R O C E S S  ---------------', 1)[0]
-        dest = RESULTS / f'{stage}-{name}-{path.name}'
+        dest = results / f'{stage}-{name}-{path.name}'
         dest.write_text(report)
         print(f'Saved {dest.name}', flush=True)
 
@@ -163,7 +163,9 @@ def series_report(server, clients, token, releases):
     return records
 
 
-def stage_run(stage, world, launches, token, recording=None, releases=1, veto=False):
+def stage_run(stage, world, launches, token, recording=None, releases=1, veto=False, *,
+              players=PLAYERS, options=OPTIONS, results=None, audit=None):
+    results = RESULTS if results is None else results
     logs = {}
     children = {}
     ready = world / f'armed-{stage}'
@@ -213,14 +215,14 @@ simulation-distance=3
             args.append('-Dpair.veto=true')
         if recording and not server:
             args.append('-Dpair.record=true')
-            if name == PLAYERS[0]:
+            if name == players[0]:
                 recording.owner_audio(env)
         args.extend(launches['Server' if server else 'Client'])
         if not server:
-            (folder / 'options.txt').write_text(OPTIONS + ('soundCategory_music:0.0\n' if recording else ''))
+            (folder / 'options.txt').write_text(options + ('soundCategory_music:0.0\n' if recording else ''))
             args += ['--username', name, '--offlineDeveloperMode', '--width', '640', '--height', '360',
                      '--quickPlayMultiplayer', f'127.0.0.1:{port}']
-        logs[name] = RESULTS / f'{stage}-{name}.log'
+        logs[name] = results / f'{stage}-{name}.log'
         with logs[name].open('wb') as output:
             children[name] = subprocess.Popen(args, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output,
                                               stderr=subprocess.STDOUT, start_new_session=True)
@@ -250,27 +252,30 @@ simulation-distance=3
         launch('server')
         wait_until(lambda recent: f'PAIR_LISTENING {stage}' in recent, 300)
         # Avoid concurrent native library extraction. Both players stay connected for the trial.
-        first, second = PLAYERS
+        first, second = players
         launch(first)
         wait_until(lambda _: f'PAIR_CONNECTED stage={stage} user={first} ' in read(first), 300)
         launch(second)
         if recording:
-            wait_until(lambda _: all(ready.with_suffix('.window.' + name).exists() for name in PLAYERS), 300, .1)
+            wait_until(lambda _: all(ready.with_suffix('.window.' + name).exists() for name in players), 300, .1)
             recording.start()
             ready.with_suffix('.recording').touch()
         wait_until(lambda recent: f'PAIR_END stage={stage} ' in recent, 420, .05 if recording else 1)
         if recording:
             recording.stop()
         check(children['server'].wait(timeout=100) == 0, 'Unclean dedicated shutdown')
-        for name in PLAYERS:
+        for name in players:
             check(children[name].wait(timeout=75) == 0, f'Unclean client exit for {name}')
-        clients = {name: read(name) for name in PLAYERS}
-        result = (series_report(read('server'), clients, token, releases) if releases > 1
-                  else report(stage, read('server'), clients, token, veto))
+        clients = {name: read(name) for name in players}
+        if audit:
+            result = audit(read('server'), clients, str(token))
+        else:
+            result = (series_report(read('server'), clients, token, releases) if releases > 1
+                      else report(stage, read('server'), clients, token, veto))
         if recording:
-            if stage == 3 or releases > 1:
-                (RESULTS / f'{stage}-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
-            recording.export(read(first), SHOTS[stage])
+            if stage == 3 or releases > 1 or audit:
+                (results / f'{stage}-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
+            recording.export(read(first), [] if audit else SHOTS[stage])
         print(json.dumps(result), flush=True)
         return result
     except BaseException:
@@ -288,7 +293,7 @@ simulation-distance=3
                 proc.kill()
                 proc.wait()
         for name in logs:
-            save_crash_reports(stage, name, world / name)
+            save_crash_reports(stage, name, world / name, results)
         if recording:
             recording.stop()
 

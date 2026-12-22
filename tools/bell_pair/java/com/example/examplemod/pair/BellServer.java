@@ -1,0 +1,284 @@
+package com.example.examplemod.pair;
+
+import static com.example.examplemod.pair.BellTrip.*;
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
+
+import com.example.examplemod.*;
+import com.google.gson.Gson;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.server.players.UserWhiteListEntry;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/** Dedicated pair fixture. Only setup can position the players or supply their items and XP. */
+@EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.DEDICATED_SERVER)
+public final class BellServer {
+  // The two controls span multiple cells. Test the actual packet location in sixteenths facing South.
+  private static final AABB STUMP = new AABB(-17, 0, -7, 17, 14, 27).inflate(.0001);
+  private static final AABB WITNESS = new AABB(33, 0, -11, 57, 57, 10).inflate(.0001);
+  private static ServerPlayer a, b, winner;
+  private static WorkshopBlockEntity bell;
+  private static ItemStack input, result;
+  private static final Set<ServerPlayer> users = new HashSet<>();
+  private static final Map<String, Long> raceTicks = new LinkedHashMap<>();
+  private static final List<Integer> strikes = new ArrayList<>();
+  private static String step = "";
+  private static int ticks, settled, elapsed, busyAt;
+
+  private static void require(boolean condition, String message) {
+    if (!condition) throw new IllegalStateException("BELL_PAIR_FAIL " + step + ": " + message);
+  }
+
+  private static InetSocketAddress socket(ServerPlayer player) {
+    var connection = player.connection.getConnection();
+    require(connection.isConnected() && !connection.isMemoryConnection(), "Missing TCP connection");
+    var peer = (InetSocketAddress) connection.getRemoteAddress();
+    require(peer.getAddress().isLoopbackAddress(), "Expected loopback peer");
+    return peer;
+  }
+
+  private static void cue(String next) throws IOException {
+    step = next;
+    users.clear();
+    settled = 0;
+    Files.writeString(flag(".tmp"), step);
+    Files.move(flag(".tmp"), flag(""), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    System.out.println("PAIR_CUE " + step);
+  }
+
+  private static boolean bothSaw() {
+    return Files.exists(flag("." + step + "." + A)) && Files.exists(flag("." + step + "." + B));
+  }
+
+  private static void setup(ServerLevel level) {
+    for (var pos : BlockPos.betweenClosed(BED.offset(-10, -1, -10), BED.offset(10, -1, 10)))
+      level.setBlock(pos.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+    bell = WorkshopPattern.build(level, BED, Direction.SOUTH, WorkshopKind.BELL, 0);
+    input = tip();
+    require(ArtifactModifiers.read(input).size() == 2 && ComponentWork.locked(input).isEmpty(),
+        "Expected two unlocked rolls");
+    for (var player : new ServerPlayer[]{a, b}) {
+      player.getInventory().clearContent();
+      if (player == a) player.getInventory().setItem(0, input.copy());
+      player.giveExperiencePoints(player == a ? 27 : 11);
+      player.inventoryMenu.broadcastChanges();
+      var feet = stand(player.getPlainTextName());
+      player.setDeltaMovement(Vec3.ZERO);
+      require(player.teleportTo(level, feet.x, feet.y, feet.z, Set.of(), Direction.NORTH.toYRot(), 0, true),
+          "Could not set initial stance");
+    }
+  }
+
+  private static boolean grounded(ServerPlayer player) {
+    return player.onGround() && player.position().distanceToSqr(stand(player.getPlainTextName())) < .000001;
+  }
+
+  // Reconstruct the only allowed edit from the surviving original roll. Never run a second annulment.
+  private static ItemStack expected(ItemStack actual) {
+    var rolls = ArtifactModifiers.read(actual);
+    require(rolls.size() == 1 && ArtifactModifiers.read(input).contains(rolls.getFirst()), "Wrong remaining roll");
+    var stack = input.copy();
+    var data = stack.get(DataComponents.CUSTOM_DATA).copyTag();
+    data.put(ArtifactModifiers.KEY, ArtifactModifiers.writeRolls(data.getCompoundOrEmpty(ArtifactModifiers.KEY), rolls));
+    var work = ComponentWork.state(input);
+    work.putInt("Version", 1);
+    work.putInt("Actions", 1);
+    work.putString("LastAction", "One unlocked modifier annulled");
+    data.put(ComponentWork.KEY, work);
+    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+    stack.set(DataComponents.LORE, new ItemLore(PickaxeTooltips.piece(stack)));
+    return stack;
+  }
+
+  @SubscribeEvent
+  public static void drop(EntityJoinLevelEvent e) {
+    if (input != null && e.getEntity() instanceof ItemEntity drop)
+      require(!drop.getItem().is(input.getItem()), "Component appeared on the ground");
+  }
+
+  @SubscribeEvent
+  public static void strike(PlayLevelSoundEvent e) {
+    if (bell == null || e.getLevel() != bell.getLevel()
+        || e.getSound() == null || e.getSound().value() != SoundEvents.BELL_BLOCK) return;
+    int at = 168 - bell.process().ticks;
+    int index = strikes.size();
+    require(e instanceof PlayLevelSoundEvent.AtPosition hit && hit.getPosition().equals(Vec3.atCenterOf(BED.above(2)))
+        && index < 3 && at == 61 + 17 * index && at == elapsed
+        && e.getSource() == SoundSource.BLOCKS && e.getNewPitch() == .772F
+        && e.getNewVolume() == (index == 0 ? .90F : index == 1 ? .57F : .32F),
+        "Unexpected strike " + (index + 1) + " at " + at);
+    strikes.add(at);
+    System.out.printf("PAIR_STRIKE tick=%d volume=%s pitch=%s%n", at, e.getNewVolume(), e.getNewPitch());
+  }
+
+  private static void checkItem(WorkshopProcess p) {
+    var exact = result == null ? input : result;
+    var holder = step.equals("LOAD") && users.isEmpty() ? a : winner;
+    require(p.donor.isEmpty() && p.hot.isEmpty() && p.cold.isEmpty()
+        && (holder == null ? ItemStack.matches(p.target, exact) : p.target.isEmpty()), "Wrong stump inventory");
+    for (var player : new ServerPlayer[]{a, b}) {
+      boolean holding = holder == player;
+      var hand = player.getMainHandItem();
+      require(player.getInventory().countItem(input.getItem()) == (holding ? 1 : 0)
+          && (holding ? ItemStack.matches(hand, exact) : hand.isEmpty()) && player.getOffhandItem().isEmpty(),
+          "Wrong inventory for " + player.getPlainTextName());
+    }
+  }
+
+  @SubscribeEvent
+  public static void use(PlayerInteractEvent.RightClickBlock e) {
+    if (bell == null) return;
+    var player = (ServerPlayer) e.getEntity();
+    var p = bell.process();
+    var hit = e.getHitVec().getLocation();
+    boolean crouch = step.equals("REFUSE") || step.equals("CONFIRM");
+    var control = crouch || step.equals("PREVIEW") ? WITNESS : STUMP;
+    require(e.getHand() == MAIN_HAND && grounded(player) && player.isShiftKeyDown() == crouch
+        && hit.distanceTo(player.getEyePosition()) <= player.blockInteractionRange() + .0001
+        && control.contains(hit.subtract(Vec3.atBottomCenterOf(BED)).scale(16)),
+        "Wrong hand, stance, reach or control " + player.getPlainTextName() + " " + hit);
+    require(switch (step) {
+      case "LOAD", "PREVIEW", "CONFIRM" -> player == a;
+      case "REFUSE", "BUSY" -> player == b;
+      case "RACE" -> player == a || player == b;
+      default -> false;
+    }, "Unexpected use by " + player.getPlainTextName());
+    // This event precedes the block handler. The second racer must still use an empty hand
+    // and see the first player's completed transfer, even if both packets landed in one tick.
+    checkItem(p);
+    require(users.add(player), "Duplicate use by " + player.getPlainTextName());
+    if (step.equals("BUSY")) {
+      require(p.phase == WorkshopProcess.TREAT && p.ticks > 0 && p.ticks < 168, "Missed ringing bell");
+      busyAt = 168 - p.ticks;
+    }
+    if (step.equals("RACE")) {
+      require(p.phase == WorkshopProcess.IDLE && p.ticks == 0, "Competed before settling");
+      if (winner == null) winner = player;
+      raceTicks.put(player.getPlainTextName(), player.level().getGameTime());
+    }
+    System.out.printf("BELL_USE %s %s%n", step, player.getPlainTextName());
+  }
+
+  // Queued packets have run, but the level has not advanced. Observe 168 on confirmation,
+  // every positive count exactly once, then the idle frame at zero.
+  private static void checkProcess(WorkshopProcess p) {
+    if (step.equals("CONFIRM") && users.contains(a)) result = expected(p.target);
+    checkItem(p);
+    if (result != null && elapsed < 168) {
+      require(p.phase == WorkshopProcess.TREAT && p.duration == 168 && p.choice == 16
+          && p.ticks == 168 - elapsed, "Invalid countdown at " + elapsed + ", remaining " + p.ticks);
+      elapsed++;
+    } else {
+      require(p.phase == WorkshopProcess.IDLE && p.ticks == 0 && p.duration == 0
+          && p.choice == (p.target.isEmpty() ? 0 : 16), "Unexpected idle state");
+      if (result != null) require(strikes.size() == 3 && busyAt > 0, "Missing strike or busy use");
+    }
+  }
+
+  @SubscribeEvent
+  public static void tick(ServerTickEvent.Pre event) throws IOException {
+    if (STAGE == 0 || step.equals("STOP")) return;
+    var server = event.getServer();
+    var level = server.overworld();
+    var list = server.getPlayerList();
+    if (step.isEmpty()) {
+      require(STAGE == 1 && server.isDedicatedServer() && server.getLocalIp().equals("127.0.0.1"),
+          "Expected private single-boot server");
+      var allowed = list.getWhiteList();
+      require(list.isUsingWhitelist(), "Expected active allowlist");
+      for (String name : new String[]{A, B}) {
+        var profile = NameAndId.createOffline(name);
+        allowed.add(new UserWhiteListEntry(profile));
+        require(allowed.isWhiteListed(profile), "Missing test profile " + name);
+      }
+      require(allowed.getEntries().size() == 2, "Unexpected allowlist entry");
+      level.setChunkForced(0, 0, true);
+      level.getChunk(0, 0);
+      step = "JOIN";
+      System.out.println("PAIR_LISTENING " + STAGE);
+    }
+    if (step.equals("JOIN")) {
+      a = list.getPlayerByName(A);
+      b = list.getPlayerByName(B);
+      if (a == null || b == null || !a.connection.hasClientLoaded() || !b.connection.hasClientLoaded()) return;
+      if (++ticks < 40) return;
+      require(!socket(a).equals(socket(b)) && !a.getUUID().equals(b.getUUID()), "Need independent clients");
+      System.out.printf("PAIR_BEGIN stage=%d players=%s,%s peers=%s,%s%n", STAGE, a.getUUID(), b.getUUID(), socket(a), socket(b));
+      setup(level);
+      step = "GROUND";
+      return;
+    }
+    var clock = server.tickRateManager();
+    require(++ticks < 1800 && list.getPlayerCount() == 2 && list.getPlayerByName(A) == a
+        && list.getPlayerByName(B) == b, "Timed out or player left");
+    require(level.getBlockEntity(BED) == bell && bell.formed() && bell.front() == Direction.SOUTH
+        && bell.kind() == WorkshopKind.BELL && !clock.isFrozen() && !clock.isSprinting() && clock.tickrate() == 20,
+        "Lost formed Bell or normal clock");
+    require(a.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && b.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
+        && AnvilExperience.available(a) == 27 && AnvilExperience.available(b) == 11, "Lost Survival or XP");
+    if (step.equals("GROUND")) {
+      if (!grounded(a) || !grounded(b)) return;
+      cue("LOAD");
+    }
+    require(grounded(a) && grounded(b), "Lost stance");
+    var p = bell.process();
+    checkProcess(p);
+    switch (step) {
+      case "LOAD" -> { if (users.contains(a)) cue("PREVIEW"); }
+      case "PREVIEW" -> { if (users.contains(a)) cue("REFUSE"); }
+      case "REFUSE" -> { if (users.contains(b) && ++settled >= 20) cue("CONFIRM"); }
+      case "CONFIRM" -> { if (users.contains(a)) cue("BUSY"); }
+      case "BUSY" -> { if (users.contains(b)) cue("WATCH"); }
+      case "WATCH" -> { if (p.ticks == 0 && bothSaw()) cue("RACE"); }
+      case "RACE" -> {
+        if (users.size() < 2) return;
+        Files.createFile(flag(".winner." + winner.getPlainTextName()));
+        cue("DONE");
+      }
+      case "DONE" -> {
+        if (!bothSaw() || ++settled < 20) return;
+        int held = a.getInventory().countItem(input.getItem()) + b.getInventory().countItem(input.getItem());
+        var drops = level.getEntitiesOfClass(ItemEntity.class, AREA, item -> item.getItem().is(input.getItem()));
+        require(held == 1 && drops.isEmpty() && p.target.isEmpty(), "Invalid final inventory");
+        System.out.println("BELL_RESULT " + new Gson().toJson(Map.of(
+            "winner", winner.getPlainTextName(), "ticks", elapsed, "strikes", strikes,
+            "xp", List.of(AnvilExperience.available(a), AnvilExperience.available(b)),
+            "mark", marker(), "held", held, "drops", drops.size(),
+            "survivor", ArtifactModifiers.read(result).getFirst().id(), "busyAt", busyAt, "raceTicks", raceTicks)));
+        System.out.println("PAIR_END stage=" + STAGE + " bell");
+        step = "STOP";
+        server.halt(false);
+      }
+    }
+  }
+}
