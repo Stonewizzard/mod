@@ -4,8 +4,10 @@ import static com.example.examplemod.WorkshopPort.*;
 import static com.example.examplemod.WorkshopProcessTests.*;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
+import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,12 +16,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 
 /** Approval is temporary, but the result must survive all three strikes and any interruption. */
@@ -87,6 +94,75 @@ final class BellProcessTests {
         && drops.size() == 1 && ItemStack.matches(committed, drops.getFirst().getItem()),
         "Breaking the ringing bell returns the committed result exactly once");
     drops.getFirst().discard();
+    contestedStump(h, pos);
+  }
+
+  private static void contestedStump(GameTestHelper h, BlockPos pos) {
+    var level = h.getLevel();
+    var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.BELL, 0);
+    var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "BellFirst"));
+    var second = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "BellSecond"));
+    first.setGameMode(GameType.SURVIVAL);
+    second.setGameMode(GameType.SURVIVAL);
+    var part = StrengthViseTests.target();
+    first.setItemInHand(MAIN_HAND, part.copy());
+    click(h, be, first, TARGET, false);
+    click(h, be, first, PULL, false);
+
+    // The same stack still matches the preview byte for byte. Lifting it must revoke approval.
+    click(h, be, second, TARGET, false);
+    check(h, be.process().target.isEmpty() && ItemStack.matches(second.getMainHandItem(), part),
+        "Lift the reviewed part from the shared stump");
+    click(h, be, second, TARGET, false);
+    click(h, be, first, PULL, true);
+    check(h, be.process().phase == WorkshopProcess.IDLE && ItemStack.matches(be.process().target, part),
+        "Replacing an identical part requires fresh approval");
+    click(h, be, first, PULL, false);
+    click(h, be, second, PULL, true);
+    check(h, be.process().phase == WorkshopProcess.IDLE, "Only the reviewer may confirm");
+    click(h, be, first, PULL, true);
+    var committed = be.process().target.copy();
+    check(h, be.process().ticks == 168 && ArtifactModifiers.read(committed).size() == 1
+        && ComponentWork.state(committed).getIntOr("Actions", 0) == 1, "Commit one annulment");
+
+    for (int i = 0; i < 167; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    be = WorkshopProcessTests.reload(h, be);
+    click(h, be, second, TARGET, false);
+    click(h, be, second, PULL, false);
+    click(h, be, second, PULL, true);
+    check(h, be.process().ticks == 1 && be.process().phase == WorkshopProcess.TREAT
+        && second.getMainHandItem().isEmpty() && ItemStack.matches(be.process().target, committed),
+        "Reload with one tick left must prevent early collection or another annulment");
+    WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+    click(h, be, second, TARGET, false);
+    click(h, be, first, TARGET, false);
+    check(h, be.process().target.isEmpty() && ItemStack.matches(second.getMainHandItem(), committed)
+        && first.getMainHandItem().isEmpty(), "Only the first pickup gets the committed part");
+    check(h, level.destroyBlock(pos, true) && level.getBlockEntity(pos) == null
+        && first.getInventory().countItem(part.getItem()) == 0
+        && second.getInventory().countItem(part.getItem()) == 1
+        && level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2),
+            e -> e.getItem().is(part.getItem())).isEmpty(), "No extra part on teardown");
+  }
+
+  // Use the same ground positions and view angles as the native Bell route.
+  private static void click(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player,
+      WorkshopPort port, boolean confirm) {
+    var pos = be.getBlockPos();
+    boolean stump = port == TARGET;
+    player.snapTo(pos.getX() + .5 + (stump ? 0 : 44./16), pos.getY(), pos.getZ() + .5 + 3.4,
+        180, stump ? 27 : -9);
+    player.setShiftKeyDown(confirm);
+    player.setPose(confirm ? Pose.CROUCHING : Pose.STANDING);
+    var eye = player.getEyePosition();
+    var end = eye.add(player.getLookAngle().scale(player.blockInteractionRange()));
+    var hit = h.getLevel().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getType() == HitResult.Type.BLOCK && WorkshopTests.aimedControl(be, hit) == port,
+        "Reach " + port + " while " + player.getPose() + ", got " + hit);
+    check(h, player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), MAIN_HAND, hit)
+        .consumesAction(), "Route the click through " + hit.getBlockPos());
+    player.setShiftKeyDown(false);
+    player.setPose(Pose.STANDING);
   }
 
   // Sample between server ticks too. The square lower weight used to clip the

@@ -150,7 +150,7 @@ final class WorkshopBankTests {
     player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
   }
 
-  private static BlockEntity reload(GameTestHelper h, BlockEntity old) {
+  static BlockEntity reload(GameTestHelper h, BlockEntity old) {
     var level = h.getLevel();
     var registry = level.registryAccess();
     var copy = BlockEntity.loadStatic(old.getBlockPos(), old.getBlockState(), old.saveWithFullMetadata(registry), registry);
@@ -159,7 +159,7 @@ final class WorkshopBankTests {
     return copy;
   }
 
-  private static void tick(ServerLevel level, WorkshopBlockEntity be, int count) {
+  static void tick(ServerLevel level, WorkshopBlockEntity be, int count) {
     for (int i = 0; i < count; i++) WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
   }
 
