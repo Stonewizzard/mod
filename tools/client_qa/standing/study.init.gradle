@@ -1,0 +1,9 @@
+// Compile only the disposable player-view harness for this one development run.
+if (System.getenv('PLAYER_VIEW') != '1' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the player-view client QA launcher')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/player-view'])
+    }
+}

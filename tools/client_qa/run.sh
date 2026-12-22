@@ -58,7 +58,17 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
-./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
+qa_args=()
+if [[ "${PLAYER_VIEW:-}" = 1 ]]; then
+    mkdir -p build/player-view
+    cp -R src/main/java/. build/player-view/
+    patch -d build/player-view -p1 --batch --fuzz=0 < tools/client_qa/standing/observe.patch
+    cp -R tools/client_qa/standing/com build/player-view/
+    echo 'showSubtitles:false' >> run/visual-qa/options.txt
+    echo 'autoJump:false' >> run/visual-qa/options.txt
+    qa_args=(--no-configuration-cache -I tools/client_qa/standing/study.init.gradle)
+fi
+./gradlew "${qa_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
 video_pid=""
@@ -71,7 +81,7 @@ trap cleanup EXIT
 # Keep the five-minute crop recording compact while retaining the live gait at 10 fps.
 preset=ultrafast
 if [ "${CLIENT_QA_SCOPE:-}" = "rootsnout" ]; then preset=veryfast; fi
-if [[ "${CLIENT_QA_SCOPE:-}" != wash_archive && "${CLIENT_QA_SCOPE:-}" != realms_willow && "${CLIENT_QA_SCOPE:-}" != bank_trip && "${CLIENT_QA_SCOPE:-}" != bank_repeat ]]; then
+if [[ "${PLAYER_VIEW:-}" != 1 && "${CLIENT_QA_SCOPE:-}" != wash_archive && "${CLIENT_QA_SCOPE:-}" != realms_willow && "${CLIENT_QA_SCOPE:-}" != bank_trip && "${CLIENT_QA_SCOPE:-}" != bank_repeat ]]; then
     ffmpeg -nostdin -loglevel error -f x11grab -video_size 1280x720 -framerate 10 -i "$DISPLAY" -c:v libx264 -preset "$preset" -crf 30 -pix_fmt yuv420p -y build/client-qa/session.mp4 >build/client-qa/video.log 2>&1 &
     video_pid=$!
 fi

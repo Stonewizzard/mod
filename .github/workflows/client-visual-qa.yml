@@ -115,7 +115,7 @@ jobs:
       matrix:
         workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
-        sightline: ${{ fromJSON(github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
+        sightline: ${{ fromJSON(github.head_ref == 'codex/workshop-player-view' && '["cinder_stance","wyrm_stance","bell_stance","spindle_stance","wash_stance","realm_stance","moon_stance"]' || github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:
@@ -241,14 +241,21 @@ jobs:
         env:
           SIGHTLINE: ${{ matrix.sightline }}
         run: |
-          if [ "$SIGHTLINE" = cinder_reach ]; then
-            echo "CINDER_REACH=1" >> "$GITHUB_ENV"
-            SIGHTLINE=cinder_native
-          fi
+          case "$SIGHTLINE" in
+            cinder_reach)  echo "CINDER_REACH=1" >> "$GITHUB_ENV"; SIGHTLINE=cinder_native ;;
+            cinder_stance) echo "CINDER_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=cinder_native ;;
+            wyrm_stance)   echo "WYRM_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=wyrm ;;
+            bell_stance)   echo "BELL_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=bell ;;
+            spindle_stance) echo "SPINDLE_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=bank_repeat ;;
+            wash_stance)   echo "WASH_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=wash_archive ;;
+            realm_stance)  echo "REALM_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=realms_willow ;;
+            moon_stance)   echo "MOON_STANCE=1" >> "$GITHUB_ENV"; SIGHTLINE=moon_native ;;
+          esac
           echo "CLIENT_QA_SCOPE=$SIGHTLINE" >> "$GITHUB_ENV"
       - name: Drive the actual Minecraft window
         timeout-minutes: 16
         env:
+          PLAYER_VIEW: ${{ endsWith(matrix.sightline, '_stance') && '1' || '0' }}
           CLIENT_QA_SCOPE: ${{ matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'

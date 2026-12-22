@@ -1,0 +1,217 @@
+--- a/com/example/examplemod/client/BankTripVisualQa.java
++++ b/com/example/examplemod/client/BankTripVisualQa.java
+@@ -31,8 +31,15 @@
+   private static Object lastSwing;
+   private static int swings;
++  private static BlockPos stanceCenter;
++  private static volatile SpindleStanceQa stance;
+
+   static void command(ServerPlayer player, String mark) {
+     var level = player.level();
+-    if (mark.equals("setup")) {
++    if (mark.startsWith("stance-")) {
++      if (mark.startsWith("stance-setup-")) {
++        if (stanceCenter == null) stanceCenter = player.blockPosition();
++        stance = new SpindleStanceQa(player, stanceCenter, Direction.valueOf(mark.substring("stance-setup-".length())));
++      } else stance.aim(mark.substring("stance-".length()));
++    } else if (mark.equals("setup")) {
+       tree = player.blockPosition().north(5).west(4);
+       bed = tree.east(8);
+@@ -124,4 +131,10 @@
+     String mark = scene;
+     if (mark == null || mc.level == null || mc.player == null) return;
++    if (mark.startsWith("stance-")) {
++      var snapshot = new JsonObject();
++      stance.observe(mc, snapshot);
++      state.add("stanceProof", snapshot);
++      return;
++    }
+     state.addProperty("tripScene", mark);
+     if (mark.startsWith("check-")) state.add("tripProof", proof);
+--- a/com/example/examplemod/client/GraftingReachQa.java
++++ b/com/example/examplemod/client/GraftingReachQa.java
+@@ -27,5 +27,7 @@
+   private final Vec3 stance;
+   private final ItemStack tip = StrengthViseTests.target(), bridge = StrengthViseTests.donor();
+-  private ItemStack output;
++  private ItemStack output, started, loaded, returned;
++  private volatile int round;
++  private int selected;
+   private boolean watching;
+   private volatile int ticks;
+@@ -40,15 +42,9 @@
+       level.setBlock(at.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+     forge = WorkshopPattern.build(level, origin, front, WorkshopKind.TRANSFER, 1);
+-    // Use the existing recovered tip fixture with only its original Mining Speed roll.
+-    var root = tip.get(DataComponents.CUSTOM_DATA).copyTag();
+-    var entries = root.getCompoundOrEmpty(ArtifactModifiers.KEY);
+-    root.put(ArtifactModifiers.KEY, ArtifactModifiers.writeRolls(entries, List.of(ArtifactModifiers.read(tip).getFirst())));
+-    tip.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+-    ArtifactQuality.showRecoveredScore(tip);
+-    PickaxeTooltips.markCurrent(tip);
+     player.setGameMode(GameType.SURVIVAL);
+     player.getInventory().clearContent();
+     player.getInventory().setItem(0, tip.copy());
+     player.getInventory().setItem(1, bridge.copy());
++    player.getInventory().setItem(2, tip.copy());
+     player.inventoryMenu.broadcastChanges();
+     stance = local(-16, 0, -48);
+@@ -88,11 +84,20 @@
+     var p = forge.process();
+     if (p.phase == WorkshopProcess.TREAT) {
+-      if (p.duration != 50 || p.ticks != 50 - ticks || p.choice != 9
+-          || !ItemStack.matches(tip, p.target) || !ItemStack.matches(bridge, p.donor))
++      if (ticks == 0) {
++        selected = p.choice;
++        started = p.target.copy();
++        loaded = p.donor.copy();
++        if (round == 0 && (selected != 0 || !ItemStack.matches(started, tip) || !ItemStack.matches(loaded, bridge))
++            || round == 1 && (selected != 16 || !loaded.isEmpty())
++            || round == 2 && (selected != 8 && selected != 9 || !ItemStack.matches(loaded, tip)))
++          error = "Unexpected recipe for round " + round;
++      }
++      if (p.duration != 50 || p.ticks != 50 - ticks || selected != p.choice
++          || !ItemStack.matches(started, p.target) || !ItemStack.matches(loaded, p.donor))
+         error = "Input or selection changed at tick " + ticks + ", remaining " + p.ticks;
+       ticks++;
+     } else if (ticks != 0) {
+       if (ticks != 50 || p.phase != WorkshopProcess.IDLE || p.ticks != 0 || !p.donor.isEmpty())
+-        error = "Premature completion or leftover bridge";
++        error = "Premature completion or leftover donor";
+       if (output == null) {
+         output = p.target.copy();
+@@ -101,9 +106,16 @@
+         complete = true;
+       } else if (p.target.isEmpty()) {
+-        if (!ItemStack.matches(output, player.getMainHandItem()) || player.getInventory().countItem(tip.getItem()) != 1
+-            || player.getInventory().countItem(bridge.getItem()) != 0)
++        var inventory = player.getInventory();
++        if (!ItemStack.matches(output, player.getMainHandItem()) || inventory.countItem(tip.getItem()) != (round < 2 ? 2 : 1)
++            || inventory.countItem(bridge.getItem()) != 0)
+           error = "Wrong stack or count after collection";
+-        collected = true;
++        returned = output;
++        output = null;
++        ticks = 0;
++        complete = false;
++        collected = ++round == 3;
+       } else if (!ItemStack.matches(output, p.target)) error = "Output changed before collection";
++    } else if (round > 0 && !p.target.isEmpty() && !ItemStack.matches(returned, p.target)) {
++      error = "Did not reseat the previous output";
+     }
+     if (collected || !error.isEmpty()) NeoForge.EVENT_BUS.unregister(this);
+@@ -115,4 +127,5 @@
+     state.addProperty("reachError", error);
+     state.addProperty("reachTicks", ticks);
++    state.addProperty("reachRound", round);
+     state.addProperty("reachDone", complete);
+     state.addProperty("reachCollected", collected);
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -33,8 +33,18 @@
+   private static int swings;
+   private static volatile GraftingReachQa reach;
++  private static volatile BellStanceQa bellStance;
++  private static volatile MoonStanceQa moonStance;
++  private static volatile WashStanceQa wash;
++  private static volatile WyrmStanceQa wyrmStance;
+
+   /** Supply fresh exhibits and aim the player. All operations, including linking the rod,
+    * go through native clicks. Freeze while framing the altar and placing loose orbs. */
+   static void realmsWillow(ServerPlayer player, String mark) {
++    if (mark.startsWith("stance-")) {
++      if (mark.equals("stance-setup")) at = player.blockPosition().north(5);
++      aim = RealmStanceQa.mark(player,at,mark.substring("stance-".length()));
++      scene = "rw_" + mark;
++      return;
++    }
+     if (at == null) at = player.blockPosition().north(5);
+     var level = player.level();
+@@ -99,4 +109,14 @@
+   /** Only the disposable bell route uses these marks. The camera never writes workshop state. */
+   static void bell(ServerPlayer player, String mark) {
++    if (mark.startsWith("stance-")) {
++      if (mark.startsWith("stance-setup-")) {
++        bellStance = new BellStanceQa(player, at, Direction.valueOf(mark.substring("stance-setup-".length())));
++        at = bellStance.origin();
++      } else {
++        bellStance.aim(mark.substring("stance-".length()));
++      }
++      scene = "bell_" + mark;
++      return;
++    }
+     if (mark.equals("place")) at = player.blockPosition().north(5);
+     var base = Vec3.atBottomCenterOf(at);
+@@ -143,4 +163,13 @@
+   /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
+   static void treatment(ServerPlayer player, String mark) {
++    if (mark.startsWith("stance-")) {
++      if (mark.equals("stance-bath") || mark.equals("stance-archive")) {
++        at = player.blockPosition().north(3);
++        wash = new WashStanceQa(player, at, mark.endsWith("bath"));
++        aim = null;
++      } else aim = wash.aim(mark.substring("stance-".length()));
++      scene = "treatment_" + mark;
++      return;
++    }
+     if (mark.startsWith("reach-")) {
+       if (mark.startsWith("reach-setup-")) {
+@@ -209,4 +238,12 @@
+   /** Three real casts on one frame. Freeze only while moving away from the hot valve. */
+   static void wyrm(ServerPlayer player, String mark) {
++    if (mark.startsWith("stance-")) {
++      if (mark.equals("stance-setup")) {
++        wyrmStance = new WyrmStanceQa(player, at);
++        aim = null;
++      } else aim = wyrmStance.aim(mark.substring("stance-".length()));
++      scene = "wyrm_" + mark;
++      return;
++    }
+     var base = Vec3.atBottomCenterOf(at);
+     switch (mark) {
+@@ -381,4 +418,9 @@
+
+   static void command(ServerPlayer p, String action) {
++    if (moonStance != null) {
++      aim = moonStance.look(action);
++      scene = action;
++      return;
++    }
+     if (action.equals("shop_spindle_break")) {
+       openCocoon(p);
+@@ -606,5 +648,13 @@
+     if (action.equals("shop_setup")) level.removeBlock(at.offset(-5, 0, 1), false);
+     if (action.equals("shop_guardian")) level.removeBlock(at.offset(2, 0, 1), false);
+-    if (action.equals("shop_press")) level.removeBlock(at.offset(-2, 0, 1), false);
++    if (action.equals("shop_press")) {
++      level.removeBlock(at.offset(-2, 0, 1), false);
++      if ("moon_native".equals(System.getenv("CLIENT_QA_SCOPE")) && "1".equals(System.getenv("MOON_STANCE"))) {
++        moonStance = new MoonStanceQa(p, at);
++        aim = null;
++        scene = action;
++        return;
++      }
++    }
+     var base = Vec3.atBottomCenterOf(at);
+     var offset = switch (action) {
+@@ -688,4 +738,9 @@
+     var p = be.process();
+     if (be.kind() == WorkshopKind.BELL) {
++      if (bellStance != null && scene != null && scene.startsWith("bell_stance-")) {
++        bellStance.observe(mc, state);
++        state.add("bellTarget", cinderPart(p.target));
++        state.add("bellHand", cinderPart(mc.player.getMainHandItem()));
++      }
+       state.addProperty("bellFrozen", mc.level.tickRateManager().isFrozen());
+       state.addProperty("bellFacing", be.front().name());
+@@ -744,7 +799,10 @@
+       state.addProperty("wyrmWater", inv.countItem(Items.WATER_BUCKET));
+       state.addProperty("wyrmLava", inv.countItem(Items.LAVA_BUCKET));
++      if (scene != null && scene.startsWith("wyrm_stance-")) wyrmStance.observe(mc, state);
+     }
+     state.addProperty("shopScene", scene);
+     if (scene != null && scene.startsWith("treatment_reach-")) reach.observe(mc, state);
++    if (moonStance != null) moonStance.observe(mc, state, be);
++    if (scene != null && scene.startsWith("treatment_stance-")) wash.observe(mc, state, be);
+     state.addProperty("shopTps", mc.level.tickRateManager().tickrate());
+     state.addProperty("shopHudHidden", mc.gui.hud.isHidden());
