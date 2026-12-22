@@ -16,8 +16,12 @@ concurrency:
 jobs:
   two-clients:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/bell-paired-views') ||
-      (github.head_ref == 'codex/bell-paired-views' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/witness-decay') ||
+      (github.head_ref == 'codex/witness-decay' && github.event.pull_request.head.repo.full_name == github.repository)
+    strategy:
+      fail-fast: false
+      matrix:
+        missed: [1, 2]
     runs-on: ubuntu-24.04
     timeout-minutes: 42
     steps:
@@ -40,8 +44,11 @@ jobs:
           done
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install --no-install-recommends -y xvfb xauth ffmpeg mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64
-      - name: Preview the bell, reject the other player, ring and race for the result
+      - name: Return during the swing and race for the single component
         env:
+          BELL_TAPER: '1'
+          BELL_RETURN: approach
+          BELL_LATE: ${{ matrix.missed }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           LP_NUM_THREADS: '2'
           ALSOFT_DRIVERS: 'null'
@@ -53,6 +60,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: witness-stone-multiplayer
+          name: witness-stone-tracked-return-${{ matrix.missed }}
           path: build/bell-pair-results/
           retention-days: 7

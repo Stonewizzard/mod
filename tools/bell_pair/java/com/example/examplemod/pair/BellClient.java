@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.FlipFrameEvent;
 
-/** Two stationary Survival clients. Every use is the current Minecraft crosshair hit. */
+/** Two Survival clients. Every use is the current Minecraft crosshair hit. */
 @EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public final class BellClient {
   private static boolean joined, running, loaded, settled, empty;
@@ -39,7 +39,9 @@ public final class BellClient {
 
   @SubscribeEvent
   public static void extract(ExtractLevelRenderStateEvent e) {
-    if (!running || !(e.getLevel().getBlockEntity(BED) instanceof WorkshopBlockEntity bell)) return;
+    if (!running) return;
+    var bell = e.getLevel().getBlockEntity(BED) instanceof WorkshopBlockEntity be ? be : null;
+    if (LATE && !BellArrival.observe(e, bell) || bell == null) return;
     var p = bell.process();
     if (p.phase == WorkshopProcess.TREAT)
       require(e.getRenderState().blockEntityRenderStates.stream().anyMatch(s -> BED.equals(s.blockPos)),
@@ -48,7 +50,8 @@ public final class BellClient {
   }
 
   @SubscribeEvent
-  public static void flip(FlipFrameEvent e) {
+  public static void flip(FlipFrameEvent e) throws IOException {
+    if (LATE && running) BellArrival.presented(frames + 1);
     var frame = pending;
     if (frame == null) return;
     pending = null;
@@ -114,6 +117,7 @@ public final class BellClient {
         || !bell.formed() || bell.kind() != WorkshopKind.BELL || bell.front() != Direction.SOUTH
         || mc.gameMode.getPlayerMode() != GameType.SURVIVAL || !p.onGround()
         || p.position().distanceToSqr(stand(name)) > .000001) {
+      if (LATE && !first && sent.equals("BUSY") && !BellArrival.home()) return;
       require(!running, "Lost the grounded stance or formed Bell");
       return;
     }
