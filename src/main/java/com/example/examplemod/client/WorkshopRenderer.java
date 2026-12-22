@@ -86,7 +86,7 @@ public final class WorkshopRenderer
 
   /** Snapshot all mutable process data before the deferred geometry pass. */
   private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
-      MoonfallMotion moon, float valveAge, float previousValveAge,
+      MoonfallMotion moon, float valveAge, float previousValveAge, ValveClock.Pause pauses,
       float time, float progress, float leftPull, float rightPull, float level,
       boolean hot, boolean cold, boolean cocoon, int light) {}
 
@@ -147,7 +147,8 @@ public final class WorkshopRenderer
       }
       return new Frame(be.kind(), phase, be.layout(), be.design(), indicator, heat, chill,
           moon, valve == null ? ValveClock.SETTLED : valve.age(),
-          valve == null ? ValveClock.SETTLED : valve.previousAge(), now % 65536 + partial,
+          valve == null ? ValveClock.SETTLED : valve.previousAge(),
+          valve == null ? null : valve.pauses(), now % 65536 + partial,
           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
           p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), p.cocoon, light);
     }
@@ -226,7 +227,7 @@ public final class WorkshopRenderer
     }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
-          s.target, s.donor, s.finished, f.heat, f.chill, f.design, f.valveAge, f.previousValveAge);
+          s.target, s.donor, s.finished, f.heat, f.chill, f.design, f.valveAge, f.previousValveAge, f.pauses);
       poses.popPose();
       return;
     }
