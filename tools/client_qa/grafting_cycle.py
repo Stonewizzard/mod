@@ -6,11 +6,12 @@ import time
 from workshops import finish_clip, record_clip
 
 
-def run(qa, process, chat, command, expect, capture, wait_for):
+def run(qa, process, chat, command, expect, capture, wait_for, window, physical):
     wave = qa / 'cinder_native.wav'
     clips, takes = {}, []
     speed_run = os.environ.get('GRAFTING_SPEED') == '1'
     choice = 8 if speed_run else 9
+    hover = os.environ.get('GRAFTING_HOVER') == '1'  # One arm-front, on the selected fixture.
     base = dict(reachFacing='SOUTH', reachError='', shopKind='TRANSFER', shopLayout=1,
                 shopDesign=0, shopXP=25, shopFormed=True)
     stance = dict(base, reachStance=True, shopTps=20, shopFrozen=False, shopHudHidden=False)
@@ -25,6 +26,38 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     def mark(where, **wanted):
         command('shop_treatment', mark='reach-' + where)
         return expect(shopScene='treatment_reach-' + where, **wanted)
+
+    def tooltip(name, slot, held):
+        # In 26.3 recovered pieces show all their lore on ordinary hover.
+        check = dict(stance, shopPhase=0, shopSneak=False, shopHandCount=1, cinderHand=held)
+        expect(screen='InGame', **check)
+        with record_clip(qa, name, fps=24):
+            time.sleep(.35)
+            key('e')
+            ui = expect(screen='InventoryScreen', **check)
+            try:
+                # InventoryScreen places the recipe-book button at left + 104, even when open.
+                button, = [b for b in ui['widgets'] if b['enabled'] and b['width'] == 20
+                           and b['height'] == 18 and b['y'] == ui['guiHeight'] // 2 - 22]
+                x = button['x'] - 104 + 8 + 18 * slot + 8
+                y = (ui['guiHeight'] - 166) // 2 + 84 + 58 + 8
+                # Move the X11 pointer from the center into the selected hotbar slot. No click.
+                for step in range(1, 9):
+                    px, py = physical(ui, x + (ui['guiWidth'] / 2 - x) * (8 - step) / 8,
+                                      y + (ui['guiHeight'] / 2 - y) * (8 - step) / 8)
+                    process('xdotool', 'mousemove', '--window', window, str(px), str(py))
+                    time.sleep(.04)
+                capture(name, .55)
+                snap = json.loads((qa / 'captures' / (name + '.json')).read_text())
+                assert snap['screen'] == 'InventoryScreen' and snap['cinderHand'] == held, snap
+                time.sleep(.75)
+            finally:
+                key('Escape')
+            expect(screen='InGame', **check)
+            time.sleep(.25)
+        # Native pointer is in the screen recording. The PNG retains the unobscured tooltip.
+        media = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset=0)
+        result.setdefault('hovers', {})[name] = media
 
     def take(model, view):
         name = 'grafting-' + model + '-' + view + ('-speed' if speed_run else '')
@@ -48,6 +81,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                                 scaling='B', tierId='t4', tierRank=4), kept
         else:
             assert (kept['id'], kept['tierRank'], kept['scaling']) == ('examplemod:mining_speed', 6, 'A')
+        if hover:
+            tooltip(name + '-tip', 0, tip)
+            sight('target', 'FRAME', shopHandCount=1, cinderHand=tip)
         use()
         expect(cinderTarget=tip, shopHandCount=0, shopDonorCount=0, **stance)
         key(2)
@@ -59,6 +95,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             assert speed == dict(id='examplemod:mining_speed', value=.5, qualityScale=.7,
                                  scaling='D', tierId='t3', tierRank=3), speed
         source = bridge['rolls'][choice - 8]
+        if hover:
+            tooltip(name + '-donor', 1, bridge)
+            sight('cup', 'FRAME', shopHandCount=1, cinderHand=bridge, cinderTarget=tip)
         use()
         loaded = dict(shopTargetCount=1, shopDonorCount=1, cinderTarget=tip, cinderDonor=bridge, shopHandCount=0)
         selected = dict(loaded, shopChoice=choice)
@@ -133,6 +172,8 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             if speed_run:
                 receipt = json.loads((qa / 'captures' / (name + '-returned.json')).read_text())
                 assert receipt['reachCollected'] and receipt['cinderHand'] == output, receipt
+        if hover:
+            tooltip(name + '-result', 1, output)
         takes.append(dict(clip=name, model=model, view=view, facing='SOUTH', hits=hits, choice=choice,
                           before=tip, donor=bridge, returned=end['cinderHand'], xp=end['shopXP'],
                           ticks=end['reachTicks'], tps=rate, releaseSeconds=round(release - start, 3),
@@ -150,7 +191,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         if model == 'arm':
             views += ('side',)
         for view in views:
-            if speed_run and (model, view) != ('arm', 'front'):
+            if (speed_run or hover) and (model, view) != ('arm', 'front'):
                 continue
             take(model, view)
             print(takes[-1]['clip'], 'passed', flush=True)

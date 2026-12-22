@@ -115,7 +115,7 @@ jobs:
       matrix:
         workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
-        sightline: ${{ fromJSON(github.head_ref == 'codex/grafting-cycle-study' && '["grafting_cycle"]' || github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
+        sightline: ${{ fromJSON(github.head_ref == 'codex/grafting-cycle-study' && '["grafting_fortune","grafting_speed"]' || github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:
@@ -241,9 +241,10 @@ jobs:
         env:
           SIGHTLINE: ${{ matrix.sightline }}
         run: |
-          if [ "$SIGHTLINE" = grafting_cycle ]; then
+          if [ "$SIGHTLINE" = grafting_fortune ] || [ "$SIGHTLINE" = grafting_speed ]; then
             echo "GRAFTING_CYCLE=1" >> "$GITHUB_ENV"
-            echo "GRAFTING_SPEED=1" >> "$GITHUB_ENV"
+            echo "GRAFTING_HOVER=1" >> "$GITHUB_ENV"
+            if [ "$SIGHTLINE" = grafting_speed ]; then echo "GRAFTING_SPEED=1" >> "$GITHUB_ENV"; fi
             SIGHTLINE=cinder_native
           fi
           if [ "$SIGHTLINE" = cinder_reach ]; then
