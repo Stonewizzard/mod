@@ -1,5 +1,6 @@
 """Real Survival inputs and fixed 50-tick shots for Bluefall and the Cartographer's Archive."""
 import json
+import os
 import subprocess
 import time
 
@@ -148,5 +149,51 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                                  applied=returned['shopArchiveRolls'][hidden], actions=returned['shopActions'],
                                  xpBefore=xp, xpAfter=returned['shopXP'])
     result = {'pass': True, 'scope': 'wash_archive', 'ticks': 50, 'clips': clips, 'lockFirst': lock_first}
+    if os.environ.get('ARCHIVE_ENDPOINTS') == '1':
+        # Same marks and real clicks as the middle offer, with a fresh tip per angle.
+        def select_endpoint(angle, first, code, state):
+            mark('lens', shopControl='SELECT', shopChoice=first, shopPhase=0, **state)
+            for choice in range(first, code + 1):
+                if choice != first:
+                    use()
+                    expect(shopChoice=choice, shopControl='SELECT', shopPhase=0, **state)
+                if angle == 'front' and (choice != first or code == first):
+                    capture(f'archive-lens-{choice}-hud', .4)
+
+        endpoints = result['archiveEndpoints'] = {}
+        for index in (0, 2):
+            mark('archive', shopKind='UNVEILER', shopLayout=1, shopDesign=1)
+            lock = 8 + index
+            for slot, angle in enumerate(('front', 'detail'), 1):
+                mark('target', shopHit=True, shopTarget=False)
+                key(slot)
+                common = dict(shopQuality=80, shopAmount=1, shopXP=xp)
+                part = expect(shopHandEmpty=False, shopOffers=3, shopLocked=False, shopActions=0, **common)
+                rolls, offers = part['shopArchiveRolls'], part['shopArchiveOffers']
+                hidden, = [i for i, r in enumerate(rolls) if r['id'] == 'examplemod:ancient_modifier']
+                assert len(rolls) >= 3 and len(offers) == 3, part
+                fresh = dict(common, shopArchiveRolls=rolls, shopArchiveOffers=offers, shopOffers=3,
+                             shopActions=0, shopLocked=False, shopLockId='')
+                use()
+                expect(shopTarget=True, shopHandEmpty=True, shopChoice=0, **fresh)
+
+                # An offer replaces the hidden roll. A lock addresses the resulting roll list.
+                revealed = rolls.copy()
+                revealed[hidden] = dict(offers[index], qualityScale=part['shopQuality'] / 100)
+                shown = dict(fresh, shopArchiveRolls=revealed, shopArchiveOffers=[], shopOffers=0, shopActions=1)
+                select_endpoint(angle, 0, index, fresh)
+                cycle(f'archive-reveal-{index}', angle, index, before=fresh, **shown)
+                done = dict(shown, shopLocked=True, shopLockId=revealed[index]['id'], shopActions=2)
+                select_endpoint(angle, 8, lock, shown)
+                cycle(f'archive-lock-{lock}', angle, lock, before=shown, **done)
+
+                mark('target', shopHit=True, shopHandEmpty=True, shopChoice=0, shopRevealAfterLock=False, **done)
+                use()
+                returned = expect(shopTarget=False, shopHandEmpty=False, **done)
+                endpoints[f'{index}-{angle}'] = dict(
+                    offerIndex=index, offer=offers[index], hiddenIndex=hidden, originalRolls=rolls,
+                    applied=returned['shopArchiveRolls'][hidden], returnedRolls=returned['shopArchiveRolls'],
+                    lockChoice=lock, locked=returned['shopLockId'], actions=returned['shopActions'],
+                    quality=returned['shopQuality'], amount=returned['shopAmount'], xpBefore=xp, xpAfter=returned['shopXP'])
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('WASH_ARCHIVE_NATIVE_PASS', result, flush=True)

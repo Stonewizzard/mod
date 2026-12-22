@@ -103,7 +103,6 @@ public final class WorkshopRenderer
   private static final class Motion {
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
-    private ValveClock valve;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -125,11 +124,8 @@ public final class WorkshopRenderer
       heat = p.heat;
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
-      if (forge && be.layout() == 1 && be.design() == 0
-          && (phase == WorkshopProcess.MELT || phase == WorkshopProcess.QUENCH)) {
-        if (valve == null) valve = new ValveClock();
-        valve.observe(phase, ticks, rate, now, partial);
-      } else valve = null;
+      ValveClock valve = forge ? WyrmValves.clock(be, now) : null;
+      if (valve != null) valve.observe(phase, ticks, rate, now, partial);
       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL

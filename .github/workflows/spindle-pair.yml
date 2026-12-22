@@ -14,8 +14,8 @@ concurrency:
 jobs:
   two-clients:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/workshop-audition') ||
-      (github.head_ref == 'codex/workshop-audition' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/workshop-playback') ||
+      (github.head_ref == 'codex/workshop-playback' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 42
     steps:

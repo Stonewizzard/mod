@@ -11,13 +11,26 @@ import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 
 /** Render the actual assembled silhouette, never the nose's collision staircase. */
 public final class AncientAnvilOutline {
-    private static final Map<Direction,VoxelShape> EXPANDED=new EnumMap<>(Direction.class);
-    static {for(var facing:Direction.Plane.HORIZONTAL)EXPANDED.put(facing,new Edges(null,facing));}
-    public static VoxelShape expanded(Direction facing){return EXPANDED.get(facing);}
-    private static final Map<AncientAnvilDesign,Map<Direction,VoxelShape>> SHAPES=new EnumMap<>(AncientAnvilDesign.class);
-    static {for(var design:AncientAnvilDesign.values()){var facings=new EnumMap<Direction,VoxelShape>(Direction.class);for(var facing:Direction.Plane.HORIZONTAL)facings.put(facing,new Edges(design,facing));SHAPES.put(design,facings);}}
-    public static VoxelShape shape(Direction facing){return shape(AncientAnvilDesign.BASE,facing);}
-    public static VoxelShape shape(AncientAnvilDesign design,Direction facing){return SHAPES.get(design).get(facing);}
+    // The event handler runs on the first block highlight, even away from an anvil.
+    // Only enumerate the edges for the assembled silhouette that is actually needed.
+    private static final Map<Direction,VoxelShape> EXPANDED = new EnumMap<>(Direction.class);
+    private static final Map<AncientAnvilDesign,Map<Direction,VoxelShape>> SHAPES =
+        new EnumMap<>(AncientAnvilDesign.class);
+
+    public static synchronized VoxelShape expanded(Direction facing) {
+        if (facing == null || !facing.getAxis().isHorizontal()) return null;
+        return EXPANDED.computeIfAbsent(facing, f -> new Edges(null, f));
+    }
+
+    public static VoxelShape shape(Direction facing) {
+        return shape(AncientAnvilDesign.BASE, facing);
+    }
+
+    public static synchronized VoxelShape shape(AncientAnvilDesign design, Direction facing) {
+        if (facing == null || !facing.getAxis().isHorizontal()) return null;
+        var facings = SHAPES.computeIfAbsent(design, d -> new EnumMap<>(Direction.class));
+        return facings.computeIfAbsent(facing, f -> new Edges(design, f));
+    }
 
     public static void extract(ExtractBlockOutlineRenderStateEvent event){
         var level=event.getLevel();var state=event.getBlockState();var at=event.getBlockPos();
