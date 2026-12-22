@@ -1,10 +1,12 @@
 """Compare the very same quench before and after a real chunk replacement."""
+import os
 import time
 
 from workshops import record_clip
 
 
 def cast(qa, wave, mark, command, expect, capture, wait_for, key, finish_clip, test):
+    moving = os.environ.get('WYRM_GAP') == '1'
     name = 'wyrm-reload-' + test
     mark('mould', wyrmFrozen=True, shopTicks=100)
     mark('reload_' + test, wyrmFrozen=True, shopTicks=100)
@@ -26,14 +28,23 @@ def cast(qa, wave, mark, command, expect, capture, wait_for, key, finish_clip, t
         capture(name + '-before', 1.1)
         # A camera turn or a terrain renderer refresh is insufficient here. Verify
         # loss of the client chunk itself and a different controller on the way back.
+        if moving:
+            mark('anchor', shopTicks=remaining, **fields)
         command('shop_wyrm', mark='distant')
         expect(wyrmFar=True, wyrmAbsent=True, wyrmFrozen=True)
+        left = remaining
+        if moving:
+            command('shop_wyrm', mark='step')
+            expect(wyrmFar=True, wyrmAbsent=True, wyrmFrozen=True, wyrmAdvanced=6)
+            left -= 6
         time.sleep(.35)
-        mark('mould', shopTicks=remaining, **fields)
-        after = expect(shopTicks=remaining, **fields)
+        mark('mould', shopTicks=left, **fields)
+        after = expect(shopTicks=left, **fields)
         assert after['wyrmController'] != before['wyrmController'], after
         capture(name + '-after', 1.6)
-        expect(shopTicks=remaining, wyrmController=after['wyrmController'], **fields)
+        expect(shopTicks=left, wyrmController=after['wyrmController'], **fields)
+        if moving:
+            mark('release', shopTicks=left, **fields)
         mark('resume', wyrmFrozen=False, shopPhase=2)
         expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False, shopHot=True,
                shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
@@ -43,4 +54,4 @@ def cast(qa, wave, mark, command, expect, capture, wait_for, key, finish_clip, t
     key('F1')
     return dict(test=test, remaining=remaining, renderer=start['wyrmRenderer'],
                 before=before['wyrmController'], after=after['wyrmController'],
-                discardedChunk=True, streams=clip)
+                discardedChunk=True, onReturn=left, streams=clip)

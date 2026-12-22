@@ -104,6 +104,8 @@ public final class WorkshopRenderer
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
     private long update, left = -100, right = -100;
+    private boolean resuming;
+    private float lastElapsed;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
       boolean forge = be.kind() == WorkshopKind.FOUNDRY;
@@ -118,14 +120,34 @@ public final class WorkshopRenderer
         if (batch == null) batch = new MoonfallMotion.Batch();
         units = batch.signedUnits(p);
       }
-      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
+      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) {
+        update = now;
+        lastElapsed = 0;
+      }
       phase = visible;
       ticks = p.ticks;
       heat = p.heat;
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       ValveClock valve = forge ? WyrmValves.sample(be, now, partial) : null;
-      float elapsed = Math.clamp(now - update + partial, 0F, 2F);
+      // A frozen server can still correct the client clock between two samples.
+      // The mould must hold its actual recipe position until the server advances.
+      boolean frozenWyrm = valve != null && be.getLevel() != null && be.getLevel().tickRateManager().isFrozen();
+      // On the first frame after /tick unfreeze, the client can still report
+      // the frozen value 1 before resuming fractional ticks in that same tick.
+      if (frozenWyrm) {
+        update = now;
+        lastElapsed = 0;
+        resuming = true;
+      } else if (partial < 1) {
+        resuming = false;
+      }
+      float elapsed = Math.clamp(now - update + (resuming ? 0 : partial), 0F, 2F);
+      // A time correction must not undo a contact within one server snapshot.
+      if (valve != null) {
+        elapsed = Math.max(elapsed, lastElapsed);
+        lastElapsed = elapsed;
+      }
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
