@@ -1,9 +1,16 @@
 package com.example.examplemod;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -80,14 +87,6 @@ public final class SpindleCocoon extends Entity {
     return true;
   }
 
-  // The drop is tracked inside addFreshEntity. The normal block update is batched
-  // until later in the tick, which can leave the old silk on top of the new item.
-  private void sendBed(ServerLevel server, WorkshopBlockEntity be) {
-    var packet = be.getUpdatePacket();
-    for (var player : server.getChunkSource().chunkMap.getPlayers(chunkPosition(), false))
-      player.connection.send(packet);
-  }
-
   private void open(ServerLevel server, WorkshopBlockEntity be) {
     // Reserve the slot before spawning the drop. A second hit on an old
     // entity can never release this tool or a later tool on the same bed.
@@ -95,15 +94,10 @@ public final class SpindleCocoon extends Entity {
     var tool = p.target;
     p.target = ItemStack.EMPTY;
     p.cocoon = false;
-    var front = be.front();
-    var drop = new ItemEntity(server, getX(), getY() + .18, getZ(), tool.copy(),
-        front.getStepX() * .08, .14, front.getStepZ() * .08);
-    drop.setDefaultPickUpDelay();
-    sendBed(server, be);
-    if (!server.addFreshEntity(drop)) {
+    var drop = new ReleasedTool(server, this, tool, be.front());
+    if (!drop.spawn(server, be)) {
       p.target = tool;
       p.cocoon = true;
-      sendBed(server, be); // Restore the same seal if a spawn listener vetoed the drop.
       return;
     }
     be.clearShell();
@@ -112,5 +106,34 @@ public final class SpindleCocoon extends Entity {
     server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBWEB.defaultBlockState()),
         getX(), getY() + .24, getZ(), 28, .24, .12, .18, .08);
     server.sendParticles(ParticleTypes.END_ROD, getX(), getY() + .24, getZ(), 6, .22, .12, .18, .035);
+  }
+
+  // Only the server's new item needs this hook. It keeps the vanilla ITEM type,
+  // stack, velocity, save format and pickup delay. All eligible tools use ordinary drops.
+  private static final class ReleasedTool extends ItemEntity {
+    private ClientboundBlockEntityDataPacket openedBed;
+
+    ReleasedTool(ServerLevel server, SpindleCocoon shell, ItemStack tool, Direction front) {
+      super(server, shell.getX(), shell.getY() + .18, shell.getZ(), tool.copy(),
+          front.getStepX() * .08, .14, front.getStepZ() * .08);
+      setDefaultPickUpDelay();
+    }
+
+    boolean spawn(ServerLevel server, WorkshopBlockEntity be) {
+      openedBed = be.getUpdatePacket();
+      try {
+        return server.addFreshEntity(this);
+      } finally {
+        // An observer who starts tracking the drop later may see a different repair.
+        openedBed = null;
+      }
+    }
+
+    @Override public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracker) {
+      var item = super.getAddEntityPacket(tracker);
+      // Initial pairing occurs after veto and UUID checks. NeoForge flattens this
+      // into the vanilla pairing bundle, applied in order in a single client task.
+      return openedBed == null ? item : new ClientboundBundlePacket(List.of(openedBed, item));
+    }
   }
 }
