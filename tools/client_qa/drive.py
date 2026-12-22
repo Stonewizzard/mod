@@ -407,6 +407,9 @@ def run():
             return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture, prepared=True)
         finally:
             workshops.previews(QA, process)
+    if os.environ.get('GRAFTING_CYCLE') == '1':
+        import grafting_cycle
+        return grafting_cycle.run(QA, process, native_chat_command, command, expect, capture, wait_for, WINDOW, physical)
     if os.environ.get('CLIENT_QA_SCOPE') == 'cinder_native':
         import cinder_native
         return cinder_native.run(QA, process, native_chat_command, command, expect, capture, wait_for)

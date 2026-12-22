@@ -115,7 +115,7 @@ jobs:
       matrix:
         workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
-        sightline: ${{ fromJSON(github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
+        sightline: ${{ fromJSON(github.head_ref == 'codex/grafting-cycle-study' && '["grafting_handle_seated","grafting_connector_seated","grafting_handle_cross","grafting_connector_cross"]' || github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:
@@ -241,6 +241,31 @@ jobs:
         env:
           SIGHTLINE: ${{ matrix.sightline }}
         run: |
+          if [ "$SIGHTLINE" = grafting_fortune ] || [ "$SIGHTLINE" = grafting_speed ]; then
+            echo "GRAFTING_CYCLE=1" >> "$GITHUB_ENV"
+            echo "GRAFTING_LABEL=1" >> "$GITHUB_ENV"
+            echo "GRAFTING_STEP_BACK=1" >> "$GITHUB_ENV"
+            if [ "$SIGHTLINE" = grafting_speed ]; then echo "GRAFTING_SPEED=1" >> "$GITHUB_ENV"; fi
+            SIGHTLINE=cinder_native
+          fi
+          if [ "$SIGHTLINE" = grafting_handle_cross ] || [ "$SIGHTLINE" = grafting_connector_cross ]; then
+            echo "GRAFTING_CROSSWISE=1" >> "$GITHUB_ENV"
+            SIGHTLINE=${SIGHTLINE%_cross}
+          fi
+          if [ "$SIGHTLINE" = grafting_handle_seated ] || [ "$SIGHTLINE" = grafting_connector_seated ]; then
+            echo "GRAFTING_SEAT_HANDLE=1" >> "$GITHUB_ENV"
+            SIGHTLINE=${SIGHTLINE%_seated}
+          fi
+          if [ "$SIGHTLINE" = grafting_handle ] || [ "$SIGHTLINE" = grafting_connector ]; then
+            echo "GRAFTING_UTILITY=${SIGHTLINE#grafting_}" >> "$GITHUB_ENV"
+            SIGHTLINE=grafting_support
+          fi
+          if [ "$SIGHTLINE" = grafting_support ]; then
+            echo "GRAFTING_CYCLE=1" >> "$GITHUB_ENV"
+            echo "GRAFTING_SUPPORT=1" >> "$GITHUB_ENV"
+            echo "GRAFTING_STEP_BACK=1" >> "$GITHUB_ENV"
+            SIGHTLINE=cinder_native
+          fi
           if [ "$SIGHTLINE" = cinder_reach ]; then
             echo "CINDER_REACH=1" >> "$GITHUB_ENV"
             SIGHTLINE=cinder_native

@@ -58,7 +58,16 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
-./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
+study_args=()
+if [[ "${GRAFTING_CYCLE:-}" = 1 ]]; then
+    # Only the film uses the alternate display. Keep the checked-out sources untouched.
+    mkdir -p build/grafting-study
+    cp -R src/main/java/. build/grafting-study/
+    patch -d build/grafting-study -p1 --batch --fuzz=0 < tools/client_qa/grafting/record.patch
+    cp tools/client_qa/grafting/*.java build/grafting-study/com/example/examplemod/client/
+    study_args=(--no-configuration-cache -I tools/client_qa/grafting/study.init.gradle)
+fi
+./gradlew "${study_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
 video_pid=""
