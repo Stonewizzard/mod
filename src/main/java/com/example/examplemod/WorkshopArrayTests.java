@@ -66,6 +66,8 @@ public final class WorkshopArrayTests {
       testPair(h, at, style++ % 3, front);
       clear(h.getLevel(), at);
     }
+    oldLoomRepair(h, at);
+    clear(h.getLevel(), at);
     dismantle(h, at);
     clear(h.getLevel(), at);
     // Fit both arrays side by side, still in this one chunk.
@@ -110,7 +112,8 @@ public final class WorkshopArrayTests {
       RunicLink.select(player, core).write(rod);
       pull(ring, player);
       check(h, pair.isRemoved() && bank.storedExperience() == 6 && ring.process().phase == 1
-          && ring.process().ticks == 24 && ring.process().duration == 24,
+          && ring.process().ticks == 24 && ring.process().duration == 24
+          && WorkshopArray.motionDuration(ring) == 24,
           "Rebinding must bank the intact stack and start one 24-tick Willow pulse");
 
       // Leave a second stack for the next transfer and retry on the last tick of the first.
@@ -215,6 +218,59 @@ public final class WorkshopArrayTests {
     // Reuse the rune in place. Spindle's B must not carry over to the Willow.
     reframe(h, cross, 2);
     check(h, cross.design() == 0, "Rebuilding a spider as Soul Willow should select Lanternheart");
+    if (front == Direction.NORTH) wrappedProbe(h, cross, player, replacement, rod);
+  }
+
+  // Diagnostic only. Record actual cover after a detour, then finish in Willow and retrieve the drill.
+  private static void wrappedProbe(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player,
+      AncientAnvilBlockEntity bank, ItemStack rod) {
+    var level = h.getLevel();
+    var at = be.getBlockPos();
+    var drill = new ItemStack(ArchaeologyTableMenu.tool(1));
+    drill.set(DataComponents.CUSTOM_NAME, Component.literal("Twice"));
+    var repaired = drill.copy();
+    drill.setDamageValue(21);
+    bank.insertExperience(6, false);
+    reframe(h, be, WorkshopPattern.SPINDLE);
+    player.setItemInHand(MAIN_HAND, drill);
+    be.use(level, player, MAIN_HAND, WorkshopPort.TARGET);
+    player.setItemInHand(MAIN_HAND, rod);
+    tapCocoon(h, be, player);
+    finish(be, level);
+    var stale = cocoon(h, at);
+    tapCocoon(h, be, player);
+    advance(be, level, 44);
+    check(h, stale.isRemoved() && be.process().ticks == 136 && be.process().cocoon
+        && ItemStack.matches(repaired, be.process().target) && bank.storedExperience() == 0,
+        "Twice paid and still wrapped before detour");
+    reframe(h, be, 2);
+    advance(be, level, 1);
+    be = WorkshopProcessTests.reload(h, be);
+    check(h, be.layout() == 2 && WorkshopArray.visiblePhase(2, be.process().phase) == 0
+        && be.process().ticks == 135 && be.shell() == null, "No deposit or hitbox after Willow reload");
+    reframe(h, be, WorkshopPattern.SPINDLE);
+    var p = be.process();
+    float progress = 1F - (float)p.ticks / p.duration;
+    System.out.printf("ARRAY_REPEAT elapsed=%d coverBefore=%.1f coverAfter=%.1f shell=%s%n",
+        p.duration - p.ticks, SpindlePose.sample(progress, true).cover(),
+        SpindlePose.sample(progress, p.cocoon).cover(), be.shell() != null);
+    reframe(h, be, 2);
+    advance(be, level, p.ticks - 1);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    var hit = level.clip(new ClipContext(player.getEyePosition(), Vec3.atBottomCenterOf(at).add(0,.6,0),
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at),
+        "Reach the Willow's center from the front");
+    player.gameMode.useItemOn(player, level, ItemStack.EMPTY, MAIN_HAND, hit);
+    check(h, p.ticks == 1 && player.getMainHandItem().isEmpty(), "Do not retrieve early");
+    advance(be, level, 1);
+    player.gameMode.useItemOn(player, level, ItemStack.EMPTY, MAIN_HAND, hit);
+    check(h, idle(be) && !p.cocoon && p.target.isEmpty() && ItemStack.matches(repaired, player.getMainHandItem())
+        && player.getInventory().countItem(repaired.getItem()) == 1 && bank.storedExperience() == 0
+        && AnvilExperience.available(player) == 30
+        && level.getEntitiesOfClass(SpindleCocoon.class, new AABB(at).inflate(2)).isEmpty()
+        && level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2)).isEmpty(),
+        "One fully repaired drill directly from the Willow, no duplicate or extra payment");
   }
 
   private static void removeFrame(ServerLevel level, WorkshopBlockEntity be) {
@@ -325,6 +381,73 @@ public final class WorkshopArrayTests {
     drops.getFirst().discard();
   }
 
+  // A saved A/C loom can start a short repair. Hollow leaves the two front rail cells free.
+  private static void oldLoomRepair(GameTestHelper h, BlockPos at) {
+    var level = h.getLevel();
+    var front = Direction.NORTH;
+    var loom = WorkshopPattern.of(WorkshopKind.ARRAY, 7);
+    var be = WorkshopPattern.build(level, at, front, WorkshopKind.ARRAY, 7);
+    // As in workshop_shapes, establish the older saved frame before the first player interaction.
+    WorkshopPattern.of(WorkshopKind.ARRAY, be.layout()).assemble(level, at, front, false);
+    var data = be.getUpdateTag(level.registryAccess());
+    data.putInt("Layout", 7);
+    data.putInt("Design", 0);
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data));
+    loom.assemble(level, at, front, true);
+    check(h, be.refresh(level) && be.layout() == 7 && be.design() == 0, "Keep the intact old loom");
+
+    var player = WorkshopProcessTests.survival(h);
+    player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 2.5);
+    var bank = bank(level, at.above(6));
+    bank.insertExperience(6, false);
+    var rod = new ItemStack(RunicContent.ROD.get());
+    RunicLink.select(player, bank.getBlockPos()).write(rod);
+    var drill = new ItemStack(ArchaeologyTableMenu.tool(1));
+    drill.set(DataComponents.CUSTOM_NAME, Component.literal("Flint"));
+    drill.setDamageValue(21);
+    var repaired = drill.copy();
+    repaired.setDamageValue(5);
+    player.setItemInHand(MAIN_HAND, drill);
+    be.use(level, player, MAIN_HAND, WorkshopPort.TARGET);
+    check(h, player.getMainHandItem().isEmpty(), "Seat the worn drill");
+    player.setItemInHand(MAIN_HAND, rod);
+    pull(be, player);
+    check(h, be.process().phase == 2 && be.process().ticks == 24 && be.process().duration == 24
+        && WorkshopArray.motionDuration(be) == 24 && bank.storedExperience() == 2
+        && ItemStack.matches(repaired, be.process().target), "Pay for an ordinary 24-tick loom repair");
+
+    advance(be, level, 6);
+    level.removeBlock(at.north(2), false);
+    check(h, be.refresh(level) && be.layout() == WorkshopPattern.SPINDLE && be.design() == 1
+        && level.getBlockState(at.north()).is(AncientAnvilContent.RUNESTONE.get()),
+        "A single missing front rail upgrades the same controller to Spindle Hollow");
+    for (int left = 18; left > 0; left--) {
+      if (left == 12) be = WorkshopProcessTests.reload(h, be);
+      if (left == 12 || left == 1) tapCocoon(h, be, player);
+      var p = be.process();
+      check(h, p.ticks == left && p.duration == 24 && p.phase == 2 && !p.cocoon && be.shell() == null
+          && bank.storedExperience() == 2 && ItemStack.matches(repaired, p.target),
+          "Keep the short repair's original deadline, charge and output at " + left);
+      int duration = WorkshopArray.motionDuration(be);
+      var pose = SpindlePose.sample(1F - (float)left / duration, p.cocoon);
+      check(h, duration == SpindlePose.DURATION && Math.abs(pose.tick() - (SpindlePose.DURATION - left)) < .001F
+          && pose.cover() == 1 && pose.spin() == 1440 && pose.toolY() == 18.75F,
+          "Settle the paid tool at normal speed in the remaining time");
+      advance(be, level, 1);
+    }
+    var shell = cocoon(h, at);
+    check(h, idle(be) && be.process().cocoon && ItemStack.matches(repaired, be.process().target),
+        "Seal the tool at the original deadline");
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    player.snapTo(at.getX() + .5, at.getY() + 1, at.getZ() - 1.5);
+    player.attack(shell);
+    player.attack(shell);
+    check(h, shell.isRemoved() && be.process().target.isEmpty() && bank.storedExperience() == 2,
+        "One paid repair, one released drill");
+    oneDrop(h, at, repaired);
+    bank.extractExperience(2, false);
+  }
+
   private static void dismantle(GameTestHelper h, BlockPos at) {
     var level = h.getLevel();
     var be = WorkshopPattern.build(level, at, Direction.NORTH, WorkshopKind.ARRAY, WorkshopPattern.SPINDLE);
@@ -345,7 +468,8 @@ public final class WorkshopArrayTests {
     var level = h.getLevel();
     var at = be.getBlockPos();
     var p = be.process();
-    check(h, p.ticks == SpindlePose.DURATION && p.duration == p.ticks, "Start a full repair cycle");
+    check(h, p.ticks == SpindlePose.DURATION && p.duration == p.ticks
+        && WorkshopArray.motionDuration(be) == SpindlePose.DURATION, "Start a full repair cycle");
     int half = SpindlePose.DURATION / 2;
     for (int i = 0; i < half; i++) {
       if (i == half / 2 && be.front() == Direction.NORTH) swapTick(h, be, player, bank);
@@ -394,6 +518,11 @@ public final class WorkshopArrayTests {
     var valve = be.getBlockPos().north().west().above();
     var hit = new BlockHitResult(Vec3.atCenterOf(valve), Direction.NORTH, valve, false);
     player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
+  }
+
+  private static void advance(WorkshopBlockEntity be, ServerLevel level, int ticks) {
+    for (int n = 0; n < ticks; n++)
+      WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
   }
 
   private static void finish(WorkshopBlockEntity be, ServerLevel level) {

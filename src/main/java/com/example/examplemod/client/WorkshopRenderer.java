@@ -123,7 +123,7 @@ public final class WorkshopRenderer
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
-      float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
+      float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
       var moon = be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2
