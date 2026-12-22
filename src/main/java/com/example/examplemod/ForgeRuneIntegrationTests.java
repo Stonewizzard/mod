@@ -57,13 +57,28 @@ public final class ForgeRuneIntegrationTests {
 
     public void run(GameTestHelper h) {
       var l = h.getLevel();
-      var core = h.absolutePos(new BlockPos(20, 8, 20));
+      // The 35-block base exceeds the 8-block plot. Preserve its X/Z chunk placement
+      // and keep it above the guide pillars and the other elevated test fixtures.
+      var core = h.absolutePos(new BlockPos(20, 208, 20));
       AnvilTierSixTests.prepare(l, core, Direction.NORTH, AnvilTierSix.stainedGlass("blue"), true);
       var be = (AncientAnvilBlockEntity) l.getBlockEntity(core);
       var player = h.makeMockServerPlayerInLevel();
       player.setGameMode(GameType.SURVIVAL);
       player.snapTo(core.getX() + 7, core.getY() + 2, core.getZ() + 7);
       check(h, be.getBlockState().getValue(AncientAnvilBlock.TIER) == 6, "Fixture reaches Tier 6");
+      if (!be.getBlockState().getValue(AncientAnvilBlock.EXPANDED)) {
+        var blockers = new ArrayList<String>();
+        for (var cell : AncientAnvilStructure.OCCUPIED) {
+          if (cell.index() == 0) continue;
+          var at = cell.at(core, Direction.NORTH);
+          if (!l.hasChunkAt(at)) blockers.add("unloaded " + at.toShortString());
+          else if (!l.getBlockState(at).isAir()
+              && !AncientAnvilStructure.belongs(l, at, core, Direction.NORTH, cell.index()))
+            blockers.add("cell " + cell.index() + " at " + at.toShortString() + " " + l.getBlockState(at));
+        }
+        throw h.assertionException(
+            "Tier 6 anvil did not expand at " + core.toShortString() + ", blockers " + blockers);
+      }
       // Every accepted rune ingredient layout must actually craft and charge exactly its configured
       // XP.
       for (var kind : ForgeRune.values()) {
