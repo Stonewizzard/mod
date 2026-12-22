@@ -1,0 +1,34 @@
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -126,5 +126,5 @@
+         player.setGameMode(GameType.SURVIVAL);
+         player.getInventory().clearContent();
+-        for (int slot = 0; slot < 2; slot++)
++        for (int slot = 0; slot < 3; slot++)
+           player.getInventory().setItem(slot, StrengthViseTests.target());
+         player.inventoryMenu.broadcastChanges();
+@@ -140,4 +140,5 @@
+       // Keep the full 168 ticks in frame. Use the vanilla /tick freeze mechanism only
+       // while moving from the real confirmation click to the fixed recording position.
++      case "slow", "normal" -> player.level().tickRateManager().setTickRate(mark.equals("slow") ? 4 : 20);
+       case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+       default -> {
+@@ -147,4 +148,7 @@
+           case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
+           case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
++          case "across" -> RegionalVisualQa.look(player, base.add(1.875,.875,.125), base.add(0,2.375,0));
++          case "inner" -> RegionalVisualQa.look(player, base.add(-2,1.4375,-1.8125), base.add(0,2.4375,-1.375));
++          case "outer" -> RegionalVisualQa.look(player, base.add(-2.75,1,1.6875), base.add(0,2.4375,1.375));
+           case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
+           default -> throw new IllegalArgumentException(mark);
+--- a/com/example/examplemod/client/BellRenderer.java
++++ b/com/example/examplemod/client/BellRenderer.java
+@@ -28,4 +28,8 @@
+       ItemStackRenderState target) {
+     var motion = BellMotion.sample(progress);
++    // Record submitted poses, including frames between server ticks. Do not change the pose.
++    if (motion.time() > 2.75F && motion.time() < 5.1F)
++      System.out.println("BELL_SUBMIT " + System.currentTimeMillis() + " " + motion.time()
++          + " " + motion.angle() + " " + motion.relative());
+     var parts = progress == 0 ? REST : new Parts(motion);
+     parts.grove.submit(poses, collector, light);
