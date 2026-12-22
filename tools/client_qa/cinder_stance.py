@@ -30,6 +30,8 @@ def run(qa, process, chat, command, expect, capture, wait_for):
 
     def mark(where, **fields):
         command('shop_treatment', mark='reach-' + where)
+        if not where.startswith('setup-'):
+            fields['reachAim'] = where
         return check(shopScene='treatment_reach-' + where, **fields)
 
     def cycle(index, operation, previous, spare):
@@ -62,7 +64,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             sight('stud', 'SELECT', shopChoice=0, **loaded)
             for selected in (1, 0):
                 use()
-                check(shopPhase=0, shopChoice=selected, shopControl='SELECT', **loaded)
+                check(shopPhase=0, shopChoice=selected, shopControl='SELECT', reachAim='stud', **loaded)
                 time.sleep(.45)
         elif operation == 'annul':
             assert choice == 16
@@ -97,7 +99,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             rolls.append(dict(source, qualityScale=tip['quality'] / 100))
         output = dict(tip, rolls=rolls, actions=index + 1)
         assert active['cinderTarget'] == (output if choice == 16 else tip)
-        mark('watch', shopSneak=False, shopPhase=5, **dict(loaded, cinderTarget=active['cinderTarget']))
+        watch = mark('watch', shopSneak=False, shopPhase=5, **dict(loaded, cinderTarget=active['cinderTarget']))
+        released, framed = watch['reachReleaseTick'], watch['reachFramedTick']
+        assert 0 <= released < framed < released + 6 and framed < 50, watch
         done = dict(reachDone=True, reachTicks=50, shopChoice=16, shopTicks=0, shopHandCount=0,
                     shopTargetCount=1, shopDonorCount=0, cinderTarget=output, cinderDonor={})
         check(shopPhase=0, **done)
@@ -107,6 +111,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         end = check(reachCollected=index == 2, reachRound=index + 1, reachTicks=0, shopPhase=0,
                     shopHandCount=1, shopTargetCount=0, shopDonorCount=0, cinderHand=output)
         takes.append(dict(operation=operation, hits=hits, choice=choice, ticks=50, before=tip, donor=donor,
+                          releaseTick=released, framedTick=framed,
                           atConfirm=active['cinderTarget'], collected=end['cinderHand'], xp=end['shopXP']))
         print(name, operation, 'passed', flush=True)
         time.sleep(.6)

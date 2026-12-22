@@ -115,7 +115,7 @@ jobs:
       matrix:
         workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
-        sightline: ${{ fromJSON(github.head_ref == 'codex/workshop-player-view' && '["cinder_stance","wyrm_stance","bell_stance","spindle_stance","wash_stance","realm_stance","moon_stance"]' || github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
+        sightline: ${{ fromJSON(github.head_ref == 'codex/workshop-focus' && '["cinder_stance","realm_stance"]' || github.head_ref == 'codex/workshop-player-view' && '["cinder_stance","wyrm_stance","bell_stance","spindle_stance","wash_stance","realm_stance","moon_stance"]' || github.head_ref == 'codex/workshop-sightlines' && '["bell","moon_native","cinder_native","cinder_reach","bank_repeat"]' || '[""]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
     steps:
