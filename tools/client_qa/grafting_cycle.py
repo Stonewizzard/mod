@@ -10,6 +10,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
     wave = qa / 'cinder_native.wav'
     clips, takes = {}, []
     speed_run = os.environ.get('GRAFTING_SPEED') == '1'
+    support = os.environ.get('GRAFTING_SUPPORT') == '1'
     choice = 8 if speed_run else 9
     show_roll = os.environ.get('GRAFTING_LABEL') == '1'
     hover = os.environ.get('GRAFTING_HOVER') == '1'  # One arm-front, on the selected fixture.
@@ -62,7 +63,8 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
 
     def take(model, view):
         name = 'grafting-' + model + '-' + view + ('-speed' if speed_run else '')
-        rate = {'grip': 5, 'seat': 5, 'side': 10}.get(view, 20)
+        rate = {'grip': 5, 'seat': 5, 'side': 10, 'donor': 5, 'recipient': 5,
+                'cup': 10, 'stop': 10}.get(view, 20)
         hits, stills = {}, {}
         mark('setup-SOUTH', shopPhase=0, shopTargetCount=0, shopDonorCount=0, **stance)
 
@@ -139,6 +141,8 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
             mark(model + '-' + view, shopFrozen=True, shopPhase=5, shopTicks=50,
                  reachTicks=0, **selected, **camera)
             time.sleep(.55)
+            if support:
+                capture(name + '-rest', 0)
             with record_clip(qa, name, fps=24):
                 start = time.monotonic()
                 offset = wave.stat().st_size
@@ -146,8 +150,12 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
                 release = time.monotonic()
                 mark('run', shopFrozen=False, shopPhase=5, **selected, **camera)
                 # Allow for the 150 ms polling interval. The PNG sidecar samples after capture.
-                for label, tick in [('grip', 7), ('lens', 20)] if view in ('grip', 'angle') else [
-                        ('lens', 20), ('seat', 32)]:
+                moments = [('grip', 7), ('lens', 20)] if view in ('grip', 'angle') else [
+                        ('lens', 20), ('seat', 32)]
+                if support:
+                    moments = ([('grip', 6), ('draw', 10), ('emptied', 15)] if view in ('donor', 'cup')
+                               else [('lower', 28), ('seat', 31), ('release', 36), ('home', 42)])
+                for label, tick in moments:
                     threshold = tick - (1 if rate == 20 else 0)
                     state = wait_for(lambda s: s.get('reachTicks', 0) >= threshold, name + ' ' + label)
                     assert state['shopPhase'] == 5 and not state['reachError'], state
@@ -194,7 +202,9 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         views = ('front', 'angle', 'grip', 'seat', 'standing')
         if model == 'arm':
             views += ('side',)
-        if show_roll:
+        if support:
+            views = ('donor', 'recipient', 'cup', 'stop') if model == 'arm' else ()
+        elif show_roll:
             views = ('operator', 'front') if model == 'arm' else ()
         for view in views:
             if not show_roll and (speed_run or hover) and (model, view) != ('arm', 'front'):

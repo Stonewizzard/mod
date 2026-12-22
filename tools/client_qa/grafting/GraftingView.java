@@ -60,8 +60,8 @@ final class GraftingView {
     current = new Shot(at, mark.startsWith("rail-"), false);
     String view = mark.substring(mark.indexOf('-') + 1);
     clock.setTickRate(switch (view) {
-      case "grip", "seat" -> 5;
-      case "side" -> 10;
+      case "grip", "seat", "donor", "recipient" -> 5;
+      case "side", "cup", "stop" -> 10;
       default -> 20;
     });
     var c = Vec3.atBottomCenterOf(at);
@@ -73,6 +73,15 @@ final class GraftingView {
     }
     player.setGameMode(GameType.SPECTATOR);
     switch (view) {
+      // Look along the rails from the center aisle, then back across the end stops.
+      case "donor", "recipient" -> {
+        int sign = view.equals("donor") ? -1 : 1;
+        RegionalVisualQa.look(player, c.add(sign*.96,1.29,2.55), c.add(sign*1.68,1.22,.77));
+      }
+      case "cup", "stop" -> {
+        int sign = view.equals("cup") ? -1 : 1;
+        RegionalVisualQa.look(player, c.add(sign*2.85,1.56,1.97), c.add(sign*1.94,1.34,.72));
+      }
       case "front" -> RegionalVisualQa.look(player, c.add(0,3.24,5.92), c.add(0,2.31,-.1));
       case "angle" -> RegionalVisualQa.look(player, c.add(3.60,3.23,5.96), c.add(.24,2.15,-.1));
       case "standing" -> RegionalVisualQa.look(player, c.add(0,1.62,4.85), c.add(0,2.40,.33));
