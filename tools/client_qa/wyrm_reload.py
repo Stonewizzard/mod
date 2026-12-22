@@ -22,9 +22,14 @@ def cast(qa, wave, mark, command, expect, capture, wait_for, key, finish_clip, t
             # At 43 remaining, water contact at 44 has already happened.
             stopped = expect(shopPhase=2, shopTicks=43, wyrmChill=0, wyrmFrozen=False)
             assert stopped['wyrmController'] == start['wyrmController']
-        before = expect(wyrmController=start['wyrmController'], **fields)
+        # The freeze packet can arrive one frame before the even-tick controller
+        # update. Require both at once before choosing the comparison frame.
+        valid = (50, 51) if test == 'dry' else (41, 42)
+        before = wait_for(lambda s: s.get('shopTicks') in valid
+                          and s.get('wyrmController') == start['wyrmController']
+                          and all(s.get(k) == v for k, v in fields.items()),
+                          f'{test} frozen server snapshot at {valid}')
         remaining = before['shopTicks']
-        assert remaining in ((50, 51) if test == 'dry' else (41, 42)), before
         capture(name + '-before', 1.1)
         # A camera turn or a terrain renderer refresh is insufficient here. Verify
         # loss of the client chunk itself and a different controller on the way back.
