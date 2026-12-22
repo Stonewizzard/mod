@@ -80,10 +80,13 @@ public final class BellServer {
     return Files.exists(flag("." + step + "." + A)) && Files.exists(flag("." + step + "." + B));
   }
 
-  private static void setup(ServerLevel level) {
+  private static void build(ServerLevel level) {
     for (var pos : BlockPos.betweenClosed(BED.offset(-10, -1, -10), BED.offset(10, -1, 10)))
       level.setBlock(pos.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
     bell = WorkshopPattern.build(level, BED, Direction.SOUTH, WorkshopKind.BELL, 0);
+  }
+
+  private static void setup(ServerLevel level) {
     input = tip();
     require(ArtifactModifiers.read(input).size() == 2 && ComponentWork.locked(input).isEmpty(),
         "Expected two unlocked rolls");
@@ -157,7 +160,7 @@ public final class BellServer {
 
   @SubscribeEvent
   public static void use(PlayerInteractEvent.RightClickBlock e) {
-    if (bell == null) return;
+    if (input == null) return;
     var player = (ServerPlayer) e.getEntity();
     var p = bell.process();
     var hit = e.getHitVec().getLocation();
@@ -224,6 +227,7 @@ public final class BellServer {
       require(allowed.getEntries().size() == 2, "Unexpected allowlist entry");
       level.setChunkForced(0, 0, true);
       level.getChunk(0, 0);
+      build(level);
       step = "JOIN";
       System.out.println("PAIR_LISTENING " + STAGE);
     }
@@ -247,10 +251,19 @@ public final class BellServer {
     require(a.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && b.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
         && AnvilExperience.available(a) == 27 && AnvilExperience.available(b) == 11, "Lost Survival or XP");
     if (step.equals("GROUND")) {
-      if (!grounded(a) || !grounded(b)) return;
+      // Teleport can retain the old on-ground bit for one tick before the client acknowledges
+      // its new floor. Require continuous support before admitting either player's first action.
+      if (!grounded(a) || !grounded(b)) {
+        settled = 0;
+        if (ticks % 100 == 0)
+          System.out.printf("PAIR_STANCE %s %b %s %b%n", a.position(), a.onGround(), b.position(), b.onGround());
+        return;
+      }
+      if (++settled < 16) return;
       cue("LOAD");
     }
-    require(grounded(a) && grounded(b), "Lost stance");
+    require(grounded(a) && grounded(b), "Lost stance " + a.position() + " " + a.onGround()
+        + " / " + b.position() + " " + b.onGround());
     var p = bell.process();
     checkProcess(p);
     switch (step) {
