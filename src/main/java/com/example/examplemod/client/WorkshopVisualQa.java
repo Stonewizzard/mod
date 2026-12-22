@@ -217,6 +217,24 @@ final class WorkshopVisualQa {
         player.inventoryMenu.broadcastChanges();
       }
       case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      case "away" -> RegionalVisualQa.look(player, base.add(0,3,12), base.add(0,3,18));
+      case "brake", "turn", "return_low" -> {
+        // The recording client is the observer. A test operator uses the real bar
+        // while the observer is looking away, without writing to the process.
+        var level = player.level();
+        var bar = at.offset(4, 1, 1);
+        var operator = new net.neoforged.neoforge.common.util.FakePlayer(level,
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "ChainTester"));
+        operator.setGameMode(GameType.SURVIVAL);
+        operator.snapTo(base.x + 4, base.y, base.z + 3.7, 180, 1);
+        operator.setShiftKeyDown(mark.equals("brake"));
+        var hit = new BlockHitResult(Vec3.atCenterOf(bar), Direction.SOUTH, bar, false);
+        level.getBlockState(bar).useWithoutItem(level, operator, hit);
+        if (mark.equals("turn"))
+          RegionalVisualQa.look(player, base.add(4.32,2.9,2.76), base.add(2.36,1.85,.02));
+        if (mark.equals("return_low"))
+          RegionalVisualQa.look(player, base.add(.9,1.62,5.45), base.add(.05,2.24,0));
+      }
       // Eye height for the complete travel. Looking across from the right separates the two chains.
       case "low" -> RegionalVisualQa.look(player, base.add(.9,1.62,5.45), base.add(.05,2.24,0));
       case "mouth" -> RegionalVisualQa.look(player, base.add(.18,2.2,2.1), base.add(-2.45,2.08,-.1));
@@ -725,6 +743,14 @@ final class WorkshopVisualQa {
       state.addProperty("wyrmHand", BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
       state.addProperty("wyrmCount", hand.getCount());
       state.addProperty("wyrmFrozen", mc.level.tickRateManager().isFrozen());
+      var renderer = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+      if (renderer != null) {
+        state.addProperty("wyrmClock", mc.level.getGameTime());
+        state.addProperty("wyrmController", System.identityHashCode(be));
+        state.addProperty("wyrmRenderer", System.identityHashCode(renderer));
+        state.addProperty("wyrmVisible", mc.gameRenderer.mainCamera().getCullFrustum()
+            .isVisible(renderer.getRenderBoundingBox(be)));
+      }
       state.addProperty("wyrmHeat", p.heat);
       state.addProperty("wyrmChill", p.chill);
       state.addProperty("wyrmFinished", p.finished());
