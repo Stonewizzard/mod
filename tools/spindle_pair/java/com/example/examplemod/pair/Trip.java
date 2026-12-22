@@ -17,6 +17,7 @@ final class Trip {
   static final int RELEASES = Integer.getInteger("pair.releases", 1);
   static final boolean VETO = STAGE == 3 && Boolean.getBoolean("pair.veto");
   static final boolean REPEAT = RELEASES > 1;
+  static final boolean OBSERVE_LOAD = REPEAT && Boolean.getBoolean("pair.observeLoad");
   static final int EMPTY_SLOT = REPEAT ? 8 : 2;
   static int round = 1;
   static final String A = "SpindleA", B = "SpindleB";
@@ -25,12 +26,17 @@ final class Trip {
   static final AABB AREA = new AABB(TREE).inflate(16);
 
   static Path flag(String suffix) {
+    if (OBSERVE_LOAD && (suffix.startsWith(".EQUIP.") || suffix.startsWith(".LOAD."))) suffix += "." + round;
     if (REPEAT && (suffix.startsWith(".SEALED.") || suffix.startsWith(".PICKED.") || suffix.startsWith(".winner.")))
       suffix += "." + round;
     return Path.of(System.getProperty("pair.ready") + suffix);
   }
 
   static Vec3 stand(String step, String name) {
+    if (OBSERVE_LOAD && (step.equals("EQUIP") || step.equals("LOAD"))) {
+      var center = Vec3.atBottomCenterOf(BED);
+      return name.equals(A) ? center.add(0,0,2.7) : center.add(3,0,4);
+    }
     var side = name.equals(A) ? -.48 : .48;
     return switch (step) {
       case "LINK" -> Vec3.atBottomCenterOf(BANK).add(side,0,-3.4);
@@ -43,7 +49,7 @@ final class Trip {
   static Vec3 aim(String step) {
     return switch (step) {
       case "LINK" -> Vec3.atCenterOf(BANK);
-      case "LOAD" -> Vec3.atBottomCenterOf(BED).add(0,15/16.,0);
+      case "EQUIP", "LOAD" -> Vec3.atBottomCenterOf(BED).add(0,15/16.,0);
       case "LOOSE" -> Vec3.atBottomCenterOf(LAMP).add(0,.0625,0);
       case "MEND" -> Vec3.atCenterOf(BUTTON).add(0,0,.5);
       default -> Vec3.atBottomCenterOf(BED).add(0,1.17,0);

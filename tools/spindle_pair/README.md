@@ -68,3 +68,33 @@ Seeing the canceled item, losing the drill or changing the hitbox fails the run.
 The test also requires an empty bed on both clients at the exact arrival of the
 successful drop. The separate `--repeat-releases` run covers four new repairs
 with simultaneous attacks and no veto. The network is local to the runner.
+
+### Watching a player place the drill
+
+Add `--observe-loading` to `--record --repeat-releases` to observe the input
+handoff in four full repair cycles. A selects each marked drill before using
+the bed. B stands diagonally behind A on the right. Both clients must present
+four consecutive frames with the drill in A’s hand and the bed empty before
+placement. They stay put for at least 12 server ticks after placement and
+until both have shown four consecutive seated frames. The Willow, repair,
+release and inventory checks still run.
+
+Open `build/spindle-pair-results/loading/gameplay/1-pair.mp4` alongside
+`loading/release-series.json`. Each round’s `loading.useMs` marks A’s use
+and `serverSeatMs` marks the first server tick that verified the drill on
+the bed. Both are milliseconds from the recorder start. A frame numbered
+`n` in a viewer’s trace corresponds to `flipsMs[n - first]` on this same
+clock. X11 capture samples independently, so inspect neighboring frames too.
+
+The `PAIR_LOAD_FRAME` lines in each client log compare the marked drill in
+A’s equipped stack (`held`) with A’s first-person or B’s remote avatar
+hand model (`shown`). The bed check uses its submitted block entity and
+matching target stack. These are render-state observations. Occlusion and a
+lowering hand can change the pixels. A’s log includes the old and current
+hand heights to help distinguish lowering from a stale stack.
+
+The report lists frame numbers with the mark on both sides (`heldBoth`,
+`shownBoth`) or neither side (`heldNeither`, `shownNeither`). A missing
+view is listed separately as `unseen`. These lists are diagnostic. Missing
+markers, incomplete traces, a wrong server stack or any failed release
+check still fail the run.

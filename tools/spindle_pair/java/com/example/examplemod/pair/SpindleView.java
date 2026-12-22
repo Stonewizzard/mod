@@ -46,6 +46,8 @@ final class SpindleView {
 
     String phase = step;
     var point = aim(step);
+    if (OBSERVE_LOAD && name.equals(B) && (step.equals("EQUIP") || step.equals("LOAD")))
+      point = Vec3.atBottomCenterOf(BED).add(0, 1.08, 1.3); // Keep A's right hand and the bed together.
     if (step.equals("PAUSED") || step.equals("MEND") && acted && bed.process().ticks > 0) {
       // Both players watch the work from their own side of the control.
       point = Vec3.atBottomCenterOf(BED).add(0, 1.82, 0);

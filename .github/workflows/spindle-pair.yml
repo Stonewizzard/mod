@@ -14,8 +14,8 @@ concurrency:
 jobs:
   two-clients:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/workshop-continuity') ||
-      (github.head_ref == 'codex/workshop-continuity' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && (github.ref_name == 'codex/workshop-continuity' || github.ref_name == 'codex/spindle-loading-view')) ||
+      ((github.head_ref == 'codex/workshop-continuity' || github.head_ref == 'codex/spindle-loading-view') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 42
     steps:
@@ -38,7 +38,7 @@ jobs:
           done
           sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install --no-install-recommends -y xvfb xauth ffmpeg mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64
-      - name: Cancel the restored release once, retry and race four fresh seals
+      - name: Record two views of the Spindle Hollow handoff
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           LP_NUM_THREADS: '2'
@@ -46,8 +46,12 @@ jobs:
           SDL_VIDEODRIVER: x11
           SDL_VIDEO_FORCE_EGL: '1'
         run: |
-          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --veto
-          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --repeat-releases
+          if [[ "${{ github.head_ref == 'codex/spindle-loading-view' || github.ref_name == 'codex/spindle-loading-view' }}" == true ]]; then
+            xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --repeat-releases --observe-loading
+          else
+            xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --veto
+            xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --repeat-releases
+          fi
       - name: Upload paired recordings, process logs and verification summary
         if: always()
         uses: actions/upload-artifact@v4
