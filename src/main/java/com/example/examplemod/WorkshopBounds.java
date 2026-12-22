@@ -38,6 +38,8 @@ final class WorkshopBounds implements WorkshopGeometry {
         WorkshopBlockEntity be, VoxelShape resting) {
       if (plan.temple() || plan.retired()) return resting;
       var p = be.process();
+      if (plan.kind == WorkshopKind.ARRAY && WorkshopArray.visiblePhase(plan.layout, p.phase) != p.phase)
+        return resting;
       boolean hot = plan.guardian() && p.hot.is(net.minecraft.world.item.Items.LAVA_BUCKET);
       boolean cold = plan.guardian() && p.cold.is(net.minecraft.world.item.Items.WATER_BUCKET);
       if (p.phase == WorkshopProcess.IDLE && (p.choice == 0 || plan.kind == WorkshopKind.BELL) && !hot && !cold) return resting;

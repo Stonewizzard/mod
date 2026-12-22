@@ -5,6 +5,7 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SpindleBinding;
 import com.example.examplemod.SpindlePose;
 import com.example.examplemod.UnveilingDesigns;
+import com.example.examplemod.WorkshopArray;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.MoonfallMotion;
 import com.example.examplemod.WorkshopKind;
@@ -104,18 +105,19 @@ public final class WorkshopRenderer
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
       boolean forge = be.kind() == WorkshopKind.FOUNDRY;
+      int visible = be.kind() == WorkshopKind.ARRAY ? WorkshopArray.visiblePhase(be.layout(), p.phase) : p.phase;
       if (phase != -1) {
         if (heat != p.heat) left = now;
-        if (chill != p.chill || (!forge && phase != p.phase && p.phase > 0
-            && p.phase != WorkshopProcess.DISTILL)) right = now;
+        if (chill != p.chill || (!forge && phase != visible && visible > 0
+            && visible != WorkshopProcess.DISTILL)) right = now;
       }
       int units = 0;
       if (be.kind() == WorkshopKind.STILL) {
         if (batch == null) batch = new MoonfallMotion.Batch();
         units = batch.signedUnits(p);
       }
-      if (phase != p.phase || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
-      phase = p.phase;
+      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
+      phase = visible;
       ticks = p.ticks;
       heat = p.heat;
       chill = p.chill;
