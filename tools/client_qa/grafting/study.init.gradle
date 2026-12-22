@@ -1,0 +1,9 @@
+// Only the disposable study compiles the two patched classes and the model.
+if (System.getenv('GRAFTING_CYCLE') != '1' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Grafting Engine QA launcher')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/grafting-study'])
+    }
+}

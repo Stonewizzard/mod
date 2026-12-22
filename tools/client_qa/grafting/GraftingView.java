@@ -1,0 +1,100 @@
+package com.example.examplemod.client;
+
+import com.example.examplemod.WorkshopBlockEntity;
+import com.example.examplemod.WorkshopProcess;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Loaded only by the study launcher. Selection and collection still use the forge. */
+final class GraftingView {
+  record Shot(BlockPos at, boolean rail, boolean running) {}
+  static volatile Shot current;
+  private boolean filming;
+
+  boolean filming() { return filming; }
+
+  boolean position(String mark, ServerPlayer player, WorkshopBlockEntity forge, Vec3 stance, boolean done) {
+    var level = player.level();
+    var clock = level.tickRateManager();
+    var at = forge.getBlockPos();
+    if (mark.equals("freeze")) {
+      if (forge.process().phase != WorkshopProcess.IDLE) throw new IllegalStateException("Freeze before confirming");
+      clock.setFrozen(true);
+      return true;
+    }
+    if (mark.equals("run")) {
+      if (current == null || !clock.isFrozen()) throw new IllegalStateException("Frame the shot before release");
+      current = new Shot(at, current.rail, true);
+      clock.setFrozen(false);
+      return true;
+    }
+    if (mark.equals("back")) {
+      if (!done || !filming) throw new IllegalStateException("Complete the cycle before retrieval");
+      current = null;
+      clock.setTickRate(20);
+      player.setGameMode(GameType.SURVIVAL);
+      player.setDeltaMovement(Vec3.ZERO);
+      if (!player.teleportTo(level, stance.x, stance.y, stance.z, Set.of(), 180, 0, true))
+        throw new IllegalStateException("Cannot return to the controls");
+      filming = false;
+      return true;
+    }
+    if (!mark.startsWith("rail-") && !mark.startsWith("arm-")) return false;
+    var p = forge.process();
+    if (!clock.isFrozen() || p.phase != WorkshopProcess.TREAT || p.ticks != 50 || p.choice != 9)
+      throw new IllegalStateException("Expected the confirmed Fortune transfer");
+    filming = true;
+    current = new Shot(at, mark.startsWith("rail-"), false);
+    String view = mark.substring(mark.indexOf('-') + 1);
+    clock.setTickRate(view.equals("grip") || view.equals("seat") ? 5 : 20);
+    player.setGameMode(GameType.SPECTATOR);
+    var c = Vec3.atBottomCenterOf(at);
+    switch (view) {
+      case "front" -> RegionalVisualQa.look(player, c.add(0,3.24,5.92), c.add(0,2.31,-.1));
+      case "angle" -> RegionalVisualQa.look(player, c.add(3.60,3.23,5.96), c.add(.24,2.15,-.1));
+      case "grip" -> RegionalVisualQa.look(player, c.add(-2.85,2.49,3.21), c.add(-1.94,1.87,.65));
+      case "seat" -> RegionalVisualQa.look(player, c.add(2.85,2.49,3.21), c.add(1.94,1.87,.65));
+      default -> throw new IllegalArgumentException(view);
+    }
+    return true;
+  }
+
+  // Retain a real stone floor and a quiet backdrop outside the workshop's own cells.
+  static void stage(ServerPlayer player, BlockPos origin) {
+    var level = player.level();
+    for (int x = -13; x <= 13; x++) {
+      for (int z = -10; z <= 9; z++) {
+        var floor = Math.abs(x) == 12 || Math.abs(z) == 6 ? Blocks.POLISHED_TUFF
+            : x % 5 == 0 || z % 5 == 3 ? Blocks.POLISHED_ANDESITE : Blocks.SMOOTH_STONE;
+        level.setBlock(origin.offset(x,-1,z), floor.defaultBlockState(), 2);
+      }
+      for (int y = 0; y < 9; y++) {
+        var wall = Math.floorMod(x+4,8) == 0 || y == 2 ? Blocks.POLISHED_ANDESITE
+            : y < 2 ? Blocks.STONE_BRICKS : Blocks.SMOOTH_STONE;
+        level.setBlock(origin.offset(x,y,-10), wall.defaultBlockState(), 2);
+      }
+    }
+  }
+
+  // Source sounds from the world, once at each event, independent of client frame rate.
+  void cue(ServerPlayer player, WorkshopBlockEntity forge, int tick) {
+    var sound = switch (tick) {
+      case 6, 36 -> SoundEvents.LEVER_CLICK;
+      case 9 -> SoundEvents.PISTON_EXTEND;
+      case 20 -> SoundEvents.AMETHYST_BLOCK_CHIME;
+      case 30 -> SoundEvents.ANVIL_LAND;
+      case 39 -> SoundEvents.PISTON_CONTRACT;
+      default -> null;
+    };
+    if (sound == null) return;
+    var point = Vec3.atBottomCenterOf(forge.getBlockPos()).add(tick < 20 ? -1.94 : tick > 20 ? 1.94 : 0, 1.6, .65);
+    player.level().playSeededSound(null, point.x, point.y, point.z, sound, SoundSource.BLOCKS,
+        tick == 30 ? .09F : .32F, tick == 6 ? .85F : tick == 30 ? 1.59F : 1.16F, 1600L + tick);
+  }
+}

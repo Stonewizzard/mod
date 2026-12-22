@@ -1,0 +1,57 @@
+--- a/com/example/examplemod/client/GraftingReachQa.java
++++ b/com/example/examplemod/client/GraftingReachQa.java
+@@ -22,4 +22,5 @@
+ /** One journal per disposable Survival fixture. Only setup positions the player or supplies items. */
+ final class GraftingReachQa implements Consumer<ServerTickEvent.Pre> {
++  private final GraftingView view = new GraftingView();
+   private final ServerPlayer player;
+   private final WorkshopBlockEntity forge;
+@@ -37,6 +38,5 @@
+     this.front = front;
+     var level = player.level();
+-    for (var at : BlockPos.betweenClosed(origin.offset(-5,-1,-5), origin.offset(5,-1,5)))
+-      level.setBlock(at.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
++    GraftingView.stage(player, origin);
+     forge = WorkshopPattern.build(level, origin, front, WorkshopKind.TRANSFER, 1);
+     // Use the existing recovered tip fixture with only its original Mining Speed roll.
+@@ -68,4 +68,5 @@
+       NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, this);
+     }
++    if (view.position(mark, player, forge, stance, complete)) return null;
+     var point = switch (mark) {
+       case "target", "collect" -> local(0,13,-6);
+@@ -82,8 +83,10 @@
+   // Sample before the integrated server advances each block entity. Client updates arrive less often.
+   @Override public void accept(ServerTickEvent.Pre event) {
+-    if (!player.onGround() || player.position().distanceToSqr(stance) > .000001
+-        || player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL || !forge.formed()
+-        || event.getServer().tickRateManager().isFrozen() || event.getServer().tickRateManager().tickrate() != 20)
+-      error = "Lost stance, Survival mode, structure or real-time clock";
++    if (event.getServer().tickRateManager().isFrozen()) return;
++    if (!forge.formed() || (!view.filming() && !complete &&
++        (!player.onGround() || player.position().distanceToSqr(stance) > .000001
++        || player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL
++        || event.getServer().tickRateManager().tickrate() != 20)))
++      error = "Lost structure or Survival stance before filming";
+     var p = forge.process();
+     if (p.phase == WorkshopProcess.TREAT) {
+@@ -91,4 +94,5 @@
+           || !ItemStack.matches(tip, p.target) || !ItemStack.matches(bridge, p.donor))
+         error = "Input or selection changed at tick " + ticks + ", remaining " + p.ticks;
++      view.cue(player, forge, ticks);
+       ticks++;
+     } else if (ticks != 0) {
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -195,4 +195,11 @@
+     poses.rotateDegrees(Axis.YP, s.turn);
+     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
++    var shot = GraftingView.current;
++    if (shot != null && shot.at().equals(s.blockPos) && f.kind == WorkshopKind.TRANSFER) {
++      float tick = !shot.running() ? 0 : f.phase == WorkshopProcess.TREAT ? 50 * f.progress : 50;
++      GraftingStudy.draw(poses, collector, f.light, s.target, s.donor, shot.rail(), tick);
++      poses.popPose();
++      return;
++    }
+     if (f.kind == WorkshopKind.BELL) {
+       BellRenderer.submit(poses, collector, f.progress, f.light, s.target);

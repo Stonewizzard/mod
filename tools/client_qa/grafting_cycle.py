@@ -1,0 +1,137 @@
+"""Film both Grafting studies after a native Survival confirmation on the same recipe."""
+import json
+import time
+
+from workshops import finish_clip, record_clip
+
+
+def run(qa, process, chat, command, expect, capture, wait_for):
+    wave = qa / 'cinder_native.wav'
+    clips, takes = {}, []
+    base = dict(reachFacing='SOUTH', reachError='', shopKind='TRANSFER', shopLayout=1,
+                shopDesign=0, shopXP=25, shopFormed=True)
+    stance = dict(base, reachStance=True, shopTps=20, shopFrozen=False, shopHudHidden=False)
+
+    def key(value):
+        process('xdotool', 'key', str(value))
+
+    def use():
+        time.sleep(.36)
+        process('xdotool', 'click', '3')
+
+    def mark(where, **wanted):
+        command('shop_treatment', mark='reach-' + where)
+        return expect(shopScene='treatment_reach-' + where, **wanted)
+
+    def take(model, view):
+        name = 'grafting-' + model + '-' + view
+        rate = 5 if view in ('grip', 'seat') else 20
+        hits, stills = {}, {}
+        mark('setup-SOUTH', shopPhase=0, shopTargetCount=0, shopDonorCount=0, **stance)
+
+        def sight(where, control, **fields):
+            s = mark(where, shopPhase=0, shopHit=True, reachLegal=True, shopControl=control,
+                     shopSneak=where == 'confirm', **stance, **fields)
+            hits[where] = dict(pick=s['shopPick'], distance=s['reachDistance'],
+                               control=control, crouching=s['shopSneak'])
+            return s
+
+        key(1)
+        tip = sight('target', 'FRAME', shopHandCount=1)['cinderHand']
+        speed, = tip['rolls']
+        assert (tip['part'], tip['quality'], tip['actions']) == ('PICKAXE_LEFT', 80, 0), tip
+        assert (speed['id'], speed['tierRank'], speed['scaling']) == ('examplemod:mining_speed', 6, 'A')
+        use()
+        expect(cinderTarget=tip, shopHandCount=0, shopDonorCount=0, **stance)
+        key(2)
+        bridge = sight('cup', 'FRAME', shopHandCount=1, cinderTarget=tip)['cinderHand']
+        assert (bridge['part'], bridge['quality'], bridge['actions']) == ('PICKAXE_BRIDGE', 70, 0), bridge
+        _, fortune = bridge['rolls']
+        assert (fortune['id'], fortune['tierRank'], fortune['scaling']) == ('examplemod:fortune', 2, 'S')
+        use()
+        loaded = dict(shopTargetCount=1, shopDonorCount=1, cinderTarget=tip, cinderDonor=bridge, shopHandCount=0)
+        selected = dict(loaded, shopChoice=9)
+        sight('stud', 'SELECT', shopChoice=0, **loaded)
+        use()
+        expect(shopPhase=0, shopControl='SELECT', **selected, **stance)
+        sight('key', 'PULL', **selected)
+        use()
+        if view == 'front':
+            capture(name + '-review', .4)
+        else:
+            time.sleep(.4)
+        expect(shopPhase=0, shopSneak=False, **selected, **stance)
+        process('xdotool', 'keydown', 'Shift_L')
+        try:
+            expect(shopSneak=True, **stance)
+            sight('confirm', 'PULL', **selected)
+            frozen = dict(stance, shopFrozen=True)
+            mark('freeze', shopPhase=0, shopSneak=True, **selected, **frozen)
+            use()
+            expect(shopSneak=True, shopPhase=5, shopTicks=50, reachTicks=0, **selected, **frozen)
+        finally:
+            process('xdotool', 'keyup', 'Shift_L')
+        expect(shopSneak=False, shopPhase=5, shopTicks=50, **selected, **frozen)
+
+        output = dict(tip, rolls=[speed, dict(fortune, qualityScale=.8)], actions=1)
+        done = dict(reachDone=True, reachTicks=50, shopChoice=16, shopTicks=0, shopHandCount=0,
+                    shopTargetCount=1, shopDonorCount=0, cinderTarget=output, cinderDonor={})
+        camera = dict(base, reachStance=False, shopHudHidden=True, shopTps=rate)
+        key('F1')
+        try:
+            expect(shopHudHidden=True, shopFrozen=True, shopTicks=50)
+            mark(model + '-' + view, shopFrozen=True, shopPhase=5, shopTicks=50,
+                 reachTicks=0, **selected, **camera)
+            time.sleep(.55)
+            with record_clip(qa, name, fps=24):
+                start = time.monotonic()
+                offset = wave.stat().st_size
+                time.sleep(.52)
+                release = time.monotonic()
+                mark('run', shopFrozen=False, shopPhase=5, **selected, **camera)
+                # Allow for the 150 ms polling interval. The PNG sidecar samples after capture.
+                for label, tick in [('grip', 7), ('lens', 20)] if view in ('grip', 'angle') else [
+                        ('lens', 20), ('seat', 32)]:
+                    threshold = tick - (1 if rate == 20 else 0)
+                    state = wait_for(lambda s: s.get('reachTicks', 0) >= threshold, name + ' ' + label)
+                    assert state['shopPhase'] == 5 and not state['reachError'], state
+                    shot = name + '-' + label
+                    seconds = time.monotonic() - start
+                    capture(shot, 0)
+                    stills[label] = dict(capture=shot, targetTick=tick, seconds=round(seconds, 3),
+                                         reachTicks=state['reachTicks'], remaining=state['shopTicks'])
+                expect(shopPhase=0, shopFrozen=False, **done, **camera)
+                settled = time.monotonic()
+                time.sleep(.85)
+            media = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, 50 * 20 / rate)
+            assert any(s['codec_type'] == 'audio' for s in media['streams']), media
+            clips[name] = media
+            mark('back', shopPhase=0, **done, **dict(stance, shopHudHidden=True))
+        finally:
+            key('F1')
+        sight('collect', 'FRAME', **done)
+        use()
+        end = expect(reachCollected=True, reachTicks=50, shopPhase=0, shopHandCount=1,
+                     shopTargetCount=0, shopDonorCount=0, cinderHand=output, **stance)
+        if view == 'front':
+            capture(name + '-returned', .45)
+        takes.append(dict(clip=name, model=model, view=view, facing='SOUTH', hits=hits, choice=9,
+                          before=tip, donor=bridge, returned=end['cinderHand'], xp=end['shopXP'],
+                          ticks=end['reachTicks'], tps=rate, releaseSeconds=round(release - start, 3),
+                          completionSeconds=round(settled - start, 3), stills=stills))
+
+    key('Escape')
+    expect(screen='InGame', windowWidth=1280, windowHeight=720)
+    chat('difficulty peaceful')
+    chat('time set noon')
+    chat('experience add @s 25 points')
+    process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    result = dict(scope='cinder_native', route='grafting-cycle', takes=takes, clips=clips)
+    for model in ('rail', 'arm'):
+        for view in ('front', 'angle', 'grip', 'seat'):
+            take(model, view)
+            print(takes[-1]['clip'], 'passed', flush=True)
+            # drive.py writes its own result on failure. Preserve every completed take.
+            (qa / 'grafting-cycle-checkpoint.json').write_text(json.dumps(result, indent=2))
+    (qa / 'result.json').write_text(json.dumps({'pass': True, **result}, indent=2))
+    print('GRAFTING_CYCLE_PASS', flush=True)
