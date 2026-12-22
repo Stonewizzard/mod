@@ -63,6 +63,9 @@ if [[ "${PLAYER_VIEW:-}" = 1 ]]; then
     mkdir -p build/player-view
     cp -R src/main/java/. build/player-view/
     patch -d build/player-view -p1 --batch --fuzz=0 < tools/client_qa/standing/observe.patch
+    if [[ "${FEED_STUDY:-}" = 1 ]]; then
+        patch -d build/player-view -p1 --batch --fuzz=0 < tools/client_qa/standing/feeds.patch
+    fi
     cp -R tools/client_qa/standing/com build/player-view/
     echo 'showSubtitles:false' >> run/visual-qa/options.txt
     echo 'autoJump:false' >> run/visual-qa/options.txt

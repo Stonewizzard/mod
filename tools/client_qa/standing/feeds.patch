@@ -1,0 +1,74 @@
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -238,6 +238,7 @@
+       display(poses, collector, s.target, BRIGHT, 0, press.targetY(), press.targetZ(),
+           press.targetTilt(), press.targetSize(), OverlayTexture.pack(press.sheen(), false));
+-      display(poses, collector, s.donor, BRIGHT, -48, press.donorY(), press.donorZ(),
+-          press.donorTilt(), press.donorSize(), OverlayTexture.NO_OVERLAY);
++      var dip = CupDip.sample(press);
++      display(poses, collector, s.donor, BRIGHT, -48, dip.y(), press.donorZ(),
++          dip.tilt(), press.donorSize(), OverlayTexture.NO_OVERLAY);
+     } else if (f.kind == WorkshopKind.FOUNDRY) {
+       float remaining = f.phase == WorkshopProcess.QUENCH ? 0 : 1 - smooth(f.progress);
+@@ -305,4 +306,16 @@
+   }
+
++  // The operator's eyes are below the steel rim. Dip the lower edge into the
++  // melt and let the upper edge follow the shrinking face instead of falling flat.
++  record CupDip(float y, float tilt) {
++    static CupDip sample(com.example.examplemod.CinderstampMotion press) {
++      float dip = (press.donorTilt() - 30) / 60;
++      float left = 1 - dip;
++      float tilt = 45 - 15*left*left*left;
++      float y = 29 + (3 - .5F*dip) * (press.donorSize()/9);
++      return new CupDip(y, tilt);
++    }
++  }
++
+   static void display(PoseStack poses, SubmitNodeCollector collector,
+       ItemStackRenderState item, int light, float x, float y, float size) {
+--- a/com/example/examplemod/MoonfallMotion.java
++++ b/com/example/examplemod/MoonfallMotion.java
+@@ -91,8 +91,8 @@
+   private void extract(WorkshopGeometry g, IronPressModel.Pose pose, float a, Point heart) {
+     if (a < -44 || a >= -15) return;
++    Point lens = new Point(63,42,-3);
+     if (a < -37) {
+       float u = ease(a,-44,-37);
+       Point source = new Point(63, donorY, 0);
+-      Point lens = new Point(63,42,1);
+       jewel(g, source.to(lens,u), .55F + .45F*u);
+       float side = (1-u)*donorSize*.55F;
+@@ -100,19 +100,22 @@
+       new Point(63-side,y,-2).cube(g,GOLD,.8F);
+       new Point(63+side,y,-2).cube(g,GOLD,.8F);
+-    } else if (a < -30) {
+-      // The charge passes through the opaque tube. Flash its two prism windows in sequence.
+-      Point lens = new Point(63,43,-4), fork = new Point(45,52.5F,-18);
+-      flare(g, lens, a+37);
+-      if (a < -34) jewel(g, lens, 1);
+-      else jewel(g, fork, 1);
+-      flare(g, fork, a+34);
+     } else if (a < -21) {
+       double angle = Math.toRadians(pose.sight());
+-      Point eye = new Point(63-38*(float)Math.cos(angle),60+38*(float)Math.sin(angle),1);
++      // Trace the visible side of the optic. Skirt the projecting fork before
++      // meeting the moving eyepiece at its front edge, then turn at the horn.
++      Point collar = new Point(61,52,-11), fork = new Point(45,52.5F,-18);
++      Point rim = new Point(39,49,-15);
++      Point eye = new Point(63-38*(float)Math.cos(angle),60+38*(float)Math.sin(angle),-2);
++      flare(g, lens, a+37);
++      flare(g, fork, a+33.5F);
+       Point horn = new Point(24.5F,45,1);
+       for (int j = 0; j < 6; j++) {
+         float u = a + 30 - .65F*j;
+-        if (u < 0) break;
+-        Point p = u < 2 ? eye.to(horn,u/2)
++        if (u < -7) break;
++        Point p = u < -5.5F ? lens.to(collar,(u+7)/1.5F)
++            : u < -3.5F ? collar.to(fork,(u+5.5F)/2)
++            : u < -2.5F ? fork.to(rim,u+3.5F)
++            : u < 0 ? rim.to(eye,(u+2.5F)/2.5F)
++            : u < 2 ? eye.to(horn,u/2)
+             : u < 4 ? horn.to(new Point(21,51,-6),(u-2)/2)
+             : u < 6 ? new Point(21,51,-6).to(new Point(16,57,-13),(u-4)/2)
