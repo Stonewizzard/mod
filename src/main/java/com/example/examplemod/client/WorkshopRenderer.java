@@ -124,8 +124,7 @@ public final class WorkshopRenderer
       heat = p.heat;
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
-      ValveClock valve = forge ? WyrmValves.clock(be, now) : null;
-      if (valve != null) valve.observe(phase, ticks, rate, now, partial);
+      ValveClock valve = forge ? WyrmValves.sample(be, now, partial) : null;
       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL

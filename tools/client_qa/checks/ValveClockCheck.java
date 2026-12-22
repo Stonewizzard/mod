@@ -15,7 +15,37 @@ public final class ValveClockCheck {
       throw new AssertionError("pause=" + pause + " expected " + remaining + " " + duration);
   }
 
+  static void reload() {
+    var wet = new ValveClock();
+    wet.observe(2, 44, 1, 501, 0);
+    wet.observe(2, 43, 0, 502, 0);
+    for (int i = 503; i < 542; i++) wet.observe(2, 43, 0, i, 0);
+    if (wet.wetHistory(541) != null) throw new AssertionError("Remembered an open-ended pause");
+    wet.observe(2, 43, 1, 542, 0);
+    wet.observe(2, 41, 1, 544, 0);
+    var snapshot = wet.wetHistory(544);
+    pause(snapshot.pauses(), 43, 32);
+    for (int gap : new int[] {-1, 0, 1, 31, 32, 33, 45}) {
+      for (int left = 0; left <= 80; left++) {
+        var replacement = new ValveClock();
+        replacement.observe(2, left, 1, 544 + gap, 0);
+        replacement.restore(snapshot, 544 + gap);
+        boolean same = gap >= 0 && gap <= 32 && left > 0 && left <= 41;
+        pause(replacement.pauses(), same ? 43 : -1, 32);
+        expect(replacement, 32, 32);
+      }
+    }
+    var dry = new ValveClock();
+    dry.observe(2, 45, 0, 62, 0);
+    dry.observe(2, 42, 3, 64, 0);
+    if (dry.wetHistory(64) != null) throw new AssertionError("Dry pause obscured the genuine first splash");
+    var moving = new ValveClock();
+    moving.observe(2, 42, 1, 64, 0);
+    if (moving.wetHistory(64) != null) throw new AssertionError("Uninterrupted cast created a pause");
+  }
+
   public static void main(String[] args) {
+    reload();
     var held = new ValveClock();
     held.observe(2, 45, 1, 0, 0);
     held.observe(2, 44, 0, 1, 0);
