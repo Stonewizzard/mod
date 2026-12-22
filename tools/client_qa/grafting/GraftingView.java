@@ -52,12 +52,18 @@ final class GraftingView {
     filming = true;
     current = new Shot(at, mark.startsWith("rail-"), false);
     String view = mark.substring(mark.indexOf('-') + 1);
-    clock.setTickRate(view.equals("grip") || view.equals("seat") ? 5 : 20);
+    clock.setTickRate(switch (view) {
+      case "grip", "seat" -> 5;
+      case "side" -> 10;
+      default -> 20;
+    });
     player.setGameMode(GameType.SPECTATOR);
     var c = Vec3.atBottomCenterOf(at);
     switch (view) {
       case "front" -> RegionalVisualQa.look(player, c.add(0,3.24,5.92), c.add(0,2.31,-.1));
       case "angle" -> RegionalVisualQa.look(player, c.add(3.60,3.23,5.96), c.add(.24,2.15,-.1));
+      case "standing" -> RegionalVisualQa.look(player, c.add(0,1.62,4.85), c.add(0,2.40,.33));
+      case "side" -> RegionalVisualQa.look(player, c.add(6.48,3.35,3.84), c.add(.75,2.24,-.02));
       case "grip" -> RegionalVisualQa.look(player, c.add(-2.85,2.49,3.21), c.add(-1.94,1.87,.65));
       case "seat" -> RegionalVisualQa.look(player, c.add(2.85,2.49,3.21), c.add(1.94,1.87,.65));
       default -> throw new IllegalArgumentException(view);

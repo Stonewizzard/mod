@@ -76,15 +76,19 @@ final class GraftingStudy {
     double y = 28.1742+6.8*empty+carry*(rail ? 3.9 : 5.4+4.6*arc)+2.1*arc*home;
     double z = -10.30-arc*(4.3*carry+1.8*home);
     if (rail) carriage(x,y,z);
-    else loupe(x,y+24,z);
+    else loupe(x,y+24,z,true);
     for (int s : SIDES) {
       double a = x+s*10, b = x+s*(15-3*closed), p = x+s*(10-5*closed);
+      var knuckle = new Point(b,y+7,z);
       if (!rail) {
-        beam(BRASS,a,y+15,z,b,y+7,z,4);
+        // Fold two rigid jaw links around the original moving pad pin.
+        var root = new Point(a,y+15,z);
+        knuckle = hinge(root,new Point(p+s*2.5,y,z),knuckle,8.875,8);
+        segment(BRASS,root,knuckle,4);
         box(BRONZE,a-1.5,y+14,z-3.35,a+1.5,y+17,z-2.75);
       }
-      beam(IVORY,b,y+7,z,p+s*2.5,y,z,2.5);
-      joint(b,y+7,z,4);
+      beam(IVORY,knuckle.x,knuckle.y,z,p+s*2.5,y,z,2.5);
+      joint(knuckle.x,knuckle.y,z,4);
       box(BRASS,p+s*1.5,y-1,z-1.7,p+s*4,y+1.5,z+1.7);
       box(ONYX,p,y-1.6,z-2,p+s*1.5,y+1.6,z+2);
     }
@@ -139,7 +143,7 @@ final class GraftingStudy {
     }
     if (rail) {
       // Clear the returning wheel. The fixed lens cap is at 79.
-      m.loupe(0,62,-15);
+      m.loupe(0,62,-15,false);
       m.box(ONYX,-47,40,-5,47,45,-2);
       m.box(TRIM,-47,40,-6,47,41,-4.9);
       m.box(TRIM,-47,44,-6,47,45,-4.9);
@@ -202,12 +206,18 @@ final class GraftingStudy {
     for (int s : SIDES) box(material,x+s*(a-corner),y,z-b+corner,x+s*a,top,z+b-corner);
   }
 
-  private void loupe(double x, double y, double z) {
+  private void loupe(double x, double y, double z, boolean moving) {
     for (int s : SIDES) {
       double u = s*x/31;
-      var elbow = new Point(s*(45+23*u-16*u*u),52-5*u+.24*(y-57),9-3*u);
+      var shoulder = new Point(s*30,28,14);
       var wrist = new Point(x+s*15,y,z+3);
-      strut(new Point(s*30,28,14),elbow,7);
+      var elbow = new Point(s*(45+23*u-16*u*u),52-5*u+.24*(y-57),9-3*u);
+      if (moving) {
+        // Bias the near elbow upwards so its wheel stays inside the eight-block sweep.
+        var guide = new Point(elbow.x,elbow.y+1+u,elbow.z);
+        elbow = hinge(shoulder,wrist,guide,31,30);
+      }
+      strut(shoulder,elbow,7);
       strut(elbow,wrist,6);
       joint(elbow.x,elbow.y,elbow.z,6);
       joint(wrist.x,wrist.y,wrist.z,5);
@@ -232,9 +242,26 @@ final class GraftingStudy {
     Point towards(Point b, double t) {
       return new Point(x+(b.x-x)*t,y+(b.y-y)*t,z+(b.z-z)*t);
     }
+    Point minus(Point other) {
+      return new Point(x-other.x,y-other.y,z-other.z);
+    }
+    double dot(Point other) {
+      return x*other.x+y*other.y+z*other.z;
+    }
   }
 
-  // Preserve the original study's proportional struts for this comparison.
+  // The two fixed lengths define a circle of possible hinges about the pin axis.
+  // Choose its point nearest the guide to keep the same bend throughout the sweep.
+  private static Point hinge(Point a, Point b, Point guide, double upper, double lower) {
+    var axis = b.minus(a);
+    double span2 = axis.dot(axis);
+    double t = .5 + (upper*upper-lower*lower)/(2*span2);
+    var centre = a.towards(b,t);
+    var radial = guide.minus(a.towards(b,guide.minus(a).dot(axis)/span2));
+    double scale = Math.sqrt((upper*upper-t*t*span2)/radial.dot(radial));
+    return new Point(centre.x+radial.x*scale,centre.y+radial.y*scale,centre.z+radial.z*scale);
+  }
+
   private void strut(Point a, Point b, double w) {
     segment(BRASS,a,a.towards(b,.53),w);
     segment(ONYX,a.towards(b,.53),a.towards(b,.78),w*.56);

@@ -25,7 +25,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
 
     def take(model, view):
         name = 'grafting-' + model + '-' + view
-        rate = 5 if view in ('grip', 'seat') else 20
+        rate = {'grip': 5, 'seat': 5, 'side': 10}.get(view, 20)
         hits, stills = {}, {}
         mark('setup-SOUTH', shopPhase=0, shopTargetCount=0, shopDonorCount=0, **stance)
 
@@ -128,7 +128,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     result = dict(scope='cinder_native', route='grafting-cycle', takes=takes, clips=clips)
     for model in ('rail', 'arm'):
-        for view in ('front', 'angle', 'grip', 'seat'):
+        views = ('front', 'angle', 'grip', 'seat', 'standing')
+        if model == 'arm':
+            views += ('side',)
+        for view in views:
             take(model, view)
             print(takes[-1]['clip'], 'passed', flush=True)
             # drive.py writes its own result on failure. Preserve every completed take.
