@@ -124,6 +124,7 @@ public final class SpindleClient {
       if (mc.isLocalServer() || mc.getSingleplayerServer() != null) throw new IllegalStateException("Expected multiplayer");
       if (RECORD) SpindleView.position(mc);
       joined = true;
+      if (RECORD) System.out.println("PAIR_RENDER_THREAD " + Thread.currentThread().threadId());
       System.out.printf("PAIR_CONNECTED stage=%d user=%s uuid=%s%n", STAGE, name, p.getUUID());
     }
     if (mc.gui.screen() != null || !Files.exists(flag(""))) return;

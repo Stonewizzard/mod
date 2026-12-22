@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -176,7 +177,7 @@ def series_report(server, clients, token, releases):
     return records
 
 
-def stage_run(stage, world, launches, token, recording=None, releases=1, veto=False):
+def stage_run(stage, world, launches, token, recording=None, releases=1, veto=False, flight=False, dwell=False):
     logs = {}
     children = {}
     ready = world / f'armed-{stage}'
@@ -209,6 +210,11 @@ simulation-distance=3
     if stage > 1:
         check((server_dir / 'trial/level.dat').is_file(), 'Missing saved world')
 
+    trace = world / PLAYERS[1] / f'tmp-{stage}'
+    if flight:
+        import drop_flight
+        (RESULTS / 'drop-flight.txt').unlink(missing_ok=True)
+
     def launch(name):
         server = name == 'server'
         folder = world / name
@@ -224,10 +230,14 @@ simulation-distance=3
             args.append(f'-Dpair.releases={releases}')
         if veto:
             args.append('-Dpair.veto=true')
+        if dwell and server:
+            args.append('-Dpair.dwell=true')
         if recording and not server:
             args.append('-Dpair.record=true')
             if name == PLAYERS[0]:
                 recording.owner_audio(env)
+        if flight and name == PLAYERS[1]:
+            args.extend(drop_flight.options(trace))
         args.extend(launches['Server' if server else 'Client'])
         if not server:
             (folder / 'options.txt').write_text(OPTIONS + ('soundCategory_music:0.0\n' if recording else ''))
@@ -284,6 +294,8 @@ simulation-distance=3
             if stage == 3 or releases > 1:
                 (RESULTS / f'{stage}-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
             recording.export(read(first), SHOTS[stage])
+        if flight:
+            drop_flight.summarize(trace, RESULTS / 'drop-flight.txt', logs[second])
         print(json.dumps(result), flush=True)
         return result
     except BaseException:
@@ -316,7 +328,13 @@ def main():
     parser.add_argument('--record', action='store_true', help='Capture both clients on a dedicated Xvfb display')
     parser.add_argument('--repeat-releases', action='store_true', help='Record four full races in one boot')
     parser.add_argument('--veto', action='store_true', help='Cancel A’s opening, observe both clients, then retry with B')
+    parser.add_argument('--drop-flight', action='store_true', help='Sample SpindleB only in the restored veto or fresh release boot')
+    parser.add_argument('--compare-dwell', action='store_true', help='Reopen a second copy of the seal after 215 extra ticks')
     args = parser.parse_args()
+    if args.compare_dwell and not (args.record and args.veto):
+        parser.error('--compare-dwell requires --record --veto')
+    if args.drop_flight and not (args.veto and args.record or args.repeat_releases):
+        parser.error('--drop-flight requires --record --veto or --repeat-releases')
     if args.veto:
         if args.repeat_releases:
             parser.error('--veto requires the three-boot trial')
@@ -334,7 +352,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='spindle-pair-') as folder:
         token = uuid.uuid4()
         if args.repeat_releases:
-            records = stage_run(1, Path(folder), launches, token, Recording(1, Path(folder), RESULTS), releases=4)
+            records = stage_run(1, Path(folder), launches, token, Recording(1, Path(folder), RESULTS), releases=4, flight=args.drop_flight)
             write_summary(summary, records)
             views = [view for rec in records for view in rec['frames'].values()]
             covered = sum(bool(view['sealed'] and view['marked']) for view in views)
@@ -343,8 +361,26 @@ def main():
             return
         records = []
         for stage in EXPECTED:
+            if args.compare_dwell and stage == 3:
+                # Copy the stopped disposable server, including the save and allowlist, before either release.
+                twin = Path(folder) / 'dwell'
+                shutil.copytree(Path(folder) / 'server', twin / 'server',
+                                ignore=shutil.ignore_patterns('tmp-*', 'logs'))
             recording = Recording(stage, Path(folder), RESULTS) if record else None
-            records.append(stage_run(stage, Path(folder), launches, token, recording, veto=args.veto and stage == 3))
+            records.append(stage_run(stage, Path(folder), launches, token, recording, veto=args.veto and stage == 3,
+                                     flight=args.drop_flight and stage == 3))
+        if args.compare_dwell:
+            cold = RESULTS
+            try:
+                RESULTS = cold.with_name('dwell')
+                RESULTS.mkdir(exist_ok=True)
+                later = stage_run(3, twin, launches, token, Recording(3, twin, RESULTS),
+                                  veto=True, flight=args.drop_flight, dwell=True)
+                write_summary(RESULTS / 'summary.json', [later])
+                for key in ('link', 'players', 'mark', 'bank', 'wear', 'xp'):
+                    check(later[key] == records[2][key], f'{key} changed in the dwell control')
+            finally:
+                RESULTS = cold
         for key in ('link', 'players'):
             check(len({record[key] for record in records}) == 1, f'{key} changed across restarts')
         check(records[1]['shell'] != records[2]['shell'], 'Expected a rebuilt hitbox for the saved seal')
