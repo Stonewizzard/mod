@@ -17,8 +17,12 @@ final class ValveClock {
     boolean stopped = rate == 0;
     // A new cast needs at least 34 ticks of melting even at full heat.
     // A shorter look away cannot replace one quench with another.
-    boolean missed = now - last > 4;
-    if (phase != this.phase || remaining > this.remaining || now < last || now - last > SETTLED) {
+    double gap = now - last;
+    boolean missed = gap > 4;
+    // Client time synchronization can step back a few ticks during a pour.
+    // Move the start with it so airborne droplets keep their age on that frame.
+    if (gap < 0) switched += gap;
+    if (phase != this.phase || remaining > this.remaining || gap < -4 || gap > SETTLED) {
       switched = now - SETTLED;
       previous = SETTLED;
       pauses = null;
