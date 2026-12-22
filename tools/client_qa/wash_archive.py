@@ -27,6 +27,10 @@ def finish_clip(video, wave, offset):
 
 
 def run(qa, process, chat, command, expect, capture, wait_for):
+    if os.environ.get('WORKSHOP_ROAD') == '1':
+        import workshop_road
+        return workshop_road.run(qa, process, chat, command, expect, capture, wait_for)
+
     def key(k):
         process('xdotool', 'key', str(k))
 
