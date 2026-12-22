@@ -47,8 +47,11 @@ def run(qa, process, chat, command, expect, capture, wait_for):
 
     def turn(where, held, **fields):
         mark(where)
-        return read(where, held, proof=dict(mark=where, turning=False),
-                    roadAimed=True, roadStill=True, **fields)
+        # For a click use Minecraft's actual ray hit, including the change in eye
+        # height when crouching. Only the walking heading must match an exact vector.
+        if where == 'north':
+            fields['roadAimed'] = True
+        return read(where, held, proof=dict(mark=where, turning=False), roadStill=True, **fields)
 
     def move(axis, goal, tolerance):
         # Face north, strafe east with D. Check real motion after key release and coast.
@@ -86,7 +89,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                      **item, **fields)
         turn(point, held, **aimed)
         time.sleep(.32)
-        state = read(label, held, roadAimed=True, roadStill=True, **aimed)
+        state = read(label, held, roadStill=True, proof=dict(mark=point, turning=False), **aimed)
         assert state['roadReach'] <= 4.5, state
         hits.append(dict(label=label, station=state['roadStation'], point=point, control=port,
                          cell=state['shopPick'], reach=state['roadReach'],
