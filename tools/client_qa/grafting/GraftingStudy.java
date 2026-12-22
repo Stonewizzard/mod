@@ -14,6 +14,7 @@ final class GraftingStudy {
       BRONZE = "workshop/echo_bronze", VIOLET = "workshop/moon_amethyst", LEAF = "workshop/moon_leaf",
       LIT = "workshop/moon_lit", IVORY = "workshop/moon_ivory";
   private static final boolean SEAT_HANDLE = "1".equals(System.getenv("GRAFTING_SEAT_HANDLE"));
+  private static final boolean CROSSWISE = "1".equals(System.getenv("GRAFTING_CROSSWISE"));
   private static final String RECEIVER = System.getenv("GRAFTING_UTILITY");
   private static final int[] SIDES = {-1, 1};
   private static final int[][] FACETS = {
@@ -42,13 +43,16 @@ final class GraftingStudy {
       float x, double y, double scale) {
     if (item == null) return;
     poses.pushPose();
-    // The narrow handle fits between the rails. Slide only that fixture down
-    // its own face until the bottom edge rests on the dark tablet. Scale the
-    // shift with the disappearing donor to preserve the final dissolve point.
+    // Compare lower-edge contact with laying the handle across both rails.
+    // Slide along its face so the rune can keep its original path. Scale the
+    // correction with the vanishing donor to keep the dissolve endpoint.
     boolean handle = x > 0 ? "handle".equals(RECEIVER) : "connector".equals(RECEIVER);
-    double shift = SEAT_HANDLE && handle ? scale / 17 : 0;
-    poses.translate(-x, (float)(y - .502387*shift), (float)(-9 - .643026*shift));
+    double shift = handle && (SEAT_HANDLE || CROSSWISE) ? scale / 17 : 0;
+    double down = CROSSWISE ? .282767 : .502387;
+    double forward = CROSSWISE ? .361968 : .643026;
+    poses.translate(-x, (float)(y - down*shift), (float)(-9 - forward*shift));
     poses.rotateDegrees(Axis.XP,52);
+    if (handle && CROSSWISE) poses.rotateDegrees(Axis.ZP,90);
     poses.scale((float)scale,(float)scale,(float)scale);
     item.submit(poses,out,0xf000f0,OverlayTexture.NO_OVERLAY,0);
     poses.popPose();

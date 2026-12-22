@@ -167,7 +167,9 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
                 # Allow for the 150 ms polling interval. The PNG sidecar samples after capture.
                 moments = [('grip', 7), ('lens', 20)] if view in ('grip', 'angle') else [
                         ('lens', 20), ('seat', 32)]
-                if support:
+                # Leave enough time to capture the PNGs while the recipe runs.
+                # The normal-speed front already has the lens and landing marks.
+                if support and view != 'front':
                     moments = ([('grip', 6), ('draw', 10), ('emptied', 15)] if view in ('donor', 'cup')
                                else [('lower', 28), ('seat', 31), ('release', 36), ('home', 42)])
                 for label, tick in moments:
@@ -214,7 +216,8 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     result = dict(scope='cinder_native', route='grafting-cycle', takes=takes, clips=clips)
     if utility:
-        result.update(recipient=utility, seatHandle=os.environ.get('GRAFTING_SEAT_HANDLE') == '1')
+        result.update(recipient=utility, seatHandle=os.environ.get('GRAFTING_SEAT_HANDLE') == '1',
+                      crosswise=os.environ.get('GRAFTING_CROSSWISE') == '1')
     for model in ('rail', 'arm'):
         views = ('front', 'angle', 'grip', 'seat', 'standing')
         if model == 'arm':
