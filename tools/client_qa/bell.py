@@ -121,5 +121,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             assert duration >= 168 / rate and any(s['codec_type'] == 'audio' for s in streams)
             clips[name] = dict(tps=rate, start=start, streams=streams)
     result = {'pass': True, 'scope': 'bell', 'ticks': 168, 'clips': clips}
+    if underneath:
+        result['dwellMs'] = 50 if os.environ.get('BELL_DWELL') == '1' else 31.25
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('BELL_NATIVE_PASS', result, flush=True)
