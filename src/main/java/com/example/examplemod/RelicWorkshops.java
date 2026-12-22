@@ -256,7 +256,9 @@ final class RelicWorkshops {
     // its edge, then run between the banks toward the closed gate at z=11.
     for (int i=0; i<2; i++) {
       float h = surge(tick-i);
-      if (h > 0) mesh.flowToFront(0x84ceff, -4,30,26-2*i, 4,30+2*h,28-2*i);
+      // Root the crest in the pool and bring its leading edge to the spill at tick 2.
+      float crest = 28.75F + 1.25F*ease(4*h) + 2*h;
+      if (h > 0) mesh.flowToFront(0x84ceff, -4,28.75F,26-2*i, 4,crest,28-2*i);
     }
     // Both edges travel down. Lifting the lower edge on shutoff would pull
     // the last of the water back into the upper pool.
