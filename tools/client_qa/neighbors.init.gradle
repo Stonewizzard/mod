@@ -1,0 +1,10 @@
+// Use only the disposable, instrumented copy of the Java sources.
+if (System.getenv('CLIENT_QA_SCOPE') != 'bank_trip' || System.getenv('BANK_NEIGHBORS') != '1' ||
+        gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only for the two-Hollow client test')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/neighbors'])
+    }
+}
