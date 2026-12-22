@@ -384,6 +384,13 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         throw new IllegalStateException("Bluefall shifted the ice or stopped the channel at tick " + tick);
       if ((tick == 0 || tick >= 49) && !boxes.equals(frame.boxes))
         throw new IllegalStateException("Bluefall needs to match idle at tick " + tick);
+      // Probe just below the real source surface (y=28.91). The leading
+      // wave must reach the spill at launch and stay rooted as it recedes.
+      if (tick == 2 && !frame.wet(0,30.5F,25)
+          || tick > 1 && tick <= 22 && !frame.wet(0,28.9F,25)
+          || tick > 0 && tick <= 21 && !frame.wet(0,28.9F,27)
+          || tick == 22 && frame.wet(0,30,25))
+        throw new IllegalStateException("Bluefall crest disconnected from its pool at tick " + tick);
       // The target is centered at y=17 and leans back 30 degrees. Probe just above its center.
       boolean contact = frame.wet(0,17.5F,.29F);
       boolean open = frame.wet(0,24,9);
