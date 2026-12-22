@@ -104,6 +104,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         return
     mark('realms', shopKind='INFLUENCE', shopLayout=0, shopDesign=0)
     realms = [('nether', 'LEFT'), ('end', 'RIGHT')]
+    if os.environ.get('REALM_SEAT') == '1':
+        import realm_seat
+        return realm_seat.run(qa, process, key, use, mark, expect, rejected, record, realms, clips)
     for choice, (realm, button) in enumerate(realms):
         for slot, angle in enumerate(('front', 'detail'), 1 + 2 * choice):
             mark('target', shopHit=True, shopTarget=False)

@@ -1,0 +1,76 @@
+--- a/com/example/examplemod/StrengthViseTests.java
++++ b/com/example/examplemod/StrengthViseTests.java
+@@ -45,4 +45,15 @@
+   private static Identifier id(String key) {
+     return Identifier.fromNamespaceAndPath(ExampleMod.MODID, key);
++  }
++
++  // Both seeds yield just one unlocked Mining Speed roll, T6 with A scaling.
++  public static ItemStack realmSeat(boolean bridge) {
++    var part = ComponentWorkTests.natural(bridge ? PICKAXE_BRIDGE : PICKAXE_LEFT, 80, 2,
++        bridge ? 57072L : 207950L);
++    if (WorkshopTreatments.options(WorkshopKind.INFLUENCE, part, ItemStack.EMPTY).size() != 2)
++      throw new IllegalStateException("Far Kingdoms fixture needs both influences available");
++    ArtifactQuality.showRecoveredScore(part);
++    PickaxeTooltips.markCurrent(part);
++    return part;
+   }
+
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -46,5 +46,5 @@
+         inv.clearContent();
+         if (altar) {
+-          for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.target());
++          for (int i = 0; i < 8; i++) inv.setItem(i, StrengthViseTests.realmSeat(i % 2 == 1));
+         } else {
+           bank = at.south(10);
+@@ -78,4 +78,16 @@
+         level.tickRateManager().setFrozen(true);
+         level.addFreshEntity(new ExperienceOrb(level, base.x, base.y + 1.2, base.z, 3));
++      }
++      case "level", "reach" -> {
++        player.setGameMode(GameType.SPECTATOR);
++        if (mark.equals("reach")) {
++          // Normal standing eye height, with both wells in frame.
++          RegionalVisualQa.look(player, base.add(0,1.62,2.45), base.add(0,1.32,0));
++        } else {
++          // Look across the seal towards the selected well from below the bridge.
++          var altar = (WorkshopBlockEntity) level.getBlockEntity(at);
++          double x = altar.process().choice == 0 ? .75 : -.75;
++          RegionalVisualQa.look(player, base.add(x,1.20,1.08), base.add(0,1.09,0));
++        }
+       }
+       case "front", "detail" -> {
+@@ -687,4 +699,20 @@
+   }
+
++  private static JsonObject realmPart(ItemStack stack) {
++    var part = new JsonObject();
++    if (stack.isEmpty()) return part;
++    var origin = ComponentWork.recovered(stack);
++    part.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
++    part.addProperty("count", stack.getCount());
++    part.addProperty("find", origin.getStringOr("Find", ""));
++    part.addProperty("quality", ArtifactQuality.score(stack));
++    part.addProperty("rarity", origin.getIntOr("Rarity", -1));
++    part.addProperty("seed", origin.getLongOr("Seed", -1L));
++    part.addProperty("influence", ComponentInfluences.current(stack).name());
++    part.addProperty("actions", ComponentWork.state(stack).getIntOr("Actions", 0));
++    part.add("rolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(stack)));
++    return part;
++  }
++
+   static void observe(Minecraft mc, JsonObject state) {
+     if ("bell_place".equals(scene) && mc.player != null) {
+@@ -725,4 +753,10 @@
+       state.addProperty("shopSwings", swings);
+       state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
++      if (be.kind() == WorkshopKind.INFLUENCE) {
++        state.add("realmTarget", realmPart(p.target));
++        state.add("realmHand", realmPart(hand));
++        state.addProperty("realmDuration", p.duration);
++        state.addProperty("realmElapsed", p.phase == WorkshopProcess.TREAT ? p.duration - p.ticks : 0);
++      }
+       var part = p.target.isEmpty() ? hand : p.target;
+       state.addProperty("shopInfluence", ComponentInfluences.current(part).name());

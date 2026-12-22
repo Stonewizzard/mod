@@ -1,0 +1,34 @@
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -222,4 +222,6 @@
+     if (f == null) return;
++    check = f.kind == WorkshopKind.INFLUENCE && f.layout == 0 && f.design == 0;
++    tick = f.phase == WorkshopProcess.TREAT ? f.progress * 50 : -1;
+     poses.pushPose();
+     poses.translate(.5, 0, .5);
+     poses.rotateDegrees(Axis.YP, s.turn);
+@@ -333,4 +335,24 @@
++  private static boolean check;
++  private static float tick;
++
+   private static void display(PoseStack poses, SubmitNodeCollector collector, ItemStackRenderState item,
+       int light, float x, float y, float z, float tilt, float size, int overlay) {
+     if (item == null || size < .2F) return;
++    if (check) {
++      // Ignore the four corners of the full generated front and back rectangles.
++      // The extrusion contributes vertices along the actual perimeter.
++      double a = Math.toRadians(tilt), c = Math.cos(a), s = Math.sin(a);
++      double[] range = {Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0, 0};
++      item.visitExtents(v -> {
++        range[3]++;
++        if (Math.abs(v.x()) >= .49999 && Math.abs(v.y()) >= .49999) return;
++        double h = y + size * (v.y()*c - v.z()*s);
++        range[0] = Math.min(range[0], h);
++        range[1] = Math.max(range[1], h);
++        range[2]++;
++      });
++      System.out.println("SEAL_EDGE " + System.currentTimeMillis() + " " + tick + " " + x
++          + " " + tilt + " " + size + " " + range[0] + " " + range[1]
++          + " " + (int)range[2] + " " + (int)range[3]);
++    }
+     poses.pushPose();
