@@ -63,7 +63,8 @@ final class BellProcessTests {
         && ComponentWork.recovered(result).equals(ComponentWork.recovered(part))
         && AnvilExperience.available(player) == 24, "Confirmation removes only the unlocked roll at no XP cost");
 
-    ring(h, be, gap, player);
+    be = ring(h, be, gap, player, result);
+    p = be.process();
     tap(p, player, PULL, false);
     tap(p, player, PULL, true);
     check(h, p.phase == WorkshopProcess.IDLE && ItemStack.matches(p.target, result), "The last locked roll is protected");
@@ -78,6 +79,7 @@ final class BellProcessTests {
     tap(p, other, PULL, false);
     tap(p, other, PULL, true);
     var committed = p.target.copy();
+    checkArrival(h, be, 0, committed);
     tap(p, other, PULL, false);
     tap(p, other, PULL, true);
     level.destroyBlock(gap, true);
@@ -120,7 +122,26 @@ final class BellProcessTests {
     be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, access, be.getUpdateTag(access)));
   }
 
-  private static void ring(GameTestHelper h, WorkshopBlockEntity be, BlockPos gap, ServerPlayer player) {
+  // A new watcher gets the current chunk tag without any of the earlier swing packets.
+  // Keep this detached copy out of the level so it cannot advance the real countdown.
+  private static void checkArrival(GameTestHelper h, WorkshopBlockEntity be, int elapsed, ItemStack result) {
+    var access = h.getLevel().registryAccess();
+    var tag = be.getUpdateTag(access);
+    check(h, tag.equals(be.getUpdatePacket().getTag()), "Bell update and arrival differ at " + elapsed);
+    var observer = new WorkshopBlockEntity(be.getBlockPos(), be.getBlockState());
+    observer.handleUpdateTag(TagValueInput.create(ProblemReporter.DISCARDING, access, tag));
+    var seen = observer.process();
+    boolean idle = elapsed == WorkshopProcess.BELL_TICKS;
+    check(h, observer.formed() && observer.front() == be.front()
+        && seen.phase == (idle ? WorkshopProcess.IDLE : WorkshopProcess.TREAT)
+        && seen.duration == (idle ? 0 : WorkshopProcess.BELL_TICKS)
+        && seen.ticks == WorkshopProcess.BELL_TICKS - elapsed && seen.choice == be.process().choice
+        && ItemStack.matches(seen.target, result) && seen.donor.isEmpty(),
+        "Late watcher must see this swing and its committed component at " + elapsed);
+  }
+
+  private static WorkshopBlockEntity ring(GameTestHelper h, WorkshopBlockEntity be, BlockPos gap,
+      ServerPlayer player, ItemStack result) {
     var level = h.getLevel();
     var pos = be.getBlockPos();
     var p = be.process();
@@ -130,12 +151,22 @@ final class BellProcessTests {
       if (event.getLevel() != level || event.getSound() == null || event.getSound().value() != SoundEvents.BELL_BLOCK)
         return;
       check(h, event.getSource() == SoundSource.BLOCKS && event.getNewPitch() == .772F, "Bell strike pitch");
-      heard.add(new Strike(168 - p.ticks, event.getNewVolume()));
+      var live = (WorkshopBlockEntity) level.getBlockEntity(pos);
+      heard.add(new Strike(168 - live.process().ticks, event.getNewVolume()));
     };
     NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
     try {
+      checkArrival(h, be, 0, result);
       for (int step = 1; step <= 168; step++) {
         WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
+        if (step == 77) {
+          // Replace the controller from its disk save one tick before the first return strike.
+          be = WorkshopProcessTests.reload(h, be);
+          p = be.process();
+        }
+        switch (step) {
+          case 60, 61, 62, 77, 78, 79, 94, 95, 96, 167, 168 -> checkArrival(h, be, step, result);
+        }
         if (step == 61) {
           level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
           var barrel = level.getBlockEntity(gap);
@@ -155,5 +186,6 @@ final class BellProcessTests {
     }
     check(h, be.formed() && p.phase == WorkshopProcess.IDLE && heard.equals(List.of(
         new Strike(61, .90F), new Strike(78, .57F), new Strike(95, .32F))), "Expected three fading strikes, heard " + heard);
+    return be;
   }
 }
