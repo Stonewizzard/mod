@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static com.example.examplemod.WorkshopArrayTests.tapCocoon;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -20,6 +21,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /** Both arrays stay built. Two operators contest one deposit, one repair and one output. */
 final class WorkshopBankTests {
@@ -101,6 +104,29 @@ final class WorkshopBankTests {
     second.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     first.snapTo(bed.getX() + .1, bed.getY() + 1, bed.getZ() - 1.5);
     second.snapTo(bed.getX() + .9, bed.getY() + 1, bed.getZ() - 1.5);
+    // Veto the actual repaired drop once. The other player must be able to retry this same seal.
+    var shell = shells.getFirst();
+    var sealed = spindle.getUpdatePacket().getTag();
+    int[] attempts = {0};
+    Consumer<EntityJoinLevelEvent> veto = e -> {
+      if (e.getLevel() == level && e.getEntity() instanceof ItemEntity item
+          && area.contains(item.position()) && ItemStack.matches(repaired, item.getItem())) {
+        attempts[0]++;
+        e.setCanceled(true);
+      }
+    };
+    NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, veto);
+    try {
+      first.attack(shell);
+    } finally {
+      NeoForge.EVENT_BUS.unregister(veto);
+    }
+    check(h, attempts[0] == 1 && spindle.shell() == shell && shell.isAlive()
+        && level.getEntitiesOfClass(SpindleCocoon.class, area).size() == 1
+        && spindle.process().cocoon && ItemStack.matches(repaired, spindle.process().target)
+        && sealed.equals(spindle.getUpdatePacket().getTag()) && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty()
+        && bank.storedExperience() == 3 && AnvilExperience.available(first) == 27 && AnvilExperience.available(second) == 11,
+        "A canceled release must restore the marked tool, sealed update and original hitbox without charging again");
     second.attack(shells.getFirst());
     check(h, shells.getFirst().isRemoved(), "The other operator can open the seal");
     first.attack(shells.getFirst());
@@ -150,7 +176,7 @@ final class WorkshopBankTests {
     player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
   }
 
-  private static BlockEntity reload(GameTestHelper h, BlockEntity old) {
+  static BlockEntity reload(GameTestHelper h, BlockEntity old) {
     var level = h.getLevel();
     var registry = level.registryAccess();
     var copy = BlockEntity.loadStatic(old.getBlockPos(), old.getBlockState(), old.saveWithFullMetadata(registry), registry);
@@ -159,7 +185,7 @@ final class WorkshopBankTests {
     return copy;
   }
 
-  private static void tick(ServerLevel level, WorkshopBlockEntity be, int count) {
+  static void tick(ServerLevel level, WorkshopBlockEntity be, int count) {
     for (int i = 0; i < count; i++) WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
   }
 

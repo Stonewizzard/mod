@@ -22,10 +22,38 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /** Rearrange a real structure and spend precisely what the first layout gathered. */
 public final class WorkshopArrayTests {
   private WorkshopArrayTests() {}
+
+  /** Disposable visual QA only. Rebuild around the original controller, without touching its process. */
+  public static void swapFrame(ServerLevel level, BlockPos at, int layout) {
+    var be = (WorkshopBlockEntity) level.getBlockEntity(at);
+    var p = be.process();
+    int phase = p.phase, duration = p.duration;
+    if (!level.tickRateManager().isFrozen() || p.ticks != duration || duration == 0 || be.layout() == layout)
+      throw new IllegalStateException("Expected a frozen, newly activated array");
+    removeFrame(level, be);
+    placeFrame(level, be, layout);
+    if (level.getBlockEntity(at) != be || !be.refresh(level) || be.layout() != layout || p.ticks != duration)
+      throw new IllegalStateException("Swap lost the original controller or timer");
+    var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+    var type = net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class;
+    bus.addListener(type, new java.util.function.Consumer<net.neoforged.neoforge.event.tick.ServerTickEvent.Post>() {
+      int previous = duration + 1;
+      @Override public void accept(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (p.ticks == previous) return; // frozen
+        if (p.ticks != --previous || p.phase != (previous == 0 ? 0 : phase) || level.getBlockEntity(at) != be
+            || !be.formed() || p.target.isEmpty() != (phase == 1) || p.cocoon || be.shell() != null
+            || !level.getEntitiesOfClass(SpindleCocoon.class, new AABB(at).inflate(2)).isEmpty())
+          throw new IllegalStateException("Unexpected array transition at " + previous);
+        System.out.printf("ARRAY_SWAP layout=%d ticks=%d tool=%d shell=0%n", layout, previous, p.target.getCount());
+        if (previous == 0) bus.unregister(this);
+      }
+    });
+  }
 
   public static void run(GameTestHelper h) {
     // A five-layer canopy plus the expanded anvil above it exceeds the test room.
@@ -87,7 +115,10 @@ public final class WorkshopArrayTests {
 
       // Leave a second stack for the next transfer and retry on the last tick of the first.
       pair = stackedOrb(level, at);
-      for (int i = 0; i < 23; i++) WorkshopArray.tick(ring, level);
+      for (int i = 0; i < 23; i++) {
+        if (i == 12) swapTick(h, ring, player, bank);
+        else WorkshopArray.tick(ring, level);
+      }
       ring = WorkshopProcessTests.reload(h, ring);
       pull(ring, player);
       check(h, ring.process().phase == 1 && ring.process().ticks == 1 && ring.process().duration == 24
@@ -146,7 +177,7 @@ public final class WorkshopArrayTests {
     tapCocoon(h, cross, player);
     check(h, bank.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
         "One pulse repairs sixteen for four XP, including on a repeated click");
-    interruptedRepair(h, cross, player);
+    interruptedRepair(h, cross, player, bank);
     check(h, bank.storedExperience() == 2 && cross.process().target.getDamageValue() == 5,
         "Resuming and retrying the same repair must not spend twice");
     var shell = reloadWrapped(h, cross, player);
@@ -182,12 +213,71 @@ public final class WorkshopArrayTests {
     oneDrop(h, at, expected);
 
     // Reuse the rune in place. Spindle's B must not carry over to the Willow.
-    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, WorkshopPattern.SPINDLE).cells)
-      if (cell.symbol() != '@') level.removeBlock(cell.at(at, front), false);
-    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, 2).cells)
-      if (cell.symbol() != '@') level.setBlockAndUpdate(cell.at(at, front), cell.state(WorkshopKind.ARRAY, front));
-    check(h, cross.refresh(level) && cross.layout() == 2 && cross.design() == 0,
-        "Rebuilding a spider as Soul Willow should select Lanternheart");
+    reframe(h, cross, 2);
+    check(h, cross.design() == 0, "Rebuilding a spider as Soul Willow should select Lanternheart");
+  }
+
+  private static void removeFrame(ServerLevel level, WorkshopBlockEntity be) {
+    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, be.layout()).cells)
+      if (cell.symbol() != '@') level.removeBlock(cell.at(be.getBlockPos(), be.front()), false);
+  }
+
+  private static void placeFrame(ServerLevel level, WorkshopBlockEntity be, int layout) {
+    for (var cell : WorkshopPattern.of(WorkshopKind.ARRAY, layout).cells)
+      if (cell.symbol() != '@') level.setBlockAndUpdate(cell.at(be.getBlockPos(), be.front()),
+          cell.state(WorkshopKind.ARRAY, be.front()));
+  }
+
+  private static void reframe(GameTestHelper h, WorkshopBlockEntity be, int layout) {
+    var level = h.getLevel();
+    var at = be.getBlockPos();
+    removeFrame(level, be);
+    int left = be.process().ticks;
+    if (left > 0) {
+      WorkshopBlockEntity.tick(level, at, be.getBlockState(), be);
+      check(h, !be.formed() && be.process().ticks == left, "An incomplete array must pause its pulse");
+    }
+    placeFrame(level, be, layout);
+    check(h, level.getBlockEntity(at) == be && be.refresh(level) && be.layout() == layout,
+        "Rebuild the same rune as " + WorkshopPattern.arrayName(layout));
+  }
+
+  // Spend one tick in the other complete layout, then resume the original controls.
+  private static void swapTick(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player,
+      AncientAnvilBlockEntity bank) {
+    var level = h.getLevel();
+    var p = be.process();
+    int original = be.layout(), left = p.ticks;
+    boolean repair = original == WorkshopPattern.SPINDLE;
+    int phase = repair ? 2 : 1, duration = repair ? SpindlePose.DURATION : 24;
+    var target = p.target.copy();
+    reframe(h, be, repair ? 2 : WorkshopPattern.SPINDLE);
+    if (repair) pull(be, player);
+    else tapCocoon(h, be, player);
+    WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
+    check(h, p.phase == phase && p.duration == duration && p.ticks == left - 1
+        && WorkshopArray.visiblePhase(be.layout(), p.phase) == WorkshopProcess.IDLE
+        && ItemStack.matches(target, p.target) && !p.cocoon && be.shell() == null,
+        "Keep the original clock and contents without showing the other array's motion");
+    if (!repair) {
+      // The head is raised mid-lift on a real repair. A deposit must keep this cell at rest.
+      var head = be.getBlockPos().above(2);
+      var block = level.getBlockState(head);
+      var plan = WorkshopPattern.of(WorkshopKind.ARRAY, be.layout());
+      var cell = plan.cells.stream().filter(c -> c.at(be.getBlockPos(), be.front()).equals(head)).findFirst().orElseThrow();
+      var rest = new WorkshopBounds(plan, cell, be.design()).shape(be.front());
+      check(h, !rest.isEmpty() && Shapes.equal(rest, block.getShape(level, head))
+          && Shapes.equal(rest, block.getCollisionShape(level, head)),
+          "The empty spider's outline and collision must stay at rest during a Willow cooldown");
+    }
+    reframe(h, be, original);
+    if (repair) tapCocoon(h, be, player);
+    else pull(be, player);
+    check(h, p.phase == phase && p.duration == duration && p.ticks == left - 1
+        && WorkshopArray.visiblePhase(be.layout(), p.phase) == phase
+        && ItemStack.matches(target, p.target) && !p.cocoon && be.shell() == null
+        && bank.storedExperience() == (repair ? 2 : 6) && AnvilExperience.available(player) == 30,
+        "Restore the original motion without spending or collecting XP a second time");
   }
 
   private static SpindleCocoon cocoon(GameTestHelper h, BlockPos at) {
@@ -250,13 +340,17 @@ public final class WorkshopArrayTests {
     oneDrop(h, at, tool);
   }
 
-  private static void interruptedRepair(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player) {
+  private static void interruptedRepair(GameTestHelper h, WorkshopBlockEntity be, ServerPlayer player,
+      AncientAnvilBlockEntity bank) {
     var level = h.getLevel();
     var at = be.getBlockPos();
     var p = be.process();
     check(h, p.ticks == SpindlePose.DURATION && p.duration == p.ticks, "Start a full repair cycle");
     int half = SpindlePose.DURATION / 2;
-    for (int i = 0; i < half; i++) WorkshopArray.tick(be, level);
+    for (int i = 0; i < half; i++) {
+      if (i == half / 2 && be.front() == Direction.NORTH) swapTick(h, be, player, bank);
+      else WorkshopArray.tick(be, level);
+    }
     var bed = be.getBlockState();
     check(h, level.isEmptyBlock(at.above()) && level.isEmptyBlock(at.relative(be.front()))
         && bed.getShape(level, at).bounds().maxY == 15 / 16.0

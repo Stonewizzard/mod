@@ -53,6 +53,55 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     chat('time set noon')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     clips = {}
+    import os
+    swap = os.environ.get('QA_ARRAY_SWAP')
+    if swap in ('1', 'both'):
+        mark('willow', shopKind='ARRAY', shopLayout=2, shopDesign=0, shopBank=0)
+        key(1)
+        mark('bank', shopBankHit=True, shopRod=True)
+        use()
+        expect(shopBound=True, shopBank=0)
+        mark('lantern-front', shopHit=True)
+        mark('orb', shopFrozen=True, shopLoose=3, shopHit=True)
+        wave = qa / 'realms_willow.wav'
+        for spider in ([True, False] if swap == 'both' else [True]):
+            if not spider:
+                mark('swap-bed', shopHit=True, shopPhase=0)
+                key(2)
+                expect(shopHandEmpty=False, shopRod=False)
+                use()
+                expect(shopTool=1, shopWear=11, shopHandEmpty=True)
+                key(1)
+                mark('swap-button', shopHit=True, shopControl='PULL', shopBound=True)
+                mark('hold', shopFrozen=True, shopHit=True, shopBank=3)
+            name = 'swap-spindle' if spider else 'swap-willow'
+            ticks, phase, rate = (24, 1, 5) if spider else (180, 2, 20)
+            state = dict(shopBank=3 if spider else 0, shopLoose=0, shopXP=0, shopTarget=not spider,
+                         shopTool=0 if spider else 1, shopWear=0)
+            with record_clip(qa, name, fps=24):
+                offset = wave.stat().st_size
+                time.sleep(.5)
+                use()
+                expect(shopFrozen=True, shopPhase=phase, shopDuration=ticks, shopTicks=ticks, **state)
+                capture(name + '-paid', .25)
+                key('F1')
+                state.update(shopLayout=11 if spider else 2, shopDesign=int(spider), shopTps=rate)
+                if spider:
+                    state.update(shopCocoon=False, shopShells=0, shopDrops=0, shopAimShell=False)
+                mark(name, shopFrozen=True, shopHudHidden=True, shopTicks=ticks, shopPhase=phase, **state)
+                capture(name + '-start', .5)
+                mark('resume', shopFrozen=False, shopPhase=phase, **state)
+                for left in ((17, 9, 5) if spider else (134, 68, 25)):
+                    wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', ticks) <= left, name)
+                    capture(f'{name}-under-{left}', 0)
+                expect(shopTicks=0, shopPhase=0, **state)
+                capture(name + '-idle', .6)
+            key('F1')
+            clips[name] = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, ticks*20/rate)
+        result = dict(scope='array_swap', clips=clips, bank=[0, 3, 0] if swap == 'both' else [0, 3])
+        (qa / 'result.json').write_text(json.dumps({'pass': True, **result}, indent=2))
+        print('ARRAY_SWAP_PASS', result, flush=True)
+        return
     mark('realms', shopKind='INFLUENCE', shopLayout=0, shopDesign=0)
     realms = [('nether', 'LEFT'), ('end', 'RIGHT')]
     for choice, (realm, button) in enumerate(realms):
