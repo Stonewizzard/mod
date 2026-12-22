@@ -13,6 +13,8 @@ final class GraftingStudy {
       BRASS = "workshop/smith3_brass", GOLD = "workshop/reveal3_gold", TRIM = "workshop/moon_brass",
       BRONZE = "workshop/echo_bronze", VIOLET = "workshop/moon_amethyst", LEAF = "workshop/moon_leaf",
       LIT = "workshop/moon_lit", IVORY = "workshop/moon_ivory";
+  private static final boolean SEAT_HANDLE = "1".equals(System.getenv("GRAFTING_SEAT_HANDLE"));
+  private static final String RECEIVER = System.getenv("GRAFTING_UTILITY");
   private static final int[] SIDES = {-1, 1};
   private static final int[][] FACETS = {
       {0,4,8,12,14}, {4,6,7,11,13}, {6,8,5,10,12}, {8,10,0,8,11}, {10,12,0,5,9}, {12,14,0,0,5}
@@ -40,7 +42,12 @@ final class GraftingStudy {
       float x, double y, double scale) {
     if (item == null) return;
     poses.pushPose();
-    poses.translate(-x,(float)y,-9);
+    // The narrow handle fits between the rails. Slide only that fixture down
+    // its own face until the bottom edge rests on the dark tablet. Scale the
+    // shift with the disappearing donor to preserve the final dissolve point.
+    boolean handle = x > 0 ? "handle".equals(RECEIVER) : "connector".equals(RECEIVER);
+    double shift = SEAT_HANDLE && handle ? scale / 17 : 0;
+    poses.translate(-x, (float)(y - .502387*shift), (float)(-9 - .643026*shift));
     poses.rotateDegrees(Axis.XP,52);
     poses.scale((float)scale,(float)scale,(float)scale);
     item.submit(poses,out,0xf000f0,OverlayTexture.NO_OVERLAY,0);

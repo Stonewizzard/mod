@@ -6,6 +6,11 @@
 +  private final GraftingView view = new GraftingView();
    private final ServerPlayer player;
    private final WorkshopBlockEntity forge;
+@@ -27,3 +28,3 @@
+   private final Vec3 stance;
+-  private final ItemStack tip = StrengthViseTests.target(), bridge = StrengthViseTests.donor();
++  private final ItemStack tip = StrengthViseTests.studyComponent(false), bridge = StrengthViseTests.studyComponent(true);
+   private ItemStack output;
 @@ -37,11 +38,12 @@
      this.front = front;
      var level = player.level();
@@ -72,3 +77,27 @@
 +    }
      if (f.kind == WorkshopKind.BELL) {
        BellRenderer.submit(poses, collector, f.progress, f.light, s.target);
+--- a/com/example/examplemod/StrengthViseTests.java
++++ b/com/example/examplemod/StrengthViseTests.java
+@@ -58,5 +58,21 @@
+         new Roll(SPEED.id, .5, .7, ModifierScaling.D, "t3", 3),
+         new Roll(FORTUNE.id, 1.0, .7, ModifierScaling.S, "t2", 2));
++  }
++
++  // The two utility parts share a catalog. A duplicate of the first roll can
++  // improve the recipient, so one click on the selector offers extraction #9.
++  public static ItemStack studyComponent(boolean source) {
++    String recipient = System.getenv("GRAFTING_UTILITY");
++    if (recipient == null || recipient.isBlank()) return source ? donor() : target();
++    if (!recipient.equals("handle") && !recipient.equals("connector"))
++      throw new IllegalArgumentException(recipient);
++    var part = recipient.equals("handle") != source
++        ? ArtifactProfile.Find.TOOL_HANDLE : ArtifactProfile.Find.TOOL_CONNECTOR;
++    if (!source) return piece(part, 80,
++        new Roll(PickaxeTrait.DURABILITY.id, .08, .8, ModifierScaling.A, "t5", 5));
++    return piece(part, 70,
++        new Roll(PickaxeTrait.DURABILITY.id, .32, .7, ModifierScaling.D, "t3", 3),
++        new Roll(PickaxeTrait.MENDING_BOOST.id, .55, .7, ModifierScaling.S, "t2", 2));
+   }
+
+   private static ItemStack piece(ArtifactProfile.Find find, int quality, Roll... rolls) {

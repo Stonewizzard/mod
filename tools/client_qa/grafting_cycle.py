@@ -11,6 +11,12 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
     clips, takes = {}, []
     speed_run = os.environ.get('GRAFTING_SPEED') == '1'
     support = os.environ.get('GRAFTING_SUPPORT') == '1'
+    utility = os.environ.get('GRAFTING_UTILITY', '')
+    target_part, donor_part = {
+        '': ('PICKAXE_LEFT', 'PICKAXE_BRIDGE'),
+        'handle': ('TOOL_HANDLE', 'TOOL_CONNECTOR'),
+        'connector': ('TOOL_CONNECTOR', 'TOOL_HANDLE'),
+    }[utility]
     choice = 8 if speed_run else 9
     show_roll = os.environ.get('GRAFTING_LABEL') == '1'
     hover = os.environ.get('GRAFTING_HOVER') == '1'  # One arm-front, on the selected fixture.
@@ -78,8 +84,11 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         key(1)
         tip = sight('target', 'FRAME', shopHandCount=1)['cinderHand']
         kept, = tip['rolls']
-        assert (tip['part'], tip['quality'], tip['actions']) == ('PICKAXE_LEFT', 80, 0), tip
-        if speed_run:
+        assert (tip['part'], tip['quality'], tip['actions']) == (target_part, 80, 0), tip
+        if utility:
+            assert kept == dict(id='examplemod:reinforced', value=.08, qualityScale=.8,
+                                scaling='A', tierId='t5', tierRank=5), kept
+        elif speed_run:
             assert kept == dict(id='examplemod:fortune', value=.5, qualityScale=.8,
                                 scaling='B', tierId='t4', tierRank=4), kept
         else:
@@ -91,12 +100,18 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         expect(cinderTarget=tip, shopHandCount=0, shopDonorCount=0, **stance)
         key(2)
         bridge = sight('cup', 'FRAME', shopHandCount=1, cinderTarget=tip)['cinderHand']
-        assert (bridge['part'], bridge['quality'], bridge['actions']) == ('PICKAXE_BRIDGE', 70, 0), bridge
-        speed, fortune = bridge['rolls']
-        assert (fortune['id'], fortune['tierRank'], fortune['scaling']) == ('examplemod:fortune', 2, 'S')
-        if speed_run:
-            assert speed == dict(id='examplemod:mining_speed', value=.5, qualityScale=.7,
-                                 scaling='D', tierId='t3', tierRank=3), speed
+        assert (bridge['part'], bridge['quality'], bridge['actions']) == (donor_part, 70, 0), bridge
+        first, second = bridge['rolls']
+        if utility:
+            assert first == dict(id='examplemod:reinforced', value=.32, qualityScale=.7,
+                                 scaling='D', tierId='t3', tierRank=3), first
+            assert second == dict(id='examplemod:mending_boost', value=.55, qualityScale=.7,
+                                  scaling='S', tierId='t2', tierRank=2), second
+        else:
+            assert (second['id'], second['tierRank'], second['scaling']) == ('examplemod:fortune', 2, 'S')
+            if speed_run:
+                assert first == dict(id='examplemod:mining_speed', value=.5, qualityScale=.7,
+                                     scaling='D', tierId='t3', tierRank=3), first
         source = bridge['rolls'][choice - 8]
         if hover:
             tooltip(name + '-donor', 1, bridge)
@@ -198,12 +213,16 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
     chat('experience add @s 25 points')
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     result = dict(scope='cinder_native', route='grafting-cycle', takes=takes, clips=clips)
+    if utility:
+        result.update(recipient=utility, seatHandle=os.environ.get('GRAFTING_SEAT_HANDLE') == '1')
     for model in ('rail', 'arm'):
         views = ('front', 'angle', 'grip', 'seat', 'standing')
         if model == 'arm':
             views += ('side',)
         if support:
             views = ('donor', 'recipient', 'cup', 'stop') if model == 'arm' else ()
+            if utility and model == 'arm':
+                views += ('front',)
         elif show_roll:
             views = ('operator', 'front') if model == 'arm' else ()
         for view in views:
