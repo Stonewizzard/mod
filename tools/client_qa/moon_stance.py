@@ -13,7 +13,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     wave = qa / 'moon_native.wav'
     clicks = []
     locked = dict(shopSummit=True, moonStanding=True, moonError='', shopTps=20)
-    tip = dict(moonFirst='mining_speed', moonFirstTier=6, moonSecond='fortune',
+    tip = dict(moonFirst='examplemod:mining_speed', moonFirstTier=6, moonSecond='examplemod:fortune',
                moonSecondTier=4, moonSecondGrade='B')
 
     def check(**fields):

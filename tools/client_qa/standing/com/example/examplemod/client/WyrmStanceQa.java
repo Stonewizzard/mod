@@ -41,6 +41,11 @@ final class WyrmStanceQa implements Consumer<ServerTickEvent.Pre> {
     // Remove unrelated component fixtures. Keep only the single recipe and final runestone.
     for (int slot = 4; slot <= 6; slot++) player.getInventory().setItem(slot, ItemStack.EMPTY);
     player.inventoryMenu.broadcastChanges();
+    // shop_guardian initially grants flight for the overhead establishing shot.
+    player.getAbilities().flying = false;
+    player.getAbilities().mayfly = false;
+    player.onUpdateAbilities();
+    player.setDeltaMovement(Vec3.ZERO);
     if (!player.teleportTo(player.level(), stance.x, stance.y, stance.z, Set.of(), 180, 0, true))
       throw new IllegalStateException("Could not set the initial Wyrm stance");
   }
