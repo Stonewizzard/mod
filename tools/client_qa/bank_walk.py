@@ -119,7 +119,20 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         finally:
             process('xdotool', 'keyup', 'w')
         assert end['collected'] and end['north'] > 0, end
-        capture('bank-walk-collected', .85)
+        # The dropped drill draws the player very close to the legs. Step back
+        # with the drill in hand, keeping native movement and the HUD on screen.
+        process('xdotool', 'keydown', 's')
+        try:
+            wait_for(lambda s: s.get('walkZ', 0) >= 2.8, 'step back into the aisle')
+        finally:
+            process('xdotool', 'keyup', 's')
+        expect(walkStill=True)
+        mark('walk-result')
+        final = read('result', 3, 7, hand='drill', tripScene='walk-result', walkWatching=True, walkStill=True)
+        assert final['collected'] and end['north'] - final['north'] > 1.2, final
+        capture('bank-walk-collected', .55)
+        time.sleep(.95)
+        mark('walk-finish')
     clip = finish_clip(qa / 'captures' / 'bank-walk.mp4', wave, offset, SPINDLE_TICKS + 24)
     assert clip['gain'] and any(s['codec_type'] == 'audio' for s in clip['streams']), clip
     result = {'pass': True, 'scope': 'bank_trip', 'route': 'bank-walk',

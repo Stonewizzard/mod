@@ -20,7 +20,7 @@ final class BankWalkQa implements Consumer<ServerTickEvent.Pre> {
   private final Vec3 tree, bed, start;
   private Vec3 previous, facing, focus;
   private int turns, frame, pulse, repair, tick;
-  private boolean released;
+  private boolean released, finished;
   private volatile JsonObject proof;
 
   BankWalkQa(ServerPlayer player, BlockPos tree, BlockPos bed) {
@@ -41,6 +41,8 @@ final class BankWalkQa implements Consumer<ServerTickEvent.Pre> {
       }
       case "walk-bed" -> look(bed.add(0, 15 / 16.0, 0), 11);
       case "walk-button" -> look(bed.add(2, 23.5 / 16, 7.5 / 16), 12);
+      case "walk-result" -> look(bed.add(0, 30 / 16.0, 0), 9);
+      case "walk-finish" -> finished = true;
       case "walk-shell" -> look(bed.add(0, 18.75 / 16, 0), 8);
       default -> throw new IllegalArgumentException(mark);
     }
@@ -77,8 +79,9 @@ final class BankWalkQa implements Consumer<ServerTickEvent.Pre> {
       int phase = state.get("tripPhase").getAsInt();
       int ticks = state.get("tripTicks").getAsInt();
       if (phase == 2 && ticks > 0 && ticks == SpindlePose.DURATION - repair) {
-        // Leave the right button immediately so the pickup and lift are in frame.
-        if (repair++ == 0) look(bed.add(0, 30 / 16.0, 0), 5);
+        // Frame the low pickup above the payment text, then follow the lift.
+        if (++repair == 1) look(bed.add(0, 26 / 16.0, 0), 5);
+        if (repair == 12) look(bed.add(0, 30 / 16.0, 0), 11);
       } else if (phase != 0 || ticks != 0 || repair != 0 && repair != SpindlePose.DURATION)
         state.addProperty("error", "Broken Spindle repair");
       if (state.get("tripXP").getAsInt() != 27 || !state.get("tripLinked").getAsBoolean()
@@ -108,7 +111,7 @@ final class BankWalkQa implements Consumer<ServerTickEvent.Pre> {
     state.addProperty("turning", frame < turns);
     previous = pos;
     proof = state;
-    if (state.has("error") || state.get("collected").getAsBoolean()) NeoForge.EVENT_BUS.unregister(this);
+    if (state.has("error") || finished) NeoForge.EVENT_BUS.unregister(this);
   }
 
   void observe(Minecraft mc, JsonObject state) {
