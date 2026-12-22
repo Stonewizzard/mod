@@ -16,6 +16,7 @@ final class BellTrip {
   static final boolean RECORD = Boolean.getBoolean("pair.record");
   static final int MISSED = Integer.getInteger("pair.late", 0);
   static final boolean LATE = MISSED > 0;
+  static final boolean APPROACH = LATE && Boolean.getBoolean("pair.approach");
   static final boolean SHORT = LATE && Boolean.getBoolean("pair.short");
   static final int NEXT = 61 + 17 * MISSED, RETURN_AT = NEXT - 17;
   static final String A = "BellA", B = "BellB";
@@ -33,6 +34,8 @@ final class BellTrip {
   // Five chunks at view 3 or four at view 2 are the first untracked centers.
   // Add two blocks in the short trial to stay outside the 64-block renderer radius.
   static Vec3 away() {
+    // Stay in the same chunk, above both the Bell renderer and its broadcast range.
+    if (APPROACH) return stand(B).add(0, 80, 0);
     return stand(B).add(SHORT ? 66 : 80, 0, 0);
   }
 

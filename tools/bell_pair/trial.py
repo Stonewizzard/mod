@@ -15,13 +15,15 @@ from spindle_pair.run import OPTIONS, check, stage_run
 
 PLAYERS = A, B = ('BellA', 'BellB')
 PROFILE = os.environ.get('BELL_RETURN', 'strict')
-check(PROFILE in ('strict', 'listener', 'timed', 'nearby'), 'Invalid BELL_RETURN')
+APPROACH = PROFILE == 'approach'
+check(PROFILE in ('strict', 'listener', 'timed', 'nearby', 'approach'), 'Invalid BELL_RETURN')
 MISSED = int(os.environ.get('BELL_LATE', '0'))
 check(MISSED in (0, 1, 2), 'BELL_LATE must be 0, 1 or 2')
 SHORT = bool(MISSED) and os.environ.get('BELL_SHORT') == '1'
+check(not APPROACH or MISSED and not SHORT, 'Approach requires BELL_LATE=1 or 2 and the normal view distance')
 RESULTS = ROOT / 'build/bell-pair-results'
 if MISSED:
-    RESULTS = RESULTS / (f'late-{MISSED}' + ('-short' if SHORT else ''))
+    RESULTS = RESULTS / (f'late-{MISSED}' + ('-short' if SHORT else '-approach' if APPROACH else ''))
 USES = [('LOAD', A), ('PREVIEW', A), ('REFUSE', B), ('CONFIRM', A), ('BUSY', B)]
 
 
@@ -44,19 +46,33 @@ def audit_arrival(server, clients, result, missed):
 
     gone = int(one(r'BELL_GONE (\d+)'))
     check(gone <= hits[0], 'Missing off-site frame before strike one')
-    sent_tick, sent = map(int, one(r'BELL_SENT (\d+) (\d+)', server))
     home, fade, priority = one(r'BELL_AT_HOME (\d+) fade=([\d.]+) priority=(\w+)')
     check((float(fade), priority) == ((0, 'NEARBY') if PROFILE == 'nearby' else (.75, 'NONE')),
           f'Unexpected client graphics settings {fade} {priority}')
     journey = re.findall(r'BELL_JOURNEY view=(\d+) blocks=(\d+)', log)
-    if SHORT or journey:
+    if APPROACH or SHORT or journey:
         check(journey == [('2', '66') if SHORT else ('3', '80')], 'Wrong view distance or travel')
-    cache = int(one(r'BELL_CACHE (\d+)'))
     controller, current, fresh = one(r'BELL_CONTROLLER (\d+) (\d+) (\w+)')
     mesh, visibility = one(r'BELL_MESH (\d+) ([\d.]+)')
     moved = int(travel[1][2])
-    check(hits[missed-1] <= moved <= hits[missed] and returning <= sent_tick <= next_hit
-          and int(current) >= returning and fresh == 'true', 'Wrong return snapshot')
+    check(hits[missed-1] <= moved <= hits[missed], 'Wrong return time')
+    if APPROACH:
+        check('BELL_SENT ' not in server and 'BELL_CACHE ' not in log and fresh == 'false'
+              and int(current) >= returning - 1, 'Expected the same live controller')
+        tracked = [(int(ms), int(t)) for ms, t in re.findall(r'BELL_TRACKED (\d+) (\d+)', log)]
+        check(len(tracked) >= 2 and gone <= tracked[0][0] <= tracked[-1][0] <= int(home)
+              and tracked[-1][1] <= int(current)
+              and all(a[1] < b[1] for a, b in zip(tracked, tracked[1:])), 'No live updates while offscreen')
+        distances = [(int(t), float(d), float(r)) for t, d, r in re.findall(
+            r'BELL_DISTANCE (\d+) (\S+) (\S+)', server)]
+        check([t for t, _, _ in distances] == result['strikes']
+              and all((d < r) == (i >= missed) and ranges[i][4] == 'true'
+                      for i, (_, d, r) in enumerate(distances)), 'Wrong tracked hearing boundary')
+    else:
+        sent_tick, sent = map(int, one(r'BELL_SENT (\d+) (\d+)', server))
+        cache = int(one(r'BELL_CACHE (\d+)'))
+        check(returning <= sent_tick <= next_hit and int(current) >= returning and fresh == 'true',
+              'Wrong return snapshot')
     swings = []
     for n, ms, left, drawn, angle, tongue in re.findall(
             r'BELL_SWING (\d+) (\d+) (\d+) (\S+) (\S+) (\S+)', log):
@@ -65,18 +81,22 @@ def audit_arrival(server, clients, result, missed):
     active = [(int(n), int(left)) for n, ms, left in re.findall(
         r'BELL_FRAME (\d+) (\d+) 5 (\d+) 1', log) if int(ms) > gone]
     check([(s[0], s[2]) for s in swings] == active, 'Missing presented Bell frames on return')
-    check(all(returning <= 168 - left and 168 - left - .001 <= drawn <= 170 - left + .001
+    check(all(returning - int(APPROACH) <= 168 - left and 168 - left - .001 <= drawn <= 170 - left + .001
               for _, _, left, drawn, _, _ in swings)
           and all(b[2] <= a[2] for a, b in zip(swings, swings[1:])), 'Rewound or stale countdown')
 
     def moving(rows):
         return len(rows) >= 2 and any(abs(s[4] - rows[0][4]) > .01 for s in rows)
 
-    before = [s for s in swings if s[1] <= hits[missed] and s[3] < next_hit]
+    # Never count a pre-strike snapshot toward the two moving frames, even on a tracked return.
+    eligible = [s for s in swings if 168 - s[2] >= returning and s[3] < next_hit]
+    before = [s for s in eligible if s[1] <= hits[missed]]
     check(moving([s for s in swings if s[3] < 133]), 'No two moving shell poses during the swing')
     strict = all(row[3] == 'true' for row in ranges) and moving(before)
-    milestones = dict(sent=sent, atHome=int(home), chunk=cache, controller=int(controller),
-                      mesh=int(mesh), firstFlip=swings[0][1], nextStrike=hits[missed])
+    milestones = dict(atHome=int(home), controller=int(controller), mesh=int(mesh),
+                      firstFlip=swings[0][1], nextStrike=hits[missed])
+    if not APPROACH:
+        milestones.update(sent=sent, chunk=cache)
     result['arrival'] = dict(profile=PROFILE, fade=float(fade), priority=priority, missed=missed,
                              departed=result['busyAt'], absentMs=gone, returnAt=returning,
                              firstSwing=swings[0], beforeNext=len(before), strikeMs=hits, strictPass=strict,
@@ -95,16 +115,20 @@ def audit_arrival(server, clients, result, missed):
                   and tick - 4 <= at <= tick and pitch == .772 and volume == result['volumes'][i],
                   f'Wrong strike {i+1} on {name}')
         if name == B:
-            check(cache <= received[0][0], 'Bell sound arrived before client chunk delivery')
+            check(APPROACH or cache <= received[0][0], 'Bell sound arrived before client chunk delivery')
             # The two render-thread events are ordered within B's own log. Count a pose only
             # when its matching frame was presented before local sound handling began.
             pre = log.partition('BELL_RECEIVE ')[0]
             presented = {int(n) for n in re.findall(r'BELL_FRAME (\d+) ', pre)}
-            by_receive = [s for s in swings if s[0] in presented and s[1] <= received[0][0] and s[3] < next_hit]
-            by_play = [s for s in swings if s[1] < starts[0] and s[3] < next_hit]
+            by_receive = [s for s in eligible if s[0] in presented and s[1] <= received[0][0]]
+            by_play = [s for s in eligible if s[1] < starts[0]]
             arrival = result['arrival']
             arrival.update(journey=journey, beforeReceive=len(by_receive), beforePlayback=len(by_play),
                            listenerPass=all(row[3] == 'true' for row in ranges) and moving(by_receive))
+            if APPROACH:
+                # Use only B's own ordered presentation and sound events for the warm control.
+                arrival.update(approachPass=moving(by_receive), trackedAway=tracked,
+                               firstControllerTick=int(current), tickDistanceRange=distances)
             arrival['delaysMs'].update(secondFlip=swings[1][1] - moved,
                                        firstReceive=received[0][0] - moved, firstStart=starts[0] - moved)
         result['views'][name].update(received=received, channelStartMs=starts)
@@ -177,6 +201,8 @@ def main():
     if MISSED:
         for side in ('Client', 'Server'):
             launches[side].insert(0, f'-Dpair.late={MISSED}')
+            if APPROACH:
+                launches[side].insert(0, '-Dpair.approach=true')
             if SHORT:
                 launches[side].insert(0, '-Dpair.short=true')
     options = OPTIONS + 'toggleCrouch:false\nfov:0.25\n'
@@ -198,7 +224,9 @@ def main():
     if MISSED:
         # Keep the entire capture and timing report even when the strict visual deadline failed.
         print(f"BELL_RETURN profile={PROFILE} strictPass={result['arrival']['strictPass']}")
-        if PROFILE == 'listener':
+        if APPROACH:
+            check(result['arrival']['approachPass'], 'Missing live motion before B received the next strike')
+        elif PROFILE == 'listener':
             check(result['arrival']['listenerPass'], 'Missing motion before B received the next strike')
         elif PROFILE != 'timed':
             check(result['arrival']['strictPass'], 'B did not present two moving frames before the next strike')

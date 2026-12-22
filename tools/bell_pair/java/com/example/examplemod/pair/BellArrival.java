@@ -26,7 +26,7 @@ public final class BellArrival {
   private static WorkshopBlockEntity before;
   private static boolean gone, absentFrame, returned;
   private static boolean located, restored, meshed;
-  private static int remaining;
+  private static int remaining, lastAway = -1;
   private static BellMotion swing;
 
   private static void require(boolean ok, String why) {
@@ -106,8 +106,20 @@ public final class BellArrival {
     if (player.position().distanceToSqr(away()) < .000001) {
       require(!returned && before != null, "Wrong departure order");
       // ClientLevel.hasChunk always returns true. Inspect the real cache without loading.
-      absentFrame = player.onGround() && chunks.getChunkNow(SHORT ? 4 : 5, 0) != null
-          && chunks.getChunkNow(0, 0) == null && bell == null && state == null;
+      if (APPROACH) {
+        require(chunks.getChunkNow(0, 0) != null && bell == before && bell.formed()
+            && bell.process().phase == WorkshopProcess.TREAT, "Lost the live controller upstairs");
+        absentFrame = player.onGround() && state == null;
+        // Only server updates change this countdown. Record distinct snapshots while offscreen.
+        int elapsed = 168 - bell.process().ticks;
+        if (gone && elapsed != lastAway) {
+          lastAway = elapsed;
+          System.out.printf("BELL_TRACKED %d %d%n", System.currentTimeMillis(), elapsed);
+        }
+      } else {
+        absentFrame = player.onGround() && chunks.getChunkNow(SHORT ? 4 : 5, 0) != null
+            && chunks.getChunkNow(0, 0) == null && bell == null && state == null;
+      }
       require(!gone || absentFrame, "Controller reappeared while out of range");
       return false;
     }
@@ -120,15 +132,16 @@ public final class BellArrival {
       require(!returned, "Lost the restored Bell");
       return false;
     }
-    require(before != bell && chunks.getChunkNow(0, 0) != null && bell.formed()
-        && player.position().distanceToSqr(stand(B)) < .000001, "Expected a new in-range controller");
+    require((before == bell) == APPROACH && chunks.getChunkNow(0, 0) != null && bell.formed()
+        && player.position().distanceToSqr(stand(B)) < .000001, "Unexpected in-range controller");
     var p = bell.process();
     if (p.phase == WorkshopProcess.TREAT) {
       remaining = p.ticks;
       int elapsed = 168 - remaining;
       float progress = Probe.progress((WorkshopRenderer.State) state);
       float drawn = progress * 168;
-      require(elapsed >= RETURN_AT && p.duration == 168 && drawn >= elapsed - .001F
+      // With no chunk resend the last two-tick sync may precede the missed strike by one tick.
+      require(elapsed >= RETURN_AT - (APPROACH ? 1 : 0) && p.duration == 168 && drawn >= elapsed - .001F
           && drawn <= elapsed + 2.001F, "Stale swing at " + drawn);
       swing = BellMotion.sample(progress);
     } else require(returned, "Returned after the ring");
@@ -161,7 +174,8 @@ public final class BellArrival {
         && mc.player.position().distanceToSqr(stand(mc.player.getPlainTextName())) < .000001
         && (mc.player.getPlainTextName().equals(A) || gone), "Out-of-order Bell delivery");
     var bell = (WorkshopBlockEntity) mc.level.getBlockEntity(BED);
-    require(bell != null && bell != before && bell.process().phase == WorkshopProcess.TREAT,
+    require(bell != null && (before == null || (bell == before) == APPROACH)
+        && bell.process().phase == WorkshopProcess.TREAT,
         "Strike without current active Bell");
     System.out.printf("BELL_RECEIVE %d %d %s %s%n", System.currentTimeMillis(),
         168 - bell.process().ticks, e.getNewVolume(), e.getNewPitch());

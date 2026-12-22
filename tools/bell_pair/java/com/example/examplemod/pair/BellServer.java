@@ -115,7 +115,8 @@ public final class BellServer {
 
   private static void moveViewer(ServerLevel level, boolean returning) {
     var feet = returning ? stand(B) : away();
-    var d = aim("WATCH").subtract(feet.add(0, b.getEyeHeight(), 0));
+    // Maintain the same viewing angle on the upper platform as at the Bell.
+    var d = aim("WATCH").subtract((APPROACH ? stand(B) : feet).add(0, b.getEyeHeight(), 0));
     float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
     float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
     b.setDeltaMovement(Vec3.ZERO);
@@ -176,11 +177,15 @@ public final class BellServer {
       boolean near = index >= MISSED;
       var source = Vec3.atCenterOf(BED.above(2));
       var range = SoundEvents.BELL_BLOCK.getRange(e.getNewVolume());
+      if (APPROACH) {
+        require(b.onGround(), "Viewer left the platform");
+        System.out.printf("BELL_DISTANCE %d %s %s%n", at, b.position().distanceTo(source), range);
+      }
       boolean seen = Files.exists(flag(near ? ".back" : ".gone"));
       System.out.printf("BELL_RANGE %d %b %d %b %b %b %b%n", at, near, System.currentTimeMillis(),
           seen, tracking(b), grounded(b), b.position().closerThan(source, range));
       // Keep sending real strikes while recording the render deadline for the final audit.
-      require(tracking(a) && a.position().closerThan(source, range) && tracking(b) == near
+      require(tracking(a) && a.position().closerThan(source, range) && tracking(b) == (APPROACH || near)
           && b.position().closerThan(source, range) == near
           && (near ? grounded(b) : seen && b.position().distanceToSqr(away()) < .000001),
           "Viewer missed physical tracking boundary at " + at);
@@ -332,8 +337,8 @@ public final class BellServer {
       case "WATCH" -> {
         // ServerTickEvent.Pre immediately after the missed strike, before this tick advances.
         if (LATE && 168 - p.ticks == RETURN_AT) {
-          require(strikes.size() == MISSED && !tracking(b) && Files.exists(flag(".gone")),
-              "B did not lose the controller before returning");
+          require(strikes.size() == MISSED && tracking(b) == APPROACH && Files.exists(flag(".gone")),
+              "Wrong Bell tracking state before return");
           moveViewer(level, true);
         }
         if (p.ticks == 0 && bothSaw()) cue("RACE");
