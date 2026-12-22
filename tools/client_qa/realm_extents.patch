@@ -7,7 +7,8 @@
      poses.pushPose();
      poses.translate(.5, 0, .5);
      poses.rotateDegrees(Axis.YP, s.turn);
-@@ -333,4 +335,24 @@
+@@ -333,4 +335,33 @@
++  private static final String LIFT = System.getenv("REALM_LIFT");
 +  private static boolean check;
 +  private static float tick;
 +
@@ -19,14 +20,22 @@
 +      // The extrusion contributes vertices along the actual perimeter.
 +      double a = Math.toRadians(tilt), c = Math.cos(a), s = Math.sin(a);
 +      double[] range = {Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0, 0};
++      float original = y;
 +      item.visitExtents(v -> {
 +        range[3]++;
 +        if (Math.abs(v.x()) >= .49999 && Math.abs(v.y()) >= .49999) return;
-+        double h = y + size * (v.y()*c - v.z()*s);
++        double h = original + size * (v.y()*c - v.z()*s);
 +        range[0] = Math.min(range[0], h);
 +        range[1] = Math.max(range[1], h);
 +        range[2]++;
 +      });
++      // A shared lift brings the bridge flush and keeps both items touching the stock paths.
++      if (range[2] > 0) {
++        if ("shallow".equals(LIFT)) y += .591946F;
++        if ("flush".equals(LIFT)) y += (float)(15 - range[0]);
++        range[0] += y - original;
++        range[1] += y - original;
++      }
 +      System.out.println("SEAL_EDGE " + System.currentTimeMillis() + " " + tick + " " + x
 +          + " " + tilt + " " + size + " " + range[0] + " " + range[1]
 +          + " " + (int)range[2] + " " + (int)range[3]);

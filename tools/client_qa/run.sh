@@ -55,6 +55,9 @@ if [[ "${REALM_SEAT:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = realms_willow ]]; then
     cp -R src/main/java/. build/realm-seat/
     patch -d build/realm-seat -p1 --batch --fuzz=0 < tools/client_qa/realm_seat.patch
     patch -d build/realm-seat -p1 --batch --fuzz=0 < tools/client_qa/realm_extents.patch
+    if [[ "${REALM_LIFT:-}" = flush ]]; then
+        patch -d build/realm-seat -p1 --batch --fuzz=0 < tools/client_qa/realm_endpoints.patch
+    fi
     study_args=(--no-configuration-cache -I tools/client_qa/realm_seat.init.gradle)
 fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then

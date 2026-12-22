@@ -1,0 +1,16 @@
+--- a/com/example/examplemod/DeepWorkshops.java
++++ b/com/example/examplemod/DeepWorkshops.java
+@@ -450,3 +450,7 @@
+     lavaBed(left,right, -23,-10,16);
+-    lavaBed(left,right, -10,1,15);
++    lavaBed(left,right, -10,-2,15);
++    // In the flush study only, let the last step pool against the raised tip.
++    float start = Math.max(-2,left);
++    if (right > start)
++      m.luminousEffect(0xffffff, start,15,-2, right,17.5F + ease(right,-2,0),2);
+   }
+@@ -480,3 +484,3 @@
+       float bottom = i < 5 ? Math.max(23,y-r) : y-r;
+-      m.luminousEffect(color, 32-end,bottom,z-r, 32-start,y+r,z+r);
++      m.luminousEffect(color, 32-end,bottom,z-r, 32-start,y+r+1.5F*ease(u,.91F,1),z+r);
+     }

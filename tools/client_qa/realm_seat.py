@@ -1,5 +1,6 @@
 """Compare two offering silhouettes at the seal and from standing height in both realms."""
 import json
+import os
 import time
 
 
@@ -71,4 +72,18 @@ def run(qa, process, key, use, mark, expect, rejected, record, realms, clips):
                 takes.append(dict(clip=name, slot=slot, before=start, returned=committed))
                 print('REALM_SEAT', name, 'verified', flush=True)
     result = {'pass': True, 'scope': 'realms_willow', 'route': 'seal', 'clips': clips, 'takes': takes}
+    seat = os.environ.get('REALM_LIFT', 'original')
+    counts = {220: 0, 192: 0}
+    for line in (qa / 'client.log').read_text(errors='replace').splitlines():
+        if not line.startswith('SEAL_EDGE '):
+            continue
+        _, tick, x, tilt, size, bottom, top, edges, total = map(float, line.split()[1:])
+        assert total - edges == 8 and edges in counts and (x, tilt, size) == (0, 30, 10), line
+        baseline = 13.054889 if edges == 220 else 14.408054
+        expected = {'original': baseline, 'shallow': baseline + .591946, 'flush': 15}[seat]
+        assert abs(bottom - expected) < .0001, line
+        if tick > 0:
+            counts[int(edges)] += 1
+    assert all(counts.values()), counts
+    result.update(seat=seat, samples=counts)
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
