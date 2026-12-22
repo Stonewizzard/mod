@@ -5,7 +5,7 @@ gradle.beforeProject { project ->
     if (project != project.rootProject) return
     project.layout.buildDirectory.set(project.file("build/spindle-pair-test"))
     project.afterEvaluate {
-        project.sourceSets.main.java.srcDir("tools/spindle_pair/java")
+        project.sourceSets.main.java.srcDir(project.hasProperty("bellPair") ? "tools/bell_pair/java" : "tools/spindle_pair/java")
         project.tasks.register("prepareSpindlePair") {
             dependsOn "classes", "prepareClientRun", "prepareServerRun"
             doLast {
