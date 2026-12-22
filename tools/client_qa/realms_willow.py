@@ -55,6 +55,55 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     clips = {}
     import os
     swap = os.environ.get('QA_ARRAY_SWAP')
+    if swap == 'legacy':
+        wave = qa / 'realms_willow.wav'
+        for original, design, left, rate in [('a', 0, 24, 20), ('c', 2, 18, 5)]:
+            name = f'legacy-{original}-{rate}tps'
+            key(1)
+            mark('legacy-' + original, shopKind='ARRAY', shopLayout=7, shopDesign=design,
+                 shopTool=1, shopWear=21, shopBank=6, shopXP=0, shopFrozen=True, shopTps=20,
+                 shopRod=True, shopBound=True, loomValve=True, loomLoaded=False)
+            capture(name + '-old-valve', .45)
+            with record_clip(qa, name, fps=24):
+                offset = wave.stat().st_size if wave.is_file() else 0
+                time.sleep(.5)
+                use()
+                paid = dict(shopPhase=2, shopDuration=24, shopTool=1, shopWear=5, shopBank=2, shopXP=0)
+                expect(shopLayout=7, shopDesign=design, shopFrozen=True, shopTicks=24, **paid)
+                capture(name + '-paid', .3)
+                mark('legacy-save', loomLoaded=True, shopLayout=7, shopDesign=design,
+                     shopFrozen=True, shopTicks=left, **paid)
+                key(2)
+                mark('legacy-rail', shopHandEmpty=True, loomRail=True, loomRemoved=False,
+                     shopLayout=7, shopDesign=design, shopTicks=left, shopFrozen=True, **paid)
+                capture(name + '-rail', .45)
+                process('xdotool', 'click', '1')
+                spindle = dict(shopLayout=11, shopDesign=1, shopDrops=0, loomRemoved=True)
+                expect(shopFrozen=True, shopTicks=left, shopCocoon=False, shopShells=0, **paid, **spindle)
+                key('F1')
+                mark('legacy-view', shopFrozen=True, shopTicks=left, shopHudHidden=True, shopTps=rate,
+                     shopCocoon=False, shopShells=0, **paid, **spindle)
+                capture(name + '-migrated', .55)
+                mark('resume', shopFrozen=False, shopTps=rate, **spindle)
+                # Keep the short normal-speed pass uninterrupted by screenshot work.
+                if rate == 5:
+                    for threshold in (14, 7):
+                        wait_for(lambda s: s.get('shopPhase') == 2 and s.get('shopTicks', 24) <= threshold,
+                                 f'{name} under {threshold}')
+                        capture(f'{name}-under-{threshold}', 0)
+                final = expect(shopFrozen=False, shopTps=rate, shopPhase=0, shopDuration=0, shopTicks=0,
+                               shopTool=1, shopWear=5, shopBank=2, shopXP=0, shopShells=1, shopCocoon=True,
+                               shopSummit=True, loomTicks=','.join(map(str, range(24, -1, -1))), **spindle)
+                capture(name + '-sealed', .75)
+            key('F1')
+            clip = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, left * 20 / rate)
+            clips[name] = dict(clip=clip, savedDesign=design, remaining=left, tps=rate,
+                               ticks=list(map(int, final['loomTicks'].split(','))), shells=final['shopShells'],
+                               wear=final['shopWear'], bank=final['shopBank'])
+        result = {'pass': True, 'scope': 'array_swap', 'case': 'legacy', 'clips': clips}
+        (qa / 'result.json').write_text(json.dumps(result, indent=2))
+        print('ARRAY_SWAP_PASS', result, flush=True)
+        return
     if swap in ('1', 'both'):
         mark('willow', shopKind='ARRAY', shopLayout=2, shopDesign=0, shopBank=0)
         key(1)
