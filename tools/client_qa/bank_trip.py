@@ -1,11 +1,16 @@
 """One Survival player, one linked bank, one marked drill. All actions use the native window."""
 import json
+import os
 import time
 
 from workshops import finish_clip, record_clip, SPINDLE_TICKS
 
 
 def run(qa, process, chat, command, expect, capture, wait_for):
+    if os.environ.get('BANK_WALK') == '1':
+        import bank_walk
+        return bank_walk.run(qa, process, chat, command, expect, capture, wait_for)
+
     checkpoints = []
 
     def key(k):

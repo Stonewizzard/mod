@@ -44,12 +44,28 @@ case "${CLIENT_QA_SCOPE:-}" in
         "$PWD/build/client-qa/$CLIENT_QA_SCOPE.wav" > "$ALSOFT_CONF"
     ;;
 esac
+# Dedicated listening take in a temporary client. Leave the master, block volume
+# and the sound events themselves alone. The usual route keeps its full mix.
+if [ "${CLIENT_QA_SCOPE:-}" = "moonfall" ] && [ "${MOONFALL_BLOCK_AUDIO:-0}" = 1 ]; then
+    for other in ambient hostile neutral player weather record voice ui; do
+        printf 'soundCategory_%s:0.0\n' "$other" >> run/visual-qa/options.txt
+    done
+    echo 'Moonfall listening take, non-block sound categories muted' > build/client-qa/audio-mode.txt
+fi
 if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}" = "vault" ]; then
     export ALSOFT_CONF="$PWD/run/visual-qa/alsoft.conf"
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
-./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
+study_args=()
+if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
+    mkdir -p build/bank-walk
+    cp -R src/main/java/. build/bank-walk/
+    patch -d build/bank-walk -p1 --batch --fuzz=0 < tools/client_qa/bank_walk.patch
+    cp tools/client_qa/checks/BankWalkQa.java build/bank-walk/com/example/examplemod/client/
+    study_args=(--no-configuration-cache -I tools/client_qa/bank_walk.init.gradle)
+fi
+./gradlew "${study_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
 video_pid=""
