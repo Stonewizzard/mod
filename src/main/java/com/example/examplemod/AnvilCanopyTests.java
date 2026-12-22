@@ -20,9 +20,9 @@ public final class AnvilCanopyTests {
         @Override public MapCodec<? extends GameTestInstance> codec(){return MapCodec.unit(this);}
         @Override protected MutableComponent typeDescription(){return Component.literal("Grand Runic Canopy: connected geometry, recipe, all facings, native aerial construction and protection");}
         @Override public void run(GameTestHelper h){
-            // The 35-block Tier 4 base spans several 8-block test plots. Keep it above the
-            // other fixtures, with its core in the chunk loaded for this test.
-            var l=h.getLevel();var core=h.absolutePos(new BlockPos(3,128,3));var stage=AnvilStages.all().get(2);
+            // The 35-block base crosses plot boundaries. A nearby rune forge can spill water
+            // from Y212 into the expansion cells below it. Keep even the base above that forge.
+            var l=h.getLevel();var core=h.absolutePos(new BlockPos(3,272,3));var stage=AnvilStages.all().get(2);
             check(h,stage.tier()==5&&stage.blocks().size()==172,"Tier 5 has 156 Runestone and 16 keystones");
             var offsets=new HashSet<BlockPos>();for(var req:stage.blocks())offsets.add(req.offset());
             check(h,offsets.stream().mapToInt(BlockPos::getX).min().orElseThrow()==-12&&offsets.stream().mapToInt(BlockPos::getX).max().orElseThrow()==12,"Canopy spans 25 blocks");
