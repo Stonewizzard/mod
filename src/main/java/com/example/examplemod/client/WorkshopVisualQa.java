@@ -199,6 +199,14 @@ final class WorkshopVisualQa {
         player.inventoryMenu.broadcastChanges();
       }
       case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      case "grip_left", "grip_right" -> {
+        // Standing aims into a link. Crouching aims onto the lower bar, clear of its hole.
+        boolean left = mark.equals("grip_left");
+        aim = at.offset(left ? -4 : 4, 1, left ? 0 : 1);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.connection.teleport(base.x + (left ? -4 : 4), base.y, base.z + (left ? 2.7 : 3.7),
+            180, left ? 0F : 2.75F);
+      }
       // Eye height for the complete travel. Looking across from the right separates the two chains.
       case "low" -> RegionalVisualQa.look(player, base.add(.9,1.62,5.45), base.add(.05,2.24,0));
       case "mouth" -> RegionalVisualQa.look(player, base.add(.18,2.2,2.1), base.add(-2.45,2.08,-.1));
@@ -707,6 +715,7 @@ final class WorkshopVisualQa {
       state.addProperty("wyrmHand", BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
       state.addProperty("wyrmCount", hand.getCount());
       state.addProperty("wyrmFrozen", mc.level.tickRateManager().isFrozen());
+      state.addProperty("wyrmClock", mc.level.getGameTime());
       state.addProperty("wyrmHeat", p.heat);
       state.addProperty("wyrmChill", p.chill);
       state.addProperty("wyrmFinished", p.finished());
