@@ -47,7 +47,7 @@ jobs:
       - name: Return during the swing and race for the single component
         env:
           BELL_TAPER: '1'
-          BELL_SHORT: "1"
+          BELL_RETURN: nearby
           BELL_LATE: ${{ matrix.missed }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           LP_NUM_THREADS: '2'
@@ -60,6 +60,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: witness-stone-short-return-${{ matrix.missed }}
+          name: witness-stone-nearby-return-${{ matrix.missed }}
           path: build/bell-pair-results/
           retention-days: 7
