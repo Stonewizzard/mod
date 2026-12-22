@@ -1,0 +1,31 @@
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -26,4 +26,5 @@
+   private static volatile BlockPos at;
+   private static volatile BlockPos aim;
++  private static volatile TreatmentProbe treatmentProbe;
+   private static volatile String scene;
+   private static boolean guardian;
+@@ -157,4 +158,14 @@
+   /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
+   static void treatment(ServerPlayer player, String mark) {
++    if (mark.startsWith("contact-")) {
++      String action = mark.substring("contact-".length());
++      if (action.startsWith("setup-")) {
++        if (at == null) at = player.blockPosition().north(3);
++        treatmentProbe = new TreatmentProbe(player, at, action.startsWith("setup-bath-"), action.endsWith("-step"));
++        aim = null;
++      } else aim = treatmentProbe.aim(action);
++      scene = "treatment_" + mark;
++      return;
++    }
+     if (at == null) at = player.blockPosition().north(5);
+     var base = Vec3.atBottomCenterOf(at);
+@@ -709,5 +720,6 @@
+       state.addProperty("shopOffers", ComponentWork.offers(tip).size());
+       state.addProperty("shopLocked", !ComponentWork.locked(tip).isEmpty());
+-      if (be.kind() == WorkshopKind.UNVEILER) {
++      if (treatmentProbe != null) treatmentProbe.observe(mc, state, tip);
++      if (be.kind() == WorkshopKind.UNVEILER || treatmentProbe != null) {
+         state.add("shopArchiveRolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(tip)));
+         state.add("shopArchiveOffers", ARCHIVE_JSON.toJsonTree(ComponentWork.offers(tip)));

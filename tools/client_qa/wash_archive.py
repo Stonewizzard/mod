@@ -27,6 +27,10 @@ def finish_clip(video, wave, offset):
 
 
 def run(qa, process, chat, command, expect, capture, wait_for):
+    if part := os.environ.get('TREATMENT_PART'):
+        import treatment_probe
+        return treatment_probe.run(part, qa, process, chat, command, expect, capture, wait_for)
+
     def key(k):
         process('xdotool', 'key', str(k))
 
