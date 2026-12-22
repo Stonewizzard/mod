@@ -1,13 +1,14 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.GuardianFoundryModel;
+import com.example.examplemod.WorkshopProcess;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 
 /** The hot stroke ends above the mould. Waiting on either valve holds the actual pose.
- * All motion follows the synchronized batch, including on reconnect or repair. */
+ * Detached metal and spray can finish their flight independently of the held mechanism. */
 final class GuardianRenderer {
   private GuardianRenderer() {}
 
@@ -21,9 +22,35 @@ final class GuardianRenderer {
     poses.translate(x,-y,0);
   }
 
+  // A closed valve holds the assembly, but metal and spray already in flight
+  // can finish their paths. Both ages are client ticks, never recipe progress.
+  private static final float MELT_STEP = 7.40F / 100, QUENCH_STEP = 5.55F / 80;
+  private record Valve(boolean closed, float age, float previous) {
+    // Sample the supply when this part of the arc left the mouth. A quick
+    // reopen can leave the end of the old stream ahead of the new one.
+    float mouth(float t, float distance) {
+      float flight = .38F * distance / MELT_STEP;
+      if (flight <= age) return closed ? -1 : t;
+      if (flight <= age + previous) return closed ? t + age * MELT_STEP : -1;
+      return closed ? -1 : t + previous * MELT_STEP;
+    }
+
+    // Only particles already born at shutoff may coast. Do not replay them
+    // after reopening. Fresh sparks wait for the stream to reach the vessel.
+    float particle(float elapsed, float step, float flight) {
+      if (elapsed < 0) return -1;
+      if (!closed && elapsed >= age * step) return elapsed + previous * step;
+      float supplied = (closed ? previous : age) - flight;
+      if (elapsed > supplied * step) return -1;
+      return closed ? elapsed + age * step : elapsed;
+    }
+  }
+
   static void submit(PoseStack poses, SubmitNodeCollector collector, int phase, float progress,
       int light, boolean hot, boolean cold, ItemStackRenderState target, ItemStackRenderState donor,
-      boolean finished, int heat, int chill, int design) {
+      boolean finished, int heat, int chill, int design, float valveAge, float previousAge) {
+    var valve = new Valve(design == 0 && (phase == WorkshopProcess.MELT && heat == 0
+        || phase == WorkshopProcess.QUENCH && chill == 0), valveAge, previousAge);
     float scale = GuardianFoundryModel.SCALE;
     poses.scale(scale,scale,scale);
     var pose = GuardianFoundryModel.pose(phase, progress);
@@ -68,11 +95,12 @@ final class GuardianRenderer {
       if(t>3.98F && t<6.37F){
         for(int i=0;i<11;i++){
           float f=i/10F;
-          if(t<3.98F+.38F*f || t>5.98F+.38F*f) continue;
+          float time = valve.mouth(t, f);
+          if(time<3.98F+.38F*f || time>5.98F+.38F*f) continue;
           float z=10-i, h=32+5*f-(21-6*fill)*f*f;
           m.glow(0xffffff,-45,h-2,z,-39,h+2,z+1);
           m.glow(0xffa512,-44,h+2,z,-40,h+2.5F,z+1);
-          if((i+((int)(t*24)))%5<3)m.glow(0xffed70,-43,h+2.5F,z,-41,h+3,z+1);
+          if((i+((int)(time*24)))%5<3)m.glow(0xffed70,-43,h+2.5F,z,-41,h+3,z+1);
         }
       }
       if(fill>.005F){
@@ -81,10 +109,12 @@ final class GuardianRenderer {
           m.glow(0xffffff,x-7,top-2,-4,x+7,top,4);
           m.glow(0xffb64d,x-6,top,-3,x+6,top+.5F,3);
         } else {
-          pour(poses,collector,light,x,y,tilt,t);
+          pour(poses,collector,light,x,y,tilt,t,valve);
         }
         if(t>4.32F && t<6.74F) for(int j=0;j<12;j++){
-          float a=(t*1.85F+j*.26F)%1, spark=x+((j*17)%15-7)*a,q=((j*9)%13-6)*a;
+          float a = valve.particle((t*1.85F+j*.26F)%1, MELT_STEP*1.85F, .38F/MELT_STEP);
+          if (a < 0 || a >= 1) continue;
+          float spark=x+((j*17)%15-7)*a,q=((j*9)%13-6)*a;
           float h=top+30*a*(1-a);
           m.glow(j%2==0?0xff6613:0xffdc56,spark,h,q,spark+1,h+1,q+1);
         }
@@ -93,7 +123,7 @@ final class GuardianRenderer {
         double a=Math.toRadians(tilt);
         float lipX=x+(float)(14*Math.cos(a)+6*Math.sin(a));
         float lipY=y+(float)(6*Math.cos(a)-14*Math.sin(a));
-        stream(m,t,lipX,lipY,20,10.14F,11.29F);
+        stream(m,t,lipX,lipY,20,10.14F,11.29F,valve);
       }
       m.material("metal");
       if(t>=10.25F){
@@ -105,14 +135,18 @@ final class GuardianRenderer {
       }
       if(t>11.96F && t<14.85F){
         for(int k=0;k<26;k++){
-          float age=(t-11.96F)-k*.052F;
+          float age=valve.particle((t-11.96F)-k*.052F, QUENCH_STEP, 0);
           if(age<0 || age>1.41F) continue;
           float X=43+((k*17)%15-7)*(1+age),Y=15+age*20,Z=((k*23)%13-6);
           float r=(1-age*.7F)*2.6F;
           m.glow(k%2==0?0xe3ebef:0xa7bfc3,X-r,Y,Z-r,X+r,Y+2*r,Z+r);
         }
         for(int k=0;k<13;k++){
-          float a=(t-11.96F)-k*.016F;
+          // The splash is a single impact, unlike the steam above the bath.
+          float contact = t - 11.96F, delay = k * .016F;
+          if (!valve.closed && contact >= valve.age * QUENCH_STEP
+              && contact - delay < valve.age * QUENCH_STEP) continue;
+          float a=valve.particle(contact - delay, QUENCH_STEP, 0);
           if(a<0 || a>.74F)continue;
           float X=43+((k*7)%17-8)*(1+a),Y=15+80*a*(.74F-a),Z=((k*5)%13-6)*(1+a);
           m.glow(0x66dafa,X-1,Y,Z-1,X+1,Y+2,Z+1);
@@ -127,7 +161,7 @@ final class GuardianRenderer {
   // Fill thin columns in the local space of the tipping vessel. Their tops
   // follow a horizontal plane until the surface reaches the lower lip.
   private static void pour(PoseStack poses, SubmitNodeCollector collector, int light,
-      float x, float y, float tilt, float t) {
+      float x, float y, float tilt, float t, Valve valve) {
     var metal = new WorkshopLayers(0, 0);
     double a = Math.toRadians(tilt);
     float slope = (float)Math.tan(a);
@@ -143,8 +177,13 @@ final class GuardianRenderer {
     // A thin film runs along the spout into the falling stream.
     float film = ease(t,9.69F,10.14F) - ease(t,11.05F,11.29F);
     if (film > 0) {
-      metal.material("lava_flow");
-      metal.glow(0xffffff,7,6,-2,7+7*ease(t,9.69F,10.14F),6+film,2);
+      float length = 7 * ease(t,9.69F,10.14F);
+      float front = 7 * ease(valve.age, 0, 1.5F);
+      float start = valve.closed ? front : 0, end = valve.closed ? length : Math.min(front, length);
+      if (start < end) {
+        metal.material("lava_flow");
+        metal.glow(0xffffff,7+start,6,-2,7+end,6+film,2);
+      }
     }
     poses.pushPose();
     poses.translate(-x,y,0);
@@ -153,14 +192,24 @@ final class GuardianRenderer {
     poses.popPose();
   }
 
-  private static void stream(WorkshopLayers m,float t,float x,float top,float bottom,float a,float b) {
+  private static void stream(WorkshopLayers m,float t,float x,float top,float bottom,float a,float b,
+      Valve valve) {
     if (t<a || t>b+.19F) return;
-    float lo=top-(top-bottom)*ease(t,a,a+.16F),hi=top-(top-bottom)*ease(t,b,b+.19F);
-    if(hi<=lo) return;
-    m.glow(0xffffff,x-3,lo,-2,x+3,hi,2);
+    // The last metal travels along the spout first, then falls to the mould.
+    // Do not predict a new pour or advance the casting while the valve is shut.
+    float time = valve.closed ? t + valve.age * QUENCH_STEP : t;
+    float lo=top-(top-bottom)*ease(time,a,a+.16F),hi=top-(top-bottom)*ease(time,b,b+.19F);
+    if (!valve.closed && hi <= lo) return;
+    float impact = lo;
+    float front = top-(top-bottom)*ease(valve.age,1.5F,4);
+    if (valve.closed) hi = Math.min(hi, front);
+    else lo = Math.max(lo, front);
+    if(hi>lo) m.glow(0xffffff,x-3,lo,-2,x+3,hi,2);
     for(int j=0;j<5;j++){
-      float f=(t*2+j*.2F)%1, u=x-5+(j*7)%11;
-      float h=lo+f*3;
+      float f = valve.particle((t*2+j*.2F)%1, QUENCH_STEP*2, 4);
+      if (f < 0 || f >= 1) continue;
+      float u=x-5+(j*7)%11;
+      float h=impact+f*3;
       m.glow(0xffc62e,u,h,-3+j,u+1.5F,h+1.3F,-1+j);
     }
   }

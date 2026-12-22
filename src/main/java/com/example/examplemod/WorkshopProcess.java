@@ -321,6 +321,10 @@ public final class WorkshopProcess {
 
   /** Called only on the server while the full structure is loaded and valid. */
   public boolean tick(ServerLevel level, BlockPos pos) {
+    return tick(level, pos, false);
+  }
+
+  boolean tick(ServerLevel level, BlockPos pos, boolean wyrm) {
     if (phase == IDLE) return false;
     int rate = phase == MELT ? heat : phase == QUENCH ? chill : 1;
     if (rate <= 0) return false;
@@ -329,8 +333,10 @@ public final class WorkshopProcess {
     if (kind == WorkshopKind.BELL && phase == TREAT) {
       float volume = switch (duration - ticks) {
         case 61 -> .90F;
-        case 78 -> .57F;
-        case 95 -> .32F;
+        // The vanilla bell samples multiply gain by 12 before the client clamps it.
+        // Keep the first impact strong and let the smaller return swings ring more quietly.
+        case 78 -> .070F;
+        case 95 -> .040F;
         default -> 0F;
       };
       if (volume > 0)
@@ -340,7 +346,8 @@ public final class WorkshopProcess {
     if (kind == WorkshopKind.FOUNDRY && loaded()) {
       if (phase == MELT) {
         start(QUENCH, 80);
-        level.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, .65F, 1.1F);
+        // The Wyrm has a moving ladle. Its block entity times the pour to the stream.
+        if (!wyrm) level.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, .65F, 1.1F);
         return true;
       }
       if (phase == QUENCH) {

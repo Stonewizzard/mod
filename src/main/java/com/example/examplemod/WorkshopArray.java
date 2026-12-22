@@ -164,6 +164,15 @@ public final class WorkshopArray {
     return phase == action(layout) ? phase : WorkshopProcess.IDLE;
   }
 
+  /** A paid loom repair can migrate with only its original 24 ticks left.
+   * Play the matching tail of the Hollow's motion without changing the saved deadline. */
+  public static int motionDuration(WorkshopBlockEntity be) {
+    var p = be.process();
+    if (p.duration == PULSE && p.phase == 2 && SpindlePose.appliesTo(be.kind(), be.layout(), be.design()))
+      return SpindlePose.DURATION;
+    return p.duration;
+  }
+
   private static void pulse(WorkshopBlockEntity be, ServerLevel level) {
     var p = be.process();
     p.phase = action(be.layout());

@@ -161,7 +161,8 @@ final class RelicWorkshops {
     mesh.flowToFront(0x60b6ff, -4,34,31, 3,49,33);
     mesh.flowToFront(0x84ceff, 3,34,31, 4+2*supply,49,33);
     mesh.flowToFront(0x83cfff, -7,34,29, 7,35,31);
-    mesh.flowToFront(0x58adf7, -6,32,28, 6,35,29);
+    // The real pool surface can sit at y=28.91 where the water meets the frame.
+    mesh.flowToFront(0x58adf7, -6,28.75F,28, 6,35,29);
     // Foam clings to the spillway. None of it contributes to the outline.
     mesh.flowToFront(0xbbf3ff, -6,35,29, -3,36,31);
     mesh.flowToFront(0xf1ffff, -4,36,30, -3,37,31);

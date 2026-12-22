@@ -154,6 +154,6 @@ final class BellProcessTests {
       NeoForge.EVENT_BUS.unregister(listener);
     }
     check(h, be.formed() && p.phase == WorkshopProcess.IDLE && heard.equals(List.of(
-        new Strike(61, .90F), new Strike(78, .57F), new Strike(95, .32F))), "Expected three fading strikes, heard " + heard);
+        new Strike(61, .90F), new Strike(78, .070F), new Strike(95, .040F))), "Expected three fading strikes, heard " + heard);
   }
 }

@@ -274,13 +274,16 @@ final class SpiderWorkshops {
 
     // The left hook follows the back of the forming bundle and the right
     // one curls under the front. The two wrists take turns pulling.
+    // Pinch the flat tool level, then stagger the hooks as it tips upright.
+    float flat = p.flat()*p.reach();
     float tip = (.125F+p.grasp())*grip + (4+3.65F*p.splay())*(1-grip);
     for (int side = -1; side <= 1; side += 2) {
       float tug = p.tug(side);
       float elbow = Math.max(6 - 1.4F*grip + 1.9F*tug,tip+.75F);
       float wrist = Math.max(6 - 2.2F*grip + 2.25F*tug,tip+1.25F);
       float joint = head - 4 - 1.65F*tug;
-      float knuckle = y + .5F - side*(.42F*grip - .38F*p.winding() + .4F*p.drive());
+      float knuckle = y + .5F + .25F*flat
+          - side*(.42F*grip*(1-flat) - .38F*p.winding() + .4F*p.drive());
       float back = side < 0 ? p.hookBack() : 0;
       float depth = z + (-3 + (side < 0 ? 2.875F : 1.25F)*grip) + back;
       float shaft = depth + grip;
