@@ -1,5 +1,6 @@
 """Record and verify one private Survival Witness Stone trial. No client seeds its own inventory."""
 import json
+import os
 from pathlib import Path
 import re
 import signal
@@ -27,6 +28,12 @@ def audit(server, clients, token):
           and result['winner'] == uses[5][1] and result['xp'] == [27, 11], 'Wrong transfer')
     check(result['ticks'] == 168 and result['strikes'] == [61, 78, 95] and 0 < result['busyAt'] < 168,
           'Missed a beat or an active use')
+    tapered = os.environ.get('BELL_TAPER') == '1'
+    levels = re.findall(r'PAIR_STRIKE tick=(\d+) volume=([.\d]+) pitch=([.\d]+)', server)
+    expected_levels = [0.90, 0.070, 0.040] if tapered else [0.90, 0.57, 0.32]
+    check([(int(tick), float(volume), float(pitch)) for tick, volume, pitch in levels]
+          == [(t, v, .772) for t, v in zip([61, 78, 95], expected_levels)], 'Wrong bell envelope')
+    result['volumes'] = expected_levels
     result['raceGap'] = result['raceTicks'][uses[6][1]] - result['raceTicks'][uses[5][1]]
     check(result['raceGap'] >= 0, 'Race timestamps reversed')
     ids = re.search(r'PAIR_BEGIN stage=1 players=([\w-]+),([\w-]+) peers=(\S+)', server)
@@ -71,6 +78,8 @@ def main():
 
     signal.signal(signal.SIGTERM, interrupt)
     launches = json.loads((ROOT / 'build/spindle-pair-test/launches.json').read_text())
+    if os.environ.get('BELL_TAPER') == '1':
+        launches['Server'].insert(0, '-Dpair.taper=true')
     RESULTS.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(prefix='witness-pair-') as folder:
         world = Path(folder)

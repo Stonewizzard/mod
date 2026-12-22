@@ -140,6 +140,10 @@ public final class BellServer {
         && e.getSource() == SoundSource.BLOCKS && e.getNewPitch() == .772F
         && e.getNewVolume() == (index == 0 ? .90F : index == 1 ? .57F : .32F),
         "Unexpected strike " + (index + 1) + " at " + at);
+    // The vanilla 26.3 samples have volume 12. The sound engine clamps all three standard
+    // attacks to unity. Only audition a different envelope in this private QA process.
+    if (Boolean.getBoolean("pair.taper") && index > 0)
+      e.setNewVolume(index == 1 ? .070F : .040F);
     strikes.add(at);
     System.out.printf("PAIR_STRIKE tick=%d volume=%s pitch=%s%n", at, e.getNewVolume(), e.getNewPitch());
   }
