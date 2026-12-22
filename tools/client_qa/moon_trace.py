@@ -32,7 +32,13 @@ land = next(r for r in rows[index:] if r['left'] == 22 and r['frozen'])
 result = dict(original=before, last=prev, back=back, landing=land, server=holds)
 print('MOON_RETURN', result, flush=True)
 (base / 'landing.json').write_text(json.dumps(result, indent=2))
-want = 2 if before else back['partial']
+want = 2 if before else 0
 assert math.isclose(back['advance'], want, abs_tol=.001), result
 assert math.isclose(back['pose'], 36 + want, abs_tol=.001), result
 assert abs(back['impact'] - int(before)) < .001 and land['impact'] > .8, result
+if not before:
+    for left, impact in ((24, 0), (22, 1)):
+        held = [r for r in rows[index:] if r['frozen'] and r['left'] == left and r['units'] == -2]
+        assert len(held) > 1
+        for pose in held:
+            assert abs(pose['pose'] - (60 - left)) < .001 and abs(pose['impact'] - impact) < .001, pose

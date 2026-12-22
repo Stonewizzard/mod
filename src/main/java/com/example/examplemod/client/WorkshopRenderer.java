@@ -132,7 +132,12 @@ public final class WorkshopRenderer
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       ValveClock valve = forge ? WyrmValves.clock(be, now) : null;
       if (valve != null) valve.observe(phase, ticks, rate, now, partial);
-      float elapsed = Math.clamp(now - update + partial, 0F, 2F);
+      // A frozen server can still correct the client's game time. The still
+      // must wait for the actual landing tick even if the client jumps ahead.
+      boolean frozenStill = be.kind() == WorkshopKind.STILL && be.getLevel() != null
+          && be.getLevel().tickRateManager().isFrozen();
+      if (frozenStill) update = now;
+      float elapsed = frozenStill ? 0 : Math.clamp(now - update + partial, 0F, 2F);
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));

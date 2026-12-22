@@ -42,8 +42,8 @@ def run(qa, use, command, expect, capture, same, second):
         expect(moonVisible=False, moonFrozen=False, shopPhase=4, **second)
         expect(moonVisible=False, moonFrozen=True, shopPhase=4, shopTicks=24, **second)
         command('shop_moon_pool')
-        # The client can present partial tick 1 during a freeze. At 24 remaining
-        # that places a fresh view at tick 37, one tick before the landing.
+        # A frozen client can still report fractional time. Compare the first
+        # extract as well as the stable pose captured after the camera turn.
         expect(shopScene='shop_moon_pool', moonVisible=True, moonFrozen=True, shopTicks=24, **second)
         hold('back', second, 24)
         command('shop_treatment', mark='resume')
