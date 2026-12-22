@@ -155,9 +155,27 @@ public final class WorkshopArray {
     return "Banked " + amount + " XP • " + link.status(player);
   }
 
+  private static int action(int layout) {
+    return layout % 2 + 1; // Even layouts deposit XP, odd layouts repair a tool.
+  }
+
+  /** A rebuilt rune keeps its cooldown. Only the matching array performs the motion. */
+  public static int visiblePhase(int layout, int phase) {
+    return phase == action(layout) ? phase : WorkshopProcess.IDLE;
+  }
+
+  /** A paid loom repair can migrate with only its original 24 ticks left.
+   * Play the matching tail of the Hollow's motion without changing the saved deadline. */
+  public static int motionDuration(WorkshopBlockEntity be) {
+    var p = be.process();
+    if (p.duration == PULSE && p.phase == 2 && SpindlePose.appliesTo(be.kind(), be.layout(), be.design()))
+      return SpindlePose.DURATION;
+    return p.duration;
+  }
+
   private static void pulse(WorkshopBlockEntity be, ServerLevel level) {
     var p = be.process();
-    p.phase = be.layout() % 2 + 1;
+    p.phase = action(be.layout());
     p.duration = p.ticks = SpindlePose.appliesTo(be.kind(), be.layout(), be.design())
         ? SpindlePose.DURATION : PULSE;
     level.playSound(null, be.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME,

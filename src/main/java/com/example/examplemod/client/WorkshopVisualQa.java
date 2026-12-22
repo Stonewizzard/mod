@@ -29,6 +29,7 @@ final class WorkshopVisualQa {
   private static boolean guardian;
   private static volatile boolean galleryTemple;
   private static volatile BlockPos bank;
+  private static volatile LegacyLoomVisualQa loom;
   private static Object lastSwing;
   private static int swings;
 
@@ -36,6 +37,7 @@ final class WorkshopVisualQa {
    * go through native clicks. Freeze while framing the altar and placing loose orbs. */
   static void realmsWillow(ServerPlayer player, String mark) {
     if (at == null) at = player.blockPosition().north(5);
+    if (mark.equals("legacy-c")) at = at.west(10);
     var level = player.level();
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
@@ -56,6 +58,45 @@ final class WorkshopVisualQa {
         player.inventoryMenu.broadcastChanges();
       }
       case "hold", "resume" -> level.tickRateManager().setFrozen(mark.equals("hold"));
+      case "legacy-a", "legacy-c" -> {
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        // The old exposed valve hangs one block west of the front rail.
+        player.connection.teleport(base.x - 1, base.y, base.z - 3.5, 0, 2.03F);
+        bank = at.north(9);
+        loom = new LegacyLoomVisualQa(player, at, bank, mark.equals("legacy-a") ? 0 : 2);
+      }
+      case "legacy-save" -> loom.start();
+      case "legacy-rail" -> {
+        // One native Creative click breaks just the outer rail while the old clock is frozen.
+        player.setGameMode(GameType.CREATIVE);
+        player.connection.teleport(base.x + 5./16, base.y, base.z - 4.3, 0, 27.2F);
+      }
+      case "legacy-view" -> {
+        loom.migrated();
+        player.setGameMode(GameType.SURVIVAL);
+        level.tickRateManager().setTickRate(loom.front() ? 20 : 5);
+        if (loom.front()) player.connection.teleport(base.x, base.y, base.z - 2.85, 0, -3);
+        else player.connection.teleport(base.x + 1.85, base.y, base.z - 2.3, 38.8F, -3);
+      }
+      case "swap-spindle", "swap-willow" -> {
+        boolean spider = mark.equals("swap-spindle");
+        WorkshopArrayTests.swapFrame(level, at, spider ? 11 : 2);
+        level.tickRateManager().setTickRate(spider ? 5 : 20);
+        player.connection.teleport(base.x, base.y, base.z + (spider ? 3.1 : 5.7), 180, spider ? -3 : -6);
+      }
+      case "swap-bed", "swap-button" -> {
+        boolean load = mark.equals("swap-bed");
+        if (load) {
+          level.tickRateManager().setTickRate(20);
+          var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          tool.setDamageValue(11);
+          player.getInventory().setItem(1, tool);
+          player.inventoryMenu.broadcastChanges();
+        }
+        aim = load ? at : at.offset(2,1,0);
+        player.connection.teleport(base.x + (load ? 0 : 2), base.y, base.z + 2.7, 180, load ? 14.5F : 3.8F);
+      }
       case "orb" -> {
         level.tickRateManager().setFrozen(true);
         level.addFreshEntity(new ExperienceOrb(level, base.x, base.y + 1.2, base.z, 3));
@@ -686,6 +727,16 @@ final class WorkshopVisualQa {
       var swing = mc.player.getCurrentSwing();
       if (swing != null && swing != lastSwing) swings++;
       lastSwing = swing;
+      var legacy = loom;
+      if (legacy != null) {
+        state.addProperty("loomLoaded", legacy.loaded());
+        state.addProperty("loomTicks", legacy.ticks());
+        state.addProperty("loomValve", mc.hitResult instanceof BlockHitResult hit
+            && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.north().west().above()));
+        state.addProperty("loomRail", mc.hitResult instanceof BlockHitResult hit
+            && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.north(2)));
+        state.addProperty("loomRemoved", mc.level.isEmptyBlock(at.north(2)));
+      }
       state.addProperty("shopSwings", swings);
       state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
       var part = p.target.isEmpty() ? hand : p.target;

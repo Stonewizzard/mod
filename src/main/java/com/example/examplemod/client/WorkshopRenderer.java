@@ -5,6 +5,7 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SpindleBinding;
 import com.example.examplemod.SpindlePose;
 import com.example.examplemod.UnveilingDesigns;
+import com.example.examplemod.WorkshopArray;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.MoonfallMotion;
 import com.example.examplemod.WorkshopKind;
@@ -104,24 +105,25 @@ public final class WorkshopRenderer
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
       boolean forge = be.kind() == WorkshopKind.FOUNDRY;
+      int visible = be.kind() == WorkshopKind.ARRAY ? WorkshopArray.visiblePhase(be.layout(), p.phase) : p.phase;
       if (phase != -1) {
         if (heat != p.heat) left = now;
-        if (chill != p.chill || (!forge && phase != p.phase && p.phase > 0
-            && p.phase != WorkshopProcess.DISTILL)) right = now;
+        if (chill != p.chill || (!forge && phase != visible && visible > 0
+            && visible != WorkshopProcess.DISTILL)) right = now;
       }
       int units = 0;
       if (be.kind() == WorkshopKind.STILL) {
         if (batch == null) batch = new MoonfallMotion.Batch();
         units = batch.signedUnits(p);
       }
-      if (phase != p.phase || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
-      phase = p.phase;
+      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
+      phase = visible;
       ticks = p.ticks;
       heat = p.heat;
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
-      float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
+      float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
       var moon = be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2
