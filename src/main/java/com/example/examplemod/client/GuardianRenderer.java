@@ -25,6 +25,9 @@ final class GuardianRenderer {
   // A closed valve holds the assembly, but metal and spray already in flight
   // can finish their paths. Flight uses client ticks. The tray uses recipe ticks.
   private static final float MELT_STEP = 7.40F / 100, QUENCH_STEP = 5.55F / 80;
+  // The tray crosses the waterline halfway through the .60 dip. Droplets
+  // emerge .02 later, even if the chain closes on that first wet tick.
+  private static final float WATERLINE = 11.94F, SPRAY = 11.96F;
   private record Valve(boolean closed, float age, float previous, ValveClock.Pause pauses) {
     // Sample the supply when this part of the arc left the mouth. A quick
     // reopen can leave the end of the old stream ahead of the new one.
@@ -35,17 +38,13 @@ final class GuardianRenderer {
       return closed ? -1 : t + previous * MELT_STEP;
     }
 
-    // A pause only ages puffs already in flight. The one splash belongs to
-    // the initial impact, even if several fast packets arrive between frames.
+    // Steam forms in separate puffs. The entire splash comes from one impact.
     float spray(float t, float delay, boolean splash) {
-      float elapsed = t - 11.96F - delay;
-      if (elapsed < 0) return -1;
+      float born = splash ? WATERLINE : SPRAY + delay;
+      if (t < born) return -1;
+      float elapsed = t - SPRAY - delay;
       for (var pause = pauses; pause != null; pause = pause.earlier()) {
-        float atStop = 15 - pause.remaining() * QUENCH_STEP - 11.96F;
-        if (atStop < delay) {
-          if (splash && atStop >= 0) return -1;
-          break;
-        }
+        if (15 - pause.remaining() * QUENCH_STEP < born) break;
         elapsed += pause.duration() * QUENCH_STEP;
       }
       return closed ? elapsed + age * QUENCH_STEP : elapsed;
@@ -148,7 +147,7 @@ final class GuardianRenderer {
         m.box(body,43-7*cast,base,-3,43+7*cast,base+2*cast,3);
         m.box(rim,43-6*cast,base+2*cast,-2,43+6*cast,base+3*cast,2);
       }
-      if(t>11.96F && t<14.85F){
+      if(t>=WATERLINE && t<14.85F){
         for(int k=0;k<26;k++){
           float age=valve.spray(t, k * .052F, false);
           if(age<0 || age>1.41F) continue;

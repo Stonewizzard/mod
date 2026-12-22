@@ -285,7 +285,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     if study:
         assert study in ('wyrm_fixed', 'wyrm_restart'), study
         restart = study == 'wyrm_restart'
-        trigger = 46 if restart else 67
+        trigger = 48 if restart else 67
     holds = os.environ.get("WYRM_HOLDS") == "1"
     valves = os.environ.get("WYRM_VALVES") == "1"
     clips = {}
@@ -303,9 +303,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             pause = 40 if restart else (40, 12, 24)[index]
             take = clips[mode] = fixed_pour('wyrm-' + mode, trigger, pause, restart)
             if restart:
-                # Each packet covers two ticks. Learn the observed click latency for the next cast.
-                lag = take['observations'][0]['left'] - take['closedAt']
-                trigger = max(45, min(49, 45 + lag))
+                # Aim for both sides of the 45 → 44 crossing, correcting for input latency.
+                stops = {clip['closedAt'] for clip in clips.values()}
+                target = 44 if 44 not in stops or 45 in stops else 45
+                trigger = max(45, min(50, trigger + target - take['closedAt']))
         elif holds:
             # Remaining ticks for the mouth stream, falling metal, and submerged cast with spray.
             mode, phase, trigger, minimum = [('mouth', 1, 68, 53), ('pour', 2, 67, 54),
@@ -359,9 +360,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     if study:
         result['route'] = study
         if restart:
-            # At 44 the hiss threshold is crossed, but the first visible splash is still ahead.
-            result['beforeDip'] = [k for k, v in clips.items() if v['closedAt'] in (44, 45)]
-            result['pass'] = bool(result['beforeDip'])
+            result['atContact'] = [k for k, v in clips.items() if v['closedAt'] == 44]
+            result['beforeDip'] = [k for k, v in clips.items() if v['closedAt'] == 45]
+            result['pass'] = bool(result['atContact'] or result['beforeDip'])
     elif holds:
         result['route'] = 'holds'
     elif valves:

@@ -15,8 +15,10 @@ final class ValveClock {
   void observe(int phase, int remaining, int rate, long gameTime, float partial) {
     double now = (double)gameTime + partial;
     boolean stopped = rate == 0;
-    // A new batch, reload or missed camera interval has no observed transition to animate.
-    if (phase != this.phase || remaining > this.remaining || now < last || now - last > 4) {
+    // A new cast needs at least 34 ticks of melting even at full heat.
+    // A shorter look away cannot replace one quench with another.
+    boolean missed = now - last > 4;
+    if (phase != this.phase || remaining > this.remaining || now < last || now - last > SETTLED) {
       switched = now - SETTLED;
       previous = SETTLED;
       pauses = null;
@@ -32,6 +34,12 @@ final class ValveClock {
         pauses = new Pause(this.remaining, duration, duration >= SETTLED ? null : pauses);
       }
       switched = now;
+    }
+    // Avoid replaying a valve transition after a cut. Keep the observed
+    // pauses so returning to the same wet tray cannot revive spent spray.
+    if (missed) {
+      switched = now - SETTLED;
+      previous = SETTLED;
     }
     this.phase = phase;
     this.remaining = remaining;

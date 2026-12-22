@@ -36,6 +36,13 @@ public final class ValveClockCheck {
       pause(clock.pauses(), 41, 2.5F);
       if (saved != clock.pauses().earlier()) throw new AssertionError("Lost the previous hold");
       clock.observe(2, 38, 1, 55, 0);
+      expect(clock, 32, 32);
+      pause(clock.pauses(), 41, 2.5F);
+      clock.observe(2, 38, 0, 56, 0);
+      clock.observe(2, 37, 1, 64, 0);
+      expect(clock, 32, 32);
+      pause(clock.pauses(), 38, 8);
+      clock.observe(2, 36, 1, 100, 0);
       pause(clock.pauses(), -1, 0);
     }
     // Include a renderer time wrap and a world older than the exact range of float tick counts.
