@@ -1,0 +1,10 @@
+// Keep the two seeded inputs and close camera points out of the distribution.
+if (System.getenv('CINDER_CONTACT') != '1' || System.getenv('CLIENT_QA_SCOPE') != 'cinderstamp' ||
+        gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Cinderstamp part study')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/cinder-contact'])
+    }
+}
