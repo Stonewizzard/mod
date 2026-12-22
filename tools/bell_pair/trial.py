@@ -15,12 +15,13 @@ from spindle_pair.run import OPTIONS, check, stage_run
 
 PLAYERS = A, B = ('BellA', 'BellB')
 PROFILE = os.environ.get('BELL_RETURN', 'strict')
-check(PROFILE in ('strict', 'timed', 'nearby'), 'BELL_RETURN must be strict, timed or nearby')
+check(PROFILE in ('strict', 'listener', 'timed', 'nearby'), 'Invalid BELL_RETURN')
 MISSED = int(os.environ.get('BELL_LATE', '0'))
 check(MISSED in (0, 1, 2), 'BELL_LATE must be 0, 1 or 2')
+SHORT = bool(MISSED) and os.environ.get('BELL_SHORT') == '1'
 RESULTS = ROOT / 'build/bell-pair-results'
 if MISSED:
-    RESULTS = RESULTS / f'late-{MISSED}'
+    RESULTS = RESULTS / (f'late-{MISSED}' + ('-short' if SHORT else ''))
 USES = [('LOAD', A), ('PREVIEW', A), ('REFUSE', B), ('CONFIRM', A), ('BUSY', B)]
 
 
@@ -47,6 +48,9 @@ def audit_arrival(server, clients, result, missed):
     home, fade, priority = one(r'BELL_AT_HOME (\d+) fade=([\d.]+) priority=(\w+)')
     check((float(fade), priority) == ((0, 'NEARBY') if PROFILE == 'nearby' else (.75, 'NONE')),
           f'Unexpected client graphics settings {fade} {priority}')
+    journey = re.findall(r'BELL_JOURNEY view=(\d+) blocks=(\d+)', log)
+    if SHORT or journey:
+        check(journey == [('2', '66') if SHORT else ('3', '80')], 'Wrong view distance or travel')
     cache = int(one(r'BELL_CACHE (\d+)'))
     controller, current, fresh = one(r'BELL_CONTROLLER (\d+) (\d+) (\w+)')
     mesh, visibility = one(r'BELL_MESH (\d+) ([\d.]+)')
@@ -92,6 +96,17 @@ def audit_arrival(server, clients, result, missed):
                   f'Wrong strike {i+1} on {name}')
         if name == B:
             check(cache <= received[0][0], 'Bell sound arrived before client chunk delivery')
+            # The two render-thread events are ordered within B's own log. Count a pose only
+            # when its matching frame was presented before local sound handling began.
+            pre = log.partition('BELL_RECEIVE ')[0]
+            presented = {int(n) for n in re.findall(r'BELL_FRAME (\d+) ', pre)}
+            by_receive = [s for s in swings if s[0] in presented and s[1] <= received[0][0] and s[3] < next_hit]
+            by_play = [s for s in swings if s[1] < starts[0] and s[3] < next_hit]
+            arrival = result['arrival']
+            arrival.update(journey=journey, beforeReceive=len(by_receive), beforePlayback=len(by_play),
+                           listenerPass=all(row[3] == 'true' for row in ranges) and moving(by_receive))
+            arrival['delaysMs'].update(secondFlip=swings[1][1] - moved,
+                                       firstReceive=received[0][0] - moved, firstStart=starts[0] - moved)
         result['views'][name].update(received=received, channelStartMs=starts)
 
 
@@ -162,7 +177,12 @@ def main():
     if MISSED:
         for side in ('Client', 'Server'):
             launches[side].insert(0, f'-Dpair.late={MISSED}')
+            if SHORT:
+                launches[side].insert(0, '-Dpair.short=true')
     options = OPTIONS + 'toggleCrouch:false\nfov:0.25\n'
+    if SHORT:
+        options = options.replace('renderDistance:3\n', 'renderDistance:2\n')
+        print('BELL_SHORT client view 2, travel 66 blocks, full controller unload required', flush=True)
     if MISSED:
         print(f'BELL_RETURN profile={PROFILE} settings=' + ('fade=0 priority=NEARBY' if PROFILE == 'nearby'
                                                            else 'default fade=.75 priority=NONE'), flush=True)
@@ -178,7 +198,9 @@ def main():
     if MISSED:
         # Keep the entire capture and timing report even when the strict visual deadline failed.
         print(f"BELL_RETURN profile={PROFILE} strictPass={result['arrival']['strictPass']}")
-        if PROFILE != 'timed':
+        if PROFILE == 'listener':
+            check(result['arrival']['listenerPass'], 'Missing motion before B received the next strike')
+        elif PROFILE != 'timed':
             check(result['arrival']['strictPass'], 'B did not present two moving frames before the next strike')
     print('BELL_PAIR_PASS two clients, one annulment, three strikes, one returned component.')
 

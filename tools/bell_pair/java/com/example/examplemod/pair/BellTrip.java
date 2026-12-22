@@ -16,6 +16,7 @@ final class BellTrip {
   static final boolean RECORD = Boolean.getBoolean("pair.record");
   static final int MISSED = Integer.getInteger("pair.late", 0);
   static final boolean LATE = MISSED > 0;
+  static final boolean SHORT = LATE && Boolean.getBoolean("pair.short");
   static final int NEXT = 61 + 17 * MISSED, RETURN_AT = NEXT - 17;
   static final String A = "BellA", B = "BellB";
   static final BlockPos BED = new BlockPos(10, 100, 10);
@@ -29,10 +30,10 @@ final class BellTrip {
     return Vec3.atBottomCenterOf(BED).add(name.equals(A) ? new Vec3(2,0,4.3125) : new Vec3(-.375,0,3.2));
   }
 
-  // Server view 3 excludes the old center five chunks away. The client cache radius
-  // is 6, so the native forget packet still reaches the original slot.
+  // Five chunks at view 3 or four at view 2 are the first untracked centers.
+  // Add two blocks in the short trial to stay outside the 64-block renderer radius.
   static Vec3 away() {
-    return stand(B).add(5 * 16, 0, 0);
+    return stand(B).add(SHORT ? 66 : 80, 0, 0);
   }
 
   static Vec3 aim(String step) {

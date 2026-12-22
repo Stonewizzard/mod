@@ -71,6 +71,9 @@ public final class BellArrival {
     var mc = Minecraft.getInstance();
     if (!located) {
       located = true;
+      int view = mc.options.getEffectiveRenderDistance();
+      require(view == (SHORT ? 2 : 3), "Unexpected effective view distance " + view);
+      System.out.printf("BELL_JOURNEY view=%d blocks=%d%n", view, SHORT ? 66 : 80);
       System.out.printf("BELL_AT_HOME %d fade=%s priority=%s%n", System.currentTimeMillis(),
           mc.options.chunkSectionFadeInTime().get(), mc.options.prioritizeChunkUpdates().get());
     }
@@ -103,7 +106,7 @@ public final class BellArrival {
     if (player.position().distanceToSqr(away()) < .000001) {
       require(!returned && before != null, "Wrong departure order");
       // ClientLevel.hasChunk always returns true. Inspect the real cache without loading.
-      absentFrame = player.onGround() && chunks.getChunkNow(5, 0) != null
+      absentFrame = player.onGround() && chunks.getChunkNow(SHORT ? 4 : 5, 0) != null
           && chunks.getChunkNow(0, 0) == null && bell == null && state == null;
       require(!gone || absentFrame, "Controller reappeared while out of range");
       return false;
