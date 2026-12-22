@@ -6,7 +6,8 @@ import static com.example.examplemod.GuardianFoundryModel.ease;
  * surface into the forge. Only the rear section of the anvil is under the die. */
 public record CinderstampMotion(float tick, float targetY, float targetZ, float targetTilt,
     float donorY, float donorZ, float donorTilt, float donorSize, float dieY, float squeeze) {
-  private static final int FIRST = 29, SECOND = 38, SPLIT = 21;
+  static final int FIRST = 29, SECOND = 38;
+  private static final int SPLIT = 21;
   private static final float BED = 16, SIZE = 10, CONTACT = BED + SIZE/16;
   private static final int HOT = 0xffed93, FIRE = 0xff8626, RED = 0xff4124;
 
@@ -22,12 +23,14 @@ public record CinderstampMotion(float tick, float targetY, float targetZ, float 
     float z = split ? 12*(ease(t,10,16) - ease(t,32,40))
         : 10.5F*ease(t,22,27) + 3*ease(t,31,35) - 13.5F*ease(t,41,46);
     float y = BED + halfHeight(SIZE,tilt) - (halfHeight(SIZE,30)-4)*(1-flat);
-    // The bellows force the donor down into the open pot. Consume it at the
-    // melt surface, not up in the air between the two chimney openings.
+    // Keep the donor's upper edge above the rim as the flow starts. Its lower
+    // edge stays in the melt while the face shrinks down to the surface.
     float dip = ease(t,3,10);
     float size = 9*(1-ease(t,9,14));
-    float pitch = 30 + 60*dip;
-    float level = 29 + halfHeight(size,pitch) + (3-halfHeight(9,30))*(1-dip);
+    float left = 1-dip;
+    float pitch = split ? 30 + 60*dip : 45 - 15*left*left*left;
+    float level = split ? 29 + halfHeight(size,pitch) + (3-halfHeight(9,30))*left
+        : 29 + (3-.5F*dip)*(size/9);
     float squeeze = split ? ease(t,5,20) - ease(t,24,42)
         : ease(t,0,10) - ease(t,12,22) + ease(t,23,FIRST) - ease(t,FIRST+1,35)
           + ease(t,35,SECOND) - ease(t,SECOND+2,49);

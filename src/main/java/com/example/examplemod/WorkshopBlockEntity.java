@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /** A structure has one inventory. Formation changes the rune in place, never consumes the frame. */
 public final class WorkshopBlockEntity extends BlockEntity {
@@ -97,18 +98,38 @@ public final class WorkshopBlockEntity extends BlockEntity {
         && !(p.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
     if (!be.refresh(server) || p.ticks == 0) return;
     int prior = p.phase;
+    boolean wyrm = be.kind == WorkshopKind.FOUNDRY && be.layout == 1;
     boolean changed = be.kind == WorkshopKind.ARRAY
-        ? WorkshopArray.tick(be, server) : p.tick(server, pos);
+        ? WorkshopArray.tick(be, server) : p.tick(server, pos, wyrm);
     if (changed) {
-      if (be.kind == WorkshopKind.FOUNDRY && be.layout == 1) {
+      if (wyrm) {
         var front = be.front().getCounterClockWise();
         if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
           server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
               SoundSource.BLOCKS, .75F, .72F);
+        // The ladle stays level indefinitely with the cold chain shut. The first falling
+        // metal appears at model time 10.14, just short of ten quench units.
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 70 && p.ticks + p.chill > 70)
+          server.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, .65F, 1.1F);
         // The hot cast reaches water 36 ticks into the 80-tick quench.
         if (prior == WorkshopProcess.QUENCH && p.ticks <= 44 && p.ticks + p.chill > 44)
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
+      }
+      // Only the two donor strokes of Cinderstamp. The saved countdown advances
+      // once per valid server tick, including when a paused treatment resumes.
+      if (be.kind == WorkshopKind.TRANSFER && be.layout == 1 && be.design == 0
+          && p.phase == WorkshopProcess.TREAT && p.duration == 50 && p.choice >= 0 && p.choice < 16
+          && !p.target.isEmpty() && !p.donor.isEmpty()) {
+        int elapsed = p.duration - p.ticks;
+        boolean first = elapsed == CinderstampMotion.FIRST;
+        if (first || elapsed == CinderstampMotion.SECOND) {
+          var pose = CinderstampMotion.sample((float)elapsed / p.duration, p.choice);
+          var point = Vec3.atBottomCenterOf(pos).relative(be.front().getOpposite(), pose.targetZ()/16);
+          server.playSeededSound(null, point.x, point.y + pose.dieY()/16, point.z,
+              SoundEvents.HEAVY_CORE_PLACE, SoundSource.BLOCKS, first ? .14F : .17F,
+              first ? 1.10F : .96F, first ? 4096L : 6144L);
+        }
       }
       if (be.kind == WorkshopKind.STILL && be.layout == 1 && prior == WorkshopProcess.DISTILL) {
         var hearth = pos.relative(be.front().getCounterClockWise(), 4).above(2);
@@ -117,10 +138,35 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (p.ticks == 55)
           server.playSound(null, hearth, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .32F, .65F);
       }
+      if (be.kind == WorkshopKind.STILL && be.layout == 1 && be.design == 2
+          && prior == WorkshopProcess.INFUSE && p.phase == WorkshopProcess.INFUSE)
+        be.moonDrop(server);
       if (be.kind == WorkshopKind.SCULK && be.layout == 1 && p.ticks == 20)
         server.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .9F, 1.4F);
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
+    }
+  }
+
+  private static final long[] MOON_DRIPS = {0L, 13L, 3L};
+
+  // Only an advancing server tick can reach a new landing. Loading a saved
+  // countdown or holding it on a broken frame must never repeat a drop.
+  private void moonDrop(ServerLevel server) {
+    var p = process;
+    if (p.duration != 60 || p.fluid < 1 || p.fluid > WorkshopProcess.CAPACITY) return;
+    int tick = p.duration - p.ticks;
+    // Decode the selected roll only on possible contacts for the three legal costs.
+    for (int units = 1; units <= Math.min(p.fluid, MOON_DRIPS.length); units++) {
+      int i = MoonfallMotion.landingIndex(tick, units);
+      if (i < 0 || p.infusionCost() != units) continue;
+      var options = WorkshopTreatments.options(kind, p.target, p.donor);
+      if (WorkshopTreatments.selected(options, p.choice) == null) return;
+      var pose = MoonfallMotion.sample(p.phase, tick / (float)p.duration, p.fluid, units);
+      var point = Vec3.atBottomCenterOf(worldPosition).relative(front().getOpposite(), pose.targetZ() / 16);
+      server.playSeededSound(null, point.x, point.y + pose.targetY() / 16, point.z,
+          SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.BLOCKS, .45F, 1.2F, MOON_DRIPS[i]);
+      return;
     }
   }
 

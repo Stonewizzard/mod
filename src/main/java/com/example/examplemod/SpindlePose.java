@@ -59,10 +59,15 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
     return u * u * (3 - 2 * u);
   }
 
+  // Lie on the broad face until both hooks close. Tip upright during the lift.
+  float flat() { return (1-cover) * (1-ease(tick,11,22)); }
+
   public float toolY() {
     float bed = 1 - ease(tick,11,22) + ease(tick,148,160);
-    return 17 + lift + 1.75F*cover*bed;
+    // Bed at Y=15 plus half the item's thickness at scale 10.
+    return 17 + lift + 1.75F*cover*bed + (15 + 10F/32 - 17)*flat();
   }
+
   public float toolZ() { return .1F*lift; }
 
   // Swing the loaded tool level, then turn it about the long axis of the bundle.
@@ -72,7 +77,7 @@ public record SpindlePose(float tick, float reach, float grip, float lift, float
     float roll = 2*lift + 120*(whole + ease(turns-whole,0,1));
     return roll + (405-roll)*ease(tick,76,86);
   }
-  public float tilt() { return 30*(1-ease(tick,76,86)); }
+  public float tilt() { return 30*(1-ease(tick,76,86)) + 60*flat(); }
   public float spin() { return 1080*ease(tick,86,128) + 360*ease(tick,126,141); }
 
   // The hooks move apart with the advancing ends of the silk. Open out

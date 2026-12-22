@@ -259,6 +259,20 @@ public final class WorkshopProcessTests {
       if (tick == 0 || tick == 50)
         check(h, pose.targetZ() == 0 && pose.targetY() == 20 && pose.targetTilt() == 30
             && pose.dieY() == 31, at + "Match the idle pose");
+      if (choice != 16) {
+        if (tick <= 3)
+          check(h, pose.donorTilt() == 30 && pose.donorY() == 32 && pose.donorSize() == 9,
+              at + "Start in the loaded cup");
+        if (tick >= 14) check(h, pose.donorSize() == 0, at + "Finish feeding before the drop");
+        if (pose.donorSize() >= .2F) {
+          double angle = Math.toRadians(pose.donorTilt());
+          double halfY = pose.donorSize() * (.5*Math.cos(angle) + Math.sin(angle)/32);
+          check(h, pose.donorY() - halfY <= 29 && pose.donorY() + halfY > 29,
+              at + "Keep the donor in contact with the melt");
+          if (tick >= 9 && tick <= 10.5F)
+            check(h, pose.donorY() + halfY > 31, at + "Show the upper edge above the lip as flow starts");
+        }
+      }
       // A flat generated item is one texel thick across a sixteen-texel face.
       float half = pose.targetSize() / 32;
       check(h, pose.targetSize() == 10 && pose.dieY() >= pose.targetY() + half,

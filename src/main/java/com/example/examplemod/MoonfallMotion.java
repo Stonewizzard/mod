@@ -12,7 +12,7 @@ import net.minecraft.world.item.component.CustomData;
  * the instant a measure docks with (or leaves) its socket, in game ticks. */
 public record MoonfallMotion(int phase, int stored, int units, float first, float spacing,
     int lit, float donorY, float donorSize, float targetY, float targetZ, float reach, float impact) {
-  private static final int AT_PENDANT = 18;
+  private static final int AT_PENDANT = 18, RELEASE_SPACING = 7;
   static final int FALL_END = AT_PENDANT + 14;
   private static final int VIOLET = 0x966aff, ICE = 0x83ffff, GOLD = 0xffde74, WHITE = 0xffffff;
 
@@ -42,6 +42,15 @@ public record MoonfallMotion(int phase, int stored, int units, float first, floa
     }
   }
 
+  private static int firstRelease(int units) { return 12 - 3*units; }
+
+  // Share the socket release schedule with the server's integer countdown.
+  static int landingIndex(int tick, int units) {
+    for (int i = 0; i < units; i++)
+      if (tick == firstRelease(units) + RELEASE_SPACING*i + FALL_END) return i;
+    return -1;
+  }
+
   float age(int i) { return first - spacing * i; }
 
   public boolean finishing() {
@@ -56,8 +65,8 @@ public record MoonfallMotion(int phase, int stored, int units, float first, floa
     float tick = progress * (filling ? 80 : 60);
     // Lead with the first measure earlier for larger batches. Three arrive at
     // ticks 58, 67, 76 or leave at 3, 10, 17. The final drop lands at tick 49.
-    float spacing = filling ? 9 : 7;
-    float first = tick - (filling ? 73 - 5*units : 12 - 3*units);
+    float spacing = filling ? 9 : RELEASE_SPACING;
+    float first = tick - (filling ? 73 - 5*units : firstRelease(units));
     int lit = stored;
     float drawn = 0, impact = 0;
     for (int i = 0; i < units; i++) {
@@ -122,30 +131,33 @@ public record MoonfallMotion(int phase, int stored, int units, float first, floa
   // Light climbs into the tray lens, runs down the barrel and refracts off the lower horn.
   private void extract(WorkshopGeometry g, IronPressModel.Pose pose, float a, Point heart) {
     if (a < -44 || a >= -15) return;
+    Point lens = new Point(63,42,-3);
     if (a < -37) {
       float u = ease(a,-44,-37);
       Point source = new Point(63, donorY, 0);
-      Point lens = new Point(63,42,1);
       jewel(g, source.to(lens,u), .55F + .45F*u);
       float side = (1-u)*donorSize*.55F;
       float y = donorY + (42-donorY)*u;
       new Point(63-side,y,-2).cube(g,GOLD,.8F);
       new Point(63+side,y,-2).cube(g,GOLD,.8F);
-    } else if (a < -30) {
-      // The charge passes through the opaque tube. Flash its two prism windows in sequence.
-      Point lens = new Point(63,43,-4), fork = new Point(45,52.5F,-18);
-      flare(g, lens, a+37);
-      if (a < -34) jewel(g, lens, 1);
-      else jewel(g, fork, 1);
-      flare(g, fork, a+34);
     } else if (a < -21) {
       double angle = Math.toRadians(pose.sight());
-      Point eye = new Point(63-38*(float)Math.cos(angle),60+38*(float)Math.sin(angle),1);
+      // Trace the visible side of the optic. Skirt the projecting fork before
+      // meeting the moving eyepiece at its front edge, then turn at the horn.
+      Point collar = new Point(61,52,-11), fork = new Point(45,52.5F,-18);
+      Point rim = new Point(39,49,-15);
+      Point eye = new Point(63-38*(float)Math.cos(angle),60+38*(float)Math.sin(angle),-2);
+      flare(g, lens, a+37);
+      flare(g, fork, a+33.5F);
       Point horn = new Point(24.5F,45,1);
       for (int j = 0; j < 6; j++) {
         float u = a + 30 - .65F*j;
-        if (u < 0) break;
-        Point p = u < 2 ? eye.to(horn,u/2)
+        if (u < -7) break;
+        Point p = u < -5.5F ? lens.to(collar,(u+7)/1.5F)
+            : u < -3.5F ? collar.to(fork,(u+5.5F)/2)
+            : u < -2.5F ? fork.to(rim,u+3.5F)
+            : u < 0 ? rim.to(eye,(u+2.5F)/2.5F)
+            : u < 2 ? eye.to(horn,u/2)
             : u < 4 ? horn.to(new Point(21,51,-6),(u-2)/2)
             : u < 6 ? new Point(21,51,-6).to(new Point(16,57,-13),(u-4)/2)
             : new Point(16,57,-13).to(heart,(u-6)/3);

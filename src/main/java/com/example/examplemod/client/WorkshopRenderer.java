@@ -1,6 +1,8 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.ComponentInfluences;
+import com.example.examplemod.ModifierInfluence;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SpindleBinding;
 import com.example.examplemod.SpindlePose;
@@ -84,7 +86,7 @@ public final class WorkshopRenderer
 
   /** Snapshot all mutable process data before the deferred geometry pass. */
   private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
-      MoonfallMotion moon,
+      MoonfallMotion moon, float valveAge, float previousValveAge, ValveClock.Pause pauses,
       float time, float progress, float leftPull, float rightPull, float level,
       boolean hot, boolean cold, boolean cocoon, int light) {}
 
@@ -101,6 +103,7 @@ public final class WorkshopRenderer
   private static final class Motion {
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
+    private ValveClock valve;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -122,14 +125,30 @@ public final class WorkshopRenderer
       heat = p.heat;
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
+      if (forge && be.layout() == 1 && be.design() == 0
+          && (phase == WorkshopProcess.MELT || phase == WorkshopProcess.QUENCH)) {
+        if (valve == null) valve = new ValveClock();
+        valve.observe(phase, ticks, rate, now, partial);
+      } else valve = null;
       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
-      float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, p.duration));
+      float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
       var moon = be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2
           ? MoonfallMotion.sample(phase, t, p.fluid, Math.abs(units)) : null;
-      return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill,
-          moon, now % 65536 + partial,
+      // The selector resets when the offering settles. Keep the light on its permanent
+      // realm until the item leaves the plinth, without changing the next preview.
+      int indicator = p.choice;
+      if (be.kind() == WorkshopKind.INFLUENCE && be.layout() == 0 && be.design() == 0
+          && phase == WorkshopProcess.IDLE && !p.target.isEmpty()) {
+        var realm = ComponentInfluences.current(p.target);
+        if (realm == ModifierInfluence.END) indicator = 1;
+        else if (realm == ModifierInfluence.NETHER) indicator = 0;
+      }
+      return new Frame(be.kind(), phase, be.layout(), be.design(), indicator, heat, chill,
+          moon, valve == null ? ValveClock.SETTLED : valve.age(),
+          valve == null ? ValveClock.SETTLED : valve.previousAge(),
+          valve == null ? null : valve.pauses(), now % 65536 + partial,
           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
           p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), p.cocoon, light);
     }
@@ -208,7 +227,7 @@ public final class WorkshopRenderer
     }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
-          s.target, s.donor, s.finished, f.heat, f.chill, f.design);
+          s.target, s.donor, s.finished, f.heat, f.chill, f.design, f.valveAge, f.previousValveAge, f.pauses);
       poses.popPose();
       return;
     }
