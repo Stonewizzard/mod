@@ -176,7 +176,45 @@ def series_report(server, clients, token, releases):
     return records
 
 
-def stage_run(stage, world, launches, token, recording=None, releases=1, veto=False):
+def loading_report(server, clients, records, start):
+    def times(log, event):
+        found = re.findall(rf'PAIR_{event} round=(\d+) ms=(\d+)', log)
+        check([int(i) for i, _ in found] == list(range(1, len(records) + 1)), f'Incomplete {event} markers')
+        return [int(ms) - start for _, ms in found]
+
+    placed = times(clients[PLAYERS[0]], 'PLACE')
+    seated = times(server, 'SEATED')
+    for i, record in enumerate(records, 1):
+        sample = record['loading'] = dict(useMs=placed[i - 1], serverSeatMs=seated[i - 1], views={})
+        for name, log in clients.items():
+            lines = [line.split('PAIR_LOAD_FRAME ', 1)[1] for line in log.splitlines()
+                     if f'PAIR_LOAD_FRAME round={i} ' in line]
+            rows = [dict(field.split('=', 1) for field in line.split()) for line in lines]
+            check([int(r['n']) for r in rows] == list(range(1, len(rows) + 1)), f'Missing {name} loading frame')
+            flags = ('handVisible', 'bedVisible', 'held', 'shown', 'target')
+            check(all(r[key] in ('true', 'false') for r in rows for key in flags), f'Invalid {name} loading state')
+            # Discard the initial slot change. Require the same four stable frames at each end as the clients.
+            states = [(r['handVisible'] == r['bedVisible'] == 'true', r['held'] == 'true',
+                       r['shown'] == 'true', r['target'] == 'true') for r in rows]
+            ready = (True, True, True, False)
+            first = next((j for j in range(len(rows)) if states[j:j + 4] == [ready] * 4), None)
+            check(first is not None and states[-4:] == [(True, False, False, True)] * 4,
+                  f'Incomplete {name} placement in round {i}')
+            view = sample['views'][name] = dict(first=first + 1, last=len(rows), unseen=[], heldBoth=[], heldNeither=[],
+                                                shownBoth=[], shownNeither=[], flipsMs=[])
+            for row, (seen, held, shown, bed) in zip(rows[first:], states[first:]):
+                frame = int(row['n'])
+                view['flipsMs'].append(int(row['flipMs']) - start)
+                if not seen:
+                    view['unseen'].append(frame)
+                    continue
+                # A lowered hand can still have a render model after the selected stack is gone.
+                for key, hand in (('held', held), ('shown', shown)):
+                    if hand == bed:
+                        view[key + ('Both' if hand else 'Neither')].append(frame)
+
+
+def stage_run(stage, world, launches, token, recording=None, releases=1, veto=False, observe_loading=False):
     logs = {}
     children = {}
     ready = world / f'armed-{stage}'
@@ -222,6 +260,8 @@ simulation-distance=3
                 f'-XX:ErrorFile={folder}/hs_err_pid%p.log']
         if releases > 1:
             args.append(f'-Dpair.releases={releases}')
+        if observe_loading:
+            args.append('-Dpair.observeLoad=true')
         if veto:
             args.append('-Dpair.veto=true')
         if recording and not server:
@@ -284,6 +324,8 @@ simulation-distance=3
             if stage == 3 or releases > 1:
                 (RESULTS / f'{stage}-capture-start-ms.txt').write_text(f'{round(recording.started * 1000)}\n')
             recording.export(read(first), SHOTS[stage])
+            if observe_loading:
+                loading_report(read('server'), clients, result, round(recording.started * 1000))
         print(json.dumps(result), flush=True)
         return result
     except BaseException:
@@ -315,14 +357,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--record', action='store_true', help='Capture both clients on a dedicated Xvfb display')
     parser.add_argument('--repeat-releases', action='store_true', help='Record four full races in one boot')
+    parser.add_argument('--observe-loading', action='store_true', help='Watch A place each drill during --repeat-releases')
     parser.add_argument('--veto', action='store_true', help='Cancel A’s opening, observe both clients, then retry with B')
     args = parser.parse_args()
     if args.veto:
         if args.repeat_releases:
             parser.error('--veto requires the three-boot trial')
         RESULTS = RESULTS / 'veto'
+    if args.observe_loading and not args.repeat_releases:
+        parser.error('--observe-loading requires --repeat-releases')
     if args.repeat_releases:
-        RESULTS = RESULTS / 'fresh'
+        RESULTS = RESULTS / ('loading' if args.observe_loading else 'fresh')
     record = args.record or args.repeat_releases
     if record:
         sys.path.insert(0, str(ROOT / 'tools'))
@@ -334,7 +379,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='spindle-pair-') as folder:
         token = uuid.uuid4()
         if args.repeat_releases:
-            records = stage_run(1, Path(folder), launches, token, Recording(1, Path(folder), RESULTS), releases=4)
+            records = stage_run(1, Path(folder), launches, token, Recording(1, Path(folder), RESULTS),
+                                releases=4, observe_loading=args.observe_loading)
             write_summary(summary, records)
             views = [view for rec in records for view in rec['frames'].values()]
             covered = sum(bool(view['sealed'] and view['marked']) for view in views)

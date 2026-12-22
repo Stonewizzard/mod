@@ -202,13 +202,27 @@ public final class SpindleServer {
     if (step.equals("LINK")) {
       if (users.size() < 2) return;
       require(bank == 0 && link.canCredit(a, 7) && other.canCredit(b, 7), "Missing live empty bank");
-      cue("LOAD", true);
+      cue(OBSERVE_LOAD ? "EQUIP" : "LOAD", true);
       return;
     }
     require(link.pos().equals(BANK) && link.equals(other), "Wrong bank link");
+    if (step.equals("EQUIP")) {
+      require(p.target.isEmpty() && p.ticks == 0 && !p.cocoon && shells.isEmpty() && drops.isEmpty(),
+          "Occupied before placement");
+      if (!bothSaw()) return;
+      require(ItemStack.matches(a.getMainHandItem(), drill(23)), "Expected the marked drill in A's hand");
+      cue("LOAD", false);
+      return;
+    }
     if (step.equals("LOAD")) {
       if (users.isEmpty()) return;
       require(ItemStack.matches(p.target, drill(23)), "Wrong drill placed");
+      if (OBSERVE_LOAD) {
+        require(users.contains(a.getUUID()) && a.getMainHandItem().isEmpty() && p.ticks == 0 && !p.cocoon
+            && shells.isEmpty() && drops.isEmpty() && bank == 3 * (round - 1), "Unexpected handoff");
+        if (settled == 0) System.out.printf("PAIR_SEATED round=%d ms=%d%n", round, System.currentTimeMillis());
+        if (++settled < 12 || !bothSaw()) return;
+      }
       server.tickRateManager().setFrozen(true);
       require(level.addFreshEntity(new ExperienceOrb(level, TREE.getX()+.5, TREE.getY()+1.2, TREE.getZ()+.5, 7)),
           "Missing loose orb");
@@ -319,7 +333,7 @@ public final class SpindleServer {
         drop = null;
         winner = null;
         hits = 0;
-        cue("LOAD", true);
+        cue(OBSERVE_LOAD ? "EQUIP" : "LOAD", true);
         return;
       }
     }

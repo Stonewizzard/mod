@@ -66,6 +66,7 @@ public final class SpindleClient {
 
   @SubscribeEvent
   public static void extract(ExtractLevelRenderStateEvent e) {
+    if (OBSERVE_LOAD) LoadingView.extract(e);
     var player = Minecraft.getInstance().player;
     if (marked == null || player == null) return;
     var level = e.getLevel();
@@ -96,7 +97,8 @@ public final class SpindleClient {
   }
 
   @SubscribeEvent
-  public static void flip(FlipFrameEvent e) {
+  public static void flip(FlipFrameEvent e) throws IOException {
+    if (OBSERVE_LOAD) LoadingView.flip();
     if (pending == null) return;
     System.out.println(pending + " flipMs=" + System.currentTimeMillis());
     if (pendingSeal) presentedSeal = frames;
@@ -158,8 +160,13 @@ public final class SpindleClient {
     var center = aim("LOAD");
     switch (step) {
       case "LINK" -> use(mc, BANK, aim(step), 0);
+      case "EQUIP" -> {
+        if (first) inv.setSelectedSlot(round);
+        LoadingView.begin(name);
+      }
       case "LOAD" -> {
         if (!first || !inv.getItem(round).is(ExampleMod.ARCHAEOLOGY_DRILL.get())) return;
+        if (OBSERVE_LOAD) System.out.printf("PAIR_PLACE round=%d ms=%d%n", round, System.currentTimeMillis());
         use(mc, BED, center, round);
       }
       case "LOOSE" -> use(mc, LAMP, aim(step), 0);
