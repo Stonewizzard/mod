@@ -42,3 +42,14 @@ if not before:
         assert len(held) > 1
         for pose in held:
             assert abs(pose['pose'] - (60 - left)) < .001 and abs(pose['impact'] - impact) < .001, pose
+
+    # The frozen partial can survive one frame into a live tick. Check both
+    # releases so a landing cannot flash, back up midair and hit a second time.
+    for old, new in zip(rows[index:], rows[index + 1:]):
+        if old['units'] == new['units'] == -2 and old['left'] in (24, 22):
+            assert old['pose'] <= new['pose'] + .001, (old, new)
+
+    for old, new in zip(rows, rows[1:]):
+        if (old['phase'] == new['phase'] and old['units'] == new['units']
+                and old['left'] >= new['left'] and not new['frozen']):
+            assert old['pose'] <= new['pose'] + .001, (old, new)
