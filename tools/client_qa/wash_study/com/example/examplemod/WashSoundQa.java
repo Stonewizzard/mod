@@ -128,7 +128,7 @@ public final class WashSoundQa {
   private static final class Contact implements WorkshopGeometry {
     final Take take;
     final int tick;
-    float die = Float.NaN, wax = Float.NaN;
+    float die = Float.POSITIVE_INFINITY, wax = Float.NaN;
     boolean wet;
 
     Contact(Take take, int tick) {
@@ -146,7 +146,8 @@ public final class WashSoundQa {
       if (x < 0 && X > 0 && y <= 17 && Y > 17 && z == 0 && Z == 1) wet = true;
     }
     public void box(int rgb, float x,float y,float z, float X,float Y,float Z) {
-      if (x == 13 && X == 19 && z == -4 && Z == 4) die = y;
+      // The brass collar has the same footprint as the die just beneath it.
+      if (x == 13 && X == 19 && z == -4 && Z == 4) die = Math.min(die, y);
     }
     public void glow(int rgb, float x,float y,float z, float X,float Y,float Z) {
       if (y == 18 && x < 16 && X > 16 && z < 0 && Z > 0) wax = Y;
