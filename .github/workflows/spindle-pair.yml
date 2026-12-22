@@ -14,8 +14,8 @@ concurrency:
 jobs:
   two-clients:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/workshop-compatibility') ||
-      (github.head_ref == 'codex/workshop-compatibility' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/spindle-atomic-release') ||
+      (github.head_ref == 'codex/spindle-atomic-release' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 42
     steps:

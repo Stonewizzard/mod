@@ -64,6 +64,15 @@ def write_summary(path, records):
     check(not stale, f'Bed still occupied at drop arrival: {stale}')
 
 
+def verify_release(rows, name, drop):
+    # A sealed bed must be followed by the real drill on the next presentation.
+    sealed = [i for i, row in enumerate(rows) if row['binding'] == 'true']
+    marked = [i for i, row in enumerate(rows) if row['item'] == 'true' and row['dropId'] == drop]
+    check(sealed and marked and sealed == list(range(sealed[0], marked[0]))
+          and all(row['overlap'] == 'false' for row in rows),
+          f'{name} had a release gap, overlap or missing presentation for {drop}')
+
+
 def veto_report(server, clients, shell, drop):
     canceled = re.findall(r'PAIR_VETO ([\w-]+)', server)
     check(len(canceled) == 1 and canceled[0] != drop
@@ -87,6 +96,8 @@ def veto_report(server, clients, shell, drop):
                   f'Invalid {name} veto frame {row}')
             if row['empty'] == 'true':
                 empty.append(int(row['n']))
+        check(not empty, f'{name} lost the canceled seal on frames {empty}')
+        verify_release(rows, name, drop)
         result['frames'][name] = dict(first=first, last=last, empty=empty)
     return result
 
@@ -157,6 +168,8 @@ def series_report(server, clients, token, releases):
               and server.count(f'PAIR_USE ATTACK {name}') == releases, f'Missing {name} attack or ordered use')
         for i, record in enumerate(records, 1):
             rows = [row for row in client.splitlines() if 'PAIR_FRAME ' in row and f' round={i} ' in row]
+            verify_release([dict(field.split('=', 1) for field in r.split('PAIR_FRAME ', 1)[1].split())
+                            for r in rows], name, record['drop'])
             record['frames'][name] = dict(total=len(rows), sealed=sum('binding=true' in r for r in rows),
                 marked=sum(f"dropId={record['drop']} marked=true" in r and 'item=true' in r for r in rows),
                 overlap=sum('overlap=true' in r for r in rows))
