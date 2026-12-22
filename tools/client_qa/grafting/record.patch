@@ -23,6 +23,13 @@
 +        List.of(GraftingView.EXPECTED_CHOICE == 8 ? rolls.getLast() : rolls.getFirst())));
      tip.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
      ArtifactQuality.showRecoveredScore(tip);
+@@ -52,5 +54,5 @@
+     player.getInventory().setItem(1, bridge.copy());
+     player.inventoryMenu.broadcastChanges();
+-    stance = local(-16, 0, -48);
++    stance = "1".equals(System.getenv("GRAFTING_STEP_BACK")) ? local(-8, 0, -60) : local(-16, 0, -48);
+     if (!player.teleportTo(level, stance.x, stance.y, stance.z, Set.of(), front.getOpposite().toYRot(), 0, true))
+       throw new IllegalStateException("Could not set the initial Survival stance");
 @@ -68,4 +70,5 @@
        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, this);
      }
