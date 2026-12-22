@@ -1,5 +1,6 @@
 """Opt-in Creaking Heart Bell route. Use native clicks for placement and each Survival operation."""
 import json
+import os
 import subprocess
 import time
 
@@ -58,13 +59,22 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     key('F1')
     mark('parts')
     clips = {}
-    for slot, angle in enumerate(('front', 'side'), 1):
+    inspect = os.environ.get('BELL_STUMP') == '1'
+    shots = ('trim-tip', 'trim-bridge', 'rail-tip', 'rail-bridge') if inspect else ('front', 'side')
+    checks = {}
+    for slot, angle in enumerate(shots, 1):
         key(slot)
         mark('stump', shopControl='TARGET', bellHandRolls=2, shopTarget=False)
+        if inspect:
+            before = expect(shopXP=0, shopTps=20, stumpSeat={})['stumpHeld']
+            assert before['item'] == ('examplemod:pickaxe_left_tip' if slot % 2 else 'examplemod:pickaxe_head_bridge')
+            assert before['count'] == 1 and before['actions'] == 0 and len(before['rolls']) == 2
         if slot == 1:
             capture('bell-stump-hud')
         use()
         expect(shopHandEmpty=True, bellTargetRolls=2, shopPhase=0)
+        if inspect:
+            expect(stumpSeat=before, stumpHeld={})
         if slot == 1:
             capture('bell-loaded-hud')
         mark('stone', shopControl='PULL', shopSneak=False)
@@ -84,6 +94,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         expect(shopSneak=False)
         key('F1')
         mark(angle, bellFrozen=True, shopTicks=168)
+        if inspect:
+            after = expect(stumpHeld={}, shopXP=0, shopTps=20)['stumpSeat']
+            single, = after['rolls']
+            assert single in before['rolls'] and after == dict(before, rolls=[single], actions=1)
         capture('bell-' + angle + '-loaded', .8)
         name = 'bell-live-' + angle
         with record_clip(qa, name, fps=24):
@@ -100,8 +114,13 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         mark('stump', shopControl='TARGET', shopHandEmpty=True)
         use()
         expect(shopTarget=False, bellHandRolls=1)
+        if inspect:
+            expect(stumpSeat={}, stumpHeld=after, shopXP=0)
+            checks[angle] = dict(input=before, returned=after)
         capture('bell-retrieved-' + angle, .35)
         clips[name] = finish_clip(qa, name, offset)
     result = {'pass': True, 'scope': 'bell', 'ticks': 168, 'clips': clips}
+    if inspect:
+        result.update(route='stump', parts=checks)
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('BELL_NATIVE_PASS', result, flush=True)
