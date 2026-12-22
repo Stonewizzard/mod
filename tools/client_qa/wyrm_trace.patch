@@ -1,14 +1,14 @@
 --- a/com/example/examplemod/client/ValveClock.java
 +++ b/com/example/examplemod/client/ValveClock.java
-@@ -19,4 +19,8 @@
-     // A shorter look away cannot replace one quench with another.
-     boolean missed = now - last > 4;
+@@ -22,4 +22,8 @@
+     // Client time synchronization can step back a few ticks during a pour.
+     // Move the start with it so airborne droplets keep their age on that frame.
 +    if (phase == 2 && remaining >= 25 && remaining <= 60)
 +      System.out.println("WYRM_CLOCK now=" + now + " last=" + last + " ticks=" + remaining
 +          + " preceding=" + this.remaining + " rate=" + rate + " closed=" + closed
 +          + " age=" + age() + " missed=" + missed);
-     if (phase != this.phase || remaining > this.remaining || now < last || now - last > SETTLED) {
-       switched = now - SETTLED;
+     if (gap < 0) switched += gap;
+     if (phase != this.phase || remaining > this.remaining || gap < -4 || gap > SETTLED) {
 --- a/com/example/examplemod/client/WorkshopRenderer.java
 +++ b/com/example/examplemod/client/WorkshopRenderer.java
 @@ -129,4 +129,8 @@

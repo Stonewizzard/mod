@@ -235,6 +235,11 @@ jobs:
       - name: Select vault review on its feature branch
         if: github.head_ref == 'codex/vault-trial'
         run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"
+      - name: Check Wyrm clock corrections, rapid restarts and pauses
+        if: github.head_ref == 'codex/wyrm-look-away'
+        run: |
+          javac -d build/valve-test src/main/java/com/example/examplemod/client/ValveClock.java tools/client_qa/checks/ValveClockCheck.java
+          java -cp build/valve-test com.example.examplemod.client.ValveClockCheck
       - name: Drive the actual Minecraft window
         timeout-minutes: 16
         env:
