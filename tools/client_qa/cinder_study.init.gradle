@@ -1,0 +1,14 @@
+// Loaded only for the disposable sound-study launcher. No source is added to the mod tree.
+if (System.getenv('CLIENT_QA_SCOPE') != 'cinder_sound' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only the cinder_sound client QA scope')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.tasks.named('compileJava', JavaCompile) {
+            source project.fileTree('tools/client_qa/cinder_study')
+        }
+        project.tasks.withType(Jar).configureEach {
+            exclude '**/CinderSoundQa.class'
+        }
+    }
+}
