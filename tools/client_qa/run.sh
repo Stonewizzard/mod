@@ -50,6 +50,13 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
 study_args=()
+if [[ "${CINDER_CONTACT:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = cinderstamp ]]; then
+    mkdir -p build/cinder-contact
+    cp -R src/main/java/. build/cinder-contact/
+    patch -d build/cinder-contact -p1 --batch --fuzz=0 < tools/client_qa/cinder_contact.patch
+    patch -d build/cinder-contact -p1 --batch --fuzz=0 < tools/client_qa/cinder_extents.patch
+    study_args=(--no-configuration-cache -I tools/client_qa/cinder_contact.init.gradle)
+fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
     mkdir -p build/bank-walk
     cp -R src/main/java/. build/bank-walk/

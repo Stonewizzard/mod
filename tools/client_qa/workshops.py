@@ -596,6 +596,9 @@ def cinderstamp(qa, process, native_chat_command, command, expect, capture, wait
     expect(shopScene='shop_cinder', shopKind='TRANSFER', shopFormed=True, shopLayout=1, shopDesign=0)
     process('xdotool', 'key', 'F1')
     try:
+        if os.environ.get('CINDER_CONTACT') == '1':
+            import cinder_contact
+            return cinder_contact.run(qa, use, command, expect, capture, wait_for)
         for slot, view, tick in ((1, 'view', 18), (3, 'oblique', 30), (5, 'side', 39)):
             use('shop_target', slot)
             expect(shopTargetCount=1, shopTier=6, shopGrade='A', shopHandEmpty=True)
