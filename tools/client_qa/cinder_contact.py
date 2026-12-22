@@ -1,8 +1,39 @@
 """Use two naturally rolled pickaxe bridges to inspect seating, melt and both strikes."""
 import json
+import math
+import os
 import time
 
 from workshops import record_clip
+
+
+def check_edges(qa):
+    counts = dict.fromkeys(('bed', 'cup', 'bed_idle', 'cup_idle', 'tipping', 'flow', 'first', 'second', 'return'), 0)
+    for line in (qa / 'client.log').read_text(errors='replace').splitlines():
+        if not line.startswith('PRESS_EDGE '):
+            continue
+        _, tick, x, tilt, size, bottom, top, vertices, total = map(float, line.split()[1:])
+        assert vertices > 0 and total - vertices == 8, line
+        assert math.isfinite(bottom) and math.isfinite(top) and top > bottom, line
+        part, level = ('bed', 16) if x == 0 else ('cup', 29)
+        assert abs(bottom - level) < .0001, line
+        counts[part + ('_idle' if tick < 0 else '')] += 1
+        if part == 'bed' and 30 < tilt < 90:
+            if 8 < tick < 19:
+                counts['tipping'] += 1
+            if 44 < tick < 50:
+                counts['return'] += 1
+        if part == 'bed' and 19 <= tick <= 44:
+            assert abs(tilt - 90) < .001 and abs(top - 16.625) < .0001, line
+            if 29 <= tick <= 30:
+                counts['first'] += 1
+            if 38 <= tick <= 40:
+                counts['second'] += 1
+        if part == 'cup' and 9 <= tick <= 10.5:
+            assert top > 31, line
+            counts['flow'] += 1
+    assert all(counts.values()), counts
+    return counts
 
 
 def run(qa, use, command, expect, capture, wait_for):
@@ -62,5 +93,7 @@ def run(qa, use, command, expect, capture, wait_for):
         takes.append(dict(clip=name, tps=rate, moments=moments, input=target, donor=donor,
                           returned=expected, media=clip))
         print(name, 'verified', flush=True)
-    (qa / 'result.json').write_text(json.dumps(dict(
-        scope='cinderstamp', route='bridge', takes=takes, **{'pass': True}), indent=2))
+    result = {'pass': True, 'scope': 'cinderstamp', 'route': 'bridge', 'takes': takes}
+    if os.environ.get('CINDER_SEATED') == '1':
+        result['contacts'] = check_edges(qa)
+    (qa / 'result.json').write_text(json.dumps(result, indent=2))

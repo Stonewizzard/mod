@@ -95,6 +95,7 @@ public final class WorkshopRenderer
     private int turn;
     private boolean finished, corrupted, revealAfterLock;
     private float drillSeat;
+    private float bedEdge, cupEdge;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
   }
@@ -207,6 +208,9 @@ public final class WorkshopRenderer
     }
     s.target = item(be, target, 0);
     s.donor = item(be, p.donor, 1);
+    boolean press = be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design() == 0;
+    s.bedEdge = press ? CinderstampSeat.edge(target, s.target) : Float.NaN;
+    s.cupEdge = press ? CinderstampSeat.edge(p.donor, s.donor) : Float.NaN;
   }
 
   private ItemStackRenderState item(WorkshopBlockEntity be, ItemStack stack, int slot) {
@@ -256,9 +260,11 @@ public final class WorkshopRenderer
     }
     if (f.kind == WorkshopKind.TRANSFER && f.layout == 1 && f.design == 0 && f.phase == WorkshopProcess.TREAT) {
       var press = com.example.examplemod.CinderstampMotion.sample(f.progress, f.choice);
-      display(poses, collector, s.target, BRIGHT, 0, press.targetY(), press.targetZ(),
+      float bed = CinderstampSeat.height(s.bedEdge, press.targetY(), 16, press.targetTilt(), press.targetSize());
+      float cup = CinderstampSeat.height(s.cupEdge, press.donorY(), 29, press.donorTilt(), press.donorSize());
+      display(poses, collector, s.target, BRIGHT, 0, bed, press.targetZ(),
           press.targetTilt(), press.targetSize(), OverlayTexture.pack(press.sheen(), false));
-      display(poses, collector, s.donor, BRIGHT, -48, press.donorY(), press.donorZ(),
+      display(poses, collector, s.donor, BRIGHT, -48, cup, press.donorZ(),
           press.donorTilt(), press.donorSize(), OverlayTexture.NO_OVERLAY);
     } else if (f.kind == WorkshopKind.FOUNDRY) {
       float remaining = f.phase == WorkshopProcess.QUENCH ? 0 : 1 - smooth(f.progress);
@@ -294,12 +300,12 @@ public final class WorkshopRenderer
       poses.translate(0, 2 * contact, 5 * contact);
       boolean fitted = f.kind == WorkshopKind.TRANSFER && f.layout == 1;
       display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light,
-          0, fitted ? 20 : 17, 10);
+          0, fitted ? CinderstampSeat.height(s.bedEdge, 20, 16, 30, 10) : 17, 10);
       poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
           ? 1 - smooth(f.progress / (fitted ? .35F : .55F)) : 1;
       display(poses, collector, s.donor, f.light, f.kind == WorkshopKind.STILL ? 64 : -48,
-          fitted ? 32 : 29 + 3 * mass, 9 * mass);
+          fitted ? CinderstampSeat.height(s.cupEdge, 32, 29, 30, 9 * mass) : 29 + 3 * mass, 9 * mass);
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.wrapped = f.cocoon;
