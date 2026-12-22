@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-audition' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle","wash_archive","bell","cinderstamp","moonfall"]' || github.head_ref == 'codex/workshop-compatibility' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
+        workshop: ${{ fromJSON(github.head_ref == 'codex/lazy-anvil-outline' && '["anvil-rear-slot"]' || github.head_ref == 'codex/workshop-audition' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle","wash_archive","bell","cinderstamp","moonfall"]' || github.head_ref == 'codex/workshop-compatibility' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
