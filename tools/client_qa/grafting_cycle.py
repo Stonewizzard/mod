@@ -1,5 +1,6 @@
-"""Film both Grafting studies after a native Survival confirmation on the same recipe."""
+"""Film the usual Fortune matrix, or one matching Mining Speed take with GRAFTING_SPEED=1."""
 import json
+import os
 import time
 
 from workshops import finish_clip, record_clip
@@ -8,6 +9,8 @@ from workshops import finish_clip, record_clip
 def run(qa, process, chat, command, expect, capture, wait_for):
     wave = qa / 'cinder_native.wav'
     clips, takes = {}, []
+    speed_run = os.environ.get('GRAFTING_SPEED') == '1'
+    choice = 8 if speed_run else 9
     base = dict(reachFacing='SOUTH', reachError='', shopKind='TRANSFER', shopLayout=1,
                 shopDesign=0, shopXP=25, shopFormed=True)
     stance = dict(base, reachStance=True, shopTps=20, shopFrozen=False, shopHudHidden=False)
@@ -24,7 +27,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         return expect(shopScene='treatment_reach-' + where, **wanted)
 
     def take(model, view):
-        name = 'grafting-' + model + '-' + view
+        name = 'grafting-' + model + '-' + view + ('-speed' if speed_run else '')
         rate = {'grip': 5, 'seat': 5, 'side': 10}.get(view, 20)
         hits, stills = {}, {}
         mark('setup-SOUTH', shopPhase=0, shopTargetCount=0, shopDonorCount=0, **stance)
@@ -38,19 +41,27 @@ def run(qa, process, chat, command, expect, capture, wait_for):
 
         key(1)
         tip = sight('target', 'FRAME', shopHandCount=1)['cinderHand']
-        speed, = tip['rolls']
+        kept, = tip['rolls']
         assert (tip['part'], tip['quality'], tip['actions']) == ('PICKAXE_LEFT', 80, 0), tip
-        assert (speed['id'], speed['tierRank'], speed['scaling']) == ('examplemod:mining_speed', 6, 'A')
+        if speed_run:
+            assert kept == dict(id='examplemod:fortune', value=.5, qualityScale=.8,
+                                scaling='B', tierId='t4', tierRank=4), kept
+        else:
+            assert (kept['id'], kept['tierRank'], kept['scaling']) == ('examplemod:mining_speed', 6, 'A')
         use()
         expect(cinderTarget=tip, shopHandCount=0, shopDonorCount=0, **stance)
         key(2)
         bridge = sight('cup', 'FRAME', shopHandCount=1, cinderTarget=tip)['cinderHand']
         assert (bridge['part'], bridge['quality'], bridge['actions']) == ('PICKAXE_BRIDGE', 70, 0), bridge
-        _, fortune = bridge['rolls']
+        speed, fortune = bridge['rolls']
         assert (fortune['id'], fortune['tierRank'], fortune['scaling']) == ('examplemod:fortune', 2, 'S')
+        if speed_run:
+            assert speed == dict(id='examplemod:mining_speed', value=.5, qualityScale=.7,
+                                 scaling='D', tierId='t3', tierRank=3), speed
+        source = bridge['rolls'][choice - 8]
         use()
         loaded = dict(shopTargetCount=1, shopDonorCount=1, cinderTarget=tip, cinderDonor=bridge, shopHandCount=0)
-        selected = dict(loaded, shopChoice=9)
+        selected = dict(loaded, shopChoice=choice)
         sight('stud', 'SELECT', shopChoice=0, **loaded)
         use()
         expect(shopPhase=0, shopControl='SELECT', **selected, **stance)
@@ -58,6 +69,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         use()
         if view == 'front':
             capture(name + '-review', .4)
+            if speed_run:
+                review = json.loads((qa / 'captures' / (name + '-review.json')).read_text())
+                assert all(review[k] == v for k, v in dict(selected, shopControl='PULL', shopSneak=False,
+                                                           shopPhase=0, shopHudHidden=False).items()), review
         else:
             time.sleep(.4)
         expect(shopPhase=0, shopSneak=False, **selected, **stance)
@@ -73,7 +88,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             process('xdotool', 'keyup', 'Shift_L')
         expect(shopSneak=False, shopPhase=5, shopTicks=50, **selected, **frozen)
 
-        output = dict(tip, rolls=[speed, dict(fortune, qualityScale=.8)], actions=1)
+        output = dict(tip, rolls=[kept, dict(source, qualityScale=.8)], actions=1)
         done = dict(reachDone=True, reachTicks=50, shopChoice=16, shopTicks=0, shopHandCount=0,
                     shopTargetCount=1, shopDonorCount=0, cinderTarget=output, cinderDonor={})
         camera = dict(base, reachStance=False, shopHudHidden=True, shopTps=rate)
@@ -115,7 +130,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                      shopTargetCount=0, shopDonorCount=0, cinderHand=output, **stance)
         if view == 'front':
             capture(name + '-returned', .45)
-        takes.append(dict(clip=name, model=model, view=view, facing='SOUTH', hits=hits, choice=9,
+            if speed_run:
+                receipt = json.loads((qa / 'captures' / (name + '-returned.json')).read_text())
+                assert receipt['reachCollected'] and receipt['cinderHand'] == output, receipt
+        takes.append(dict(clip=name, model=model, view=view, facing='SOUTH', hits=hits, choice=choice,
                           before=tip, donor=bridge, returned=end['cinderHand'], xp=end['shopXP'],
                           ticks=end['reachTicks'], tps=rate, releaseSeconds=round(release - start, 3),
                           completionSeconds=round(settled - start, 3), stills=stills))
@@ -132,6 +150,8 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         if model == 'arm':
             views += ('side',)
         for view in views:
+            if speed_run and (model, view) != ('arm', 'front'):
+                continue
             take(model, view)
             print(takes[-1]['clip'], 'passed', flush=True)
             # drive.py writes its own result on failure. Preserve every completed take.

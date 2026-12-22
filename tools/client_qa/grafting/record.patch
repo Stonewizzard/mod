@@ -6,21 +6,30 @@
 +  private final GraftingView view = new GraftingView();
    private final ServerPlayer player;
    private final WorkshopBlockEntity forge;
-@@ -37,6 +38,5 @@
+@@ -37,11 +38,12 @@
      this.front = front;
      var level = player.level();
 -    for (var at : BlockPos.betweenClosed(origin.offset(-5,-1,-5), origin.offset(5,-1,5)))
 -      level.setBlock(at.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
 +    GraftingView.stage(player, origin);
      forge = WorkshopPattern.build(level, origin, front, WorkshopKind.TRANSFER, 1);
-     // Use the existing recovered tip fixture with only its original Mining Speed roll.
-@@ -68,4 +68,5 @@
+-    // Use the existing recovered tip fixture with only its original Mining Speed roll.
++    // Keep one original roll so the other bridge trait has a real vacancy.
+     var root = tip.get(DataComponents.CUSTOM_DATA).copyTag();
+     var entries = root.getCompoundOrEmpty(ArtifactModifiers.KEY);
+-    root.put(ArtifactModifiers.KEY, ArtifactModifiers.writeRolls(entries, List.of(ArtifactModifiers.read(tip).getFirst())));
++    var rolls = ArtifactModifiers.read(tip);
++    root.put(ArtifactModifiers.KEY, ArtifactModifiers.writeRolls(entries,
++        List.of(GraftingView.EXPECTED_CHOICE == 8 ? rolls.getLast() : rolls.getFirst())));
+     tip.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+     ArtifactQuality.showRecoveredScore(tip);
+@@ -68,4 +70,5 @@
        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, this);
      }
 +    if (view.position(mark, player, forge, stance, complete)) return null;
      var point = switch (mark) {
        case "target", "collect" -> local(0,13,-6);
-@@ -82,8 +83,10 @@
+@@ -82,13 +85,16 @@
    // Sample before the integrated server advances each block entity. Client updates arrive less often.
    @Override public void accept(ServerTickEvent.Pre event) {
 -    if (!player.onGround() || player.position().distanceToSqr(stance) > .000001
@@ -35,7 +44,8 @@
 +      error = "Lost structure or Survival stance before filming";
      var p = forge.process();
      if (p.phase == WorkshopProcess.TREAT) {
-@@ -91,4 +94,5 @@
+-      if (p.duration != 50 || p.ticks != 50 - ticks || p.choice != 9
++      if (p.duration != 50 || p.ticks != 50 - ticks || p.choice != GraftingView.EXPECTED_CHOICE
            || !ItemStack.matches(tip, p.target) || !ItemStack.matches(bridge, p.donor))
          error = "Input or selection changed at tick " + ticks + ", remaining " + p.ticks;
 +      view.cue(player, forge, ticks);

@@ -13,6 +13,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Loaded only by the study launcher. Selection and collection still use the forge. */
 final class GraftingView {
+  // Choose the fixture once, independently of the forge's observed selection.
+  static final int EXPECTED_CHOICE = "1".equals(System.getenv("GRAFTING_SPEED")) ? 8 : 9;
   record Shot(BlockPos at, boolean rail, boolean running) {}
   static volatile Shot current;
   private boolean filming;
@@ -47,8 +49,8 @@ final class GraftingView {
     }
     if (!mark.startsWith("rail-") && !mark.startsWith("arm-")) return false;
     var p = forge.process();
-    if (!clock.isFrozen() || p.phase != WorkshopProcess.TREAT || p.ticks != 50 || p.choice != 9)
-      throw new IllegalStateException("Expected the confirmed Fortune transfer");
+    if (!clock.isFrozen() || p.phase != WorkshopProcess.TREAT || p.ticks != 50 || p.choice != EXPECTED_CHOICE)
+      throw new IllegalStateException("Expected confirmed extraction " + EXPECTED_CHOICE);
     filming = true;
     current = new Shot(at, mark.startsWith("rail-"), false);
     String view = mark.substring(mark.indexOf('-') + 1);
