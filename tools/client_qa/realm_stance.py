@@ -54,6 +54,8 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         result = dict(shopInfluence=realm.upper(), shopActions=1)
         process('xdotool', 'key', str(1 + choice))
         expect(shopHandEmpty=False, **idle, **fresh)
+        # Let the last release hint clear while the next item is still in hand.
+        time.sleep(2.4)
         with record_clip(qa, name, fps=24):
             offset = wave.stat().st_size
             time.sleep(.55)
@@ -85,10 +87,15 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             capture(name + '-active', 0)
             expect(shopTarget=True, shopHandEmpty=True, **idle, **result)
             capture(name + '-settled', .45)
+            # The visible realm should persist while the result sits on the plinth,
+            # even though the server selector has returned to its default.
+            time.sleep(1.3)
+            expect(shopTarget=True, shopChoice=0, shopHandEmpty=True, **idle, **result)
             take = aim('collect', 'FRAME', False, shopTarget=True, shopHandEmpty=True, **result)
             use(start + 5, 'collect', take)
             expect(shopTarget=False, shopHandEmpty=False, **idle, **result)
             capture(name + '-returned', .65)
+            expect(shopChoice=0, shopTarget=False, **idle, **result)
         audit = report()
         assert audit['ticks'][choice] == 50, audit
         assert audit['inventory'] == ['NETHER', 'END' if choice else 'NONE'], audit

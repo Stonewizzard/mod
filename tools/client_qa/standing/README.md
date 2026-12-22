@@ -21,3 +21,7 @@ PLAYER_VIEW=1 CLIENT_QA_SCOPE=cinder_native CINDER_STANCE=1 xvfb-run -a -s '-scr
 | moon_native | MOON_STANCE | Complete the frame, distill, select a roll, infuse and retrieve. |
 
 The output is under `build/client-qa/`. Each take uses its own 24 fps capture and the corresponding stereo OpenAL stream. A configured 20 TPS clock does not guarantee a new frame every 50 ms. Use the tick journals for timing and examine the actual clips for readability. The fixtures supply inputs and position the camera during setup. These checks do not establish how easily a new player can find the correct standing position or guess a control.
+
+## Follow-up on the two control views
+
+The focus branch runs the Cinderstamp and Far Kingdoms rows. It adds two experiments to the temporary source tree. The Cinderstamp camera turns between the donor and the controls over several server ticks, then checks the actual local aim before clicking. Far Kingdoms displays the finished item's realm while it remains on the plinth. The test waits an extra 1.3 seconds before pickup to examine the indicators and asserts that the real selector has reset to 0. These experiments are absent from a normal mod build.

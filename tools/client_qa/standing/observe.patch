@@ -30,7 +30,27 @@
      if (mark.startsWith("check-")) state.add("tripProof", proof);
 --- a/com/example/examplemod/client/GraftingReachQa.java
 +++ b/com/example/examplemod/client/GraftingReachQa.java
-@@ -27,5 +27,7 @@
+@@ -3,5 +3,4 @@
+ import com.example.examplemod.*;
+ import com.google.gson.JsonObject;
+-import java.util.List;
+ import java.util.Set;
+ import java.util.function.Consumer;
+@@ -10,10 +9,11 @@
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+-import net.minecraft.core.component.DataComponents;
+ import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.util.Mth;
++import net.minecraft.world.entity.Pose;
+ import net.minecraft.world.item.ItemStack;
+-import net.minecraft.world.item.component.CustomData;
+ import net.minecraft.world.level.GameType;
+ import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.phys.Vec2;
+ import net.minecraft.world.phys.Vec3;
+ import net.neoforged.neoforge.common.NeoForge;
+@@ -27,6 +27,11 @@
    private final Vec3 stance;
    private final ItemStack tip = StrengthViseTests.target(), bridge = StrengthViseTests.donor();
 -  private ItemStack output;
@@ -38,8 +58,12 @@
 +  private volatile int round;
 +  private int selected;
    private boolean watching;
++  private Turn turn;
++  private int step, releaseTick, framedTick;
++  private volatile Turn arrived;
    private volatile int ticks;
-@@ -40,15 +42,9 @@
+   private volatile String error = "";
+@@ -40,15 +45,9 @@
        level.setBlock(at.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
      forge = WorkshopPattern.build(level, origin, front, WorkshopKind.TRANSFER, 1);
 -    // Use the existing recovered tip fixture with only its original Mining Speed roll.
@@ -56,8 +80,79 @@
 +    player.getInventory().setItem(2, tip.copy());
      player.inventoryMenu.broadcastChanges();
      stance = local(-16, 0, -48);
-@@ -88,11 +84,20 @@
+@@ -63,10 +62,6 @@
+   }
+
+-  BlockPos aim(String mark) {
+-    if (!watching) {
+-      watching = true;
+-      NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, this);
+-    }
+-    var point = switch (mark) {
++  private Vec3 point(String mark) {
++    return switch (mark) {
+       case "target", "collect" -> local(0,13,-6);
+       case "cup" -> local(-48,27,-7);
+@@ -76,6 +71,43 @@
+       default -> throw new IllegalArgumentException(mark);
+     };
+-    player.lookAt(EntityAnchorArgument.Anchor.EYES, point);
+-    return BlockPos.containing(point);
++  }
++
++  // Minecraft stores pitch first. The donor and key straddle the +/-180 degree yaw seam.
++  record Turn(String mark, Vec3 eye, Vec3 point, Vec2 start, Vec2 delta, int duration) {
++    static Turn from(String mark, Vec3 eye, Vec3 point, Vec2 start) {
++      Vec2 end = point.subtract(eye).rotation();
++      Vec2 delta = new Vec2(end.x - start.x, Mth.wrapDegrees(end.y - start.y));
++      // Collection and reseating use the very same ray.
++      int duration = delta.length() < .01 ? 1 : 2 + (int)Math.ceil(delta.length() / 7.5);
++      if (mark.equals("watch")) duration = 5;
++      return new Turn(mark, eye, point, start, delta, duration);
++    }
++
++    Vec3 sample(int step) {
++      if (step == duration) return point;
++      float t = (float)step / duration;
++      Vec2 angle = start.add(delta.scale(t*t*(3 - 2*t)));
++      return eye.add(Vec3.directionFromRotation(angle).scale(8));
++    }
++  }
++
++  private void begin(String mark) {
++    // At release the server pose may trail the Shift input by a tick.
++    Pose pose = mark.equals("confirm") ? Pose.CROUCHING : Pose.STANDING;
++    Vec3 eye = player.position().add(0, player.getEyeHeight(pose), 0);
++    arrived = null;
++    turn = Turn.from(mark, eye, point(mark), player.getRotationVector());
++    step = 0;
++  }
++
++  BlockPos aim(String mark) {
++    // The slower file bridge only acknowledges the watch turn. Never restart it here.
++    if (mark.equals("watch")) return BlockPos.containing(point(mark));
++    begin(mark);
++    if (!watching) {
++      watching = true;
++      NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, this);
++    }
++    return BlockPos.containing(turn.point);
+   }
+
+@@ -87,12 +119,32 @@
+       error = "Lost stance, Survival mode, structure or real-time clock";
      var p = forge.process();
++    if (p.phase == WorkshopProcess.TREAT && turn.mark.equals("confirm") && !player.isShiftKeyDown()) {
++      releaseTick = ticks;
++      begin("watch");
++    }
++    if (step < turn.duration) {
++      player.lookAt(EntityAnchorArgument.Anchor.EYES, turn.sample(++step));
++      if (step == turn.duration) {
++        if (turn.mark.equals("watch")) framedTick = ticks;
++        arrived = turn;
++      }
++    }
      if (p.phase == WorkshopProcess.TREAT) {
 -      if (p.duration != 50 || p.ticks != 50 - ticks || p.choice != 9
 -          || !ItemStack.matches(tip, p.target) || !ItemStack.matches(bridge, p.donor))
@@ -80,7 +175,7 @@
 +        error = "Premature completion or leftover donor";
        if (output == null) {
          output = p.target.copy();
-@@ -101,9 +106,16 @@
+@@ -101,9 +153,16 @@
          complete = true;
        } else if (p.target.isEmpty()) {
 -        if (!ItemStack.matches(output, player.getMainHandItem()) || player.getInventory().countItem(tip.getItem()) != 1
@@ -100,12 +195,23 @@
 +      error = "Did not reseat the previous output";
      }
      if (collected || !error.isEmpty()) NeoForge.EVENT_BUS.unregister(this);
-@@ -115,4 +127,5 @@
+@@ -115,6 +174,16 @@
      state.addProperty("reachError", error);
      state.addProperty("reachTicks", ticks);
 +    state.addProperty("reachRound", round);
      state.addProperty("reachDone", complete);
      state.addProperty("reachCollected", collected);
++    Turn end = arrived;
++    if (end != null && mc.player.hasPose(end.mark.equals("confirm") ? Pose.CROUCHING : Pose.STANDING)
++        && mc.player.getLookAngle().distanceToSqr(end.point.subtract(mc.player.getEyePosition()).normalize()) < 1e-7) {
++      state.addProperty("reachAim", end.mark);
++      if (end.mark.equals("watch")) {
++        state.addProperty("reachReleaseTick", releaseTick);
++        state.addProperty("reachFramedTick", framedTick);
++      }
++    }
+     if (mc.hitResult != null) {
+       double distance = mc.hitResult.getLocation().distanceTo(mc.player.getEyePosition());
 --- a/com/example/examplemod/client/WorkshopVisualQa.java
 +++ b/com/example/examplemod/client/WorkshopVisualQa.java
 @@ -33,8 +33,18 @@
@@ -215,3 +321,21 @@
 +    if (scene != null && scene.startsWith("treatment_stance-")) wash.observe(mc, state, be);
      state.addProperty("shopTps", mc.level.tickRateManager().tickrate());
      state.addProperty("shopHudHidden", mc.gui.hud.isHidden());
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -128,5 +128,14 @@
+       var moon = be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design() == 2
+           ? MoonfallMotion.sample(phase, t, p.fluid, Math.abs(units)) : null;
+-      return new Frame(be.kind(), phase, be.layout(), be.design(), p.choice, heat, chill,
++      // Test display only. During selection the controls reflect the preview. Once an
++      // influenced part settles, show its actual realm until the moment of pickup.
++      int indicator = p.choice;
++      if (be.kind() == WorkshopKind.INFLUENCE && be.layout() == 0 && be.design() == 0
++          && phase == WorkshopProcess.IDLE && !p.target.isEmpty()) {
++        var realm = com.example.examplemod.ComponentInfluences.current(p.target);
++        if (realm == com.example.examplemod.ModifierInfluence.END) indicator = 1;
++        else if (realm == com.example.examplemod.ModifierInfluence.NETHER) indicator = 0;
++      }
++      return new Frame(be.kind(), phase, be.layout(), be.design(), indicator, heat, chill,
+           moon, now % 65536 + partial,
+           t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
