@@ -29,8 +29,8 @@ public final class WorkshopArrayTests {
 
   public static void run(GameTestHelper h) {
     // A five-layer canopy plus the expanded anvil above it exceeds the test room.
-    // Keep both entirely in one loaded chunk, clear of the enclosing ceiling.
-    var room = h.absolutePos(new BlockPos(3, 24, 3));
+    // Stay inside the loaded chunk, above the open-bottom basins of earlier forge tests.
+    var room = h.absolutePos(new BlockPos(3, 240, 3));
     var at = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
     // Rotate the repair station while cycling the three Willow styles and field tools.
     int style = 0;
