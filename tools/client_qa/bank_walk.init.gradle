@@ -1,0 +1,9 @@
+// Keep the route observer out of normal builds and the preview jar.
+if (System.getenv('BANK_WALK') != '1' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the linked repair walk')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/bank-walk'])
+    }
+}

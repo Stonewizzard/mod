@@ -1,0 +1,31 @@
+--- a/com/example/examplemod/client/BankTripVisualQa.java
++++ b/com/example/examplemod/client/BankTripVisualQa.java
+@@ -30,2 +30,3 @@
+   private static volatile JsonObject proof;
++  private static volatile BankWalkQa walk;
+   private static Object lastSwing;
+@@ -35,5 +36,6 @@
+     var level = player.level();
+-    if (mark.equals("setup")) {
++    if (mark.equals("setup") || mark.equals("setup-walk")) {
+       tree = player.blockPosition().north(5).west(4);
+-      bed = tree.east(8);
++      // The walk shares one clear aisle. Its bed is in punch range from the lantern's Z.
++      bed = tree.east(8).south(mark.equals("setup-walk") ? 2 : 0);
+       bank = tree.south(10);
+@@ -57,2 +59,6 @@
+       player.inventoryMenu.broadcastChanges();
++    } else if (mark.equals("walk-start")) {
++      walk = new BankWalkQa(player, tree, bed);
++    } else if (walk != null) {
++      walk.command(mark);
+     } else if (mark.startsWith("check-")) {
+@@ -83,3 +89,3 @@
+
+-  private static void read(Player player, JsonObject out) {
++  static void read(Player player, JsonObject out) {
+     var level = player.level();
+@@ -146,2 +152,3 @@
+     }
++    if (walk != null) walk.observe(mc, state);
+   }

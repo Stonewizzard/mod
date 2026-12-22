@@ -51,6 +51,22 @@ final class ValveClock {
     last = now;
   }
 
+  // Only completed holds at or below the waterline can age an old splash.
+  // A new Wyrm needs at least 34 ticks just to melt, even at maximum heat.
+  record WetHistory(long observed, int remaining, Pause pauses) {
+    boolean current(long now) { return now >= observed && now - observed <= SETTLED; }
+    boolean matches(long now, int ticks) { return current(now) && ticks > 0 && ticks <= remaining; }
+  }
+
+  WetHistory wetHistory(long now) {
+    if (pauses == null || pauses.remaining > 44 || remaining < 1 || remaining > 44) return null;
+    return new WetHistory(now, remaining, pauses);
+  }
+
+  void restore(WetHistory history, long now) {
+    if (history.matches(now, remaining) && pauses == null) pauses = history.pauses;
+  }
+
   Pause pauses() { return pauses; }
   float age() { return (float)Math.min(SETTLED, last - switched); }
   float previousAge() { return previous; }

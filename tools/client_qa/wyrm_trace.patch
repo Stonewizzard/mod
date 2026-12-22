@@ -1,0 +1,23 @@
+--- a/com/example/examplemod/client/ValveClock.java
++++ b/com/example/examplemod/client/ValveClock.java
+@@ -22,4 +22,8 @@
+     // Client time synchronization can step back a few ticks during a pour.
+     // Move the start with it so airborne droplets keep their age on that frame.
++    if (phase == 2 && remaining >= 25 && remaining <= 60)
++      System.out.println("WYRM_CLOCK now=" + now + " last=" + last + " ticks=" + remaining
++          + " preceding=" + this.remaining + " rate=" + rate + " closed=" + closed
++          + " age=" + age() + " missed=" + missed);
+     if (gap < 0) switched += gap;
+     if (phase != this.phase || remaining > this.remaining || gap < -4 || gap > SETTLED) {
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -133,3 +133,9 @@
+       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
++      if (valve != null && phase == WorkshopProcess.QUENCH && ticks >= 25 && ticks <= 60)
++        System.out.println("WYRM_DRAW now=" + ((double)now + partial) + " ticks=" + ticks + " progress=" + t
++            + " rate=" + rate + " age=" + valve.age() + " earlier=" + valve.previousAge()
++            + " gameTick=" + now + " partial=" + partial + " advance=" + elapsed
++            + " frozen=" + be.getLevel().tickRateManager().isFrozen()
++            + " pause=" + (valve.pauses() == null ? 0 : valve.pauses().duration()));
+       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
+           ? smooth((t - .46F) / .53F) : smooth(t / .8F));
