@@ -36,7 +36,7 @@ class ContactMix:
         events = self.events()
         assert len(self.takes) == len(events) == 10, events
         # One fixed gain for all ten clips. Preserve each native sample and the relative levels.
-        gain = min(128, 17000 / max(r['peak'] for r in self.takes.values()))
+        gain = min(17, 17000 / max(r['peak'] for r in self.takes.values()))
         with (self.qa / 'wash_archive.wav').open('rb') as wave:
             for (shot, take), event in zip(self.takes.items(), events):
                 mode, op, choice, tick, clock = event

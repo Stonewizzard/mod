@@ -91,11 +91,11 @@ public final class WashSoundQa {
     if (take.restrained) {
       if (take.design == 0)
         level.playSeededSound(null, start.x, start.y + 17/16., start.z,
-            SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, .095F, 1.16F, 4096L);
+            SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, .038F, 1.16F, 4096L);
       else {
         var seal = start.relative(take.front.getCounterClockWise(), 1);
         level.playSeededSound(null, seal.x, seal.y + now.die/16., seal.z,
-            SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.BLOCKS, .115F, 1.08F, 0L);
+            SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.BLOCKS, .046F, 1.08F, 0L);
       }
     }
     ExampleMod.LOGGER.info("WASH_CONTACT {} {} {} {} {}", take.restrained ? "restrained" : "current",
