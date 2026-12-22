@@ -1,0 +1,10 @@
+// Only the disposable client QA invocation may compile the Bell player observer.
+if (!(System.getenv('BELL_VIEW') in ['south', 'east']) || System.getenv('CLIENT_QA_SCOPE') != 'bell'
+        || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the south or east Survival Bell view')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/bell-view'])
+    }
+}

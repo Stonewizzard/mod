@@ -1,5 +1,6 @@
 """Opt-in Creaking Heart Bell route. Use native clicks for placement and each Survival operation."""
 import json
+import os
 import subprocess
 import time
 
@@ -28,6 +29,10 @@ def finish_clip(qa, name, offset):
 
 
 def run(qa, process, chat, command, expect, capture, wait_for):
+    if os.environ.get('BELL_VIEW'):
+        import bell_view
+        return bell_view.run(qa, process, chat, command, expect, capture, wait_for)
+
     def key(k):
         process('xdotool', 'key', str(k))
 

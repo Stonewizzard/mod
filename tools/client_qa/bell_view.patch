@@ -1,0 +1,35 @@
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -31,6 +31,7 @@
+   private static volatile BlockPos bank;
+   private static Object lastSwing;
+   private static int swings;
++  private static volatile BellViewQa bellView;
+
+   /** Supply fresh exhibits and aim the player. All operations, including linking the rod,
+    * go through native clicks. Freeze while framing the altar and placing loose orbs. */
+@@ -115,6 +116,16 @@
+
+   /** Only the disposable bell route uses these marks. The camera never writes workshop state. */
+   static void bell(ServerPlayer player, String mark) {
++    if (mark.startsWith("view-")) {
++      String step = mark.substring("view-".length());
++      if (step.equals("south") || step.equals("east")) {
++        Direction front = step.equals("south") ? Direction.SOUTH : Direction.EAST;
++        at = player.blockPosition().relative(front.getOpposite(), 4);
++        bellView = new BellViewQa(player, at, front);
++      } else bellView.command(step);
++      scene = "bell_" + mark;
++      return;
++    }
+     if (mark.equals("place")) at = player.blockPosition().north(5);
+     var base = Vec3.atBottomCenterOf(at);
+     switch (mark) {
+@@ -687,6 +698,7 @@
+   }
+
+   static void observe(Minecraft mc, JsonObject state) {
++    if (bellView != null && mc.player != null && mc.level != null) bellView.observe(mc, state);
+     if ("bell_place".equals(scene) && mc.player != null) {
+       state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit
+           && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.south(2).below())

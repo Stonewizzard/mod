@@ -50,6 +50,14 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
 study_args=()
+if [[ -n "${BELL_VIEW:-}" && "${CLIENT_QA_SCOPE:-}" = bell ]]; then
+    source_copy=build/bell-view
+    mkdir -p "$source_copy"
+    cp -R src/main/java/. "$source_copy/"
+    patch -d "$source_copy" -p1 --batch --fuzz=0 < tools/client_qa/bell_view.patch
+    cp tools/client_qa/checks/BellViewQa.java "$source_copy/com/example/examplemod/client/"
+    study_args=(--no-configuration-cache -I tools/client_qa/bell_view.init.gradle)
+fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
     mkdir -p build/bank-walk
     cp -R src/main/java/. build/bank-walk/
