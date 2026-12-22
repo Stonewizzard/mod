@@ -10,10 +10,13 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Both players stay on the floor within survival reach throughout the trial. */
+/** The optional late viewer travels only between the busy refusal and the pickup race. */
 final class BellTrip {
   static final int STAGE = Integer.getInteger("pair.stage", 0);
   static final boolean RECORD = Boolean.getBoolean("pair.record");
+  static final int MISSED = Integer.getInteger("pair.late", 0);
+  static final boolean LATE = MISSED > 0;
+  static final int NEXT = 61 + 17 * MISSED, RETURN_AT = NEXT - 14;
   static final String A = "BellA", B = "BellB";
   static final BlockPos BED = new BlockPos(10, 100, 10);
   static final AABB AREA = new AABB(BED).inflate(10);
@@ -24,6 +27,12 @@ final class BellTrip {
 
   static Vec3 stand(String name) {
     return Vec3.atBottomCenterOf(BED).add(name.equals(A) ? new Vec3(2,0,4.3125) : new Vec3(-.375,0,3.2));
+  }
+
+  // Radius 3 + three client cache slots on each side. The new center replaces
+  // the old chunk in the 13-wide cache, well beyond sight and hearing.
+  static Vec3 away() {
+    return stand(B).add(13 * 16, 0, 0);
   }
 
   static Vec3 aim(String step) {

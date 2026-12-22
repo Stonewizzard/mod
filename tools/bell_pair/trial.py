@@ -14,8 +14,55 @@ from pair_qa.recording import Recording
 from spindle_pair.run import OPTIONS, check, stage_run
 
 PLAYERS = A, B = ('BellA', 'BellB')
+MISSED = int(os.environ.get('BELL_LATE', '0'))
+check(MISSED in (0, 1, 2), 'BELL_LATE must be 0, 1 or 2')
 RESULTS = ROOT / 'build/bell-pair-results'
+if MISSED:
+    RESULTS = RESULTS / f'late-{MISSED}'
 USES = [('LOAD', A), ('PREVIEW', A), ('REFUSE', B), ('CONFIRM', A), ('BUSY', B)]
+
+
+def audit_arrival(server, clients, result, missed):
+    returning = 61 + 17 * missed - 14
+    next_hit = returning + 14
+    travel = re.findall(r'BELL_TRAVEL (OUT|IN) (\d+)', server)
+    check(travel == [('OUT', str(result['busyAt'])), ('IN', str(returning))]
+          and result['busyAt'] < 61, 'Wrong departure or return')
+    ranges = re.findall(r'BELL_RANGE (\d+) (true|false) (\d+)', server)
+    check([(int(t), near == 'true') for t, near, _ in ranges]
+          == [(t, i >= missed) for i, t in enumerate(result['strikes'])], 'B was in the wrong range')
+    hits = [int(ms) for _, _, ms in ranges]
+    gone = re.findall(r'BELL_GONE (\d+)', clients[B])
+    check(len(gone) == 1 and int(gone[0]) <= hits[0], 'Missing off-site frame before strike one')
+    swings = []
+    for n, ms, left, drawn, angle, tongue in re.findall(
+            r'BELL_SWING (\d+) (\d+) (\d+) (\S+) (\S+) (\S+)', clients[B]):
+        swings.append((int(n), int(ms), int(left), float(drawn), float(angle), float(tongue)))
+    check(swings and hits[missed-1] < swings[0][1] <= hits[missed], 'No fresh presented swing between strikes')
+    active = [(int(n), int(left)) for n, ms, left in re.findall(
+        r'BELL_FRAME (\d+) (\d+) 5 (\d+) 1', clients[B]) if int(ms) > int(gone[0])]
+    check([(s[0], s[2]) for s in swings] == active, 'Missing presented Bell frames on return')
+    check(all(returning <= 168 - left and 168 - left - .001 <= drawn <= 170 - left + .001
+              for _, _, left, drawn, _, _ in swings)
+          and all(b[2] <= a[2] for a, b in zip(swings, swings[1:])), 'Rewound or stale countdown')
+    before = [s for s in swings if s[1] <= hits[missed] and s[3] < next_hit]
+    check(len(before) >= 2 and any(abs(s[4] - before[0][4]) > .01 for s in before),
+          'No moving shell presented before the next strike')
+    result['arrival'] = dict(missed=missed, departed=result['busyAt'], absentMs=int(gone[0]),
+                             returnAt=returning, firstSwing=swings[0], beforeNext=len(before), strikeMs=hits)
+    for name in PLAYERS:
+        skip = missed if name == B else 0
+        received = [(int(ms), int(t), float(v), float(p)) for ms, t, v, p in re.findall(
+            r'BELL_RECEIVE (\d+) (\d+) (\S+) (\S+)', clients[name])]
+        starts = [int(ms) for ms in re.findall(r'BELL_START (\d+)', clients[name])]
+        check(len(starts) == len(received) == 3 - skip, f'Missing or repeated {name} sound')
+        for i, ((ms, at, volume, pitch), start) in enumerate(zip(received, starts), skip):
+            # The sync interval is two ticks. A sound packet can precede its own block update.
+            tick = result['strikes'][i]
+            check(hits[i] <= ms <= start and (i == 2 or start < hits[i+1])
+                  and tick - 4 <= at <= tick and pitch == .772 and volume == result['volumes'][i],
+                  f'Wrong strike {i+1} on {name}')
+        result['views'][name].update(received=received, channelStartMs=starts)
 
 
 def audit(server, clients, token):
@@ -69,6 +116,8 @@ def audit(server, clients, token):
               f'Stale or missing presentation for {name}: {phases}')
         result['views'][name] = dict(hits=hits, frames=len(frames), ringing=len(active),
                                      first=active[0], last=active[-1], states=phases)
+    if MISSED:
+        audit_arrival(server, clients, result, MISSED)
     return result
 
 
@@ -80,6 +129,9 @@ def main():
     launches = json.loads((ROOT / 'build/spindle-pair-test/launches.json').read_text())
     if os.environ.get('BELL_TAPER') == '1':
         launches['Server'].insert(0, '-Dpair.taper=true')
+    if MISSED:
+        for side in ('Client', 'Server'):
+            launches[side].insert(0, f'-Dpair.late={MISSED}')
     RESULTS.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(prefix='witness-pair-') as folder:
         world = Path(folder)

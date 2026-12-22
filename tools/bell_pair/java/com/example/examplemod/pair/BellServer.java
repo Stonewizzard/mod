@@ -40,7 +40,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** Dedicated pair fixture. Only setup can position the players or supply their items and XP. */
+/** Dedicated pair fixture. Only setup supplies items or XP. Late mode also moves B out and back. */
 @EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.DEDICATED_SERVER)
 public final class BellServer {
   // The two controls span multiple cells. Test the actual packet location in sixteenths facing South.
@@ -83,6 +83,12 @@ public final class BellServer {
   private static void build(ServerLevel level) {
     for (var pos : BlockPos.betweenClosed(BED.offset(-10, -1, -10), BED.offset(10, -1, 10)))
       level.setBlock(pos.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+    if (LATE) {
+      require(MISSED == 1 || MISSED == 2, "Invalid late-viewer trial");
+      var floor = BlockPos.containing(away()).below();
+      for (var pos : BlockPos.betweenClosed(floor.offset(-2, 0, -2), floor.offset(2, 0, 2)))
+        level.setBlock(pos.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+    }
     bell = WorkshopPattern.build(level, BED, Direction.SOUTH, WorkshopKind.BELL, 0);
   }
 
@@ -104,6 +110,20 @@ public final class BellServer {
 
   private static boolean grounded(ServerPlayer player) {
     return player.onGround() && player.position().distanceToSqr(stand(player.getPlainTextName())) < .000001;
+  }
+
+  private static void moveViewer(ServerLevel level, boolean returning) {
+    var feet = returning ? stand(B) : away();
+    var d = aim("WATCH").subtract(feet.add(0, b.getEyeHeight(), 0));
+    float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+    float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+    b.setDeltaMovement(Vec3.ZERO);
+    require(b.teleportTo(level, feet.x, feet.y, feet.z, Set.of(), yaw, pitch, true), "Viewer travel failed");
+    System.out.printf("BELL_TRAVEL %s %d%n", returning ? "IN" : "OUT", 168 - bell.process().ticks);
+  }
+
+  private static boolean tracking(ServerPlayer player) {
+    return player.getChunkTrackingView().contains(BED.getX() >> 4, BED.getZ() >> 4);
   }
 
   // Reconstruct the only allowed edit from the surviving original roll. Never run a second annulment.
@@ -144,6 +164,16 @@ public final class BellServer {
     // attacks to unity. Only audition a different envelope in this private QA process.
     if (Boolean.getBoolean("pair.taper") && index > 0)
       e.setNewVolume(index == 1 ? .070F : .040F);
+    if (LATE) {
+      boolean near = index >= MISSED;
+      var source = Vec3.atCenterOf(BED.above(2));
+      var range = SoundEvents.BELL_BLOCK.getRange(e.getNewVolume());
+      require(tracking(a) && a.position().closerThan(source, range) && tracking(b) == near
+          && b.position().closerThan(source, range) == near
+          && (near ? grounded(b) : b.position().distanceToSqr(away()) < .000001)
+          && Files.exists(flag(near ? ".back" : ".gone")), "Viewer missed tracking boundary at " + at);
+      System.out.printf("BELL_RANGE %d %b %d%n", at, near, System.currentTimeMillis());
+    }
     strikes.add(at);
     System.out.printf("PAIR_STRIKE tick=%d volume=%s pitch=%s%n", at, e.getNewVolume(), e.getNewPitch());
   }
@@ -264,9 +294,13 @@ public final class BellServer {
         return;
       }
       if (++settled < 16) return;
+      if (LATE) level.setChunkForced(0, 0, false); // A alone keeps the live Bell ticking.
       cue("LOAD");
     }
-    require(grounded(a) && grounded(b), "Lost stance " + a.position() + " " + a.onGround()
+    boolean traveling = LATE && step.equals("WATCH") && elapsed < NEXT;
+    require(grounded(a) && (traveling
+        ? b.position().distanceToSqr(elapsed <= RETURN_AT ? away() : stand(B)) < .000001
+        : grounded(b)), "Lost stance " + a.position() + " " + a.onGround()
         + " / " + b.position() + " " + b.onGround());
     var p = bell.process();
     checkProcess(p);
@@ -275,8 +309,23 @@ public final class BellServer {
       case "PREVIEW" -> { if (users.contains(a)) cue("REFUSE"); }
       case "REFUSE" -> { if (users.contains(b) && ++settled >= 20) cue("CONFIRM"); }
       case "CONFIRM" -> { if (users.contains(a)) cue("BUSY"); }
-      case "BUSY" -> { if (users.contains(b)) cue("WATCH"); }
-      case "WATCH" -> { if (p.ticks == 0 && bothSaw()) cue("RACE"); }
+      case "BUSY" -> {
+        if (users.contains(b)) {
+          if (LATE) {
+            require(elapsed < 61, "Too late to leave before strike one");
+            moveViewer(level, false);
+          }
+          cue("WATCH");
+        }
+      }
+      case "WATCH" -> {
+        if (LATE && 168 - p.ticks == RETURN_AT) {
+          require(strikes.size() == MISSED && !tracking(b) && Files.exists(flag(".gone")),
+              "B did not lose the controller before returning");
+          moveViewer(level, true);
+        }
+        if (p.ticks == 0 && bothSaw()) cue("RACE");
+      }
       case "RACE" -> {
         if (users.size() < 2) return;
         Files.createFile(flag(".winner." + winner.getPlainTextName()));
