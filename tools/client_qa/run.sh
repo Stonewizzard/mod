@@ -50,6 +50,14 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
 study_args=()
+if [[ -n "${TREATMENT_PART:-}" && "${CLIENT_QA_SCOPE:-}" = wash_archive ]]; then
+    source_copy=build/treatment-probe
+    mkdir -p "$source_copy"
+    cp -R src/main/java/. "$source_copy/"
+    patch -d "$source_copy" -p1 --batch --fuzz=0 < tools/client_qa/treatment_probe.patch
+    cp tools/client_qa/checks/TreatmentProbe.java "$source_copy/com/example/examplemod/client/"
+    study_args=(--no-configuration-cache -I tools/client_qa/treatment_probe.init.gradle)
+fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
     mkdir -p build/bank-walk
     cp -R src/main/java/. build/bank-walk/

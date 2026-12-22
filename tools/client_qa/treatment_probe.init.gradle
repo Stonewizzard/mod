@@ -1,0 +1,10 @@
+// The treatment observer is only present in the disposable QA build.
+if (!(System.getenv('TREATMENT_PART') in ['bridge', 'handle']) ||
+    System.getenv('CLIENT_QA_SCOPE') != 'wash_archive' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the component contact test')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/treatment-probe'])
+    }
+}
