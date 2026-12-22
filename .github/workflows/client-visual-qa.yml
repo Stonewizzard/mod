@@ -240,6 +240,7 @@ jobs:
         env:
           QA_ARRAY_SWAP: ${{ matrix.workshop == 'array_swap' && 'both' || '' }}
           WYRM_RETURN: ${{ github.head_ref == 'codex/wyrm-look-away' && '1' || '0' }}
+          WYRM_TRACE: ${{ github.head_ref == 'codex/wyrm-look-away' && '1' || '0' }}
           SPINDLE_CONTACT: ${{ matrix.workshop == 'spindle' && '1' || '0' }}
           CLIENT_QA_SCOPE: ${{ matrix.workshop == 'array_swap' && 'realms_willow' || matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'

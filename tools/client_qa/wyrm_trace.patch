@@ -1,0 +1,22 @@
+--- a/com/example/examplemod/client/ValveClock.java
++++ b/com/example/examplemod/client/ValveClock.java
+@@ -19,4 +19,8 @@
+     // A shorter look away cannot replace one quench with another.
+     boolean missed = now - last > 4;
++    if (phase == 2 && remaining >= 25 && remaining <= 60)
++      System.out.println("WYRM_CLOCK now=" + now + " last=" + last + " ticks=" + remaining
++          + " preceding=" + this.remaining + " rate=" + rate + " closed=" + closed
++          + " age=" + age() + " missed=" + missed);
+     if (phase != this.phase || remaining > this.remaining || now < last || now - last > SETTLED) {
+       switched = now - SETTLED;
+--- a/com/example/examplemod/client/WorkshopRenderer.java
++++ b/com/example/examplemod/client/WorkshopRenderer.java
+@@ -129,4 +129,8 @@
+       float elapsed = Math.clamp(now - update + partial, 0F, 2F);
+       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
++      if (valve != null && phase == WorkshopProcess.QUENCH && ticks >= 25 && ticks <= 60)
++        System.out.println("WYRM_DRAW now=" + ((double)now + partial) + " ticks=" + ticks + " progress=" + t
++            + " rate=" + rate + " age=" + valve.age() + " earlier=" + valve.previousAge()
++            + " pause=" + (valve.pauses() == null ? 0 : valve.pauses().duration()));
+       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
+           ? smooth((t - .46F) / .53F) : smooth(t / .8F));

@@ -1,0 +1,9 @@
+// Read the running valve clock from a disposable QA compilation only.
+if (System.getenv('WYRM_TRACE') != '1' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Wyrm test launcher')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/wyrm-trace'])
+    }
+}
