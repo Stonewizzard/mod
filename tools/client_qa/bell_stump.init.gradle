@@ -1,0 +1,10 @@
+// Apply the alternate camera marks and pose observer only to the disposable QA run.
+if (System.getenv('BELL_STUMP') != '1' || System.getenv('CLIENT_QA_SCOPE') != 'bell' ||
+        gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Bell offering study')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/bell-stump'])
+    }
+}
