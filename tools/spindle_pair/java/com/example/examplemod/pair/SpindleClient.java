@@ -79,7 +79,8 @@ public final class SpindleClient {
     boolean binding = visible && bed.process().cocoon;
     // ItemEntityRenderer copies this instance's bob offset into its extracted item state.
     boolean item = drop != null && state.entityRenderStates.stream().anyMatch(s ->
-        s instanceof ItemEntityRenderState i && i.bobOffset == drop.bobOffs && AREA.contains(i.x, i.y, i.z));
+        s instanceof ItemEntityRenderState i && i.bobOffset == drop.bobOffs && AREA.contains(i.x, i.y, i.z)
+            && !i.isInvisible && i.count == 1 && !i.item.isEmpty());
     var inv = player.getInventory();
     pendingSeal = VETO && binding && ItemStack.matches(bed.process().target, marked)
         && shells.size() == 1 && shells.getFirst() == shell && drops.isEmpty() && inv.countItem(marked.getItem()) == 0;

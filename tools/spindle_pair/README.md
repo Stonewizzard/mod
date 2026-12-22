@@ -87,5 +87,10 @@ the observed duration. These figures describe the loopback setup.
 
 The opt-in launcher enables CPU, native, class load, monitor, park and GC pause
 events. The reader keeps relative timing and selected public names around the
-release. Raw recordings stay inside the temporary game directory and are discarded
+release. Native samples skip generated stubs and JNI wrappers to keep the
+first graphics calls visible. Raw recordings stay inside the temporary game directory and are discarded
 after the reader exits. The normal build and client launch do not use the profiler.
+
+The frame check also requires a visible item entity with one nonempty item
+model. A valid model can still turn nearly edge-on to one camera. Use the
+recordings to judge readability and the server log to check ownership.

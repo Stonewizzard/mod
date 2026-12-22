@@ -10,7 +10,8 @@ class DropSummary {
     static final Pattern SAFE = Pattern.compile("(?:java|jdk|sun|net\\.minecraft|net\\.neoforged|org\\.lwjgl|org\\.objectweb|org\\.spongepowered|com\\.mojang|com\\.google|com\\.example\\.examplemod|cpw\\.mods)\\.[A-Za-z0-9_.$]{1,160}");
 
     static boolean visible(RecordedClass type) {
-        return type != null && Modifier.isPublic(type.getModifiers()) && SAFE.matcher(type.getName()).matches();
+        return type != null && Modifier.isPublic(type.getModifiers()) && SAFE.matcher(type.getName()).matches()
+                && !type.getName().contains(".0x");
     }
 
     static String sample(RecordedEvent e) {
@@ -20,6 +21,10 @@ class DropSummary {
             var m = frame.getMethod();
             if (m == null || !visible(m.getType()) || !Modifier.isPublic(m.getModifiers())
                     || !m.getName().matches("[A-Za-z0-9_$]{1,96}|<init>|<clinit>")) continue;
+            // The native trampoline and both JNI wrappers can otherwise fill
+            // the entire sample. Keep the public graphics calls that invoked them.
+            if (m.getType().getName().startsWith("org.lwjgl.system.JNI")
+                    || m.getType().getName().startsWith("jdk.internal.foreign.")) continue;
             var name = m.getType().getName() + "." + m.getName();
             if (methods.isEmpty() || name.startsWith("net.") || name.startsWith("com.") || name.startsWith("org."))
                 methods.add(name);
