@@ -135,6 +135,88 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         assert any(stream['codec_type'] == 'audio' for stream in media['streams'])
         return dict(clip=media, observations=journal)
 
+    def fixed_pour(name, trigger, pause, restart):
+        # Shift-use closes 1 to 0. A standing use opens to 1, a second Shift-use opens to 3.
+        # Each cast stays on the same step from early melt through collection readiness.
+        cell = 'BLOCK 4, 1, 1'
+        rate = 3 if restart else 1
+        clean = index == 2
+        journal = []
+
+        def note(label, state):
+            assert state['shopScene'] == 'wyrm_pour_step' and abs(state['shopAltitude'] - 1) < .01, state
+            assert state['shopHit'] and state['shopPick'] == cell and state['shopHandEmpty'], state
+            assert state['shopHudHidden'] == clean and not state['wyrmFrozen'] and state['shopTps'] == 20, state
+            assert all(state[k] for k in ('shopFormed', 'shopHot', 'shopCold', 'shopTarget', 'shopDonor')), state
+            assert not state['wyrmFinished'] and not state['wyrmSpent'] and state['wyrmConnectors'] == index, state
+            assert state['shopPhase'] == 2 and state['wyrmHeat'] == 1, state
+            journal.append(dict(event=label, seconds=round(time.monotonic()-start, 3),
+                                clock=state['wyrmClock'], phase=state['shopPhase'], left=state['shopTicks'],
+                                heat=state['wyrmHeat'], chill=state['wyrmChill'], crouch=state['shopSneak'],
+                                pick=state['shopPick']))
+
+        aim('right')
+        expect(shopHandEmpty=True, wyrmHeat=0, wyrmChill=0, wyrmFrozen=False, shopSneak=False)
+        use()
+        expect(wyrmChill=1, shopPhase=0)
+        mark('grip_left', shopHit=True, shopPick='BLOCK -4, 1, 0')
+        with record_clip(qa, name, fps=24):
+            offset = wave.stat().st_size
+            start = time.monotonic()
+            use()
+            expect(shopPhase=1, shopTps=20, wyrmFrozen=False, wyrmHeat=1, wyrmChill=1)
+            mark('pour_step', shopHit=True, shopPick=cell)
+            if clean:
+                key('F1')
+                expect(shopHudHidden=True)
+            process('xdotool', 'keydown', 'Shift_L')
+            try:
+                expect(shopSneak=True, shopHit=True, shopPick=cell)
+                expect(shopPhase=2, wyrmHeat=1, wyrmChill=1, wyrmFrozen=False)
+                # Read the same atomically published client state, avoiding the general 150 ms poll.
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline:
+                    state = json.loads((qa / 'state.json').read_text())
+                    if state.get('shopPhase') == 2 and state['shopTicks'] <= trigger:
+                        break
+                    time.sleep(.006)
+                else:
+                    raise AssertionError((name, 'missed trigger', state))
+                note('before close', state)
+                assert state['shopSneak'] and state['wyrmChill'] == 1, state
+                process('xdotool', 'click', '3')
+                closed = expect(shopPhase=2, shopSneak=True, wyrmHeat=1, wyrmChill=0)
+                note('closed', closed)
+                left = closed['shopTicks']
+                assert (35 if restart else 54) <= left <= trigger, (name, closed)
+                # No camera move, screenshot, menu or key release during the falling tail.
+                held = wait_for(lambda s: s.get('wyrmClock', 0) >= closed['wyrmClock'] + pause, name + ' held')
+                note('held', held)
+                assert held['shopTicks'] == left and held['shopSneak'] and held['wyrmChill'] == 0, held
+                if not restart:
+                    process('xdotool', 'keyup', 'Shift_L')
+                    expect(shopSneak=False, shopHit=True, shopPick=cell, shopTicks=left, wyrmChill=0)
+                    time.sleep(.35)
+                still = expect(shopSneak=restart, shopHit=True, shopPick=cell, shopTicks=left, wyrmChill=0)
+                note('still held', still)
+                process('xdotool', 'click', '3')
+                moved = wait_for(lambda s: s.get('shopPhase') == 2 and s.get('shopTicks', 101) < left
+                                 and s.get('wyrmChill') == rate, name + ' resumed')
+                note('reopened', moved)
+                assert moved['shopSneak'] == restart, moved
+                expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False, shopHot=True,
+                       shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
+                time.sleep(.7)
+            finally:
+                process('xdotool', 'keyup', 'Shift_L')
+                if clean:
+                    key('F1')
+        expect(shopSneak=False, shopHudHidden=False)
+        media = with_sound(qa / 'captures' / (name + '.mp4'), wave, offset, 180 + pause - left + left // rate)
+        assert any(s['codec_type'] == 'audio' for s in media['streams'])
+        return dict(clip=media, observations=journal, trigger=trigger, closedAt=left,
+                    reopenedTo=rate, hiddenHud=clean)
+
     def valve_take(name, rate):
         # Load and recover exactly as on the regular route. The first operator deliberately
         # leaves the cold chain closed, then opens it at the end of a live, level hold.
@@ -199,6 +281,11 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     use()
     expect(shopFormed=True, shopLayout=1, shopDesign=0, shopHandEmpty=True)
 
+    study = os.environ.get('WYRM_STUDY')
+    if study:
+        assert study in ('wyrm_fixed', 'wyrm_restart'), study
+        restart = study == 'wyrm_restart'
+        trigger = 46 if restart else 67
     holds = os.environ.get("WYRM_HOLDS") == "1"
     valves = os.environ.get("WYRM_VALVES") == "1"
     clips = {}
@@ -211,7 +298,15 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         load(3, 'crucible', 'examplemod:ancient_ingot', 3-index, shopTarget=True)
         load(4, 'crucible', 'minecraft:copper_ingot', 3-index, shopDonor=True)
         key(7 + index)
-        if holds:
+        if study:
+            mode = study.removeprefix('wyrm_') + '-' + str(index + 1)
+            pause = 40 if restart else (40, 12, 24)[index]
+            take = clips[mode] = fixed_pour('wyrm-' + mode, trigger, pause, restart)
+            if restart:
+                # Each packet covers two ticks. Learn the observed click latency for the next cast.
+                lag = take['observations'][0]['left'] - take['closedAt']
+                trigger = max(45, min(49, 45 + lag))
+        elif holds:
             # Remaining ticks for the mouth stream, falling metal, and submerged cast with spray.
             mode, phase, trigger, minimum = [('mouth', 1, 68, 53), ('pour', 2, 67, 54),
                                              ('dip', 2, 43, 31)][index]
@@ -261,9 +356,16 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     capture('workshop-wyrm-final-inventory-hud', .45)
     result = {'pass': True, 'scope': 'wyrm', 'clips': clips, 'connectors': 3,
               'emptyBuckets': 3, 'lavaBuckets': 1}
-    if holds:
+    if study:
+        result['route'] = study
+        if restart:
+            # At 44 the hiss threshold is crossed, but the first visible splash is still ahead.
+            result['beforeDip'] = [k for k, v in clips.items() if v['closedAt'] in (44, 45)]
+            result['pass'] = bool(result['beforeDip'])
+    elif holds:
         result['route'] = 'holds'
     elif valves:
         result['route'] = 'valves'
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
+    assert result['pass'], ('no 44/45-tick restart captured', result)
     print('WYRM_NATIVE_PASS', result, flush=True)

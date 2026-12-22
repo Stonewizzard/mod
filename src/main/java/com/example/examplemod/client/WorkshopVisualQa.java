@@ -184,6 +184,10 @@ final class WorkshopVisualQa {
     scene = "treatment_" + mark;
   }
 
+  static boolean timingWyrm() {
+    return "wyrm_pour_step".equals(scene);
+  }
+
   /** Three real casts on one frame. Freeze only while moving away from the hot valve. */
   static void wyrm(ServerPlayer player, String mark) {
     var base = Vec3.atBottomCenterOf(at);
@@ -199,6 +203,14 @@ final class WorkshopVisualQa {
         player.inventoryMenu.broadcastChanges();
       }
       case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
+      case "pour_step" -> {
+        // One solid step outside the frame, clear of the loading and collection paths.
+        // At this pitch the standing ray crosses the upper link, the crouching ray the lower bar.
+        aim = at.offset(4, 1, 1);
+        player.level().setBlock(at.offset(5, 0, 3), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.connection.teleport(base.x + 4.74, base.y + 1, base.z + 3.31, 164.24234F, 22.79206F);
+      }
       case "grip_left", "grip_right" -> {
         // Standing aims into a link. Crouching aims onto the lower bar, clear of its hole.
         boolean left = mark.equals("grip_left");

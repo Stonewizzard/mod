@@ -23,9 +23,9 @@ final class GuardianRenderer {
   }
 
   // A closed valve holds the assembly, but metal and spray already in flight
-  // can finish their paths. Both ages are client ticks, never recipe progress.
+  // can finish their paths. Flight uses client ticks. The tray uses recipe ticks.
   private static final float MELT_STEP = 7.40F / 100, QUENCH_STEP = 5.55F / 80;
-  private record Valve(boolean closed, float age, float previous) {
+  private record Valve(boolean closed, float age, float previous, ValveClock.Pause pauses) {
     // Sample the supply when this part of the arc left the mouth. A quick
     // reopen can leave the end of the old stream ahead of the new one.
     float mouth(float t, float distance) {
@@ -35,8 +35,23 @@ final class GuardianRenderer {
       return closed ? -1 : t + previous * MELT_STEP;
     }
 
-    // Only particles already born at shutoff may coast. Do not replay them
-    // after reopening. Fresh sparks wait for the stream to reach the vessel.
+    // A pause only ages puffs already in flight. The one splash belongs to
+    // the initial impact, even if several fast packets arrive between frames.
+    float spray(float t, float delay, boolean splash) {
+      float elapsed = t - 11.96F - delay;
+      if (elapsed < 0) return -1;
+      for (var pause = pauses; pause != null; pause = pause.earlier()) {
+        float atStop = 15 - pause.remaining() * QUENCH_STEP - 11.96F;
+        if (atStop < delay) {
+          if (splash && atStop >= 0) return -1;
+          break;
+        }
+        elapsed += pause.duration() * QUENCH_STEP;
+      }
+      return closed ? elapsed + age * QUENCH_STEP : elapsed;
+    }
+
+    // Fresh sparks wait for the stream to reach the vessel.
     float particle(float elapsed, float step, float flight) {
       if (elapsed < 0) return -1;
       if (!closed && elapsed >= age * step) return elapsed + previous * step;
@@ -48,9 +63,9 @@ final class GuardianRenderer {
 
   static void submit(PoseStack poses, SubmitNodeCollector collector, int phase, float progress,
       int light, boolean hot, boolean cold, ItemStackRenderState target, ItemStackRenderState donor,
-      boolean finished, int heat, int chill, int design, float valveAge, float previousAge) {
+      boolean finished, int heat, int chill, int design, float valveAge, float previousAge, ValveClock.Pause pauses) {
     var valve = new Valve(design == 0 && (phase == WorkshopProcess.MELT && heat == 0
-        || phase == WorkshopProcess.QUENCH && chill == 0), valveAge, previousAge);
+        || phase == WorkshopProcess.QUENCH && chill == 0), valveAge, previousAge, pauses);
     float scale = GuardianFoundryModel.SCALE;
     poses.scale(scale,scale,scale);
     var pose = GuardianFoundryModel.pose(phase, progress);
@@ -135,18 +150,14 @@ final class GuardianRenderer {
       }
       if(t>11.96F && t<14.85F){
         for(int k=0;k<26;k++){
-          float age=valve.particle((t-11.96F)-k*.052F, QUENCH_STEP, 0);
+          float age=valve.spray(t, k * .052F, false);
           if(age<0 || age>1.41F) continue;
           float X=43+((k*17)%15-7)*(1+age),Y=15+age*20,Z=((k*23)%13-6);
           float r=(1-age*.7F)*2.6F;
           m.glow(k%2==0?0xe3ebef:0xa7bfc3,X-r,Y,Z-r,X+r,Y+2*r,Z+r);
         }
         for(int k=0;k<13;k++){
-          // The splash is a single impact, unlike the steam above the bath.
-          float contact = t - 11.96F, delay = k * .016F;
-          if (!valve.closed && contact >= valve.age * QUENCH_STEP
-              && contact - delay < valve.age * QUENCH_STEP) continue;
-          float a=valve.particle(contact - delay, QUENCH_STEP, 0);
+          float a=valve.spray(t, k * .016F, true);
           if(a<0 || a>.74F)continue;
           float X=43+((k*7)%17-8)*(1+a),Y=15+80*a*(.74F-a),Z=((k*5)%13-6)*(1+a);
           m.glow(0x66dafa,X-1,Y,Z-1,X+1,Y+2,Z+1);
