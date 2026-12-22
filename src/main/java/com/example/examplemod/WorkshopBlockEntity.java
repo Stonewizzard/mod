@@ -97,14 +97,19 @@ public final class WorkshopBlockEntity extends BlockEntity {
         && !(p.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
     if (!be.refresh(server) || p.ticks == 0) return;
     int prior = p.phase;
+    boolean wyrm = be.kind == WorkshopKind.FOUNDRY && be.layout == 1;
     boolean changed = be.kind == WorkshopKind.ARRAY
-        ? WorkshopArray.tick(be, server) : p.tick(server, pos);
+        ? WorkshopArray.tick(be, server) : p.tick(server, pos, wyrm);
     if (changed) {
-      if (be.kind == WorkshopKind.FOUNDRY && be.layout == 1) {
+      if (wyrm) {
         var front = be.front().getCounterClockWise();
         if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
           server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
               SoundSource.BLOCKS, .75F, .72F);
+        // The ladle stays level indefinitely with the cold chain shut. The first falling
+        // metal appears at model time 10.14, just short of ten quench units.
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 70 && p.ticks + p.chill > 70)
+          server.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, .65F, 1.1F);
         // The hot cast reaches water 36 ticks into the 80-tick quench.
         if (prior == WorkshopProcess.QUENCH && p.ticks <= 44 && p.ticks + p.chill > 44)
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
