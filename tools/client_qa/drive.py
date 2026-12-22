@@ -344,6 +344,27 @@ def excavate_specimen():
     (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'excavation-specimen','cleared':cleared,'strokes':count+2,'tips':tips},indent=2))
 
 
+def structure_toggle(state):
+    widgets = state.get('widgets', [])
+    label = next((w for w in widgets if w['label'] == 'Generate Structures'), None)
+    if not label:
+        return None
+    y = label['y'] + label['height'] / 2
+    return next((w for w in widgets if w['enabled'] and w['label'] in ('ON', 'OFF')
+                 and w['y'] <= y < w['y'] + w['height']), None)
+
+
+def clear_workshop_plot():
+    # A Superflat village fence can occupy the anvil footprint or the player's sightline.
+    state = wait_for(structure_toggle, 'Generate Structures on the World tab')
+    toggle = structure_toggle(state)
+    if toggle['label'] == 'ON':
+        x, y = physical(state, toggle['x'] + toggle['width'] / 2, toggle['y'] + toggle['height'] / 2)
+        process('xdotool', 'mousemove', '--window', WINDOW, str(x), str(y), 'click', '1')
+        wait_for(lambda s: (structure_toggle(s) or {}).get('label') == 'OFF', 'structure generation disabled')
+    log('Workshop test plot without generated structures')
+
+
 def run():
     global WINDOW
     wait_for(lambda s:s.get('screen')=='TitleScreen' and s.get('frames',0)>12,'the native title screen',timeout=360)
@@ -372,6 +393,8 @@ def run():
         for _ in range(12):
             if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
             click_widget('World Type:',exact=False)
+        if os.environ.get('CLIENT_QA_SCOPE') in ('bank_trip', 'realms_willow', 'wyrm', 'spindle', 'moon_reentry'):
+            clear_workshop_plot()
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
     if os.environ.get('CLIENT_QA_SCOPE') == 'creative':
