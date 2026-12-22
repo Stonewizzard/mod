@@ -45,9 +45,9 @@ public final class SculkCollarTests extends GameTestInstance {
   @Override public void run(GameTestHelper h) {
     var world = h.getLevel();
     var reg = world.registryAccess();
-    // The tiny GameTest template has a randomized world origin. Keep the workshop
-    // centered in one chunk and the chest, including its access checks, in the next.
-    var anchor = h.absolutePos(new BlockPos(24, 80, 24));
+    // Keep the bank in a template chunk, above the other rune audits.
+    // Both sockets stay in this chunk and the chest is across its north boundary.
+    var anchor = h.absolutePos(new BlockPos(3, 168, 3));
     var pos = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
     AnvilTierSixTests.prepare(world, pos, Direction.NORTH, AnvilTierSix.stainedGlass("blue"), true);
     var bank = (AncientAnvilBlockEntity) world.getBlockEntity(pos);
