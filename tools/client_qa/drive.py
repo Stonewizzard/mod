@@ -404,6 +404,9 @@ def run():
             return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture, prepared=True)
         finally:
             workshops.previews(QA, process)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'moon_sound':
+        import moon_sound
+        return moon_sound.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') == 'cinder_sound':
         import cinder_sound
         return cinder_sound.run(QA, process, native_chat_command, command, expect, wait_for)
