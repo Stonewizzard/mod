@@ -1,0 +1,19 @@
+--- a/com/example/examplemod/BellMotion.java
++++ b/com/example/examplemod/BellMotion.java
+@@ -25,12 +25,13 @@
+     float u = v / INTERVAL - i;
+     float swing = APEX[i] + (APEX[i+1] - APEX[i]) * (1 - cos(Math.PI * u)) / 2;
++    // QA variant. Stay against the casting for one game tick at normal speed.
++    float dwell = 1 / 20F;
+     float trail;
+     if (i < 2) {
+-      // Hold contact for one 32 Hz pose, then rebound towards the opposite cheek.
+-      float q = clamp((27 * u - 1) / 26);
++      float q = clamp((u * INTERVAL - dwell) / (INTERVAL - dwell));
+       trail = (LIMIT * cos(Math.PI * q) - sin(Math.PI * q) * (7 - 15 * q)) * (i == 0 ? 1 : -1);
+     } else {
+       // After the third strike the clapper loses energy faster than the casting.
+-      float q = Math.max(0, v - 2 * INTERVAL - 1 / 32F);
++      float q = Math.max(0, v - 2 * INTERVAL - dwell);
+       trail = LIMIT * (float)Math.exp(-1.02 * q) * (cos(4.52 * q) - .27F * sin(4.52 * q))
+           * (1 - smooth((q - 2.08F) / 1.08F));

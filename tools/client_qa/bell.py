@@ -1,5 +1,6 @@
 """Opt-in Creaking Heart Bell route. Use native clicks for placement and each Survival operation."""
 import json
+import os
 import subprocess
 import time
 
@@ -58,7 +59,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     key('F1')
     mark('parts')
     clips = {}
-    for slot, angle in enumerate(('front', 'side'), 1):
+    underneath = os.environ.get('BELL_THROAT') == '1'
+    angles = ('across', 'inner', 'outer') if underneath else ('front', 'side')
+    for slot, angle in enumerate(angles, 1):
+        rate = 4 if angle in ('inner', 'outer') else 20
         key(slot)
         mark('stump', shopControl='TARGET', bellHandRolls=2, shopTarget=False)
         if slot == 1:
@@ -83,25 +87,41 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             process('xdotool', 'keyup', 'Shift_L')
         expect(shopSneak=False)
         key('F1')
+        if rate != 20:
+            mark('slow', bellFrozen=True, shopTicks=168, shopTps=rate)
         mark(angle, bellFrozen=True, shopTicks=168)
         capture('bell-' + angle + '-loaded', .8)
         name = 'bell-live-' + angle
         with record_clip(qa, name, fps=24):
             wave = qa / 'bell.wav'
             offset = wave.stat().st_size if wave.is_file() else 0
+            start = time.time()
             time.sleep(.5)
             mark('resume', bellFrozen=False, shopPhase=5)
-            for ticks, label in ((140, 'lift'), (108, 'strike'), (90, 'return')):
-                wait_for(lambda s: s.get('shopPhase') == 5 and s.get('shopTicks', 168) <= ticks, label)
+            shots = ((140, 'lift'), (108, 'strike'), (90, 'return'))
+            if underneath:
+                shots = ((107, 'strike'), (90, 'return'), (73, 'last'))
+            for ticks, label in shots:
+                wait_for(lambda s: s.get('shopPhase') == 5 and s.get('shopTicks', 168) <= ticks, label, timeout=35)
                 capture('bell-' + angle + '-' + label, 0)
-            expect(shopPhase=0, shopTicks=0, shopTarget=True, bellTargetRolls=1)
+            wait_for(lambda s: s.get('shopPhase') == 0, 'bell settled', timeout=35)
+            expect(shopPhase=0, shopTicks=0, shopTarget=True, bellTargetRolls=1, shopTps=rate)
             capture('bell-' + angle + '-settled', .8)
+        if rate != 20:
+            mark('normal', shopTps=20)
         key('F1')
         mark('stump', shopControl='TARGET', shopHandEmpty=True)
         use()
         expect(shopTarget=False, bellHandRolls=1)
         capture('bell-retrieved-' + angle, .35)
-        clips[name] = finish_clip(qa, name, offset)
+        streams = finish_clip(qa, name, offset)
+        clips[name] = streams
+        if underneath:
+            duration = next(float(s['duration']) for s in streams if s['codec_type'] == 'video')
+            assert duration >= 168 / rate and any(s['codec_type'] == 'audio' for s in streams)
+            clips[name] = dict(tps=rate, start=start, streams=streams)
     result = {'pass': True, 'scope': 'bell', 'ticks': 168, 'clips': clips}
+    if underneath:
+        result['dwellMs'] = 50 if os.environ.get('BELL_DWELL') == '1' else 31.25
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('BELL_NATIVE_PASS', result, flush=True)

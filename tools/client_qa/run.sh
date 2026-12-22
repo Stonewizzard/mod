@@ -50,6 +50,15 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
 study_args=()
+if [[ "${BELL_THROAT:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bell ]]; then
+    mkdir -p build/bell-throat
+    cp -R src/main/java/. build/bell-throat/
+    patch -d build/bell-throat -p1 --batch --fuzz=0 < tools/client_qa/bell_throat.patch
+    if [[ "${BELL_DWELL:-}" = 1 ]]; then
+        patch -d build/bell-throat -p1 --batch --fuzz=0 < tools/client_qa/bell_dwell.patch
+    fi
+    study_args=(--no-configuration-cache -I tools/client_qa/bell_throat.init.gradle)
+fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
     mkdir -p build/bank-walk
     cp -R src/main/java/. build/bank-walk/
