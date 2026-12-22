@@ -1,5 +1,6 @@
 """Basalt Wyrm. Three uninterrupted Survival casts with native loading and collection."""
 import json
+import os
 import subprocess
 import time
 
@@ -59,6 +60,54 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         if first:
             capture('workshop-wyrm-recover-' + port + '-hud', .45)
 
+    def return_to_tray(view, wet):
+        name = 'wyrm-return-' + ('wet-' if wet else 'dry-') + view
+        log = []
+        def note(label, state):
+            assert state['shopTps'] == 20 and not state['wyrmFrozen'], state
+            assert state['shopFormed'] and state['shopHudHidden'], state
+            assert all(state[k] == initial[k] for k in ('wyrmRenderer', 'wyrmController')), state
+            log.append(dict(event=label, seconds=round(time.monotonic()-start, 3),
+                            tick=state['wyrmClock'], remaining=state['shopTicks'],
+                            chill=state['wyrmChill'], visible=state['wyrmVisible']))
+
+        mark(view, wyrmFrozen=True, shopTicks=100)
+        initial = expect(wyrmVisible=True, shopHudHidden=True, shopPhase=1)
+        with record_clip(qa, name, fps=24):
+            offset = wave.stat().st_size
+            start = time.monotonic()
+            time.sleep(.45)
+            mark('resume', wyrmFrozen=False, shopPhase=1)
+            # The heat and cold controls were set to one by native Survival clicks.
+            trigger = 44 if wet else 59
+            wait_for(lambda s: s.get('shopPhase') == 2 and s['shopTicks'] <= trigger, name + ' dip')
+            mark('brake', wyrmVisible=True, wyrmChill=0, shopPhase=2)
+            stopped = expect(wyrmChill=0, shopPhase=2, wyrmVisible=True)
+            note('closed', stopped)
+            left = stopped['shopTicks']
+            assert (34 <= left <= 44 if wet else 47 <= left <= 59), stopped
+            # On a wet stop the first splash must have died out before the cut.
+            settled = wait_for(lambda s: s.get('wyrmClock', 0) >= stopped['wyrmClock'] + 35, name + ' settled')
+            note('settled', settled)
+            assert settled['shopTicks'] == left
+            mark('away', wyrmVisible=False, shopTicks=left)
+            hidden = expect(wyrmVisible=False, shopTicks=left, wyrmChill=0)
+            note('away', hidden)
+            waiting = wait_for(lambda s: s.get('wyrmClock', 0) >= hidden['wyrmClock'] + 43, name + ' hidden')
+            note('still away', waiting)
+            assert not waiting['wyrmVisible'] and waiting['shopTicks'] == left
+            mark('turn' if view == 'mould' else 'return_low', wyrmVisible=True, wyrmChill=1)
+            returned = wait_for(lambda s: s.get('wyrmVisible') and s['shopPhase'] == 2
+                                and s['shopTicks'] < left and s['wyrmChill'] == 1, name + ' return')
+            note('reopened', returned)
+            expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False,
+                   shopHot=True, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
+            time.sleep(.7)
+        streams = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset)
+        assert any(s['codec_type'] == 'audio' for s in streams)
+        key('F1')
+        return dict(view=view, wet=wet, closedAt=left, observations=log, streams=streams)
+
     key('Escape')
     expect(screen='InGame', windowWidth=1280, windowHeight=720)
     chat('difficulty peaceful')
@@ -95,26 +144,33 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         use()
         expect(shopPhase=1, shopTicks=100, wyrmHeat=1, wyrmChill=1)
         key('F1')
-        mark(angle, wyrmFrozen=True, shopTicks=100)
-        capture(name + '-loaded', .65)
-        with record_clip(qa, 'workshop-live-wyrm-' + angle, fps=24):
-            offset = wave.stat().st_size if wave.is_file() else 0
-            time.sleep(.5)
-            mark('resume', wyrmFrozen=False, shopPhase=1)
-            # Both real stacks and both buckets must remain locked until the last quench tick.
-            for phase, left, label in ((1, 66, 'melt'), (1, 24, 'travel'), (2, 66, 'pour'),
-                                       (2, 42, 'dip'), (2, 17, 'return')):
-                state = wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', 101) <= left,
-                                 name + ' ' + label)
-                assert all(state[k] for k in ('shopFormed', 'shopHot', 'shopCold', 'shopTarget', 'shopDonor')), state
-                assert not state['wyrmFinished'] and state['wyrmConnectors'] == index, state
-                capture(name + '-' + label, 0)
-            expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False,
-                   shopHot=True, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
-            capture(name + '-done', .75)
-        key('F1')
-        video = qa / 'captures' / ('workshop-live-wyrm-' + angle + '.mp4')
-        clips[angle] = finish_clip(video, wave, offset)
+        if os.environ.get('WYRM_RELOAD') == '1':
+            import wyrm_reload
+            clips[angle] = wyrm_reload.cast(qa, wave, mark, command, expect, capture, wait_for, key,
+                                            finish_clip, ('wet', 'dry', 'flow')[index])
+        elif os.environ.get('WYRM_RETURN') == '1':
+            clips[angle] = return_to_tray('low' if index == 2 else 'mould', index != 1)
+        else:
+            mark(angle, wyrmFrozen=True, shopTicks=100)
+            capture(name + '-loaded', .65)
+            with record_clip(qa, 'workshop-live-wyrm-' + angle, fps=24):
+                offset = wave.stat().st_size if wave.is_file() else 0
+                time.sleep(.5)
+                mark('resume', wyrmFrozen=False, shopPhase=1)
+                # Both real stacks and both buckets must remain locked until the last quench tick.
+                for phase, left, label in ((1, 66, 'melt'), (1, 24, 'travel'), (2, 66, 'pour'),
+                                           (2, 42, 'dip'), (2, 17, 'return')):
+                    state = wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', 101) <= left,
+                                     name + ' ' + label)
+                    assert all(state[k] for k in ('shopFormed', 'shopHot', 'shopCold', 'shopTarget', 'shopDonor')), state
+                    assert not state['wyrmFinished'] and state['wyrmConnectors'] == index, state
+                    capture(name + '-' + label, 0)
+                expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False,
+                       shopHot=True, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
+                capture(name + '-done', .75)
+            key('F1')
+            video = qa / 'captures' / ('workshop-live-wyrm-' + angle + '.mp4')
+            clips[angle] = finish_clip(video, wave, offset)
         recover(7 + index, 'result', 'examplemod:forged_connector',
                 shopTarget=False, wyrmFinished=False, wyrmConnectors=index+1)
         recover(water, 'cold', 'minecraft:bucket', wyrmColdEmpty=True, wyrmBuckets=index+1)

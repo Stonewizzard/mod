@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workshop: ${{ fromJSON(github.head_ref == 'codex/workshop-audition' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle","wash_archive","bell","cinderstamp","moonfall"]' || github.head_ref == 'codex/workshop-compatibility' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
+        workshop: ${{ fromJSON(github.head_ref == 'codex/wyrm-look-away' && '["wyrm","wyrm_reload","wyrm_gap"]' || github.head_ref == 'codex/workshop-audition' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle","wash_archive","bell","cinderstamp","moonfall"]' || github.head_ref == 'codex/workshop-compatibility' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -235,12 +235,21 @@ jobs:
       - name: Select vault review on its feature branch
         if: github.head_ref == 'codex/vault-trial'
         run: echo 'CLIENT_QA_SCOPE=vault' >> "$GITHUB_ENV"
+      - name: Check Wyrm clock corrections, rapid restarts and pauses
+        if: github.head_ref == 'codex/wyrm-look-away'
+        run: |
+          javac -d build/valve-test src/main/java/com/example/examplemod/client/ValveClock.java tools/client_qa/checks/ValveClockCheck.java
+          java -cp build/valve-test com.example.examplemod.client.ValveClockCheck
       - name: Drive the actual Minecraft window
         timeout-minutes: 16
         env:
           QA_ARRAY_SWAP: ${{ matrix.workshop == 'array_swap' && 'both' || '' }}
+          WYRM_RETURN: ${{ github.head_ref == 'codex/wyrm-look-away' && '1' || '0' }}
+          WYRM_RELOAD: ${{ (matrix.workshop == 'wyrm_reload' || matrix.workshop == 'wyrm_gap') && '1' || '0' }}
+          WYRM_GAP: ${{ matrix.workshop == 'wyrm_gap' && '1' || '0' }}
+          WYRM_TRACE: ${{ github.head_ref == 'codex/wyrm-look-away' && '1' || '0' }}
           SPINDLE_CONTACT: ${{ matrix.workshop == 'spindle' && '1' || '0' }}
-          CLIENT_QA_SCOPE: ${{ matrix.workshop == 'array_swap' && 'realms_willow' || matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
+          CLIENT_QA_SCOPE: ${{ (matrix.workshop == 'wyrm_reload' || matrix.workshop == 'wyrm_gap') && 'wyrm' || matrix.workshop == 'array_swap' && 'realms_willow' || matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEODRIVER: x11
