@@ -60,7 +60,9 @@ public final class ForgeRuneAuditTests {
 
     public void run(GameTestHelper h) {
       var l = h.getLevel();
-      var pos = h.absolutePos(new BlockPos(20, 80, 20));
+      // A 35-block anvil overhangs its 8-block test plot. Keep the summoning space
+      // above the pillars left by neighboring rune audits.
+      var pos = h.absolutePos(new BlockPos(20, group.equals("rituals") ? 128 : 80, 20));
       AnvilTierSixTests.prepare(l, pos, Direction.NORTH, AnvilTierSix.stainedGlass("blue"), true);
       var be = (AncientAnvilBlockEntity) l.getBlockEntity(pos);
       var slots = ForgeRunes.sockets(pos, Direction.NORTH, 6).stream().toList();
