@@ -68,3 +68,24 @@ Seeing the canceled item, losing the drill or changing the hitbox fails the run.
 The test also requires an empty bed on both clients at the exact arrival of the
 successful drop. The separate `--repeat-releases` run covers four new repairs
 with simultaneous attacks and no veto. The network is local to the runner.
+
+### First drop after a restart
+
+The optional `--record --veto --compare-dwell` trial copies the stopped
+development server after the second boot. The original reopens immediately.
+The second copy waits 215 extra server ticks after both clients present the seal,
+before the first punch. This brings the time on camera close to the first fresh
+repair. Each copy must independently return its one matching drill. The copy
+is a timing control and does not count as an extra repair in the original save.
+
+With JDK 25, add `--drop-flight` to that run or to `--repeat-releases`.
+Only SpindleB samples the release boot. SpindleA records the same release
+without sampling. Each drop-flight.txt shows elapsed time from the client
+finding the drill to the extraction hook and the next frame flip. Compare
+with PAIR_FRAME for both clients. Sampling and software rendering can affect
+the observed duration. These figures describe the loopback setup.
+
+The opt-in launcher enables CPU, native, class load, monitor, park and GC pause
+events. The reader keeps relative timing and selected public names around the
+release. Raw recordings stay inside the temporary game directory and are discarded
+after the reader exits. The normal build and client launch do not use the profiler.

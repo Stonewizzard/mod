@@ -270,6 +270,9 @@ public final class SpindleServer {
       case "SEALED" -> {
         require(p.cocoon && shells.size() == 1 && shell == shells.getFirst(), "Shell changed");
         if (!bothSaw()) return;
+        // Control run only. Wait 215 extra ticks after both players see the seal.
+        // Preserve every step from the first punch through collection.
+        if (VETO && Boolean.getBoolean("pair.dwell") && ++settled < 216) return;
         if (STAGE == 2) step = "DONE";
         else cue(VETO ? "VETO" : "ATTACK", false);
       }
