@@ -1,0 +1,14 @@
+// Loaded only for the disposable sound-study launcher. No source is added to the mod tree.
+if (System.getenv('WASH_SOUND') != '1' || System.getenv('CLIENT_QA_SCOPE') != 'wash_archive' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only the wash_archive client QA scope')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.tasks.named('compileJava', JavaCompile) {
+            source project.fileTree('tools/client_qa/wash_study')
+        }
+        project.tasks.withType(Jar).configureEach {
+            exclude '**/WashSoundQa*.class'
+        }
+    }
+}

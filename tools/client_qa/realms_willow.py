@@ -54,6 +54,54 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     clips = {}
     import os
+    if os.environ.get('WILLOW_STANCE') == '1' and os.environ.get('CLIENT_QA_SCOPE') == 'realms_willow':
+        # One level Survival stance. Scale 2 puts the action bar below the root cup.
+        # The lantern is a fitted frame. Verify the picked cell and the real deposit.
+        name = 'willow-stance'
+        original = expect(screen='InGame')['guiScale']
+        command('gui_scale', value=2)
+        expect(guiScale=2)
+        mark('willow', shopKind='ARRAY', shopLayout=2, shopDesign=0, shopBank=0)
+        standing = dict(shopSummit=True, shopSneak=False, shopHudHidden=False, shopXP=0, shopTps=20)
+        facing = dict(standing, shopPick='BLOCK 1, 2, 1')
+        mark('lantern-front', **facing)
+        key(1)
+        mark('orb', shopRod=True, shopBound=False, shopFrozen=True, shopLoose=3, **facing)
+        rejected(name + '-unlinked', shopBound=False, shopBank=0, shopLoose=3, **facing)
+        mark('bank', shopBankHit=True, shopBank=0, shopLoose=3, **standing)
+        use()
+        expect(shopBound=True, shopBank=0, shopLoose=3, **standing)
+        capture(name + '-linked-hud', .45)
+
+        # Return to the same front position before filming. No camera or HUD
+        # changes from the first click through the last empty-array refusal.
+        ready = mark('lantern-front', shopRod=True, shopBound=True, shopPhase=0, shopBank=0,
+                     shopLoose=3, shopFrozen=True, **facing)
+        capture(name + '-ready', 2.3)
+        paid = dict(facing, shopBank=3, shopLoose=0, shopRod=True, shopBound=True)
+        wave = qa / 'realms_willow.wav'
+        with record_clip(qa, name, fps=24):
+            offset = wave.stat().st_size
+            time.sleep(.55)
+            use()
+            # As in the gallery, hold the loose orb in place only until credit.
+            receipt = expect(shopPhase=1, shopDuration=24, shopTicks=24, shopFrozen=True, **paid)
+            assert receipt['shopSwings'] > ready['shopSwings'], receipt
+            live = mark('resume', shopFrozen=False, shopPhase=1, shopDuration=24, **paid)
+            capture(name + '-credited-hud', 0)
+            settled = expect(shopFrozen=False, shopPhase=0, shopTicks=0, shopDuration=0, **paid)
+            capture(name + '-settled', .65)
+            rejected(name + '-empty', shopFrozen=False, **paid)
+            time.sleep(1.25)
+        clips[name] = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, 24)
+        command('gui_scale', value=original)
+        expect(guiScale=original)
+        result = {'pass': True, 'scope': 'willow_stance', 'clips': clips, 'bank': [0, 3],
+                  'ready': ready, 'credited': receipt, 'live': live, 'settled': settled}
+        (qa / 'result.json').write_text(json.dumps(result, indent=2))
+        print('WILLOW_STANCE_PASS', clips, flush=True)
+        return
+
     swap = os.environ.get('QA_ARRAY_SWAP')
     if swap in ('1', 'both'):
         mark('willow', shopKind='ARRAY', shopLayout=2, shopDesign=0, shopBank=0)
