@@ -1,5 +1,6 @@
 """Real Survival inputs and fixed 50-tick shots for Bluefall and the Cartographer's Archive."""
 import json
+import os
 import subprocess
 import time
 
@@ -26,6 +27,11 @@ def finish_clip(video, wave, offset):
 
 
 def run(qa, process, chat, command, expect, capture, wait_for):
+    study = os.environ.get('WASH_SOUND') == '1'
+    if study:
+        from wash_sound import ContactMix
+        mix = ContactMix(qa, os.environ.get('WASH_ANGLE', 'front'))
+
     def key(k):
         process('xdotool', 'key', str(k))
 
@@ -58,8 +64,8 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             process('xdotool', 'keyup', 'Shift_L')
         expect(shopSneak=False)
         key('F1')
-        mark(angle, shopFrozen=True, shopTicks=50)
-        shot = name + '-' + angle
+        mark(mix.angle if study else angle, shopFrozen=True, shopTicks=50)
+        shot = mix.shot(name, slot) if study else name + '-' + angle
         capture(shot + '-loaded', .65)
         wave = qa / 'wash_archive.wav'
         with record_clip(qa, shot, fps=24):
@@ -71,9 +77,12 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                          shot + ' tick ' + str(tick))
                 capture(f'{shot}-t{tick}', 0)
             expect(shopPhase=0, shopTicks=0, shopTarget=True, **result)
-            capture(shot + '-settled', .7)
+            capture(shot + '-settled', 1.65 if study else .7)
+        if study:
+            mix.add(shot, offset, wave, name, choice, slot)
         key('F1')
-        clips[shot] = finish_clip(qa / 'captures' / (shot + '.mp4'), wave, offset)
+        if not study:
+            clips[shot] = finish_clip(qa / 'captures' / (shot + '.mp4'), wave, offset)
 
     key('Escape')
     expect(screen='InGame', windowWidth=1280, windowHeight=720)
@@ -148,5 +157,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                                  applied=returned['shopArchiveRolls'][hidden], actions=returned['shopActions'],
                                  xpBefore=xp, xpAfter=returned['shopXP'])
     result = {'pass': True, 'scope': 'wash_archive', 'ticks': 50, 'clips': clips, 'lockFirst': lock_first}
+    if study:
+        result.update(mix.finish(wait_for))
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('WASH_ARCHIVE_NATIVE_PASS', result, flush=True)
