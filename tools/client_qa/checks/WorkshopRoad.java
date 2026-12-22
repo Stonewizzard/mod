@@ -86,6 +86,12 @@ final class WorkshopRoad implements Consumer<ServerTickEvent.Pre> {
     previous = base.add(0,0,3);
     if (!player.teleportTo(level, previous.x, previous.y, previous.z, Set.of(), 180, 0, true))
       throw new IllegalStateException("Could not set up the aisle");
+  }
+
+  // Wait for the client to acknowledge the initial placement and report grounded movement.
+  private void begin() {
+    if (command != 2 || !player.onGround() || player.position().distanceToSqr(previous) > .000001)
+      throw new IllegalStateException("Expected a settled player at the start of the aisle");
     NeoForge.EVENT_BUS.addListener(RightClickBlock.class, clicks);
     NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, sounds);
     NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, this);
@@ -104,6 +110,7 @@ final class WorkshopRoad implements Consumer<ServerTickEvent.Pre> {
     if (NAMES.contains(mark)) station = NAMES.indexOf(mark);
     if (mark.equals("finish")) finished = true;
     var to = switch (mark) {
+      case "begin" -> { begin(); yield null; }
       case "setup", "bath", "archive", "bell", "finish" -> null;
       case "north" -> player.getEyePosition().add(0,0,-8);
       case "target" -> station == 2 ? point(-2,6.9,-16) : point(0,13.5,-6);
@@ -219,15 +226,15 @@ final class WorkshopRoad implements Consumer<ServerTickEvent.Pre> {
   }
 
   @Override public void accept(ServerTickEvent.Pre event) {
-    if (tick == 0 && "setup".equals(mark) && (!player.onGround() || player.getInventory().getSelectedSlot() != 0))
-      return;
     var clock = event.getServer().tickRateManager();
     var pos = player.position();
     int xp = AnvilExperience.available(player);
     if (clock.isFrozen() || clock.tickrate() != 20 || xp != 25 || !player.onGround()
         || player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL || player.getInventory().getSelectedSlot() != 0
         || pos.distanceToSqr(previous) > 1 || Math.abs(pos.y - base.y) > .001 || !aisle.contains(pos))
-      error = "Lost normal clock, XP, footing, continuous movement, Survival or hand slot";
+      error = "Invalid player state at " + pos + " from " + previous + " onGround=" + player.onGround()
+          + " slot=" + player.getInventory().getSelectedSlot() + " mode=" + player.gameMode.getGameModeForPlayer()
+          + " tps=" + clock.tickrate() + " frozen=" + clock.isFrozen() + " xp=" + xp;
     previous = pos;
     for (var bench : benches) {
       var p = bench.process();

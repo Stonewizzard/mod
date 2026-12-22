@@ -154,6 +154,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     key(1)
     mark('setup')
+    expect(shopScene='treatment_road-setup', shopSummit=True, shopFormed=True, shopQuality=80)
+    time.sleep(.65)
+    expect(shopSummit=True, shopTps=20, shopHandEmpty=False)
+    mark('begin')
     first = read('initial bridge', 1, roadStation='bath', roadStill=True, shopQuality=80,
                  shopLocked=False, shopActions=0, shopOffers=3, shopPhase=0)
     rolls, offers = first['shopArchiveRolls'], first['shopArchiveOffers']
