@@ -1,0 +1,28 @@
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -26,4 +26,5 @@
+   private static volatile BlockPos at;
+   private static volatile BlockPos aim;
++  private static volatile WorkshopRoad road;
+   private static volatile String scene;
+   private static boolean guardian;
+@@ -157,4 +158,11 @@
+   /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
+   static void treatment(ServerPlayer player, String mark) {
++    if (mark.startsWith("road-")) {
++      if (mark.equals("road-setup")) road = new WorkshopRoad(player);
++      aim = road.command(mark.substring("road-".length()));
++      at = road.origin();
++      scene = "treatment_" + mark;
++      return;
++    }
+     if (at == null) at = player.blockPosition().north(5);
+     var base = Vec3.atBottomCenterOf(at);
+@@ -709,5 +717,6 @@
+       state.addProperty("shopOffers", ComponentWork.offers(tip).size());
+       state.addProperty("shopLocked", !ComponentWork.locked(tip).isEmpty());
+-      if (be.kind() == WorkshopKind.UNVEILER) {
++      if (road != null) road.observe(mc, state, tip);
++      if (be.kind() == WorkshopKind.UNVEILER || road != null) {
+         state.add("shopArchiveRolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(tip)));
+         state.add("shopArchiveOffers", ARCHIVE_JSON.toJsonTree(ComponentWork.offers(tip)));

@@ -1,0 +1,10 @@
+// The aisle and click observer live only in a disposable visual QA build.
+if (System.getenv('WORKSHOP_ROAD') != '1' || System.getenv('CLIENT_QA_SCOPE') != 'wash_archive' ||
+    gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Survival workshop walk')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/workshop-road'])
+    }
+}
