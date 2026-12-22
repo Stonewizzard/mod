@@ -49,7 +49,21 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
-./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
+study_args=()
+if [[ "${MOON_MATCH:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = moon_reentry ]]; then
+    source_copy=build/moon-probe
+    client=com/example/examplemod/client
+    mkdir -p "$source_copy"
+    cp -R src/main/java/. "$source_copy/"
+    if [[ "${MOON_BEFORE:-}" = 1 ]]; then
+        git show d4fccde177a56064e7b38a71c3264abc1931b1aa:src/main/java/"$client"/WorkshopRenderer.java > "$source_copy/$client/WorkshopRenderer.java"
+    fi
+    patch -d "$source_copy" -p1 --batch --fuzz=0 < tools/client_qa/moon_probe.patch
+    patch -d "$source_copy" -p1 --batch --fuzz=0 < tools/client_qa/moon_trace.patch
+    cp tools/client_qa/checks/MoonReturnProbe.java "$source_copy/$client/"
+    study_args=(--no-configuration-cache -I tools/client_qa/moon_probe.init.gradle)
+fi
+./gradlew "${study_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
 video_pid=""
@@ -89,4 +103,7 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ] && [ -s run/visual-qa/crunch.wav ]; then
 fi
 set -e
 if [ "$qa_result" -ne 0 ]; then tail -100 build/client-qa/client.log; exit "$qa_result"; fi
+if [[ "$client_result" = 0 && "${MOON_MATCH:-}" = 1 ]]; then
+    python3 tools/client_qa/moon_trace.py
+fi
 exit "$client_result"

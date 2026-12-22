@@ -103,6 +103,7 @@ public final class WorkshopRenderer
   private static final class Motion {
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
+    private int stored, measures;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -117,6 +118,11 @@ public final class WorkshopRenderer
       if (be.kind() == WorkshopKind.STILL) {
         if (batch == null) batch = new MoonfallMotion.Batch();
         units = batch.signedUnits(p);
+        // A second batch can first appear at the same countdown if we missed idle.
+        // Its drops start at this snapshot, even if the old clock is two ticks ahead.
+        if (stored != p.fluid || measures != units) update = now;
+        stored = p.fluid;
+        measures = units;
       }
       if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
       phase = visible;

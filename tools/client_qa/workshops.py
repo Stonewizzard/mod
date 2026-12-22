@@ -28,7 +28,7 @@ def finish_clip(video, wave, offset, duration=0, fps=24):
                             '-y', str(mixed)], input=pcm, check=True)
             mixed.replace(video)
     streams = json.loads(subprocess.check_output([
-        'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,duration,r_frame_rate',
+        'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,duration,r_frame_rate,channels',
         '-of', 'json', str(video)]))['streams']
     image = next(s for s in streams if s['codec_type'] == 'video')
     assert (image['width'], image['height'], image['r_frame_rate']) == (1280, 720, f'{fps}/1'), streams
@@ -37,12 +37,13 @@ def finish_clip(video, wave, offset, duration=0, fps=24):
 
 
 @contextmanager
-def record_clip(qa, name='workshop-temple', fps=12):
+def record_clip(qa, name='workshop-temple', fps=12, *, duration=0):
     """Record the live window during an interaction, without replaying the whole session."""
     video = qa / 'captures' / (name + '.mp4')
     # These routes share this recorder and have no per-shot audio pass.
     scope = os.environ.get('CLIENT_QA_SCOPE')
     wave = qa / f'{scope}.wav' if scope in ('spindle', 'moonfall', 'moon_reentry', 'cinderstamp') else None
+    clip = {}
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
                            '-video_size', '1280x720', '-framerate', str(fps), '-i', os.environ['DISPLAY'],
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
@@ -50,13 +51,13 @@ def record_clip(qa, name='workshop-temple', fps=12):
                           stdin=subprocess.PIPE) as recorder:
         offset = wave.stat().st_size if wave and wave.is_file() else 0
         try:
-            yield
+            yield clip
         finally:
             recorder.communicate(b'q')
     if recorder.returncode != 0:
         raise RuntimeError('Could not save ' + name)
     if wave and offset:
-        finish_clip(video, wave, offset, fps=fps)
+        clip.update(finish_clip(video, wave, offset, duration=duration, fps=fps))
 
 
 def mend(command, expect, role, repeat=False):
@@ -661,6 +662,9 @@ def moon_reentry(qa, use, command, expect, capture, wait_for):
     same = dict(moonController=start['moonController'], moonRenderer=start['moonRenderer'],
                 shopTps=10, shopHudHidden=True, shopFormed=True, shopTarget=True, shopTier=6)
     second = dict(same, shopChoice=1, shopGrade='S', moonSecondGrade='B', shopTank=2)
+    if os.environ.get('MOON_MATCH') == '1':
+        from moon_probe import run
+        return run(qa, use, command, expect, capture, same, second)
     with record_clip(qa, name, fps=24):
         time.sleep(.6)
         command('shop_moon_confirm')
