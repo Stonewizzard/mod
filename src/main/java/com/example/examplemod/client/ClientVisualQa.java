@@ -538,7 +538,9 @@ public final class ClientVisualQa {
     private static boolean worldSetup;
     private static void writeState(Minecraft minecraft,Screen screen){
         worldSetup=screen!=null && "CreateWorldScreen".equals(screen.getClass().getSimpleName());
-        if(System.currentTimeMillis()-lastWrite<150)return;lastWrite=System.currentTimeMillis();
+        // The pre-contact chain study has a two-tick target. Observe every tick at its step.
+        if(!WorkshopVisualQa.timingWyrm() && System.currentTimeMillis()-lastWrite<150)return;
+        lastWrite=System.currentTimeMillis();
         try{
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
             FittingVisualQa.observe(minecraft,state);

@@ -8,7 +8,50 @@ public final class ValveClockCheck {
     if (Math.abs(clock.age() - age) > .0001 || Math.abs(clock.previousAge() - previous) > .0001)
       throw new AssertionError("age=" + clock.age() + " previous=" + clock.previousAge() + " expected " + age + " " + previous);
   }
+  static void pause(ValveClock.Pause pause, int remaining, float duration) {
+    n++;
+    if (remaining < 0 ? pause != null
+        : pause == null || pause.remaining() != remaining || pause.duration() != duration)
+      throw new AssertionError("pause=" + pause + " expected " + remaining + " " + duration);
+  }
+
   public static void main(String[] args) {
+    var held = new ValveClock();
+    held.observe(2, 45, 1, 0, 0);
+    held.observe(2, 44, 0, 1, 0);
+    held.observe(2, 44, 0, 6, 0);
+    expect(held, 5, 32);
+    held.observe(2, 41, 3, 7, 0);
+    pause(held.pauses(), 44, 6);
+    for (int speed = 1; speed <= 3; speed++) {
+      // The first rendered packet can already be on the far side of the waterline.
+      var clock = new ValveClock();
+      for (int t = 0; t <= 40; t++) clock.observe(2, 45, 0, t, 0);
+      pause(clock.pauses(), -1, 0);
+      clock.observe(2, 45 - speed, speed, 41, .5F);
+      expect(clock, 0, 32);
+      pause(clock.pauses(), 45, 32);
+      clock.observe(2, 42, 0, 42, 0);
+      clock.observe(2, 41, 1, 43, 0);
+      pause(clock.pauses(), 42, 1);
+      pause(clock.pauses().earlier(), 45, 32);
+      var saved = clock.pauses();
+      clock.observe(2, 41, 0, 44, 0);
+      clock.observe(2, 41, 1, 45, 0);
+      clock.observe(2, 41, 0, 46, 0);
+      clock.observe(2, 40, 1, 47, .5F);
+      pause(clock.pauses(), 41, 2.5F);
+      if (saved != clock.pauses().earlier()) throw new AssertionError("Lost the previous hold");
+      clock.observe(2, 38, 1, 55, 0);
+      expect(clock, 32, 32);
+      pause(clock.pauses(), 41, 2.5F);
+      clock.observe(2, 38, 0, 56, 0);
+      clock.observe(2, 37, 1, 64, 0);
+      expect(clock, 32, 32);
+      pause(clock.pauses(), 38, 8);
+      clock.observe(2, 36, 1, 100, 0);
+      pause(clock.pauses(), -1, 0);
+    }
     // Include a renderer time wrap and a world older than the exact range of float tick counts.
     for (long time : new long[]{0,65535,2400000000L}) for (int phase : new int[]{1,2}) {
       var clock = new ValveClock();
