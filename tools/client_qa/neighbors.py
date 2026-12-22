@@ -24,6 +24,7 @@ def repeat_draws(qa):
 
 def run(qa, process, chat, command, expect, capture, wait_for):
     funded = os.environ.get('BANK_FUNDED') == '1'
+    steady = funded and os.environ.get('BANK_STEADY') == '1'
     hammer_wear = 4 if funded else 12
     checkpoints = []
 
@@ -41,10 +42,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         time.sleep(.4)
         process('xdotool', 'click', button)
 
-    def check(name, bank, drill, hammer, *, loose=0, pulse=0, repeat=False, **view):
+    def check(name, bank, drill, hammer, *, loose=0, pulse=0, repeat=False, rate=20, **view):
         # Each pair names the expected wear and location. A positive integer
         # is a frozen repair clock. Live clocks can move between the two reads.
-        common = dict(tripReady=True, tripRate=20, tripXP=27, tripLinked=True,
+        common = dict(tripReady=True, tripRate=rate, tripXP=27, tripLinked=True,
                       tripBank=bank, tripLoose=loose, tripPulse=pulse, tripShells=0)
         server = dict(survival=True)
         if funded and drill[0] == 0:
@@ -91,10 +92,45 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         assert released['south'] > collected['south'], (released, collected)
         return collected
 
+    def hold_control():
+        # Straight on to the button, with the knot and both hands inside the same view.
+        mark('wide-control', tripFrozen=True, tripHand='rod', tripAim='button')
+        key('F1')
+        expect(tripHud=False, tripAim='button', drillTicks=SPINDLE_TICKS)
+        time.sleep(.6)
+
+    def busy_click():
+        # No camera changes, tick steps or scripted calls into the workshop during the pull.
+        event = wait_for(lambda s: s.get('tripAim') == 'button' and 0 < s.get('drillTicks', 0) <= 159,
+                         'right control during the first sweep', timeout=40)
+        process('xdotool', 'click', '3')
+        wait_for(lambda s: s.get('tripSwings', 0) > event['tripSwings'], 'native drill retry')
+
+    def early_pull(wave):
+        mark('slow', tripRate=5, tripFrozen=True)
+        hold_control()
+        with record_clip(qa, 'neighbors-pull', fps=24):
+            offset = wave.stat().st_size if wave.is_file() else 0
+            time.sleep(.5)
+            mark('resume', tripFrozen=False, tripHud=False)
+            busy_click()
+            check('pull-retry', 3, (7, 'running'), (4, 'bed'), rate=5, tripHud=False)
+            wait_for(lambda s: 0 < s.get('drillTicks', 0) <= 148, 'second sweep')
+            mark('close-pull', tripHud=False, tripRate=5)
+            capture('neighbors-close-pull', .8)
+            wait_for(lambda s: 0 < s.get('drillTicks', 0) <= 130, 'third sweep')
+        mark('normal', tripRate=20)
+        key('F1')
+        return finish_clip(qa / 'captures' / 'neighbors-pull.mp4', wave, offset, 180)
+
     def funded_repeat():
         # Keep the first binding intact while starting the four-wear hammer next door.
-        mark('drill-view', tripFrozen=True)
-        mark('resume', tripFrozen=False)
+        wave = qa / 'bank_trip.wav'
+        if steady:
+            pull = early_pull(wave)
+        else:
+            mark('drill-view', tripFrozen=True)
+            mark('resume', tripFrozen=False)
         initial = check('initial-seal', 3, (7, 'sealed'), (4, 'bed'))
         old = initial['drillShellId']
         aim('button-hammer', 'rod')
@@ -117,44 +153,61 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         click()
         paid = check('paid-repeat', 0, (0, SPINDLE_TICKS), (0, remaining), repeat=True, tripFrozen=True)
         assert paid['time'] - hammer['time'] == lead, (paid, hammer)
-        key(4)
-        mark('view', tripHand='empty', tripFrozen=True)
-        key('F1')
-        expect(tripHud=False, drillTicks=SPINDLE_TICKS, hammerTicks=remaining)
-        time.sleep(.6)
+        if steady:
+            hold_control()
+        else:
+            key(4)
+            mark('view', tripHand='empty', tripFrozen=True)
+            key('F1')
+            expect(tripHud=False, drillTicks=SPINDLE_TICKS, hammerTicks=remaining)
+            time.sleep(.6)
 
-        wave = qa / 'bank_trip.wav'
-        name = 'neighbors-funded'
+        name = 'neighbors-steady' if steady else 'neighbors-funded'
         with record_clip(qa, name, fps=24):
             offset = wave.stat().st_size if wave.is_file() else 0
             time.sleep(.5)
             mark('resume', tripFrozen=False, tripHud=False)
+            if steady:
+                busy_click()
             wait_for(lambda s: 0 < s.get('drillTicks', 0) <= 146, 'lift wrapped drill', timeout=60)
             moving = check('repeat-lift', 0, (0, 'running'), (0, 'running'), repeat=True, tripHud=False)
             assert 0 < moving['hammerTicks'] == moving['drillTicks'] - lead, moving
             capture('neighbors-funded-lift', 0)
             sealed = check('hammer-seal', 0, (0, 'running'), (0, 'sealed'), repeat=True, tripHud=False)
             assert 0 < sealed['drillTicks'] <= lead, sealed
-            recovered = recover('hammer', '-hammer', ((0, 'running'), (0, 'drop')),
-                                ((0, 'running'), (0, 'inventory')), active=True)
-            for step in (moving, sealed, recovered):
+            steps = [moving, sealed]
+            if not steady:
+                steps.append(recover('hammer', '-hammer', ((0, 'running'), (0, 'drop')),
+                                     ((0, 'running'), (0, 'inventory')), active=True))
+                mark('drill-view', tripHud=False, drillPhase=2, tripFrozen=False)
+                capture('neighbors-funded-return', .25)
+            for step in steps:
                 assert step['time'] - paid['time'] + step['drillTicks'] == SPINDLE_TICKS, step
-            mark('drill-view', tripHud=False, drillPhase=2, tripFrozen=False)
-            capture('neighbors-funded-return', .25)
-            final = check('new-seal', 0, (0, 'sealed'), (0, 'inventory'), tripHud=False)
+            final = check('new-seal', 0, (0, 'sealed'), (0, 'sealed' if steady else 'inventory'), tripHud=False)
+            if steady:
+                assert final['hammerShellId'] == sealed['hammerShellId'], final
             assert len({old, sealed['hammerShellId'], final['drillShellId']}) == 3, (initial, sealed, final)
             capture('neighbors-funded-landing', .55)
             time.sleep(.45)
         clip = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, SPINDLE_TICKS)
         key('F1')
+        if steady:
+            key(4)
+            recover('hammer', '-hammer', ((0, 'sealed'), (0, 'drop')), ((0, 'sealed'), (0, 'inventory')))
         recover('drill', '', ((0, 'drop'), (0, 'inventory')), ((0, 'inventory'), (0, 'inventory')))
         mark('view', tripHud=True)
         capture('neighbors-funded-recovered', .6)
-        report(name, lead, clip, draws=repeat_draws(qa))
+        if steady:
+            from neighbors_steady import read_study
+            report(name, lead, clip, pull=pull, draws=read_study(qa))
+        else:
+            report(name, lead, clip, draws=repeat_draws(qa))
 
-    def report(name, lead, clip, **extra):
+    def report(name, lead, clip, *, pull=None, **extra):
         result = {'pass': True, 'scope': 'bank_trip', 'route': name, 'lead': lead,
                   'checkpoints': checkpoints, 'clips': {name: clip}, **extra}
+        if pull is not None:
+            result['clips']['neighbors-pull'] = pull
         (qa / 'result.json').write_text(json.dumps(result, indent=2))
         print('BANK_NEIGHBORS_NATIVE_PASS', result, flush=True)
 

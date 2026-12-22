@@ -1,9 +1,19 @@
 --- a/com/example/examplemod/WorkshopArrayTests.java
 +++ b/com/example/examplemod/WorkshopArrayTests.java
-@@ -27,6 +27,14 @@
+@@ -27,6 +27,24 @@
  /** Rearrange a real structure and spend precisely what the first layout gathered. */
  public final class WorkshopArrayTests {
    private WorkshopArrayTests() {}
++
++  /** Same knot and opposing claw positions used by the rendered pose. */
++  public static String threadPoints(SpindlePose p) {
++    var weave = SpindleWeave.at(p);
++    var knot = weave.knot();
++    var left = weave.arm(p, -1).tip();
++    var right = weave.arm(p, 1).tip();
++    return (knot == null ? "- -" : knot.x() + " " + knot.y())
++        + " " + left.x() + " " + left.y() + " " + right.x() + " " + right.y();
++  }
 +
 +  /** Compare the server controller's real owner pointer with the only entity at this bed. */
 +  public static boolean ownsSeal(WorkshopBlockEntity be, java.util.List<SpindleCocoon> shells) {
@@ -15,9 +25,27 @@
 
    /** Disposable visual QA only. Rebuild around the original controller, without touching its process. */
    public static void swapFrame(ServerLevel level, BlockPos at, int layout) {
+--- a/com/example/examplemod/WorkshopArray.java
++++ b/com/example/examplemod/WorkshopArray.java
+@@ -28,7 +28,14 @@
+     if (!live(be, player) || hand != InteractionHand.MAIN_HAND)
+       return "Use the complete array up close with your main hand";
+     var p = be.process();
+-    if (p.ticks > 0) return "Wait for the runes to settle";
++    if (p.ticks > 0) {
++      if ("1".equals(System.getenv("BANK_STEADY")) && port == WorkshopPort.PULL
++          && player.getItemInHand(hand).is(RunicContent.ROD.get())
++          && p.target.is(ExampleMod.ARCHAEOLOGY_DRILL.get()))
++        System.out.println("STEADY_BUSY " + System.currentTimeMillis() + " " + player.level().getGameTime()
++            + " " + p.ticks + " " + p.cocoon + " " + p.target.getDamageValue());
++      return "Wait for the runes to settle";
++    }
+     var held = player.getItemInHand(hand);
+     if (p.cocoon && (port == WorkshopPort.TARGET || !worn(p.target)))
+       return cocoonHint(p.target);
 --- a/com/example/examplemod/client/BankTripVisualQa.java
 +++ b/com/example/examplemod/client/BankTripVisualQa.java
-@@ -24,8 +24,11 @@
+@@ -24,8 +24,12 @@
 
  /** A single disposable Survival journey. Only native inputs may link, transfer, mend and collect. */
  final class BankTripVisualQa {
@@ -26,12 +54,13 @@
 +  private static BlockPos tree, bed, second, bank;
 +  private static ItemStack drill, hammer;
 +  private static final boolean FUNDED = "1".equals(System.getenv("BANK_FUNDED"));
++  static final boolean STEADY = FUNDED && "1".equals(System.getenv("BANK_STEADY"));
 +  private static volatile int lead;
 +  private static UUID originalSeal;
    private static volatile String scene;
    private static volatile JsonObject proof;
    private static Object lastSwing;
-@@ -36,9 +39,11 @@
+@@ -36,9 +40,11 @@
      if (mark.equals("setup")) {
        tree = player.blockPosition().north(5).west(4);
        bed = tree.east(8);
@@ -43,7 +72,7 @@
        level.setBlockAndUpdate(bank, AncientAnvilContent.ANVIL.get().defaultBlockState()
            .setValue(AncientAnvilBlock.FACING, Direction.NORTH));
        AncientAnvilBlockEntity.refresh(level, bank, level.getBlockState(bank));
-@@ -47,23 +52,28 @@
+@@ -47,23 +53,28 @@
        var inv = player.getInventory();
        inv.clearContent();
        inv.setItem(0, new ItemStack(RunicContent.ROD.get()));
@@ -81,11 +110,14 @@
          case "hold", "resume" -> level.tickRateManager().setFrozen(mark.equals("hold"));
          case "orb" -> {
            level.tickRateManager().setFrozen(true);
-@@ -73,21 +83,42 @@
+@@ -73,21 +84,45 @@
          case "lantern" -> player.connection.teleport(willow.x + 1, willow.y, willow.z + 4.9, 180, -10.7F);
          case "bed" -> player.connection.teleport(spindle.x, spindle.y, spindle.z + 2.7, 180, 14.5F);
          case "button" -> player.connection.teleport(spindle.x + 2, spindle.y, spindle.z + 2.7, 180, 3.8F);
 -        case "view" -> player.connection.teleport(spindle.x, spindle.y, spindle.z + 3.9, 180, -3);
++        case "wide-control" -> player.connection.teleport(spindle.x + 2, spindle.y, spindle.z + 3.25, 180, 3.1F);
++        case "close-pull" -> player.connection.teleport(spindle.x, spindle.y, spindle.z + 2.25, 180, -2);
++        case "slow", "normal" -> level.getServer().tickRateManager().setTickRate(mark.equals("slow") ? 5 : 20);
 +        case "drill-view" -> player.connection.teleport(spindle.x, spindle.y, spindle.z + 3.9, 180, -3);
 +        case "view" -> player.connection.teleport(spindle.x + 3, spindle.y, spindle.z + 6.15, 180, -2);
          case "shell" -> player.connection.teleport(spindle.x, spindle.y, spindle.z + 2.65, 180, 9.6F);
@@ -126,7 +158,7 @@
      out.addProperty("tripBank", anvil.storedExperience());
      out.addProperty("tripXP", AnvilExperience.available(player));
      var inv = player.getInventory();
-@@ -96,28 +127,49 @@
+@@ -96,28 +131,53 @@
      var orbs = level.getEntitiesOfClass(ExperienceOrb.class, new AABB(tree).inflate(2,0,2).expandTowards(0,1,0));
      out.addProperty("tripLoose", orbs.stream().mapToInt(ExperienceOrb::getValue).sum());
      out.addProperty("tripPulse", willow.process().ticks);
@@ -185,12 +217,16 @@
 +  }
 +
 +  // The funded lead starts after the first drill seal, while only the hammer is moving.
++  static boolean traceDrill(BlockPos pos) {
++    return STEADY && pos.equals(bed);
++  }
++
 +  static boolean traceRepeat(BlockPos pos) {
 +    return FUNDED && lead > 0 && bed.equals(pos);
    }
 
    static void observe(Minecraft mc, JsonObject state) {
-@@ -127,22 +179,28 @@
+@@ -127,22 +187,28 @@
      if (mark.startsWith("check-")) state.add("tripProof", proof);
      read(mc.player, state);
      state.addProperty("tripFrozen", mc.level.tickRateManager().isFrozen());
@@ -226,7 +262,30 @@
  }
 --- a/com/example/examplemod/client/WorkshopRenderer.java
 +++ b/com/example/examplemod/client/WorkshopRenderer.java
-@@ -274,6 +274,7 @@
+@@ -95,6 +95,7 @@
+     private int turn;
+     private boolean finished, corrupted, revealAfterLock;
+     private float drillSeat;
++    private String trace;
+     private float bedEdge, cupEdge;
+     private ItemStackRenderState target, donor;
+     private SculkOffering.Skin skin;
+@@ -191,6 +192,14 @@
+     var p = be.process();
+     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
+         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
++    s.trace = null;
++    if (s.frame.phase == 2 && BankTripVisualQa.traceDrill(s.blockPos)) {
++      var rate = level.tickRateManager();
++      var eye = camera.subtract(Vec3.atBottomCenterOf(s.blockPos));
++      s.trace = System.currentTimeMillis() + " " + level.getGameTime() + " " + partial + " " + p.ticks
++          + " " + rate.tickrate() + " " + rate.isFrozen() + " " + p.cocoon
++          + " " + eye.x + " " + eye.y + " " + eye.z;
++    }
+     s.finished = p.finished();
+     s.drillSeat = 0;
+     if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
+@@ -274,6 +283,7 @@
        display(poses, collector, s.donor, f.light, x, 15 + 2 * remaining, size);
      } else if (SpindlePose.appliesTo(f.kind, f.layout, f.design)) {
        var spindle = SpindlePose.sample(f.progress,f.cocoon);
@@ -234,7 +293,7 @@
        poses.pushPose();
        poses.translate(0, spindle.toolY(), spindle.toolZ());
        poses.rotateDegrees(Axis.XP, spindle.spin());
-@@ -281,6 +282,7 @@
+@@ -281,6 +291,7 @@
          var silk = new WorkshopLayers(f.design,0);
          SpindleBinding.draw(silk, spindle);
          silk.submit(poses, collector, f.light);
@@ -242,14 +301,18 @@
        }
        if (s.target != null && spindle.cover() < 1) {
          // Fit the crossbar along the diagonal of the wrapping. The field
-@@ -292,7 +294,11 @@
+@@ -292,7 +303,15 @@
          poses.rotateDegrees(Axis.XP, spindle.tilt());
          poses.scale(10, 10, 10);
          s.target.submit(poses, collector, f.light, OverlayTexture.NO_OVERLAY, 0);
 -      }
 +        bareDrawn = true;
 +      }
-+      if (f.phase == 2 && BankTripVisualQa.traceRepeat(s.blockPos))
++      if (s.trace != null)
++        System.out.println("STEADY_POSE " + s.trace + " " + spindle.tick() + " " + spindle.cover() + " "
++            + spindle.toolY() + " " + spindle.spin() + " " + (s.target != null) + " " + silkDrawn + " "
++            + bareDrawn + " " + com.example.examplemod.WorkshopArrayTests.threadPoints(spindle));
++      else if (f.phase == 2 && BankTripVisualQa.traceRepeat(s.blockPos))
 +        System.out.println("NEIGHBOR_REPEAT " + spindle.tick() + " " + spindle.cover() + " "
 +            + spindle.toolY() + " " + (s.target != null) + " " + silkDrawn + " " + bareDrawn);
        poses.popPose();
