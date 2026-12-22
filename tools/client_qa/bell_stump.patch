@@ -1,6 +1,6 @@
 --- a/com/example/examplemod/client/WorkshopVisualQa.java
 +++ b/com/example/examplemod/client/WorkshopVisualQa.java
-@@ -126,6 +126,6 @@
+@@ -126,9 +126,10 @@
          player.setGameMode(GameType.SURVIVAL);
          player.getInventory().clearContent();
 -        for (int slot = 0; slot < 2; slot++)
@@ -9,9 +9,17 @@
 +          player.getInventory().setItem(slot, slot % 2 == 0 ? StrengthViseTests.target() : StrengthViseTests.donor());
          player.inventoryMenu.broadcastChanges();
        }
-@@ -147,4 +147,10 @@
+       case "stump", "stone" -> {
++        player.level().tickRateManager().setTickRate(20);
+         player.setGameMode(GameType.SURVIVAL);
+         player.setDeltaMovement(Vec3.ZERO);
+@@ -147,4 +148,14 @@
            case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
            case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
++          case "origin-tip", "origin-bridge" -> {
++            player.level().tickRateManager().setTickRate(5);
++            RegionalVisualQa.look(player, base.add(-1.50,.80,.98), base.add(0,.80,.98));
++          }
 +          case "reach-tip", "reach-bridge" ->
 +              RegionalVisualQa.look(player, base.add(0,1.62,3.4), base.add(0,1.12,.9));
 +          case "trim-tip", "trim-bridge" ->
@@ -20,7 +28,7 @@
 +              RegionalVisualQa.look(player, base.add(1.50,.91,.70), base.add(0,.70,.98));
            case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
            default -> throw new IllegalArgumentException(mark);
-@@ -687,4 +693,16 @@
+@@ -687,4 +698,16 @@
    }
 
 +  private static JsonObject stumpPart(ItemStack stack) {
@@ -37,7 +45,7 @@
 +
    static void observe(Minecraft mc, JsonObject state) {
      if ("bell_place".equals(scene) && mc.player != null) {
-@@ -697,4 +715,6 @@
+@@ -697,4 +720,6 @@
      var p = be.process();
      if (be.kind() == WorkshopKind.BELL) {
 +      state.add("stumpSeat", stumpPart(p.target));
@@ -84,3 +92,15 @@
 +          + (bounds[0]+y-12.16) + " " + (bounds[1]+y-12.16) + " " + (int)bounds[2] + " " + (bounds[3]+z+15));
        target.submit(poses, collector, 0xf000f0, OverlayTexture.NO_OVERLAY, 0);
        poses.popPose();
+--- a/com/example/examplemod/BellRune.java
++++ b/com/example/examplemod/BellRune.java
+@@ -14,4 +14,9 @@
+     float x = 9.9F * smooth((v + 1.42F) / .66F);
+     float y = 14.6F + 7.9F * rise, z = -16.25F - 1.8F * rise, w = .32F + .68F * rise;
++    // Start in the propped specimen and meet the usual rise six ticks later.
++    if ("lift".equals(System.getenv("BELL_RUNE")))
++      z += .75F * (1 - smooth((v + 1.44F)/.30F));
++    if (v <= -.80F)
++      System.out.println("RUNE_START " + System.currentTimeMillis() + " " + v + " " + x + " " + y + " " + z);
+     float split = clamp((v - .168F) / .86F);
+     float flare = pulse(v, .143F, .093F);
