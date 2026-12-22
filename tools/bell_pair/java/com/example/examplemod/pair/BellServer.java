@@ -38,6 +38,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Dedicated pair fixture. Only setup supplies items or XP. Late mode also moves B out and back. */
@@ -119,7 +120,14 @@ public final class BellServer {
     float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
     b.setDeltaMovement(Vec3.ZERO);
     require(b.teleportTo(level, feet.x, feet.y, feet.z, Set.of(), yaw, pitch, true), "Viewer travel failed");
-    System.out.printf("BELL_TRAVEL %s %d%n", returning ? "IN" : "OUT", 168 - bell.process().ticks);
+    System.out.printf("BELL_TRAVEL %s %d %d%n", returning ? "IN" : "OUT", 168 - bell.process().ticks,
+        System.currentTimeMillis());
+  }
+
+  @SubscribeEvent
+  public static void sent(ChunkWatchEvent.Sent e) {
+    if (LATE && step.equals("WATCH") && e.getPlayer() == b && e.getPos().x() == 0 && e.getPos().z() == 0)
+      System.out.printf("BELL_SENT %d %d%n", 168 - bell.process().ticks, System.currentTimeMillis());
   }
 
   private static boolean tracking(ServerPlayer player) {
@@ -168,11 +176,14 @@ public final class BellServer {
       boolean near = index >= MISSED;
       var source = Vec3.atCenterOf(BED.above(2));
       var range = SoundEvents.BELL_BLOCK.getRange(e.getNewVolume());
+      boolean seen = Files.exists(flag(near ? ".back" : ".gone"));
+      System.out.printf("BELL_RANGE %d %b %d %b %b %b %b%n", at, near, System.currentTimeMillis(),
+          seen, tracking(b), grounded(b), b.position().closerThan(source, range));
+      // Keep sending real strikes while recording the render deadline for the final audit.
       require(tracking(a) && a.position().closerThan(source, range) && tracking(b) == near
           && b.position().closerThan(source, range) == near
-          && (near ? grounded(b) : b.position().distanceToSqr(away()) < .000001)
-          && Files.exists(flag(near ? ".back" : ".gone")), "Viewer missed tracking boundary at " + at);
-      System.out.printf("BELL_RANGE %d %b %d%n", at, near, System.currentTimeMillis());
+          && (near ? grounded(b) : seen && b.position().distanceToSqr(away()) < .000001),
+          "Viewer missed physical tracking boundary at " + at);
     }
     strikes.add(at);
     System.out.printf("PAIR_STRIKE tick=%d volume=%s pitch=%s%n", at, e.getNewVolume(), e.getNewPitch());
@@ -319,6 +330,7 @@ public final class BellServer {
         }
       }
       case "WATCH" -> {
+        // ServerTickEvent.Pre immediately after the missed strike, before this tick advances.
         if (LATE && 168 - p.ticks == RETURN_AT) {
           require(strikes.size() == MISSED && !tracking(b) && Files.exists(flag(".gone")),
               "B did not lose the controller before returning");

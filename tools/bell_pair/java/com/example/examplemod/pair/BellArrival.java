@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,12 +18,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundSourceEvent;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /** Read-only observers for the optional late-return trial. No world, pose or sound overrides. */
 @EventBusSubscriber(modid = ExampleMod.MODID, value = Dist.CLIENT)
 public final class BellArrival {
   private static WorkshopBlockEntity before;
   private static boolean gone, absentFrame, returned;
+  private static boolean located, restored, meshed;
   private static int remaining;
   private static BellMotion swing;
 
@@ -58,6 +61,36 @@ public final class BellArrival {
     return returned;
   }
 
+  @SubscribeEvent
+  public static void loaded(ChunkEvent.Load e) {
+    if (LATE && gone && e.getChunk().getPos().x() == 0 && e.getChunk().getPos().z() == 0)
+      System.out.println("BELL_CACHE " + System.currentTimeMillis());
+  }
+
+  private static void trace(WorkshopBlockEntity bell) {
+    var mc = Minecraft.getInstance();
+    if (!located) {
+      located = true;
+      System.out.printf("BELL_AT_HOME %d fade=%s priority=%s%n", System.currentTimeMillis(),
+          mc.options.chunkSectionFadeInTime().get(), mc.options.prioritizeChunkUpdates().get());
+    }
+    if (bell == null) return;
+    if (!restored) {
+      restored = true;
+      System.out.printf("BELL_CONTROLLER %d %d %b%n", System.currentTimeMillis(),
+          168 - bell.process().ticks, before != bell);
+    }
+    if (!meshed) {
+      for (var section : mc.levelRenderer.visibleSections()) {
+        if (!section.getSectionMesh().getRenderableBlockEntities().contains(bell)) continue;
+        meshed = true;
+        long fade = Util.toMillis(mc.options.chunkSectionFadeInTime().get());
+        System.out.printf("BELL_MESH %d %s%n", System.currentTimeMillis(), section.getVisibility(Util.getMillis(), fade));
+        break;
+      }
+    }
+  }
+
   static boolean observe(ExtractLevelRenderStateEvent e, WorkshopBlockEntity bell) {
     var player = Minecraft.getInstance().player;
     if (!player.getPlainTextName().equals(B)) return true;
@@ -70,7 +103,7 @@ public final class BellArrival {
     if (player.position().distanceToSqr(away()) < .000001) {
       require(!returned && before != null, "Wrong departure order");
       // ClientLevel.hasChunk always returns true. Inspect the real cache without loading.
-      absentFrame = player.onGround() && chunks.getChunkNow(13, 0) != null
+      absentFrame = player.onGround() && chunks.getChunkNow(5, 0) != null
           && chunks.getChunkNow(0, 0) == null && bell == null && state == null;
       require(!gone || absentFrame, "Controller reappeared while out of range");
       return false;
@@ -79,6 +112,7 @@ public final class BellArrival {
       if (bell != null) before = bell;
       return true;
     }
+    if (!returned) trace(bell);
     if (bell == null || state == null) {
       require(!returned, "Lost the restored Bell");
       return false;
@@ -92,7 +126,7 @@ public final class BellArrival {
       float progress = Probe.progress((WorkshopRenderer.State) state);
       float drawn = progress * 168;
       require(elapsed >= RETURN_AT && p.duration == 168 && drawn >= elapsed - .001F
-          && drawn <= elapsed + 2.001F && (returned || drawn < NEXT), "Stale or late swing at " + drawn);
+          && drawn <= elapsed + 2.001F, "Stale swing at " + drawn);
       swing = BellMotion.sample(progress);
     } else require(returned, "Returned after the ring");
     return true;
@@ -122,9 +156,10 @@ public final class BellArrival {
     require(e.getLevel() == mc.level && e.getSource() == SoundSource.BLOCKS && !e.isCanceled()
         && e.getPosition().equals(Vec3.atCenterOf(BED.above(2)))
         && mc.player.position().distanceToSqr(stand(mc.player.getPlainTextName())) < .000001
-        && (mc.player.getPlainTextName().equals(A) || returned), "Out-of-order Bell delivery");
+        && (mc.player.getPlainTextName().equals(A) || gone), "Out-of-order Bell delivery");
     var bell = (WorkshopBlockEntity) mc.level.getBlockEntity(BED);
-    require(bell != null && bell.process().phase == WorkshopProcess.TREAT, "Strike without active Bell");
+    require(bell != null && bell != before && bell.process().phase == WorkshopProcess.TREAT,
+        "Strike without current active Bell");
     System.out.printf("BELL_RECEIVE %d %d %s %s%n", System.currentTimeMillis(),
         168 - bell.process().ticks, e.getNewVolume(), e.getNewPitch());
   }

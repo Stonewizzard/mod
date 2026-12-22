@@ -16,7 +16,7 @@ final class BellTrip {
   static final boolean RECORD = Boolean.getBoolean("pair.record");
   static final int MISSED = Integer.getInteger("pair.late", 0);
   static final boolean LATE = MISSED > 0;
-  static final int NEXT = 61 + 17 * MISSED, RETURN_AT = NEXT - 14;
+  static final int NEXT = 61 + 17 * MISSED, RETURN_AT = NEXT - 17;
   static final String A = "BellA", B = "BellB";
   static final BlockPos BED = new BlockPos(10, 100, 10);
   static final AABB AREA = new AABB(BED).inflate(10);
@@ -29,10 +29,10 @@ final class BellTrip {
     return Vec3.atBottomCenterOf(BED).add(name.equals(A) ? new Vec3(2,0,4.3125) : new Vec3(-.375,0,3.2));
   }
 
-  // Radius 3 + three client cache slots on each side. The new center replaces
-  // the old chunk in the 13-wide cache, well beyond sight and hearing.
+  // Server view 3 excludes the old center five chunks away. The client cache radius
+  // is 6, so the native forget packet still reaches the original slot.
   static Vec3 away() {
-    return stand(B).add(13 * 16, 0, 0);
+    return stand(B).add(5 * 16, 0, 0);
   }
 
   static Vec3 aim(String step) {
