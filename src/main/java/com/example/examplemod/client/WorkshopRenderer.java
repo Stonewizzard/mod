@@ -103,6 +103,8 @@ public final class WorkshopRenderer
   private static final class Motion {
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
+    private ContactClock contact;
+    private int stored, measures;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -113,20 +115,32 @@ public final class WorkshopRenderer
         if (chill != p.chill || (!forge && phase != visible && visible > 0
             && visible != WorkshopProcess.DISTILL)) right = now;
       }
+      boolean restart = phase != visible || heat != p.heat || chill != p.chill;
       int units = 0;
       if (be.kind() == WorkshopKind.STILL) {
         if (batch == null) batch = new MoonfallMotion.Batch();
         units = batch.signedUnits(p);
+        // A camera turn can hide an entire handoff, leaving the same countdown.
+        restart |= stored != p.fluid || measures != units;
+        stored = p.fluid;
+        measures = units;
       }
-      if (phase != visible || ticks != p.ticks || heat != p.heat || chill != p.chill) update = now;
+      if (restart || ticks != p.ticks) update = now;
       phase = visible;
       ticks = p.ticks;
       heat = p.heat;
       chill = p.chill;
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
-      ValveClock valve = forge ? WyrmValves.clock(be, now) : null;
-      if (valve != null) valve.observe(phase, ticks, rate, now, partial);
-      float elapsed = Math.clamp(now - update + partial, 0F, 2F);
+      ValveClock valve = forge ? WyrmValves.sample(be, now, partial) : null;
+      float elapsed;
+      if (be.kind() == WorkshopKind.STILL || valve != null) {
+        if (contact == null) contact = new ContactClock();
+        boolean frozen = be.getLevel() != null && be.getLevel().tickRateManager().isFrozen();
+        elapsed = contact.sample(now, partial, frozen, restart, ticks, rate);
+      } else {
+        contact = null;
+        elapsed = Math.clamp(now - update + partial, 0F, 2F);
+      }
       float t = phase == 0 ? 0 : clamp(1 - (ticks - rate * elapsed) / Math.max(1, WorkshopArray.motionDuration(be)));
       float volume = p.fluid + units * (phase == WorkshopProcess.DISTILL
           ? smooth((t - .46F) / .53F) : smooth(t / .8F));

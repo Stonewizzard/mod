@@ -144,7 +144,11 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         use()
         expect(shopPhase=1, shopTicks=100, wyrmHeat=1, wyrmChill=1)
         key('F1')
-        if os.environ.get('WYRM_RETURN') == '1':
+        if os.environ.get('WYRM_RELOAD') == '1':
+            import wyrm_reload
+            clips[angle] = wyrm_reload.cast(qa, wave, mark, command, expect, capture, wait_for, key,
+                                            finish_clip, ('wet', 'dry', 'flow')[index])
+        elif os.environ.get('WYRM_RETURN') == '1':
             clips[angle] = return_to_tray('low' if index == 2 else 'mould', index != 1)
         else:
             mark(angle, wyrmFrozen=True, shopTicks=100)

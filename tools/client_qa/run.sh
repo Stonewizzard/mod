@@ -49,7 +49,35 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     export ALSOFT_DRIVERS=wave,null
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
-./gradlew runClientVisualQa >build/client-qa/client.log 2>&1 &
+study_args=()
+if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
+    mkdir -p build/bank-walk
+    cp -R src/main/java/. build/bank-walk/
+    patch -d build/bank-walk -p1 --batch --fuzz=0 < tools/client_qa/bank_walk.patch
+    cp tools/client_qa/checks/BankWalkQa.java build/bank-walk/com/example/examplemod/client/
+    study_args=(--no-configuration-cache -I tools/client_qa/bank_walk.init.gradle)
+fi
+if [[ "${MOON_MATCH:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = moon_reentry ]]; then
+    source_copy=build/moon-probe
+    client=com/example/examplemod/client
+    mkdir -p "$source_copy"
+    cp -R src/main/java/. "$source_copy/"
+    patch -d "$source_copy" -p1 --batch --fuzz=0 < tools/client_qa/moon_probe.patch
+    patch -d "$source_copy" -p1 --batch --fuzz=0 < tools/client_qa/moon_trace.patch
+    cp tools/client_qa/checks/MoonReturnProbe.java "$source_copy/$client/"
+    study_args=(--no-configuration-cache -I tools/client_qa/moon_probe.init.gradle)
+fi
+if [[ "${WYRM_TRACE:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = wyrm ]]; then
+    mkdir -p build/wyrm-trace
+    cp -R src/main/java/. build/wyrm-trace/
+    patch -d build/wyrm-trace -p1 --batch --fuzz=0 < tools/client_qa/wyrm_trace.patch
+    if [[ "${WYRM_RELOAD:-}" = 1 ]]; then
+        patch -d build/wyrm-trace -p1 --batch --fuzz=0 < tools/client_qa/wyrm_reload.patch
+        cp tools/client_qa/checks/WyrmReloadProbe.java build/wyrm-trace/com/example/examplemod/client/
+    fi
+    study_args=(--no-configuration-cache -I tools/client_qa/wyrm_trace.init.gradle)
+fi
+./gradlew "${study_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
 client_pid=$!
 export CLIENT_QA_PID="$client_pid"
 video_pid=""
@@ -89,4 +117,10 @@ if [ "${CLIENT_QA_SCOPE:-}" = "vault" ] && [ -s run/visual-qa/crunch.wav ]; then
 fi
 set -e
 if [ "$qa_result" -ne 0 ]; then tail -100 build/client-qa/client.log; exit "$qa_result"; fi
+if [[ "$client_result" = 0 && "${MOON_MATCH:-}" = 1 ]]; then
+    python3 tools/client_qa/moon_trace.py
+fi
+if [[ "$client_result" = 0 && "${WYRM_GAP:-}" = 1 ]]; then
+    python3 tools/client_qa/wyrm_trace.py
+fi
 exit "$client_result"
