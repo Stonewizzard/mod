@@ -37,7 +37,7 @@ final class ValveClock {
     }
     // Avoid replaying a valve transition after a cut. Keep the observed
     // pauses so returning to the same wet tray cannot revive spent spray.
-    if (missed) {
+    if (missed && !(stopped && closed && remaining == this.remaining)) {
       switched = now - SETTLED;
       previous = SETTLED;
     }

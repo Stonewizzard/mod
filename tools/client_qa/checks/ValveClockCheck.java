@@ -16,6 +16,13 @@ public final class ValveClockCheck {
   }
 
   public static void main(String[] args) {
+    var held = new ValveClock();
+    held.observe(2, 45, 1, 0, 0);
+    held.observe(2, 44, 0, 1, 0);
+    held.observe(2, 44, 0, 6, 0);
+    expect(held, 5, 32);
+    held.observe(2, 41, 3, 7, 0);
+    pause(held.pauses(), 44, 6);
     for (int speed = 1; speed <= 3; speed++) {
       // The first rendered packet can already be on the far side of the waterline.
       var clock = new ValveClock();

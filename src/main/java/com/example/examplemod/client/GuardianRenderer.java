@@ -40,11 +40,11 @@ final class GuardianRenderer {
 
     // Steam forms in separate puffs. The entire splash comes from one impact.
     float spray(float t, float delay, boolean splash) {
-      float born = splash ? WATERLINE : SPRAY + delay;
-      if (t < born) return -1;
       float elapsed = t - SPRAY - delay;
+      if (!splash && elapsed < 0) return -1;
       for (var pause = pauses; pause != null; pause = pause.earlier()) {
-        if (15 - pause.remaining() * QUENCH_STEP < born) break;
+        float time = 15 - pause.remaining() * QUENCH_STEP;
+        if (splash ? time < WATERLINE : time - SPRAY < delay) break;
         elapsed += pause.duration() * QUENCH_STEP;
       }
       return closed ? elapsed + age * QUENCH_STEP : elapsed;
@@ -147,7 +147,7 @@ final class GuardianRenderer {
         m.box(body,43-7*cast,base,-3,43+7*cast,base+2*cast,3);
         m.box(rim,43-6*cast,base+2*cast,-2,43+6*cast,base+3*cast,2);
       }
-      if(t>=WATERLINE && t<14.85F){
+      if (t > SPRAY && t < 14.85F) {
         for(int k=0;k<26;k++){
           float age=valve.spray(t, k * .052F, false);
           if(age<0 || age>1.41F) continue;
@@ -155,9 +155,11 @@ final class GuardianRenderer {
           float r=(1-age*.7F)*2.6F;
           m.glow(k%2==0?0xe3ebef:0xa7bfc3,X-r,Y,Z-r,X+r,Y+2*r,Z+r);
         }
+      }
+      if (t >= WATERLINE && t < 14.85F) {
         for(int k=0;k<13;k++){
           float a=valve.spray(t, k * .016F, true);
-          if(a<0 || a>.74F)continue;
+          if (a < 0 || a > .74F || (t == SPRAY && k == 0 && a == 0)) continue;
           float X=43+((k*7)%17-8)*(1+a),Y=15+80*a*(.74F-a),Z=((k*5)%13-6)*(1+a);
           m.glow(0x66dafa,X-1,Y,Z-1,X+1,Y+2,Z+1);
         }
