@@ -11,6 +11,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
     clips, takes = {}, []
     speed_run = os.environ.get('GRAFTING_SPEED') == '1'
     choice = 8 if speed_run else 9
+    show_roll = os.environ.get('GRAFTING_LABEL') == '1'
     hover = os.environ.get('GRAFTING_HOVER') == '1'  # One arm-front, on the selected fixture.
     base = dict(reachFacing='SOUTH', reachError='', shopKind='TRANSFER', shopLayout=1,
                 shopDesign=0, shopXP=25, shopFormed=True)
@@ -130,10 +131,11 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         output = dict(tip, rolls=[kept, dict(source, qualityScale=.8)], actions=1)
         done = dict(reachDone=True, reachTicks=50, shopChoice=16, shopTicks=0, shopHandCount=0,
                     shopTargetCount=1, shopDonorCount=0, cinderTarget=output, cinderDonor={})
-        camera = dict(base, reachStance=False, shopHudHidden=True, shopTps=rate)
-        key('F1')
+        camera = dict(base, reachStance=view == 'operator', shopHudHidden=not show_roll, shopTps=rate)
+        if not show_roll:
+            key('F1')
         try:
-            expect(shopHudHidden=True, shopFrozen=True, shopTicks=50)
+            expect(shopHudHidden=not show_roll, shopFrozen=True, shopTicks=50)
             mark(model + '-' + view, shopFrozen=True, shopPhase=5, shopTicks=50,
                  reachTicks=0, **selected, **camera)
             time.sleep(.55)
@@ -149,6 +151,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
                     threshold = tick - (1 if rate == 20 else 0)
                     state = wait_for(lambda s: s.get('reachTicks', 0) >= threshold, name + ' ' + label)
                     assert state['shopPhase'] == 5 and not state['reachError'], state
+                    assert all(state[k] == v for k, v in camera.items()), state
                     shot = name + '-' + label
                     seconds = time.monotonic() - start
                     capture(shot, 0)
@@ -160,9 +163,10 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
             media = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, 50 * 20 / rate)
             assert any(s['codec_type'] == 'audio' for s in media['streams']), media
             clips[name] = media
-            mark('back', shopPhase=0, **done, **dict(stance, shopHudHidden=True))
+            mark('back', shopPhase=0, **done, **dict(stance, shopHudHidden=not show_roll))
         finally:
-            key('F1')
+            if not show_roll:
+                key('F1')
         sight('collect', 'FRAME', **done)
         use()
         end = expect(reachCollected=True, reachTicks=50, shopPhase=0, shopHandCount=1,
@@ -190,8 +194,10 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         views = ('front', 'angle', 'grip', 'seat', 'standing')
         if model == 'arm':
             views += ('side',)
+        if show_roll:
+            views = ('operator', 'front') if model == 'arm' else ()
         for view in views:
-            if (speed_run or hover) and (model, view) != ('arm', 'front'):
+            if not show_roll and (speed_run or hover) and (model, view) != ('arm', 'front'):
                 continue
             take(model, view)
             print(takes[-1]['clip'], 'passed', flush=True)

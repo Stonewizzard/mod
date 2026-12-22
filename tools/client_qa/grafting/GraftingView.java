@@ -1,5 +1,9 @@
 package com.example.examplemod.client;
 
+import com.example.examplemod.AnvilWork;
+import com.example.examplemod.ArtifactModifiers;
+import com.example.examplemod.PickaxeTooltips;
+import com.example.examplemod.PickaxeTrait;
 import com.example.examplemod.WorkshopBlockEntity;
 import com.example.examplemod.WorkshopProcess;
 import java.util.Set;
@@ -18,6 +22,7 @@ final class GraftingView {
   record Shot(BlockPos at, boolean rail, boolean running) {}
   static volatile Shot current;
   private boolean filming;
+  private Vec3 operator;
 
   boolean filming() { return filming; }
 
@@ -59,8 +64,14 @@ final class GraftingView {
       case "side" -> 10;
       default -> 20;
     });
-    player.setGameMode(GameType.SPECTATOR);
     var c = Vec3.atBottomCenterOf(at);
+    if (view.equals("operator")) {
+      // Keep the original standing Survival position throughout the whole stroke.
+      operator = stance;
+      player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.add(0,2.22,0));
+      return true;
+    }
+    player.setGameMode(GameType.SPECTATOR);
     switch (view) {
       case "front" -> RegionalVisualQa.look(player, c.add(0,3.24,5.92), c.add(0,2.31,-.1));
       case "angle" -> RegionalVisualQa.look(player, c.add(3.60,3.23,5.96), c.add(.24,2.15,-.1));
@@ -92,6 +103,16 @@ final class GraftingView {
 
   // Source sounds from the world, once at each event, independent of client frame rate.
   void cue(ServerPlayer player, WorkshopBlockEntity forge, int tick) {
+    if (operator != null && (!player.onGround() || player.position().distanceToSqr(operator) > .000001
+        || player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL))
+      throw new IllegalStateException("Lost Survival position during the stroke");
+    // One ordinary action-bar message when the jaws close. Let vanilla fade it.
+    if (tick == 6 && "1".equals(System.getenv("GRAFTING_LABEL"))) {
+      var process = forge.process();
+      var roll = ArtifactModifiers.read(process.donor).get(process.choice - 8);
+      var name = PickaxeTooltips.label(PickaxeTrait.byId(roll.id()));
+      AnvilWork.message(player, name + " T" + roll.tierRank() + " [" + roll.scaling() + "]");
+    }
     var sound = switch (tick) {
       case 6, 36 -> SoundEvents.LEVER_CLICK;
       case 9 -> SoundEvents.PISTON_EXTEND;

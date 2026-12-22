@@ -243,7 +243,7 @@ jobs:
         run: |
           if [ "$SIGHTLINE" = grafting_fortune ] || [ "$SIGHTLINE" = grafting_speed ]; then
             echo "GRAFTING_CYCLE=1" >> "$GITHUB_ENV"
-            echo "GRAFTING_HOVER=1" >> "$GITHUB_ENV"
+            echo "GRAFTING_LABEL=1" >> "$GITHUB_ENV"
             if [ "$SIGHTLINE" = grafting_speed ]; then echo "GRAFTING_SPEED=1" >> "$GITHUB_ENV"; fi
             SIGHTLINE=cinder_native
           fi
