@@ -2,6 +2,14 @@
 
 ## Pick up here
 
+**The unattended work is over. The next chat is a guided review.** Read [AGENTS.md](AGENTS.md), then use the [numbered checklist with in-game movies and screenshots](docs/review/workshop/README.md). Begin with **01 · Bell B and the temporary placement block** unless a later decision log exists. Show one item, state your judgment, and wait for the user before continuing. Record each decision. An OK on a design never grants merge permission.
+
+The [61-PR map](docs/review/workshop/branches.md) links each branch to its review numbers. The latest playable snapshot is [Workshop Preview 6.2.1 on #194](https://github.com/Stonewizzard/mod/pull/194), commit `e0440ec`. The handoff branch carries documentation only. Main was `9bd94d0` at handoff. Check for newer main changes before implementation. Do not merge the overlapping branches as a batch.
+
+Preserve unrequested designs, textures, interactions and mechanics. Require GPT-6.3 Astra with Ultra reasoning for texture work including review. Keep the geode workflow independent and reserve the sculk pyramid for another review. The earlier Spindle and Moonfall requests below are historical. Both have already been implemented on review branches.
+
+## Previous starting point before the animation pass
+
 **Next chat — multiblock animations.** Start from the latest `main`. The [combined gameplay build](https://github.com/Stonewizzard/mod/actions/runs/49896095499) at [`5b6f1e4`](https://github.com/Stonewizzard/mod/commit/5b6f1e4088f664e412a69b967371d7c6dc96d8c8) includes [geode work through #130](https://github.com/Stonewizzard/mod/pull/130), the [render distance fix](https://github.com/Stonewizzard/mod/pull/134) and [Moonfall’s final lighting and crescent](https://github.com/Stonewizzard/mod/pull/135). The next animation pass is open. Follow the player’s next batch. Leave the sculk pyramid for its own review.
 
 Read [AGENTS.md](AGENTS.md) first. Work through GitHub PRs and wait for an explicit merge request for each batch. Keep #101, #109 and #120 as historical review snapshots. Preserve unmarked parts, controls, costs and timing. Give candid feedback when a motion would hide the item, miss the point of contact or put a control out of reach. Earlier annotations used red for removal, blue for rework and green for loading. Follow each new caption first. Use **GPT‑6.3 Astra with Ultra reasoning** for any agent creating, editing, reviewing or troubleshooting textures.
@@ -223,4 +231,4 @@ Refresh the checkpoint, next decision and links when the project changes directi
 
 ## Copy into a new chat
 
-> We’re continuing Ancient Discoveries in Stonewizzard/mod. Start from the latest main and read AGENTS.md and the “Pick up here” section of HANDOFF.md first. This chat focuses on multiblock animations. Review the current in-game clips, follow my next batch, preserve everything I haven’t asked to change and be candid about my ideas. Show actual Minecraft clips and screenshots from matching angles. Keep the sculk pyramid and the background geode workflow separate. Use GitHub PRs and wait for me to request each merge.
+> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read AGENTS.md and HANDOFF.md on codex/workshop-review-handoff, then docs/review/workshop/README.md. Start at item 01 unless a decision log shows progress. Show one change at a time with actual in-game footage and your judgment. Wait for my feedback before advancing. No merges unless I explicitly request them.
