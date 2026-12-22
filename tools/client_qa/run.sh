@@ -57,6 +57,12 @@ if [[ "${CINDER_CONTACT:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = cinderstamp ]]; then
     patch -d build/cinder-contact -p1 --batch --fuzz=0 < tools/client_qa/cinder_extents.patch
     study_args=(--no-configuration-cache -I tools/client_qa/cinder_contact.init.gradle)
 fi
+if [[ "${BANK_NEIGHBORS:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
+    mkdir -p build/neighbors
+    cp -R src/main/java/. build/neighbors/
+    patch -d build/neighbors -p1 --batch --fuzz=0 < tools/client_qa/neighbors.patch
+    study_args=(--no-configuration-cache -I tools/client_qa/neighbors.init.gradle)
+fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
     mkdir -p build/bank-walk
     cp -R src/main/java/. build/bank-walk/

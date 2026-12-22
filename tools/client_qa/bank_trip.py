@@ -7,6 +7,9 @@ from workshops import finish_clip, record_clip, SPINDLE_TICKS
 
 
 def run(qa, process, chat, command, expect, capture, wait_for):
+    if os.environ.get('BANK_NEIGHBORS') == '1':
+        import neighbors
+        return neighbors.run(qa, process, chat, command, expect, capture, wait_for)
     if os.environ.get('BANK_WALK') == '1':
         import bank_walk
         return bank_walk.run(qa, process, chat, command, expect, capture, wait_for)
