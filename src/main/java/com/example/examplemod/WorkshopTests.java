@@ -582,33 +582,48 @@ public final class WorkshopTests extends GameTestInstance {
         heard.add(new Cue(sound, p.ticks));
     };
     NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
-    int contact = -1;
+    int pour = -1, contact = -1;
     try {
-      // Resume the saved melt two ticks before the ladle tips.
+      // Finish the last two melt ticks. No pour while the full ladle is still level.
+      if (pause) p.chill = 0;
       tick.run();
       tick.run();
-      if (pause) {
-        // Close just above the water, then skip from 45 to 42 remaining on restart.
-        for (int i = 0; i < 35; i++) tick.run();
-        p.chill = 0;
-        for (int i = 0; i < 3; i++) tick.run();
-        if (p.ticks != 45) throw h.assertionException("Closed valve must hold the tray");
-      }
-      p.chill = rate;
+      if (pause) for (int i = 0; i < 40; i++) tick.run();
+      if (p.phase != WorkshopProcess.QUENCH || p.ticks != 80 || !heard.isEmpty())
+        throw h.assertionException("The level Wyrm ladle must wait for the cold chain");
+      p.chill = pause ? 1 : rate;
       for (int i = 0; i < 80 && !p.finished(); i++) {
+        // Interrupt just before each threshold. Restart fast enough to skip the exact value.
+        if (pause && (p.ticks == 71 || p.ticks == 45)) {
+          int held = p.ticks;
+          p.chill = 0;
+          for (int j = 0; j < 3; j++) tick.run();
+          if (p.ticks != held || heard.size() != (held == 71 ? 0 : 1))
+            throw h.assertionException("Unexpected sound with the cold chain shut");
+          p.chill = rate;
+        }
         tick.run();
-        if (p.phase != WorkshopProcess.QUENCH || contact >= 0) continue;
+        if (p.phase != WorkshopProcess.QUENCH) continue;
         var pose = GuardianFoundryModel.pose(p.phase, 1 - (float)p.ticks / p.duration);
+        if (pour < 0 && pose.time() > 10.14F) {
+          pour = p.ticks;
+          if (pause) {
+            // Reload after the pour, then approach the second stop at single speed.
+            var save = be.getUpdateTag(level.registryAccess());
+            be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), save));
+            p.chill = 1;
+          }
+        }
         // The casting rests at Y=20 and the water surface is at Y=16.
-        if (20 - pose.dip() <= 16) contact = p.ticks;
+        if (contact < 0 && 20 - pose.dip() <= 16) contact = p.ticks;
       }
     } finally {
       NeoForge.EVENT_BUS.unregister(listener);
     }
-    if (!p.finished() || contact < 0 || !heard.equals(List.of(
-        new Cue(SoundEvents.BUCKET_EMPTY_LAVA, 80), new Cue(SoundEvents.FIRE_EXTINGUISH, contact),
+    if (!p.finished() || pour < 0 || contact < 0 || !heard.equals(List.of(
+        new Cue(SoundEvents.BUCKET_EMPTY_LAVA, pour), new Cue(SoundEvents.FIRE_EXTINGUISH, contact),
         new Cue(SoundEvents.FIRE_EXTINGUISH, 0))))
       throw h.assertionException("Wyrm pour, contact, release at rate " + rate + ", pause " + pause
-          + ", contact at " + contact + " remaining, heard " + heard);
+          + ", pour at " + pour + ", contact at " + contact + " remaining, heard " + heard);
   }
 }
