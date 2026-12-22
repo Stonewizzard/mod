@@ -300,7 +300,11 @@ final class WorkshopRoad implements Consumer<ServerTickEvent.Pre> {
     var to = focus;
     var ray = sample.get("mark").getAsString().equals("north") ? new Vec3(0,0,-1)
         : to == null ? Vec3.ZERO : to.subtract(local.getEyePosition()).normalize();
-    state.addProperty("roadAimed", !sample.get("turning").getAsBoolean() && local.getLookAngle().dot(ray) > .99999);
+    // Minecraft's sin/cos table does not guarantee an exactly unit-length look vector.
+    double alignment = local.getLookAngle().normalize().dot(ray);
+    state.addProperty("roadAlignment", alignment);
+    state.addProperty("roadAimed", !sample.get("turning").getAsBoolean()
+        && alignment > (sample.get("watch").getAsBoolean() ? .99995 : .99999));
     if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
       double distance = local.getEyePosition().distanceTo(hit.getLocation());
       state.addProperty("roadReach", distance);
