@@ -1,11 +1,30 @@
-"""Run two overlapping Survival repairs from one Willow deposit, then collect in reverse."""
+"""Exercise adjacent Survival repairs from one Willow deposit, including a funded repeat."""
 import json
+import os
 import time
 
 from workshops import finish_clip, record_clip, SPINDLE_TICKS
 
 
+def repeat_draws(qa):
+    # Read the actual submit branches. Only the drill, only its second active pass.
+    frames = []
+    for line in (qa / 'client.log').read_text(errors='replace').splitlines():
+        if 'NEIGHBOR_REPEAT ' in line:
+            tick, cover, y, target, silk, bare = line.split('NEIGHBOR_REPEAT ')[1].split()
+            assert float(cover) == 1 and (target, silk, bare) == ('true', 'true', 'false'), line
+            frames.append((float(tick), float(y)))
+    # The hammer close-up temporarily puts the drill outside the camera.
+    assert any(t < 10 and y == 18.75 for t, y in frames), frames[:5]
+    assert any(22 <= t <= 65 and y > 23 for t, y in frames), frames[:5]
+    assert any(t >= 160 and y == 18.75 for t, y in frames), frames[-5:]
+    return dict(frames=len(frames), first=frames[0], last=frames[-1], peakY=max(y for t, y in frames),
+                cover=1, silkDraws=len(frames), bareDraws=0)
+
+
 def run(qa, process, chat, command, expect, capture, wait_for):
+    funded = os.environ.get('BANK_FUNDED') == '1'
+    hammer_wear = 4 if funded else 12
     checkpoints = []
 
     def key(k):
@@ -15,25 +34,28 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         command('shop_bank_trip', mark=where)
         return expect(tripScene=where, tripReady=True, tripXP=27, tripSurvival=True, **fields)
 
-    def aim(where, hand):
-        return mark(where, tripAim=where, tripHand=hand, tripHud=True)
+    def aim(where, hand, hud=True):
+        return mark(where, tripAim=where, tripHand=hand, tripHud=hud)
 
     def click(button='3'):
         time.sleep(.4)
         process('xdotool', 'click', button)
 
-    def check(name, bank, drill, hammer, *, loose=0, pulse=0, **view):
+    def check(name, bank, drill, hammer, *, loose=0, pulse=0, repeat=False, **view):
         # Each pair names the expected wear and location. A positive integer
         # is a frozen repair clock. Live clocks can move between the two reads.
         common = dict(tripReady=True, tripRate=20, tripXP=27, tripLinked=True,
                       tripBank=bank, tripLoose=loose, tripPulse=pulse, tripShells=0)
         server = dict(survival=True)
+        if funded and drill[0] == 0:
+            server['originalSealAlive'] = False
         for tool, (wear, location) in [('drill', drill), ('hammer', hammer)]:
             sealed = location == 'sealed'
             running = location == 'running' or isinstance(location, int)
             common['tripShells'] += int(sealed)
             common[tool + 'Shells'] = int(sealed)
-            common[tool + 'Sealed'] = sealed
+            # A second pass carries the binding but has no attackable entity.
+            common[tool + 'Sealed'] = sealed or (repeat and tool == 'drill')
             common[tool + 'Phase'] = 2 if running else 0
             if location != 'running':
                 common[tool + 'Ticks'] = location if running else 0
@@ -43,13 +65,98 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             server[tool + 'Owner'] = True
             server[tool + 'Exact'] = True
             server[tool + 'Wear'] = wear
-        expect(**common, **view)
+        client = expect(**common, **view)
         checkpoint = 'check-' + name
         proof = mark(checkpoint, **view)['tripProof']
         for k, v in dict(common, **server, checkpoint=checkpoint).items():
             assert proof.get(k) == v, (name, k, v, proof)
+        if funded:
+            for tool in ('drill', 'hammer'):
+                if common[tool + 'Shells']:
+                    assert proof[tool + 'ShellId'] == client[tool + 'ShellId'], (name, proof)
         checkpoints.append(proof)
         return proof
+
+    def recover(tool, suffix, dropped, returned, *, active=False):
+        aim('shell' + suffix, 'empty', hud=not active)
+        click('1')
+        released = check('released-' + tool, 0, *dropped, repeat=active)
+        capture('neighbors-released-' + tool, .2)
+        process('xdotool', 'keydown', 'w')
+        try:
+            expect(**{tool + 'Inventory': 1, tool + 'Drops': 0})
+        finally:
+            process('xdotool', 'keyup', 'w')
+        collected = check('collected-' + tool, 0, *returned, repeat=active)
+        assert released['south'] > collected['south'], (released, collected)
+        return collected
+
+    def funded_repeat():
+        # Keep the first binding intact while starting the four-wear hammer next door.
+        mark('drill-view', tripFrozen=True)
+        mark('resume', tripFrozen=False)
+        initial = check('initial-seal', 3, (7, 'sealed'), (4, 'bed'))
+        old = initial['drillShellId']
+        aim('button-hammer', 'rod')
+        mark('hold', tripFrozen=True, tripAim='button-hammer')
+        click()
+        hammer = check('paid-hammer', 2, (7, 'sealed'), (0, SPINDLE_TICKS), tripFrozen=True)
+        # The bank can still pay for the drill. A busy hammer must leave those two XP alone.
+        before = expect(tripAim='button-hammer')['tripSwings']
+        click()
+        wait_for(lambda s: s.get('tripSwings', 0) > before, 'native hammer retry')
+        retry = check('hammer-retry', 2, (7, 'sealed'), (0, SPINDLE_TICKS), tripFrozen=True)
+        assert old == hammer['drillShellId'] == retry['drillShellId'] and retry['originalSealAlive'], retry
+
+        lead = mark('advance', tripFrozen=True)['tripLead']
+        assert lead in (112, 113), lead
+        remaining = SPINDLE_TICKS - lead
+        expect(hammerTicks=remaining)
+        aim('button', 'rod')
+        capture('neighbors-funded-control', .35)
+        click()
+        paid = check('paid-repeat', 0, (0, SPINDLE_TICKS), (0, remaining), repeat=True, tripFrozen=True)
+        assert paid['time'] - hammer['time'] == lead, (paid, hammer)
+        key(4)
+        mark('view', tripHand='empty', tripFrozen=True)
+        key('F1')
+        expect(tripHud=False, drillTicks=SPINDLE_TICKS, hammerTicks=remaining)
+        time.sleep(.6)
+
+        wave = qa / 'bank_trip.wav'
+        name = 'neighbors-funded'
+        with record_clip(qa, name, fps=24):
+            offset = wave.stat().st_size if wave.is_file() else 0
+            time.sleep(.5)
+            mark('resume', tripFrozen=False, tripHud=False)
+            wait_for(lambda s: 0 < s.get('drillTicks', 0) <= 146, 'lift wrapped drill', timeout=60)
+            moving = check('repeat-lift', 0, (0, 'running'), (0, 'running'), repeat=True, tripHud=False)
+            assert 0 < moving['hammerTicks'] == moving['drillTicks'] - lead, moving
+            capture('neighbors-funded-lift', 0)
+            sealed = check('hammer-seal', 0, (0, 'running'), (0, 'sealed'), repeat=True, tripHud=False)
+            assert 0 < sealed['drillTicks'] <= lead, sealed
+            recovered = recover('hammer', '-hammer', ((0, 'running'), (0, 'drop')),
+                                ((0, 'running'), (0, 'inventory')), active=True)
+            for step in (moving, sealed, recovered):
+                assert step['time'] - paid['time'] + step['drillTicks'] == SPINDLE_TICKS, step
+            mark('drill-view', tripHud=False, drillPhase=2, tripFrozen=False)
+            capture('neighbors-funded-return', .25)
+            final = check('new-seal', 0, (0, 'sealed'), (0, 'inventory'), tripHud=False)
+            assert len({old, sealed['hammerShellId'], final['drillShellId']}) == 3, (initial, sealed, final)
+            capture('neighbors-funded-landing', .55)
+            time.sleep(.45)
+        clip = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset, SPINDLE_TICKS)
+        key('F1')
+        recover('drill', '', ((0, 'drop'), (0, 'inventory')), ((0, 'inventory'), (0, 'inventory')))
+        mark('view', tripHud=True)
+        capture('neighbors-funded-recovered', .6)
+        report(name, lead, clip, draws=repeat_draws(qa))
+
+    def report(name, lead, clip, **extra):
+        result = {'pass': True, 'scope': 'bank_trip', 'route': name, 'lead': lead,
+                  'checkpoints': checkpoints, 'clips': {name: clip}, **extra}
+        (qa / 'result.json').write_text(json.dumps(result, indent=2))
+        print('BANK_NEIGHBORS_NATIVE_PASS', result, flush=True)
 
     key('Escape')
     expect(screen='InGame', windowWidth=1280, windowHeight=720)
@@ -60,7 +167,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     key(1)
     aim('bank', 'rod')
     click()
-    carried = (23, 'inventory'), (12, 'inventory')
+    carried = (23, 'inventory'), (hammer_wear, 'inventory')
     check('linked', 0, *carried)
     aim('lantern', 'rod')
     mark('orb', tripFrozen=True, tripAim='lantern', tripLoose=7)
@@ -74,16 +181,18 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     key(2)
     aim('bed', 'drill')
     click()
-    check('loaded-drill', 7, (23, 'bed'), (12, 'inventory'))
+    check('loaded-drill', 7, (23, 'bed'), (hammer_wear, 'inventory'))
     key(3)
     aim('bed-hammer', 'hammer')
     click()
-    check('loaded-both', 7, (23, 'bed'), (12, 'bed'))
+    check('loaded-both', 7, (23, 'bed'), (hammer_wear, 'bed'))
     key(1)
     aim('button', 'rod')
     mark('hold', tripFrozen=True, tripAim='button')
     click()
-    first = check('paid-drill', 3, (7, SPINDLE_TICKS), (12, 'bed'), tripFrozen=True)
+    first = check('paid-drill', 3, (7, SPINDLE_TICKS), (hammer_wear, 'bed'), tripFrozen=True)
+    if funded:
+        return funded_repeat()
     lead = mark('advance', tripFrozen=True)['tripLead']
     assert lead in (36, 37), lead
     remaining = SPINDLE_TICKS - lead
@@ -126,25 +235,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     capture('neighbors-empty-bank', .45)
     check('denied', 0, (7, 'sealed'), (0, 'sealed'), tripAim='button')
 
-    def recover(tool, suffix, dropped, returned):
-        aim('shell' + suffix, 'empty')
-        click('1')
-        released = check('released-' + tool, 0, *dropped)
-        capture('neighbors-released-' + tool, .2)
-        process('xdotool', 'keydown', 'w')
-        try:
-            expect(**{tool + 'Inventory': 1, tool + 'Drops': 0})
-        finally:
-            process('xdotool', 'keyup', 'w')
-        collected = check('collected-' + tool, 0, *returned)
-        assert released['south'] > collected['south'], (released, collected)
-
     key(4)
     recover('hammer', '-hammer', ((7, 'sealed'), (0, 'drop')), ((7, 'sealed'), (0, 'inventory')))
     recover('drill', '', ((7, 'drop'), (0, 'inventory')), ((7, 'inventory'), (0, 'inventory')))
     mark('view', tripHud=True)
     capture('neighbors-recovered', .6)
-    result = {'pass': True, 'scope': 'bank_trip', 'route': 'neighbors', 'lead': lead,
-              'checkpoints': checkpoints, 'clips': {'neighbors': clip}}
-    (qa / 'result.json').write_text(json.dumps(result, indent=2))
-    print('BANK_NEIGHBORS_NATIVE_PASS', result, flush=True)
+    report('neighbors', lead, clip)
