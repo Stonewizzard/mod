@@ -50,6 +50,16 @@ if [ "${CLIENT_QA_SCOPE:-}" = "excavation-specimen" ] || [ "${CLIENT_QA_SCOPE:-}
     printf '[wave]\nfile = %s\n' "$PWD/run/visual-qa/crunch.wav" > "$ALSOFT_CONF"
 fi
 study_args=()
+if [[ "${REALM_SEAT:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = realms_willow ]]; then
+    mkdir -p build/realm-seat
+    cp -R src/main/java/. build/realm-seat/
+    patch -d build/realm-seat -p1 --batch --fuzz=0 < tools/client_qa/realm_seat.patch
+    patch -d build/realm-seat -p1 --batch --fuzz=0 < tools/client_qa/realm_extents.patch
+    if [[ "${REALM_LIFT:-}" = flush ]]; then
+        patch -d build/realm-seat -p1 --batch --fuzz=0 < tools/client_qa/realm_endpoints.patch
+    fi
+    study_args=(--no-configuration-cache -I tools/client_qa/realm_seat.init.gradle)
+fi
 if [[ "${BANK_WALK:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = bank_trip ]]; then
     mkdir -p build/bank-walk
     cp -R src/main/java/. build/bank-walk/

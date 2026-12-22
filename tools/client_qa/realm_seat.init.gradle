@@ -1,0 +1,10 @@
+// Keep the two seeded offerings and close camera points out of the distribution.
+if (System.getenv('REALM_SEAT') != '1' || System.getenv('CLIENT_QA_SCOPE') != 'realms_willow' ||
+        gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Far Kingdoms offering study')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/realm-seat'])
+    }
+}
