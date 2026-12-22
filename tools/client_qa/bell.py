@@ -60,7 +60,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     mark('parts')
     clips = {}
     inspect = os.environ.get('BELL_STUMP') == '1'
-    shots = ('trim-tip', 'trim-bridge', 'rail-tip', 'rail-bridge') if inspect else ('front', 'side')
+    shots = ('trim-tip', 'trim-bridge', 'rail-tip', 'rail-bridge', 'reach-tip', 'reach-bridge') if inspect else ('front', 'side')
     checks = {}
     for slot, angle in enumerate(shots, 1):
         key(slot)
@@ -121,6 +121,19 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         clips[name] = finish_clip(qa, name, offset)
     result = {'pass': True, 'scope': 'bell', 'ticks': 168, 'clips': clips}
     if inspect:
-        result.update(route='stump', parts=checks)
+        contact = os.environ.get('BELL_CONTACT') == '1'
+        expected = {220: (6.1, -19.954148), 192: (6.54, -19.320908)} if contact else {
+            220: (6.476295, -19.116491), 192: (8.391406, -17.509522)}
+        active = {220: 0, 192: 0}
+        for line in (qa / 'client.log').read_text(errors='replace').splitlines():
+            if not line.startswith('STUMP_EDGE '):
+                continue
+            _, progress, bottom, _, vertices, z = map(float, line.split()[1:])
+            height, depth = expected[vertices]
+            assert abs(bottom - height) < .0001 and abs(z - depth) < .0001, line
+            if progress > 0:
+                active[int(vertices)] += 1
+        assert all(active.values()), active
+        result.update(route='stump', parts=checks, contact=contact, active=active)
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('BELL_NATIVE_PASS', result, flush=True)

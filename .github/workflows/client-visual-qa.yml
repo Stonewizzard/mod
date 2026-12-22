@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workshop: ${{ fromJSON(github.head_ref == 'codex/bell-stump' && '["bell"]' || github.head_ref == 'codex/workshop-continuity' && '["spindle","anvil-rear-slot","bank_trip","wash_archive","wyrm","wyrm_return","wyrm_gap","bank_walk","moonfall","moon_reentry","moon_after","cinderstamp","bell","realms_willow"]' || github.head_ref == 'codex/workshop-audition' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle","wash_archive","bell","cinderstamp","moonfall"]' || github.head_ref == 'codex/workshop-compatibility' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
+        workshop: ${{ fromJSON(github.head_ref == 'codex/bell-stump' && '["bell","bell_contact"]' || github.head_ref == 'codex/workshop-continuity' && '["spindle","anvil-rear-slot","bank_trip","wash_archive","wyrm","wyrm_return","wyrm_gap","bank_walk","moonfall","moon_reentry","moon_after","cinderstamp","bell","realms_willow"]' || github.head_ref == 'codex/workshop-audition' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle","wash_archive","bell","cinderstamp","moonfall"]' || github.head_ref == 'codex/workshop-compatibility' && '["bank_trip","realms_willow","array_swap","wyrm","moon_reentry","spindle"]' || github.head_ref == 'codex/workshop-combined-review' && '["bank_trip","wash_archive","realms_willow","wyrm","bell","cinderstamp","moonfall","moon_reentry","spindle"]' || '[""]') }}
         seed: ${{ fromJSON(github.head_ref == 'codex/survey-station' && '[20261213,20261217,20261219]' || '[20261213]') }}
     env:
       SURVEY_QA_SEED: ${{ matrix.seed }}
@@ -245,6 +245,7 @@ jobs:
       - name: Drive the actual Minecraft window
         timeout-minutes: 16
         env:
+          BELL_CONTACT: ${{ matrix.workshop == 'bell_contact' && '1' || '0' }}
           BELL_STUMP: ${{ github.head_ref == 'codex/bell-stump' && '1' || '0' }}
           QA_ARRAY_SWAP: ${{ matrix.workshop == 'array_swap' && 'both' || '' }}
           SPINDLE_CONTACT: ${{ matrix.workshop == 'spindle' && '1' || '0' }}
@@ -255,7 +256,7 @@ jobs:
           WYRM_GAP: ${{ matrix.workshop == 'wyrm_gap' && '1' || '0' }}
           WYRM_RETURN: ${{ (matrix.workshop == 'wyrm_return' || matrix.workshop == 'wyrm_gap') && '1' || '0' }}
           ARCHIVE_ENDPOINTS: ${{ github.head_ref == 'codex/workshop-continuity' && matrix.workshop == 'wash_archive' && '1' || '0' }}
-          CLIENT_QA_SCOPE: ${{ matrix.workshop == 'bank_walk' && 'bank_trip' || matrix.workshop == 'moon_after' && 'moon_reentry' || (matrix.workshop == 'wyrm_return' || matrix.workshop == 'wyrm_gap') && 'wyrm' || matrix.workshop == 'array_swap' && 'realms_willow' || matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
+          CLIENT_QA_SCOPE: ${{ matrix.workshop == 'bell_contact' && 'bell' || matrix.workshop == 'bank_walk' && 'bank_trip' || matrix.workshop == 'moon_after' && 'moon_reentry' || (matrix.workshop == 'wyrm_return' || matrix.workshop == 'wyrm_gap') && 'wyrm' || matrix.workshop == 'array_swap' && 'realms_willow' || matrix.workshop || github.head_ref == 'codex/edge-lesson' && 'hammer-edge' || env.CLIENT_QA_SCOPE }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEODRIVER: x11

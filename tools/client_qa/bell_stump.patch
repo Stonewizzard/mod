@@ -5,20 +5,22 @@
          player.getInventory().clearContent();
 -        for (int slot = 0; slot < 2; slot++)
 -          player.getInventory().setItem(slot, StrengthViseTests.target());
-+        for (int slot = 0; slot < 4; slot++)
++        for (int slot = 0; slot < 6; slot++)
 +          player.getInventory().setItem(slot, slot % 2 == 0 ? StrengthViseTests.target() : StrengthViseTests.donor());
          player.inventoryMenu.broadcastChanges();
        }
-@@ -147,4 +147,8 @@
+@@ -147,4 +147,10 @@
            case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
            case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
++          case "reach-tip", "reach-bridge" ->
++              RegionalVisualQa.look(player, base.add(0,1.62,3.4), base.add(0,1.12,.9));
 +          case "trim-tip", "trim-bridge" ->
 +              RegionalVisualQa.look(player, base.add(0,.56,2.75), base.add(0,.70,.98));
 +          case "rail-tip", "rail-bridge" ->
 +              RegionalVisualQa.look(player, base.add(1.50,.91,.70), base.add(0,.70,.98));
            case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
            default -> throw new IllegalArgumentException(mark);
-@@ -687,4 +691,16 @@
+@@ -687,4 +693,16 @@
    }
 
 +  private static JsonObject stumpPart(ItemStack stack) {
@@ -35,7 +37,7 @@
 +
    static void observe(Minecraft mc, JsonObject state) {
      if ("bell_place".equals(scene) && mc.player != null) {
-@@ -697,4 +713,6 @@
+@@ -697,4 +715,6 @@
      var p = be.process();
      if (be.kind() == WorkshopKind.BELL) {
 +      state.add("stumpSeat", stumpPart(p.target));
@@ -44,9 +46,10 @@
        state.addProperty("bellFacing", be.front().name());
 --- a/com/example/examplemod/client/BellRenderer.java
 +++ b/com/example/examplemod/client/BellRenderer.java
-@@ -35,4 +35,19 @@
-       poses.rotateDegrees(Axis.XP, 40);
-       poses.scale(16, 16, 16);
+@@ -31,8 +31,36 @@
+     parts.grove.submit(poses, collector, light);
+     if (target != null) {
++
 +      // Sample the submitted generated perimeter in model coordinates.
 +      // Full-face corners span the entire image including its empty margins.
 +      double a = Math.toRadians(40), c = Math.cos(a), s = Math.sin(a);
@@ -60,7 +63,24 @@
 +        if (Math.abs(height - bounds[0]) < .00001)
 +          bounds[3] = -15 + 16 * (v.y() * s + v.z() * c);
 +      });
++      // Isolated positions for these two specimens only. Each edge rests on the
++      // cut or the cord pad and also touches the bronze lip. Keep size and tilt.
++      float y = 12.16F, z = -15;
++      if ("1".equals(System.getenv("BELL_CONTACT"))) {
++        if (bounds[2] == 220) {
++          y = 11.783705F;
++          z = -15.837657F;
++        } else if (bounds[2] == 192) {
++          y = 10.308594F;
++          z = -16.811386F;
++        }
++      }
+       poses.pushPose();
+-      poses.translate(0, 12.16F, -15);
++      poses.translate(0, y, z);
+       poses.rotateDegrees(Axis.XP, 40);
+       poses.scale(16, 16, 16);
 +      System.out.println("STUMP_EDGE " + System.currentTimeMillis() + " " + progress + " "
-+          + bounds[0] + " " + bounds[1] + " " + (int)bounds[2] + " " + bounds[3]);
++          + (bounds[0]+y-12.16) + " " + (bounds[1]+y-12.16) + " " + (int)bounds[2] + " " + (bounds[3]+z+15));
        target.submit(poses, collector, 0xf000f0, OverlayTexture.NO_OVERLAY, 0);
        poses.popPose();
