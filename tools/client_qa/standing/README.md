@@ -25,3 +25,9 @@ The output is under `build/client-qa/`. Each take uses its own 24 fps capture an
 ## Follow-up on the two control views
 
 The focus branch runs the Cinderstamp and Far Kingdoms rows. It adds two experiments to the temporary source tree. The Cinderstamp camera turns between the donor and the controls over several server ticks, then checks the actual local aim before clicking. Far Kingdoms displays the finished item's realm while it remains on the plinth. The test waits an extra 1.3 seconds before pickup to examine the indicators and asserts that the real selector has reset to 0. These experiments are absent from a normal mod build.
+
+## Tracing the donor and the Moonfall charge
+
+With both `PLAYER_VIEW=1` and `FEED_STUDY=1`, the runner applies `feeds.patch` only to the disposable source copy after the standing instrumentation. The press keeps the low edge in the melt as the face tips to 45 degrees. The optics test traces the existing charge from the tray lens across the fork to the moving eyepiece. Neither change is active in the normal build.
+
+Compare the Cinderstamp upgrade before the first hammer blow, especially around ticks 9–11. Follow each Moonfall charge from the donor through both prism windows into its original socket. The two player routes above check actual controls. For still cameras with the HUD off, use the same two environment flags and either `CLIENT_QA_SCOPE=cinderstamp` or `CLIENT_QA_SCOPE=moonfall` with no stance flags. Those takes include half-speed contact checks and scripted camera moves. Use the earlier recordings from #166 and #164 for player height and #143 for the detail cameras.
