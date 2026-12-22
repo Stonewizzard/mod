@@ -1,0 +1,20 @@
+--- a/com/example/examplemod/client/WorkshopVisualQa.java
++++ b/com/example/examplemod/client/WorkshopVisualQa.java
+@@ -218,4 +218,6 @@
+       }
+       case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
++      case "reload_wet", "reload_dry", "reload_flow" -> new WyrmReloadProbe(player, at, mark);
++      case "distant" -> RegionalVisualQa.look(player, base.add(160, 12, 12), base.add(160, 12, 18));
+       case "away" -> RegionalVisualQa.look(player, base.add(0,3,12), base.add(0,3,18));
+       case "brake", "turn", "return_low" -> {
+@@ -688,4 +690,10 @@
+
+   static void observe(Minecraft mc, JsonObject state) {
++    if ("wyrm_distant".equals(scene) && mc.level != null && mc.player != null && at != null) {
++      state.addProperty("wyrmFar", mc.player.distanceToSqr(Vec3.atCenterOf(at)) > 140 * 140);
++      state.addProperty("wyrmAbsent", mc.level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4) == null
++          && mc.level.getBlockEntity(at) == null);
++      state.addProperty("wyrmFrozen", mc.level.tickRateManager().isFrozen());
++    }
+     if ("bell_place".equals(scene) && mc.player != null) {
+       state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit

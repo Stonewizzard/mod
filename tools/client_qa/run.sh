@@ -54,6 +54,10 @@ if [[ "${WYRM_TRACE:-}" = 1 && "${CLIENT_QA_SCOPE:-}" = wyrm ]]; then
     mkdir -p build/wyrm-trace
     cp -R src/main/java/. build/wyrm-trace/
     patch -d build/wyrm-trace -p1 --batch --fuzz=0 < tools/client_qa/wyrm_trace.patch
+    if [[ "${WYRM_RELOAD:-}" = 1 ]]; then
+        patch -d build/wyrm-trace -p1 --batch --fuzz=0 < tools/client_qa/wyrm_reload.patch
+        cp tools/client_qa/checks/WyrmReloadProbe.java build/wyrm-trace/com/example/examplemod/client/
+    fi
     study_args=(--no-configuration-cache -I tools/client_qa/wyrm_trace.init.gradle)
 fi
 ./gradlew "${study_args[@]}" runClientVisualQa >build/client-qa/client.log 2>&1 &
