@@ -453,6 +453,29 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         .findFirst().orElseThrow().Y;
   }
 
+  private void checkLava(int tick, String pose, boolean source, boolean target) {
+    // A sliver of contact can pass touchesFace while most of the fall overhangs the landing.
+    if (tick == 13) {
+      var fall = realmPath.stream().filter(b -> b.contains(-23.5F,20,0)).findFirst().orElseThrow();
+      if (realmPath.stream().noneMatch(b -> b.Y == fall.y && b.x <= fall.x && b.X >= fall.X
+          && b.z <= fall.z && b.Z >= fall.Z))
+        throw new IllegalStateException("Lava missed its landing on " + pose);
+    }
+    if (tick == 15 || tick == 18) {
+      boolean center = realmPath.stream().anyMatch(b -> b.contains(-20.5F,16.5F,0));
+      boolean edge = realmPath.stream().anyMatch(b -> b.contains(-20.5F,16.5F,1.5F));
+      if (!center || edge != (tick == 18))
+        throw new IllegalStateException("Lava failed to spread on " + pose);
+    }
+    if (tick == 22 || tick == 27 || tick == 32) {
+      boolean crest = realmPath.stream().anyMatch(b -> b.contains(-14.5F,17.75F,0));
+      if (crest != (tick != 27)) throw new IllegalStateException("Lost lava swell on " + pose);
+    }
+    boolean lifted = realmPath.stream().anyMatch(b -> b.contains(-.125F,17.25F,-.197F));
+    if (source != (tick <= 36) || target != (tick >= 28) || lifted != (tick >= 28))
+      throw new IllegalStateException("Nether transfer shifted contact on " + pose);
+  }
+
   // Both paths are drawn in order from their well towards the one displayed
   // component. They can detach from the well only after reaching the item.
   private void kingdoms() {
@@ -477,6 +500,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         if (!source && (!target || contact == 0))
           throw new IllegalStateException("Detached influence on " + pose);
         if (source && target) contact++;
+        if (choice == 0) checkLava(tick, pose, source, target);
       }
       if (contact < 5) throw new IllegalStateException("Brief or missing contact on " + name + " choice " + choice);
     }

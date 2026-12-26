@@ -432,28 +432,47 @@ final class DeepWorkshops {
     return f*f*(3-2*f);
   }
 
-  // The feed and the draining tail follow the same route. Five pixels from
-  // the pool to the lip, 4.5 down the fall, then 25 across the shelf and seal.
+  // Keep the existing release and contact clock. The stream clears the
+  // lowered rim, falls into the recess and spreads along the shelf.
   private void netherSpill(float t) {
-    // Drain the last two pixels inwards so the tip never overshoots the item.
     float tail = 33.5F*ease(t,.72F,.96F);
     float head = Math.min(34.5F*ease(t,.08F,.60F), 67-tail);
     m.material("lava_flow");
     if (head > 0 && tail < 5)
-      m.luminousEffect(0xffffff, -27+tail,22,-2, -27+Math.min(5,head),23,2);
+      m.luminousEffect(0xffffff, spillEdge(tail),22,-2, spillEdge(Math.min(5,head)),23,2);
     if (head > 5 && tail < 9.5F)
-      m.luminousEffect(0xffffff, -24,27-Math.min(head,9.5F),-2, -22,27-Math.max(tail,5),2);
-    // Follow the red paving down one step onto the inlaid socket. The flow
-    // reaches through the centre of the real component at (0,17,0).
+      m.luminousEffect(0xffffff, -24,fallHeight(head),-1.5F, -23,fallHeight(tail),1.5F);
+
+    // Carry the full footprint down to the paving before fanning out.
     float left = tail-33.5F, right = head-33.5F;
-    lavaBed(left,right, -24,-23,15);
-    lavaBed(left,right, -23,-10,16);
-    lavaBed(left,right, -10,1,15);
+    if (right > -24 && left < -23) {
+      float floor = 17.5F - 2.5F*Math.min(1,right+24);
+      m.luminousEffect(0xffffff, Math.max(left,-24),floor,-1.5F, -23,17.5F,1.5F);
+    }
+    // A narrow tongue arrives first. Follow it with two swells along
+    // the paving. Flatten both before the lava touches the offering.
+    float front = -23 + 65*(t-.30F);
+    for (int i=-23; i<1; i++) {
+      float x = Math.max(left,i), X = Math.min(right,i+1);
+      if (X <= x) continue;
+      float d = (x+X)*.5F;
+      float fill = ease(right-d,0,5)*ease(d-left,0,5);
+      float distance = Math.min(Math.abs(front-d),Math.abs(front-13-d));
+      float swell = 1-ease(distance,0,6);
+      float width = .75F + (1 + .25F*swell)*fill;
+      float top = 17.5F + ease(-d,1,5)*((.5F + .95F*swell)*fill - .85F);
+      m.luminousEffect(0xffffff, x,i < -10 ? 16 : 15,-width, X,top,width);
+    }
   }
 
-  private void lavaBed(float tail, float head, int start, int end, int y) {
-    float x = Math.max(tail,start), X = Math.min(head,end);
-    if (X > x) m.luminousEffect(0xffffff, x,y,-2, X,17.5F,2);
+  private static float spillEdge(float distance) {
+    // Keep the original speed through the gate, then gather at the lip.
+    return -27 + distance - .5F*Math.max(0,distance-3);
+  }
+
+  private static float fallHeight(float distance) {
+    float f = Math.clamp((distance-5)/4.5F,0F,1F);
+    return 22 - f*(1.5F + 3*f);
   }
 
   // The bright knot rises from the obsidian well and bends around the front
