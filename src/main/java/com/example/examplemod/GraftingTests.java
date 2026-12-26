@@ -7,7 +7,9 @@ import static com.example.examplemod.WorkshopProcess.*;
 import static com.example.examplemod.WorkshopProcessTests.*;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
+import com.mojang.authlib.GameProfile;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -19,12 +21,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 public final class GraftingTests {
@@ -235,8 +240,82 @@ public final class GraftingTests {
           && dropped.stream().anyMatch(e -> ItemStack.matches(e.getItem(), bridge)),
           "Breaking a running Engine returns exactly the two original parts");
       dropped.forEach(ItemEntity::discard);
+      mineController(h, pos, tip, bridge, result);
     } finally {
       level.removeBlock(pos, false);
+    }
+  }
+
+  // Mine the controller after reloading a paused or completed extraction.
+  private static void mineController(GameTestHelper h, BlockPos pos, ItemStack tip, ItemStack bridge,
+                                     ItemStack fortuneResult) {
+    var level = h.getLevel();
+    // GameTestHelper's mock reports Creative even after switching modes.
+    var miner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "EngineMiner"));
+    miner.setGameMode(GameType.SURVIVAL);
+    miner.snapTo(pos.getX() + .5, pos.getY(), pos.getZ() + 3.5);
+    check(h, miner.gameMode() == GameType.SURVIVAL && !miner.preventsBlockDrops(), "Survival mining");
+    var plan = WorkshopPattern.of(GRAFTING, 0);
+    var edge = pos.south().east(2);
+    var contents = new ItemStack(Items.DIAMOND, 3);
+    var area = new AABB(pos).inflate(4);
+    for (boolean paused : new boolean[] {true, false}) {
+      var be = WorkshopPattern.build(level, pos, Direction.SOUTH, GRAFTING, 0);
+      BarrelBlockEntity barrel = null;
+      try {
+        miner.setItemInHand(MAIN_HAND, tip.copy());
+        use(be, miner, TARGET, false);
+        miner.setItemInHand(MAIN_HAND, bridge.copy());
+        use(be, miner, DONOR, false);
+        use(be, miner, SELECT, false);
+        use(be, miner, PULL, false);
+        use(be, miner, PULL, true);
+        check(h, be.process().ticks == 50 && be.process().choice == 9, "Start Fortune before mining");
+        if (paused) {
+          tick(level, be, 20);
+          level.setBlockAndUpdate(edge, Blocks.BARREL.defaultBlockState());
+          if (!(level.getBlockEntity(edge) instanceof BarrelBlockEntity obstruction))
+            throw h.assertionException("Place the obstructing barrel");
+          barrel = obstruction;
+          barrel.setItem(0, contents.copy());
+          tick(level, be, 1);
+          be = (WorkshopBlockEntity) WorkshopBankTests.reload(h, be);
+          tick(level, be, 1);
+          check(h, !be.formed() && be.process().phase == TREAT && be.process().ticks == 30
+              && ItemStack.matches(be.process().target, tip) && ItemStack.matches(be.process().donor, bridge),
+              "An obstructed Engine keeps both inputs across reload");
+        } else {
+          tick(level, be, 50);
+          be = reload(h, be);
+          check(h, be.formed() && be.process().phase == IDLE && be.process().ticks == 0
+              && ItemStack.matches(be.process().target, fortuneResult) && be.process().donor.isEmpty(),
+              "A completed Engine keeps only the Fortune result across reload");
+        }
+        check(h, level.getEntitiesOfClass(ItemEntity.class, area).isEmpty() && miner.gameMode.destroyBlock(pos),
+            "Allow Survival mining of the loaded Engine controller");
+        use(be, miner, TARGET, false);
+        use(be, miner, DONOR, false);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+        check(h, level.getBlockEntity(pos) == null && be.process().target.isEmpty() && be.process().donor.isEmpty()
+            && miner.getInventory().isEmpty() && drops.size() == (paused ? 2 : 1)
+            && drops.stream().anyMatch(e -> ItemStack.matches(e.getItem(), paused ? tip : fortuneResult))
+            && (!paused || drops.stream().anyMatch(e -> ItemStack.matches(e.getItem(), bridge))),
+            "Controller mining releases only the saved stacks once, with no second claim");
+        for (var cell : plan.cells) {
+          var at = cell.at(pos, Direction.SOUTH);
+          if (paused && at.equals(edge))
+            check(h, level.getBlockEntity(at) == barrel && ItemStack.matches(barrel.getItem(0), contents),
+                "Mining the paused controller preserves the obstructing barrel and its contents");
+          else check(h, level.isEmptyBlock(at), "Engine cell left after mining at " + at);
+        }
+        drops.forEach(ItemEntity::discard);
+      } finally {
+        level.removeBlock(pos, false);
+        if (barrel != null) {
+          barrel.clearContent();
+          level.removeBlock(edge, false);
+        }
+      }
     }
   }
 
