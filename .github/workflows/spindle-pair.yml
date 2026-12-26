@@ -1,0 +1,57 @@
+name: Spindle Hollow multiplayer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/spindle-pair.yml'
+      - 'tools/spindle_pair/**'
+      - 'tools/pair_qa/**'
+permissions:
+  contents: read
+concurrency:
+  group: spindle-pair-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  two-clients:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/workshop-continuity') ||
+      (github.head_ref == 'codex/workshop-continuity' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare isolated NeoForge test classes and launch arguments
+        run: ./gradlew --no-daemon --no-configuration-cache -I tools/spindle_pair/prepare.gradle prepareSpindlePair
+      - name: Install X11 and software graphics for the two Minecraft clients
+        run: |
+          for mirrors in /etc/apt/apt-mirrors*.txt; do
+            if [ -f "$mirrors" ]; then
+              printf '%s\n' 'https://archive.ubuntu.com/ubuntu' | sudo tee "$mirrors" >/dev/null
+            fi
+          done
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install --no-install-recommends -y xvfb xauth ffmpeg mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libxkbcommon-x11-0 libxcursor1 libxinerama1 libxi6 libxrandr2 libasound2t64
+      - name: Cancel the restored release once, retry and race four fresh seals
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+          ALSOFT_DRIVERS: 'null'
+          SDL_VIDEODRIVER: x11
+          SDL_VIDEO_FORCE_EGL: '1'
+        run: |
+          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --veto
+          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' python3 tools/spindle_pair/run.py --record --repeat-releases
+      - name: Upload paired recordings, process logs and verification summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spindle-hollow-multiplayer
+          path: build/spindle-pair-results/
+          retention-days: 7

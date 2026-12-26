@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
-/** One continuous Survival forge session, with a native item save between each refit. */
+/** Refit a worn Survival pickaxe, reloading the anvil between the two strikes at each socket. */
 public final class FittingTests extends GameTestInstance {
   private static final List<AnvilSlot> COPPER =
       List.of(WEST_INNER, NORTH_INNER, EAST_INNER, SOUTH_INNER, SOUTH_OUTER);
@@ -63,7 +63,11 @@ public final class FittingTests extends GameTestInstance {
   public void run(GameTestHelper h) {
     checkSourceRates(h);
     var level = h.getLevel();
-    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    // The six-block no-spill check reaches past an 8-block plot. Keep the entire
+    // search volume above the ground fixtures and below the canopy.
+    var pos = h.absolutePos(new BlockPos(3, 104, 3));
+    check(h, level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6)).isEmpty(),
+        "Fitting bench must start with no unrelated drops nearby");
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.snapTo(pos.getX() + 5, pos.getY() + 2, pos.getZ() + 5);
@@ -111,6 +115,7 @@ public final class FittingTests extends GameTestInstance {
     for (int i = 1; i <= 4; i++) bench.hit(i == 4);
     var other = h.makeMockServerPlayerInLevel();
     other.setGameMode(GameType.SURVIVAL);
+    other.snapTo(pos.getX() - 2, pos.getY() + 1, pos.getZ() + .5);
     other.setItemInHand(MAIN_HAND, new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get()));
     check(h, !AnvilWork.strike(anvil, other, MAIN_HAND) && other.getMainHandItem().getDamageValue() == 0,
         "A second player cannot forge against a completed tool");
@@ -141,24 +146,33 @@ public final class FittingTests extends GameTestInstance {
     anvil.takeInput(NORTH_INNER);
     anvil.takeInput(CENTER);
 
+    var originalParts = parts.stream().map(ItemStack::copy).toList();
+    player.giveExperiencePoints(27);
     var inventory = player.getInventory();
     for (int i = 1; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
     for (int i : new int[] {1, 2, 3, 4, 0}) {
+      int destination = i + 1; // Leave each returned part in the inventory for all subsequent swaps.
       var incoming = ComponentWorkTests.natural(CreativePickaxeParts.FINDS.get(i), 87, 2, 407 + i);
       incoming.set(DataComponents.CUSTOM_NAME, Component.literal("Survey source " + i));
+      var expected = PickaxeRefit.swap(level.registryAccess(), tool, incoming);
+      check(h, expected != null, "A refit without interruption must be possible for slot " + i);
       anvil.placeInput(NORTH_INNER, incoming);
       anvil.placeInput(CENTER, tool);
       bench.refuse("A full inventory blocks refitting");
-      inventory.setItem(1, ItemStack.EMPTY);
+      inventory.setItem(destination, ItemStack.EMPTY);
       bench.hit(false);
-      check(h, inventory.getItem(1).isEmpty(), "No early part return");
-      inventory.setItem(1, new ItemStack(Items.STONE, 64));
+      bench = bench.reloadRefit(tool, incoming, i);
+      anvil = bench.anvil();
+      check(h, inventory.getItem(destination).isEmpty(), "No early part return");
+      inventory.setItem(destination, new ItemStack(Items.STONE, 64));
       bench.refuse("Recheck the return slot at impact");
-      inventory.setItem(1, ItemStack.EMPTY);
+      inventory.setItem(destination, ItemStack.EMPTY);
       bench.hit(true);
       tool = bench.collect();
+      check(h, ItemStack.matches(expected.tool(), tool),
+          "The resumed refit must match the uninterrupted tool, including maximum durability, in slot " + i);
       var outgoing = parts.set(i, incoming);
-      check(h, ItemStack.matches(outgoing, inventory.getItem(1))
+      check(h, ItemStack.matches(outgoing, inventory.getItem(destination))
               && inventory.countItem(outgoing.getItem()) == 1
               && inventory.countItem(tool.getItem()) == 0,
           "Return exactly the previous stack in slot " + i);
@@ -169,9 +183,13 @@ public final class FittingTests extends GameTestInstance {
                   .equals(tool.get(DataComponents.CUSTOM_DATA).copyTag().getCompoundOrEmpty(PickaxeProgression.KEY)),
           "Keep wear, enchantments, name, levels, ascension and XP");
       checkRolls(h, tool, parts);
-      inventory.setItem(1, new ItemStack(Items.STONE, 64));
     }
-    check(h, anvil.storedExperience() == 76 && player.getMainHandItem().getDamageValue() == 24
+    for (int i = 0; i < originalParts.size(); i++)
+      check(h, ItemStack.matches(originalParts.get(i), inventory.getItem(i + 1)),
+          "Keep every original part and its provenance through all five refits, slot " + i);
+    check(h, anvil.storedExperience() == 76 && AnvilExperience.available(player) == 27,
+        "Spend 24 bank XP across the whole forge session and keep the player's 27 XP");
+    check(h, player.getMainHandItem().getDamageValue() == 24
             && level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6)).isEmpty(),
         "Ten fitting hits, four assembly hits, ten refit hits, no spilled stacks");
     // Each named incoming stack can still be detached after all subsequent refits.
@@ -286,6 +304,23 @@ public final class FittingTests extends GameTestInstance {
               && anvil.storedExperience() == xp - 1
               && player.getMainHandItem().getDamageValue() == wear + 1,
           "A same-tick second hit cannot duplicate progress or cost");
+    }
+
+    Bench reloadRefit(ItemStack tool, ItemStack incoming, int slot) {
+      var level = h.getLevel();
+      var registry = level.registryAccess();
+      int bank = anvil.storedExperience();
+      var loaded = BlockEntity.loadStatic(anvil.getBlockPos(), anvil.getBlockState(),
+          anvil.saveWithFullMetadata(registry), registry);
+      if (!(loaded instanceof AncientAnvilBlockEntity restored))
+        throw h.assertionException("Reload the anvil during refit of slot " + slot);
+      level.setBlockEntity(restored);
+      check(h, restored.work() == 1 && restored.inputCount() == 2 && restored.output().isEmpty()
+              && ItemStack.matches(tool, restored.input(CENTER))
+              && ItemStack.matches(incoming, restored.input(NORTH_INNER))
+              && restored.storedExperience() == bank,
+          "Restore the worn pickaxe, replacement, paid work and bank before refitting slot " + slot);
+      return new Bench(h, restored, player);
     }
 
     ItemStack collect() {

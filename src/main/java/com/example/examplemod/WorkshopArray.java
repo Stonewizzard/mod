@@ -30,6 +30,8 @@ public final class WorkshopArray {
     var p = be.process();
     if (p.ticks > 0) return "Wait for the runes to settle";
     var held = player.getItemInHand(hand);
+    if (p.cocoon && (port == WorkshopPort.TARGET || !worn(p.target)))
+      return cocoonHint(p.target);
     // Recovery stays possible if a player rearranged the array around a tool.
     if (port == WorkshopPort.TARGET && held.isEmpty() && !p.target.isEmpty()) {
       var tool = p.target;
@@ -76,10 +78,17 @@ public final class WorkshopArray {
     return (wear + WEAR_PER_XP - 1) / WEAR_PER_XP;
   }
 
+  static String cocoonHint(ItemStack tool) {
+    int remaining = tool.getDamageValue();
+    return remaining == 0
+        ? "Fully repaired • Hit the center cocoon to collect"
+        : remaining + " wear left • Hit center to collect • Use rod on right to mend again";
+  }
+
   private static String quote(WorkshopBlockEntity be, ItemStack tool) {
     int wear = Math.min(tool.getDamageValue(), MEND_LIMIT);
     String instruction = be.layout() == WorkshopPattern.SPINDLE
-        ? "Use the linked rod on the cocoon’s blue button" : "Pull with a linked rod";
+        ? "Use the linked rod on the right cocoon" : "Pull with a linked rod";
     return WorkshopPattern.arrayName(be.layout()) + " • " + instruction + " • +" + wear + " durability for " + cost(wear) + " XP";
   }
 
@@ -96,11 +105,13 @@ public final class WorkshopArray {
         && p.target == tool && worn(tool) && tool.getDamageValue() == before && p.ticks == 0))
       return "Need " + price + " XP • " + link.status(player);
     p.target = result;
+    if (p.cocoon) be.clearShell();
     pulse(be, player.level());
-    return "Restored " + wear + " durability • Spent " + price + " XP"
-        + (result.getDamageValue() == 0 ? " • Fully repaired"
-            : be.layout() == WorkshopPattern.SPINDLE ? " • Tap the cocoon again or take the tool"
-            : " • Pull again or take the tool");
+    String status = "Restored " + wear + " durability • Spent " + price + " XP";
+    if (result.getDamageValue() == 0) status += " • Fully repaired";
+    if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()))
+      return status + " • Hit center when ready";
+    return result.getDamageValue() == 0 ? status : status + " • Pull again or take the tool";
   }
 
   // Native orbs can merge. getValue() names one member. Reject an unreadable count
@@ -144,10 +155,29 @@ public final class WorkshopArray {
     return "Banked " + amount + " XP • " + link.status(player);
   }
 
+  private static int action(int layout) {
+    return layout % 2 + 1; // Even layouts deposit XP, odd layouts repair a tool.
+  }
+
+  /** A rebuilt rune keeps its cooldown. Only the matching array performs the motion. */
+  public static int visiblePhase(int layout, int phase) {
+    return phase == action(layout) ? phase : WorkshopProcess.IDLE;
+  }
+
+  /** A paid loom repair can migrate with only its original 24 ticks left.
+   * Play the matching tail of the Hollow's motion without changing the saved deadline. */
+  public static int motionDuration(WorkshopBlockEntity be) {
+    var p = be.process();
+    if (p.duration == PULSE && p.phase == 2 && SpindlePose.appliesTo(be.kind(), be.layout(), be.design()))
+      return SpindlePose.DURATION;
+    return p.duration;
+  }
+
   private static void pulse(WorkshopBlockEntity be, ServerLevel level) {
     var p = be.process();
-    p.phase = be.layout() % 2 + 1;
-    p.duration = p.ticks = PULSE;
+    p.phase = action(be.layout());
+    p.duration = p.ticks = SpindlePose.appliesTo(be.kind(), be.layout(), be.design())
+        ? SpindlePose.DURATION : PULSE;
     level.playSound(null, be.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME,
         SoundSource.BLOCKS, .8F, be.layout() % 2 == 0 ? .8F : 1.4F);
   }
@@ -156,7 +186,13 @@ public final class WorkshopArray {
   public static boolean tick(WorkshopBlockEntity be, ServerLevel level) {
     var p = be.process();
     if (p.ticks <= 0) return false;
-    if (--p.ticks == 0) p.phase = p.duration = 0;
+    if (--p.ticks == 0) {
+      if (p.phase == 2 && !p.target.isEmpty() && SpindlePose.appliesTo(be.kind(), be.layout(), be.design())) {
+        p.cocoon = true;
+        be.restoreShell(level);
+      }
+      p.phase = p.duration = 0;
+    }
     return true;
   }
 }

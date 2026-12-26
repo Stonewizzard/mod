@@ -1,0 +1,24 @@
+// Explicit -I only. Isolate these development-only event subscribers from normal builds.
+import groovy.json.JsonOutput
+
+gradle.beforeProject { project ->
+    if (project != project.rootProject) return
+    project.layout.buildDirectory.set(project.file("build/spindle-pair-test"))
+    project.afterEvaluate {
+        project.sourceSets.main.java.srcDir("tools/spindle_pair/java")
+        project.tasks.register("prepareSpindlePair") {
+            dependsOn "classes", "prepareClientRun", "prepareServerRun"
+            doLast {
+                def launches = [:]
+                ["Client", "Server"].each { type ->
+                    def launch = project.tasks.getByName("run" + type)
+                    def vm = launch.jvmArgs + launch.jvmArgumentProviders.collectMany { it.asArguments().toList() }
+                    def program = launch.args + launch.argumentProviders.collectMany { it.asArguments().toList() }
+                    def paths = project.files(launch.classpath, launch.classpathProvider).asPath
+                    launches[type] = vm + ["-cp", paths, launch.mainClass.get()] + program
+                }
+                project.layout.buildDirectory.file("launches.json").get().asFile.text = JsonOutput.toJson(launches)
+            }
+        }
+    }
+}

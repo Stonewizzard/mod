@@ -1,0 +1,9 @@
+// Only compile the two frozen camera tests with pose tracing.
+if (System.getenv('MOON_MATCH') != '1' || gradle.startParameter.taskNames != ['runClientVisualQa']) {
+    throw new GradleException('Use only with the Moonfall return test')
+}
+rootProject { project ->
+    project.plugins.withId('java') {
+        project.sourceSets.main.java.setSrcDirs(['build/moon-probe'])
+    }
+}

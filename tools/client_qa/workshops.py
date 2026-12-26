@@ -1,26 +1,116 @@
-"""Native inputs only. Check inventory, valve phases and grade while recording the still and other workshops."""
+"""Check live workshop operations from fixed cameras and through native player inputs."""
+from array import array
 from contextlib import contextmanager
 import json
 import os
 import subprocess
 import time
 
+SPINDLE_TICKS = 180
+
+
+def finish_clip(video, wave, offset, duration=0, fps=24):
+    # OpenAL finalizes the WAV header at shutdown. Use only the PCM recorded during
+    # this shot and apply one constant gain to the entire mix, preserving dynamics.
+    gain = None
+    if offset:
+        with wave.open('rb') as stream:
+            stream.seek(offset)
+            pcm = stream.read()
+        peak = max(map(abs, array('h', pcm)), default=0)
+        if peak:
+            gain = min(128, 17000 / peak)
+            mixed = video.with_suffix('.mixed.mp4')
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(video),
+                            '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', 'pipe:0',
+                            '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                            '-af', f'volume={gain},apad', '-shortest', '-movflags', '+faststart',
+                            '-y', str(mixed)], input=pcm, check=True)
+            mixed.replace(video)
+    streams = json.loads(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,width,height,duration,r_frame_rate,channels',
+        '-of', 'json', str(video)]))['streams']
+    image = next(s for s in streams if s['codec_type'] == 'video')
+    assert (image['width'], image['height'], image['r_frame_rate']) == (1280, 720, f'{fps}/1'), streams
+    assert float(image['duration']) >= duration / 20, streams
+    return {'streams': streams, 'gain': gain}
+
 
 @contextmanager
-def record_clip(qa, name='workshop-temple'):
+def record_clip(qa, name='workshop-temple', fps=12, *, duration=0):
     """Record the live window during an interaction, without replaying the whole session."""
     video = qa / 'captures' / (name + '.mp4')
+    # These routes share this recorder and have no per-shot audio pass.
+    scope = os.environ.get('CLIENT_QA_SCOPE')
+    wave = qa / f'{scope}.wav' if scope in ('spindle', 'moonfall', 'moon_reentry', 'cinderstamp') else None
+    clip = {}
     with subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-f', 'x11grab',
-                           '-video_size', '1280x720', '-framerate', '12', '-i', os.environ['DISPLAY'],
+                           '-video_size', '1280x720', '-framerate', str(fps), '-i', os.environ['DISPLAY'],
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-y', str(video)],
                           stdin=subprocess.PIPE) as recorder:
+        offset = wave.stat().st_size if wave and wave.is_file() else 0
         try:
-            yield
+            yield clip
         finally:
             recorder.communicate(b'q')
     if recorder.returncode != 0:
         raise RuntimeError('Could not save ' + name)
+    if wave and offset:
+        clip.update(finish_clip(video, wave, offset, duration=duration, fps=fps))
+
+
+def mend(command, expect, role, repeat=False):
+    command('shop_spindle_mend')
+    expect(shopTool=role, shopWear=0 if repeat else 5, shopPhase=2,
+           shopCocoon=repeat, shopShells=0, shopDuration=SPINDLE_TICKS)
+
+
+def wrapped(expect, role, wear=5):
+    expect(shopTool=role, shopWear=wear, shopPhase=0, shopTicks=0, shopDuration=0,
+           shopCocoon=True, shopShells=1, shopDrops=0)
+
+
+def break_shell(command, expect, role, wear=5, punch=None):
+    # The repeated repair ends with a real mouse click aimed at the cocoon.
+    # Fixed-camera shots use a server-side punch to keep the tool in frame.
+    wrapped(expect, role, wear)
+    time.sleep(.9)
+    if punch:
+        expect(shopAimShell=True, shopHandEmpty=True)
+        punch()
+    else:
+        command('shop_spindle_break')
+    expect(shopTarget=False, shopCocoon=False, shopShells=0, shopPhase=0,
+           shopDrops=1, shopDropCount=1, shopDropTool=role, shopDropWear=wear)
+    time.sleep(1.15)
+
+
+def clear_drop(command, expect):
+    command('shop_spindle_clear')
+    expect(shopScene='shop_spindle_clear', shopDrops=0, shopTarget=False)
+
+
+def gallery_cycle(qa, command, expect, number, letter):
+    # Keep the camera fixed while the integrated server runs the operation.
+    if number == 9:
+        command('shop_spindle_drill')
+        expect(shopTool=1, shopWear=21, shopPhase=0)
+    with record_clip(qa, f'workshop-live-{number}{letter}'):
+        time.sleep(.45)
+        if number == 9:
+            mend(command, expect, 1)
+            break_shell(command, expect, 1)
+        else:
+            command('shop_gallery_cycle')
+            expect(shopScene='shop_gallery_cycle', shopPhase=1 if number == 8 else 5)
+            expect(shopPhase=0)
+        time.sleep(.25)
+    if number == 9:
+        clear_drop(command, expect)
+    elif number != 8:
+        command('shop_gallery_cycle')
+        expect(shopTarget=False, shopPhase=0)
 
 
 def gallery(qa, process, command, expect, capture):
@@ -43,16 +133,7 @@ def gallery(qa, process, command, expect, capture):
                 if second:
                     continue
                 if number in (3, 4, 8, 9):
-                    # Keep the camera fixed while the integrated server runs the operation.
-                    with record_clip(qa, f'workshop-live-{number}{letter}'):
-                        time.sleep(.45)
-                        command('shop_gallery_cycle')
-                        expect(shopScene='shop_gallery_cycle', shopPhase={8: 1, 9: 2}.get(number, 5))
-                        expect(shopPhase=0)
-                        time.sleep(.25)
-                    if number != 8:
-                        command('shop_gallery_cycle')
-                        expect(shopTarget=False, shopPhase=0)
+                    gallery_cycle(qa, command, expect, number, letter)
                 elif number == 6:
                     command('shop_river')
                     expect(shopScene='shop_river', shopFormed=True)
@@ -86,7 +167,97 @@ def gallery(qa, process, command, expect, capture):
         process('xdotool', 'key', 'F1')
 
 
-def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False):
+def spindle(qa, key, chat, command, expect, capture, wait_for, prepared, process, quick=False, contact=False):
+    if not prepared:
+        # Match the Builder gallery's normal-speed camera on the same superflat grass.
+        chat('gamemode spectator')
+        chat('tp @s 60.5 ~4 8 180 14')
+        command('shop_gallery', index=25, second=False)
+        expect(shopScene='gallery_25_false', shopFormed=True, shopLayout=11, shopDesign=1)
+        key('F1')
+        try:
+            time.sleep(3.1)
+            gallery_cycle(qa, command, expect, 9, 'B')
+        finally:
+            key('F1')
+
+    def film(angle, tools, fps):
+        def snapshot(tick, label):
+            # Account for state polling and window presentation, especially at 20 TPS.
+            remaining = SPINDLE_TICKS - tick + (2 if angle == 'view' else 1)
+            wait_for(lambda s: s.get('shopPhase') == 2 and 0 < s.get('shopTicks', 0) <= remaining,
+                     label)
+            capture('workshop-' + label, .035)
+
+        command('shop_spindle_' + angle)
+        expect(shopScene='shop_spindle_' + angle, shopFormed=True)
+        for role, tool in enumerate(tools, 1):
+            command('shop_spindle_' + tool)
+            expect(shopTool=role, shopWear=21, shopPhase=0)
+            name = f'spindle-{tool}-{angle}'
+            detail = angle in ('low', 'profile')
+            if detail:
+                expect(shopTps=10, shopHudHidden=True, shopTarget=True, shopCocoon=False, shopShells=0)
+                capture('workshop-' + name + '-seated', .75)
+            with record_clip(qa, 'workshop-live-' + name, fps):
+                time.sleep(.55)
+                mend(command, expect, role)
+                if detail:
+                    snapshot(22, name + '-lift')
+                if tool == 'drill':
+                    snapshot(46, 'spindle-pull-' + angle)
+                snapshot(77, name)
+                if detail:
+                    # The hooks transfer their load from the bare shaft to the binding around tick 94.
+                    snapshot(94, name + '-binding')
+                expect(shopTool=role, shopWear=5, shopPhase=2)
+                if tool == 'drill':
+                    snapshot(110, 'spindle-wrap-' + angle)
+                    if angle == 'front':
+                        snapshot(158, 'spindle-landing')
+                if detail or tool == 'drill':
+                    wrapped(expect, role)
+                    label = name + '-landed' if detail else 'spindle-shell-' + angle
+                    capture('workshop-' + label, .12)
+                break_shell(command, expect, role)
+            clear_drop(command, expect)
+
+    def repeat_repair():
+        command('shop_spindle_collect')
+        expect(shopScene='shop_spindle_collect', shopFormed=True, shopHandEmpty=True)
+        command('shop_spindle_drill')
+        expect(shopTool=1, shopWear=21, shopPhase=0)
+        mend(command, expect, 1)
+        wrapped(expect, 1)
+        expect(shopAimShell=True)
+        with record_clip(qa, 'workshop-live-spindle-repeat', 24):
+            time.sleep(1)
+            mend(command, expect, 1, repeat=True)
+            break_shell(command, expect, 1, wear=0, punch=lambda: process('xdotool', 'click', '1'))
+            capture('workshop-spindle-released', .04)
+        clear_drop(command, expect)
+
+    key('F1')
+    try:
+        film('view', ('drill',), 24)
+        # Slow only the disposable world's clock for the contact checks.
+        chat('tick rate 10')
+        try:
+            tools = ('drill',) if quick else ('drill', 'brush', 'hammer')
+            for angle in ('front', 'side'):
+                film(angle, tools, 12)
+            if contact:
+                for angle in ('low', 'profile'):
+                    film(angle, tools, 12)
+        finally:
+            chat('tick rate 20')
+        if not quick:
+            repeat_repair()
+    finally:
+        key('F1')
+
+
+def run(qa, process, native_chat_command, command, expect, capture, wait_for, prepared=False, spindle_only=False):
     def key(k):
         process('xdotool', 'key', str(k))
 
@@ -126,6 +297,13 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         key('Escape')
         expect(screen='InGame')
         native_chat_command('time set noon')
+    quick = spindle_only and os.environ.get('SPINDLE_QUICK') == '1'
+    contact = spindle_only and os.environ.get('SPINDLE_CONTACT') == '1'
+    spindle(qa, key, native_chat_command, command, expect, capture, wait_for, prepared, process, quick, contact)
+    if spindle_only:
+        (qa/'result.json').write_text(json.dumps({'pass': True, 'scope': 'spindle', 'quick': quick,
+                                                  'contact': contact, 'repairTicks': SPINDLE_TICKS}))
+        return
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     if prepared:
         command('shop_spindle_walk')
@@ -369,6 +547,80 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
         'distillate': 3, 'tier': 'T6 to T3', 'walkedToSpindle': prepared, 'templeClimbed': prepared, 'shrineStyles': 3 if prepared else 0, 'layouts': 9, 'gallery': prepared, 'ironPress': 'A to S', 'guardianConnector': 1}))
 
 
+def cinderstamp(qa, process, native_chat_command, command, expect, capture, wait_for):
+    """Keep one forge and run the same upgrade, annulment and extraction as WorkshopProcessTests."""
+    clips = []
+
+    def use(where, slot=None):
+        if slot:
+            process('xdotool', 'key', str(slot))
+        command(where)
+        expect(shopScene=where, shopHit=True, shopHandCount=int(slot is not None))
+        # Allow for the four-tick use cooldown, even during the half-speed takes.
+        time.sleep(.7)
+        process('xdotool', 'click', '3')
+        # Keep the crosshair on the socket until the server acknowledges the click.
+        expect(shopHandEmpty=slot is not None)
+
+    def take(operation, view, tps, tick, choice, before, after):
+        name = f'cinderstamp-{operation}-{tps}tps'
+        camera = 'shop_cinder_' + view
+        command(camera)
+        loaded = dict(shopTargetCount=1, shopDonorCount=int(choice != 16), shopChoice=choice)
+        expect(shopScene=camera, shopHudHidden=True, shopTps=tps, shopPhase=0, shopRolls=before,
+               shopHandEmpty=True, **loaded)
+        time.sleep(.5)
+        with record_clip(qa, name, fps=24):
+            time.sleep(.8)
+            command('shop_cinder_confirm')
+            # Annulment commits immediately. Donor operations keep both original stacks until idle.
+            active = dict(shopPhase=5, shopRolls=after if choice == 16 else before, **loaded)
+            expect(shopScene='shop_cinder_confirm', **active)
+            remaining = 50 - tick + (2 if tps == 20 else 1)  # Allow for polling and presentation.
+            wait_for(lambda s: s.get('shopPhase') == 5 and s['shopTicks'] <= remaining, name)
+            capture(name, .025)
+            expect(**active)
+            result = dict(shopTier=3, shopGrade='A') if choice == 0 else {}
+            expect(shopPhase=0, shopTicks=0, shopTargetCount=1, shopDonorCount=0, shopChoice=16,
+                   shopRolls=after, **result)
+            time.sleep(.85)
+        use('shop_target')
+        expect(shopTargetCount=0, shopDonorCount=0, shopHandCount=1, shopHandRolls=after)
+        clips.append(dict(clip=name, choice=choice, rollsCollected=after))
+        print(f'{name} complete', flush=True)
+
+    process('xdotool', 'key', 'Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    command('shop_cinder')
+    expect(shopScene='shop_cinder', shopKind='TRANSFER', shopFormed=True, shopLayout=1, shopDesign=0)
+    process('xdotool', 'key', 'F1')
+    try:
+        if os.environ.get('CINDER_CONTACT') == '1':
+            import cinder_contact
+            return cinder_contact.run(qa, use, command, expect, capture, wait_for)
+        for slot, view, tick in ((1, 'view', 18), (3, 'oblique', 30), (5, 'side', 39)):
+            use('shop_target', slot)
+            expect(shopTargetCount=1, shopTier=6, shopGrade='A', shopHandEmpty=True)
+            use('shop_cup', slot + 1)
+            expect(shopDonorCount=1, shopHandEmpty=True)
+            take('upgrade' if slot == 1 else view, view, 20 if slot == 1 else 10, tick, 0, 2, 2)
+        use('shop_target', 6)
+        take('annul', 'view', 20, 21, 16, 2, 1)
+        use('shop_target', 6)
+        expect(shopTargetCount=1, shopRolls=1, shopHandEmpty=True)
+        use('shop_cup', 7)
+        # Which modifier was randomly removed determines the matching donor index.
+        choice = expect(shopDonorCount=1, shopHandEmpty=True)['shopChoice']
+        if choice not in (8, 9):
+            raise AssertionError(f'Expected an extraction, got choice {choice}')
+        take('extract', 'view', 20, 38, choice, 1, 2)
+    finally:
+        process('xdotool', 'key', 'F1')
+    (qa / 'result.json').write_text(json.dumps({
+        'pass': True, 'scope': 'cinderstamp', 'tier': 'T6 to T3', 'takes': clips}, indent=2))
+
+
 def previews(qa, process):
     # Keep the original full-colour PNGs with the video. The smaller workflow preview
     # artifact has a 32 MiB review limit. Preserve both angles and the details at native resolution.
@@ -384,3 +636,148 @@ def previews(qa, process):
         original = shot.replace(originals / shot.name)
         process('convert', str(original), '-resize', '800x450', '+dither', '-colors', '256',
                 'PNG8:' + str(shot))
+
+
+def moon_reentry(qa, use, command, expect, capture, wait_for):
+    """Miss idle on a single loaded controller between a three- and a two-measure infusion."""
+    name = 'moonfall-reentry'
+    # Two bridge donors supply six. A third bridge as target takes one for D to C.
+    for slot, bank in ((1, 0), (2, 3)):
+        use('shop_press_donor', slot)
+        expect(shopHandEmpty=True, shopDonor=True, shopTank=bank)
+        command('shop_moon_confirm')
+        expect(shopPhase=3, shopTank=bank)
+        expect(shopPhase=0, shopTank=bank + 3, shopDonor=False)
+    use('shop_press_target', 3)
+    expect(shopHandEmpty=True, shopTarget=True, shopGrade='D')
+    command('shop_moon_confirm')
+    expect(shopPhase=4, shopTank=6)
+    expect(shopPhase=0, shopTank=5, shopGrade='C')
+    use('shop_press_target')
+    expect(shopTarget=False, shopHandGrade='C')
+
+    command('shop_moon_slow')
+    expect(shopScene='shop_moon_slow', shopTps=10)
+    use('shop_press_target', 9)
+    expect(shopHandEmpty=True, shopTarget=True, shopChoice=0, shopGrade='A', moonSecondGrade='B')
+    command('shop_moon_pool')
+    start = expect(shopScene='shop_moon_pool', moonVisible=True, shopPhase=0, shopTank=5)
+    same = dict(moonController=start['moonController'], moonRenderer=start['moonRenderer'],
+                shopTps=10, shopHudHidden=True, shopFormed=True, shopTarget=True, shopTier=6)
+    second = dict(same, shopChoice=1, shopGrade='S', moonSecondGrade='B', shopTank=2)
+    if os.environ.get('MOON_MATCH') == '1':
+        from moon_probe import run
+        return run(qa, use, command, expect, capture, same, second)
+    with record_clip(qa, name, fps=24):
+        time.sleep(.6)
+        command('shop_moon_confirm')
+        expect(shopPhase=4, shopChoice=0, shopTank=5, moonVisible=True, **same)
+        wait_for(lambda s: s.get('shopPhase') == 4 and s['shopTicks'] <= 26, 'first infusion')
+        capture(name + '-three', 0)
+        command('shop_moon_away')
+        expect(shopScene='shop_moon_away', moonVisible=False, shopPhase=4, shopTank=5, **same)
+        expect(moonVisible=False, shopPhase=0, **second)
+        capture(name + '-idle-away', .2)
+        # The same tip now offers only Fortune B to A. Start it without turning towards the still.
+        command('shop_moon_confirm')
+        expect(moonVisible=False, shopPhase=4, **second)
+        command('shop_moon_pool')
+        back = expect(shopScene='shop_moon_pool', moonVisible=True, shopPhase=4, **second)
+        assert back['shopTicks'] > 43, 'Return before tick 17, when a stale third measure would leave'
+        capture(name + '-back', 0)
+        wait_for(lambda s: s.get('shopPhase') == 4 and s['shopTicks'] <= 22, 'two-measure landing')
+        capture(name + '-two', 0)
+        expect(moonVisible=True, shopPhase=4, **second)
+        expect(moonVisible=True, shopPhase=0, shopTank=0, shopGrade='S', moonSecondGrade='A', **same)
+        capture(name + '-empty', .7)
+    use('shop_press_target')
+    expect(shopTarget=False, shopHandGrade='S', moonSecondGrade='A', shopTank=0)
+    (qa / 'result.json').write_text(json.dumps({
+        'pass': True, 'scope': 'moon_reentry', 'tank': [0, 3, 6, 5, 2, 0],
+        'ticksRemainingOnReturn': back['shopTicks'], 'gradesCollected': ['S', 'A']}, indent=2))
+
+
+def moonfall(qa, process, native_chat_command, command, expect, capture, wait_for):
+    """Record the whole operation at playing distance first, then check contact at half speed."""
+    balances = []
+    rates = []
+
+    def use(where, slot=None):
+        if slot:
+            process('xdotool', 'key', str(slot))
+        command(where)
+        expect(shopScene=where, shopHit=True)
+        time.sleep(.5)
+        process('xdotool', 'click', '3')
+
+    def take(view, phase, camera, ticks, loaded, finished):
+        name = 'moonfall-' + ('distill' if phase == 3 else 'infuse') + '-' + view
+        tps = 20 if view in ('20tps', 'night') else 10
+        command(camera)
+        expect(shopScene=camera, shopHudHidden=True, shopTps=tps, shopPhase=0, **loaded)
+        time.sleep(.5)
+        with record_clip(qa, name, fps=24):
+            time.sleep(.8)
+            command('shop_moon_confirm')
+            expect(shopScene='shop_moon_confirm', shopPhase=phase, **loaded)
+            wait_for(lambda s: s.get('shopPhase') == phase and s['shopTicks'] <= ticks, name)
+            capture(name, .025)
+            expect(shopPhase=phase, **loaded)
+            result = expect(shopPhase=0, shopTicks=0, shopHudHidden=True, **finished)
+            balances.append(result['shopTank'])
+            time.sleep(1)
+        print(f'{name} complete', flush=True)
+
+    process('xdotool', 'key', 'Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    command('shop_press')
+    expect(shopScene='shop_press', shopFormed=False, shopKind='STILL')
+    use('shop_press_gap', 8)
+    formed = expect(shopFormed=True, shopHandEmpty=True, shopLayout=1, shopDesign=2)
+    balances.append(formed['shopTank'])
+    process('xdotool', 'key', 'F1')
+    try:
+        if os.environ.get('CLIENT_QA_SCOPE') == 'moon_reentry':
+            return moon_reentry(qa, use, command, expect, capture, wait_for)
+        for view, setup, donor, target, tray, pool in (
+                ('20tps', None, 5, 6, 'shop_press_view', 'shop_press_view'),
+                ('10tps', 'shop_moon_slow', 1, 9, 'shop_moon_tray', 'shop_moon_pool'),
+                ('contact', 'shop_moon_contact', 2, 8, 'shop_moon_lens', 'shop_moon_drop'),
+                ('night', 'shop_moon_full', 1, 2, 'shop_moonfall', 'shop_moonfall')):
+            if setup:
+                command(setup)
+                expect(shopScene=setup, shopTps=20 if view == 'night' else 10)
+            empty = expect(shopTank=0, shopDonor=False, shopTarget=False)
+            rates.append(empty['shopTps'])
+            bank = 0
+            if view == 'night':
+                # Fill the lower nine sockets through the donor port first.
+                for slot in (3, 4, 7):
+                    use('shop_press_donor', slot)
+                    expect(shopDonor=True, shopHandEmpty=True)
+                    command('shop_moon_confirm')
+                    expect(shopPhase=3, shopTank=bank)
+                    bank += 3
+                    stored = expect(shopPhase=0, shopTank=bank, shopDonor=False)
+                    balances.append(stored['shopTank'])
+                process('xdotool', 'key', 'F1')
+                native_chat_command('time set midnight')
+                process('xdotool', 'key', 'F1')
+            use('shop_press_donor', donor)
+            expect(shopHandEmpty=True, shopDonor=True)
+            take(view, 3, tray, 64 if view == 'contact' else 28,
+                 dict(shopTank=bank, shopDonor=True, shopTarget=False),
+                 dict(shopTank=bank+3, shopDonor=False, shopTarget=False))
+            use('shop_press_target', target)
+            expect(shopHandEmpty=True, shopTarget=True, shopGrade='A', shopChoice=0)
+            take(view, 4, pool, 8 if view == 'contact' else 31,
+                 dict(shopTank=bank+3, shopDonor=False, shopTarget=True, shopGrade='A'),
+                 dict(shopTank=bank, shopDonor=False, shopTarget=True, shopGrade='S', shopTier=6))
+            use('shop_press_target')
+            expect(shopHandGrade='S', shopTarget=False, shopTank=bank)
+    finally:
+        process('xdotool', 'key', 'F1')
+    (qa / 'result.json').write_text(json.dumps({
+        'pass': True, 'scope': 'moonfall', 'tps': rates, 'tank': balances,
+        'donorConsumed': True, 'targetCollected': 'S', 'grade': 'A to S'}, indent=2))

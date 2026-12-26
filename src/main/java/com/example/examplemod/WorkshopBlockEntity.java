@@ -20,11 +20,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /** A structure has one inventory. Formation changes the rune in place, never consumes the frame. */
 public final class WorkshopBlockEntity extends BlockEntity {
   private final WorkshopKind kind;
   private final WorkshopProcess process;
+  private SpindleCocoon shell;
   private int layout, design;
   // An old world may resume and repair its own retired layout until the controller is rebuilt.
   private boolean legacy;
@@ -54,6 +56,18 @@ public final class WorkshopBlockEntity extends BlockEntity {
   public boolean formed() { return getBlockState().getValue(WorkshopBlock.FORMED); }
   public int layout() { return layout; }
 
+  SpindleCocoon shell() { return shell; }
+
+  void clearShell() {
+    if (shell != null) shell.discard();
+    shell = null;
+  }
+
+  void restoreShell(ServerLevel server) {
+    if (process.cocoon && process.ticks == 0 && formed() && (shell == null || shell.isRemoved()))
+      shell = SpindleCocoon.spawn(server, worldPosition);
+  }
+
   static void ambience(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
     if (!be.formed() || be.layout != 1) return;
     var front = be.front();
@@ -80,20 +94,42 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (!(level instanceof ServerLevel server)) return;
     var p = be.process;
     // Stagger idle frames. Every operating tick must see a complete, loaded structure.
-    if (p.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0) return;
+    if (p.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0
+        && !(p.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
     if (!be.refresh(server) || p.ticks == 0) return;
     int prior = p.phase;
+    boolean wyrm = be.kind == WorkshopKind.FOUNDRY && be.layout == 1;
     boolean changed = be.kind == WorkshopKind.ARRAY
-        ? WorkshopArray.tick(be, server) : p.tick(server, pos);
+        ? WorkshopArray.tick(be, server) : p.tick(server, pos, wyrm);
     if (changed) {
-      if (be.kind == WorkshopKind.FOUNDRY && be.layout == 1) {
+      if (wyrm) {
         var front = be.front().getCounterClockWise();
         if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
           server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
               SoundSource.BLOCKS, .75F, .72F);
-        if (prior == WorkshopProcess.QUENCH && p.ticks <= 50 && p.ticks + p.chill > 50)
+        // The ladle stays level indefinitely with the cold chain shut. The first falling
+        // metal appears at model time 10.14, just short of ten quench units.
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 70 && p.ticks + p.chill > 70)
+          server.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, .65F, 1.1F);
+        // The hot cast reaches water 36 ticks into the 80-tick quench.
+        if (prior == WorkshopProcess.QUENCH && p.ticks <= 44 && p.ticks + p.chill > 44)
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
+      }
+      // Only the two donor strokes of Cinderstamp. The saved countdown advances
+      // once per valid server tick, including when a paused treatment resumes.
+      if (be.kind == WorkshopKind.TRANSFER && be.layout == 1 && be.design == 0
+          && p.phase == WorkshopProcess.TREAT && p.duration == 50 && p.choice >= 0 && p.choice < 16
+          && !p.target.isEmpty() && !p.donor.isEmpty()) {
+        int elapsed = p.duration - p.ticks;
+        boolean first = elapsed == CinderstampMotion.FIRST;
+        if (first || elapsed == CinderstampMotion.SECOND) {
+          var pose = CinderstampMotion.sample((float)elapsed / p.duration, p.choice);
+          var point = Vec3.atBottomCenterOf(pos).relative(be.front().getOpposite(), pose.targetZ()/16);
+          server.playSeededSound(null, point.x, point.y + pose.dieY()/16, point.z,
+              SoundEvents.HEAVY_CORE_PLACE, SoundSource.BLOCKS, first ? .14F : .17F,
+              first ? 1.10F : .96F, first ? 4096L : 6144L);
+        }
       }
       if (be.kind == WorkshopKind.STILL && be.layout == 1 && prior == WorkshopProcess.DISTILL) {
         var hearth = pos.relative(be.front().getCounterClockWise(), 4).above(2);
@@ -102,10 +138,35 @@ public final class WorkshopBlockEntity extends BlockEntity {
         if (p.ticks == 55)
           server.playSound(null, hearth, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .32F, .65F);
       }
+      if (be.kind == WorkshopKind.STILL && be.layout == 1 && be.design == 2
+          && prior == WorkshopProcess.INFUSE && p.phase == WorkshopProcess.INFUSE)
+        be.moonDrop(server);
       if (be.kind == WorkshopKind.SCULK && be.layout == 1 && p.ticks == 20)
         server.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .9F, 1.4F);
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
+    }
+  }
+
+  private static final long[] MOON_DRIPS = {0L, 13L, 3L};
+
+  // Only an advancing server tick can reach a new landing. Loading a saved
+  // countdown or holding it on a broken frame must never repeat a drop.
+  private void moonDrop(ServerLevel server) {
+    var p = process;
+    if (p.duration != 60 || p.fluid < 1 || p.fluid > WorkshopProcess.CAPACITY) return;
+    int tick = p.duration - p.ticks;
+    // Decode the selected roll only on possible contacts for the three legal costs.
+    for (int units = 1; units <= Math.min(p.fluid, MOON_DRIPS.length); units++) {
+      int i = MoonfallMotion.landingIndex(tick, units);
+      if (i < 0 || p.infusionCost() != units) continue;
+      var options = WorkshopTreatments.options(kind, p.target, p.donor);
+      if (WorkshopTreatments.selected(options, p.choice) == null) return;
+      var pose = MoonfallMotion.sample(p.phase, tick / (float)p.duration, p.fluid, units);
+      var point = Vec3.atBottomCenterOf(worldPosition).relative(front().getOpposite(), pose.targetZ() / 16);
+      server.playSeededSound(null, point.x, point.y + pose.targetY() / 16, point.z,
+          SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, SoundSource.BLOCKS, .45F, 1.2F, MOON_DRIPS[i]);
+      return;
     }
   }
 
@@ -166,6 +227,13 @@ public final class WorkshopBlockEntity extends BlockEntity {
       } else process.disarm();
       changed = true;
     }
+    // A rune rebuilt as another array still allows normal recovery of its tool.
+    if (process.cocoon && (process.target.isEmpty() || valid && !SpindlePose.appliesTo(kind, layout, design))) {
+      process.cocoon = false;
+      changed = true;
+    }
+    if (valid && process.cocoon && process.ticks == 0) restoreShell(server);
+    else if (shell != null) clearShell();
     if (changed) sync();
     return valid;
   }
@@ -220,14 +288,15 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (temple) {
       if (vacant && !process.target.isEmpty())
         server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .8F, .65F);
-    } else if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL)
+    } else if (kind != WorkshopKind.BELL
+        && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL))
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
           .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
     player.containerMenu.broadcastChanges();
     sync();
   }
 
-  private void sync() {
+  void sync() {
     setChanged();
     level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
   }
@@ -237,6 +306,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     super.saveAdditional(out);
     var p = process;
     if (!p.target.isEmpty()) out.store("Target", ItemStack.CODEC, p.target);
+    if (p.cocoon) out.putBoolean("Cocoon", true);
     if (!p.donor.isEmpty()) out.store("Donor", ItemStack.CODEC, p.donor);
     if (!p.hot.isEmpty()) out.store("Hot", ItemStack.CODEC, p.hot);
     if (!p.cold.isEmpty()) out.store("Cold", ItemStack.CODEC, p.cold);
@@ -258,7 +328,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
     var p = process;
     reconcile = true;
     p.disarm();
+    clearShell();
     p.target = in.read("Target", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.cocoon = kind == WorkshopKind.ARRAY && !p.target.isEmpty() && in.getBooleanOr("Cocoon", false);
     p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.hot = in.read("Hot", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.cold = in.read("Cold", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -293,9 +365,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   public void preRemoveSideEffects(BlockPos pos, BlockState state) {
     if (level instanceof ServerLevel server) {
+      clearShell();
       if (formed()) WorkshopPattern.of(kind, layout).assemble(server, pos, front(), false);
       var p = process;
       var inventory = List.of(p.target, p.donor, p.hot, p.cold);
+      p.cocoon = false;
       p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;
       for (var stack : inventory) if (!stack.isEmpty())
         Containers.dropItemStack(server, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, stack);

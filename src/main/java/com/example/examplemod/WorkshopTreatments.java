@@ -49,8 +49,8 @@ final class WorkshopTreatments {
               + " • " + (1 + r.scaling().ordinal() / 2) + " measures", null));
         }
       }
-      case TRANSFER -> {
-        if (donor.isEmpty()) {
+      case BELL, TRANSFER -> {
+        if (kind == WorkshopKind.BELL || donor.isEmpty()) {
           add(out, target, ComponentStationKind.ANULLER, 16, "Permanently lose one random unlocked roll");
         } else if (valid(donor, true)) {
           for (int i = 0; i < rolls.size(); i++) {

@@ -678,6 +678,9 @@ public final class IronPressModel {
   public record Pose(float close, float descent, float pull, double wings) {
     public float turn() { return -143 * close; }
 
+    // The draw wheel tips the eyepiece down to the crystal on the lower horn.
+    public float sight() { return SIGHT_ANGLE - 5 * close; }
+
     public double lift(Part part) {
       return switch (part) {
         case HOOD -> -19 * close;
@@ -724,18 +727,21 @@ public final class IronPressModel {
     bounds(g, design, WorkshopProcess.IDLE, 0);
   }
 
-  static void bounds(WorkshopGeometry g, int design, int phase, float progress) {
-    // The operating pull travels for the first eight ticks of the 60-tick infusion.
+  // A late viewer should see the same eight-tick pull as the server hitbox.
+  public static float pull(int phase, float progress) {
     float age = progress * 60;
-    float pull = phase == WorkshopProcess.INFUSE && age < 8 ? (float)Math.sin(age * Math.PI / 8) : 0;
-    var pose = pose(phase, progress, pull);
+    return phase == WorkshopProcess.INFUSE && age < 8 ? (float)Math.sin(age * Math.PI / 8) : 0;
+  }
+
+  static void bounds(WorkshopGeometry g, int design, int phase, float progress) {
+    var pose = pose(phase, progress, pull(phase, progress));
     for (Layer layer : layers(design)) {
       float dy = (float) pose.lift(layer.part);
       for (Block b : layer.blocks) {
         if (layer.part == Part.RATCHET)
           GuardianFoundryModel.spin(g, 80, 51, pose.turn(), b.x,b.y,b.z, b.X,b.Y,b.Z);
         else if (layer.part == Part.SCOPE)
-          GuardianFoundryModel.spin(g, PIVOT_X, PIVOT_Y, SIGHT_ANGLE, b.x,b.y,b.z, b.X,b.Y,b.Z);
+          GuardianFoundryModel.spin(g, PIVOT_X, PIVOT_Y, pose.sight(), b.x,b.y,b.z, b.X,b.Y,b.Z);
         else
           g.box(0, b.x,b.y+dy,b.z, b.X,b.Y+dy,b.Z);
       }

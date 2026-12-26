@@ -4,17 +4,25 @@ import static com.example.examplemod.WorkshopPort.*;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Exercise each process with a real Survival hand, including previews from competing players. */
 public final class WorkshopProcessTests {
   private WorkshopProcessTests() {}
 
   public static void run(GameTestHelper h) {
+    BellProcessTests.run(h);
     var p = survival(h);
     var foundry = new WorkshopProcess(WorkshopKind.FOUNDRY);
     load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
@@ -52,6 +60,14 @@ public final class WorkshopProcessTests {
     tap(still, survival(h), DONOR, true);
     check(h, still.phase == 0, "One player cannot approve another player's sacrifice");
     tap(still, p, DONOR, true);
+    boolean tilted = false;
+    for (int tick = 0; tick <= still.duration; tick++) {
+      float angle = IronPressModel.pose(still.phase, (float)tick / still.duration, 0).sight();
+      check(h, angle >= -25 && angle <= -20, "Moonfall must stay within the telescope mount");
+      if (tick == 0 || tick == still.duration) check(h, angle == -20, "Telescope must return to rest");
+      tilted |= angle < -20;
+    }
+    check(h, tilted, "The telescope pivots during distillation");
     advance(h, still, 79);
     check(h, still.fluid == 0 && !still.donor.isEmpty(), "Donor remains intact during distillation");
     advance(h, still, 1);
@@ -82,6 +98,13 @@ public final class WorkshopProcessTests {
     check(h, still.phase == 0 && still.fluid == 11 && !still.donor.isEmpty(), "No wasted overflow donor");
     tap(still, p, DONOR, false);
     check(h, ItemStack.matches(p.getMainHandItem(), StrengthViseTests.donor()), "Retrieve a declined donor");
+    missedMoonfallBatch(h);
+    for (int units = 1; units <= 3; units++) {
+      for (int stored = 0; stored + units <= WorkshopProcess.CAPACITY; stored++) {
+        moonfall(h, stored, stored + units);
+        moonfall(h, stored + units, stored);
+      }
+    }
 
     var transfer = new WorkshopProcess(WorkshopKind.TRANSFER);
     load(transfer, p, TARGET, StrengthViseTests.target());
@@ -90,13 +113,19 @@ public final class WorkshopProcessTests {
     var stronger = ArtifactModifiers.read(transfer.target).getFirst();
     check(h, transfer.donor.isEmpty() && stronger.tierRank() == 3 && stronger.scaling() == ModifierScaling.A,
         "Forge raises strength without rewriting scaling");
-    execute(h, transfer, p);
-    check(h, ArtifactModifiers.read(transfer.target).size() == 1, "Annulment removes one unlocked choice");
+    tap(transfer, p, PULL, false);
+    tap(transfer, p, PULL, true);
+    check(h, transfer.ticks == 50 && ArtifactModifiers.read(transfer.target).size() == 1,
+        "Forge annulment still removes one unlocked roll immediately and runs for 50 ticks");
+    advance(h, transfer, 50);
     load(transfer, p, DONOR, StrengthViseTests.target());
     check(h, transfer.choice >= 8, "A compatible vacancy allows extraction");
     execute(h, transfer, p);
     check(h, transfer.donor.isEmpty() && ArtifactModifiers.read(transfer.target).size() == 2,
         "Extraction fills one vacancy and destroys one donor");
+    cinderstamp(h, 0, 10.5F, 13.5F);
+    cinderstamp(h, 8, 10.5F, 13.5F);
+    cinderstamp(h, 16, 12);
 
     var bath = new WorkshopProcess(WorkshopKind.BATH);
     load(bath, p, TARGET, StrengthViseTests.target());
@@ -114,16 +143,7 @@ public final class WorkshopProcessTests {
     tap(altar, p, SELECT, false);
     execute(h, altar, p);
     check(h, ComponentInfluences.current(altar.target) == ModifierInfluence.END, "The chosen End influence applies");
-    var realms = new WorkshopProcess(WorkshopKind.INFLUENCE);
-    load(realms, p, TARGET, StrengthViseTests.target());
-    tap(realms, p, LEFT, false);
-    tap(realms, p, RIGHT, false);
-    tap(realms, p, LEFT, true);
-    tap(realms, survival(h), RIGHT, true);
-    check(h, realms.phase == WorkshopProcess.IDLE, "Only the same player and latest realm can confirm");
-    tap(realms, p, RIGHT, true);
-    check(h, realms.phase == WorkshopProcess.TREAT && ComponentInfluences.current(realms.target) == ModifierInfluence.END,
-        "The lower right button applies End");
+    realms(h, p, survival(h));
     var sculk = new WorkshopProcess(WorkshopKind.SCULK);
     load(sculk, p, TARGET, StrengthViseTests.target());
     tap(sculk, p, PULL, false);
@@ -166,11 +186,109 @@ public final class WorkshopProcessTests {
         && AnvilExperience.available(p) == 105, "Collect exactly once and reject repeat corruption");
   }
 
-  private static ServerPlayer survival(GameTestHelper h) {
+  private static void missedMoonfallBatch(GameTestHelper h) {
+    var batch = new MoonfallMotion.Batch();
+    var p = new WorkshopProcess(WorkshopKind.STILL);
+    p.phase = WorkshopProcess.INFUSE;
+    p.target = StrengthViseTests.target();
+    check(h, batch.signedUnits(p) == -3, "View the A roll");
+    p.choice = 1; // The observer missed the idle state between two infusions.
+    check(h, batch.signedUnits(p) == -2, "Use the newly selected B roll on return");
+    p.choice = 0;
+    check(h, batch.signedUnits(p) == -3, "Back to the first roll");
+    p.target = StrengthViseTests.donor();
+    check(h, batch.signedUnits(p) == -1, "Same dial, new stack");
+    p.phase = WorkshopProcess.DISTILL;
+    p.donor = StrengthViseTests.donor();
+    check(h, batch.signedUnits(p) == 3, "View the first distillation");
+    p.donor = ItemStack.EMPTY;
+    check(h, batch.signedUnits(p) == 0, "Do not animate a missing donor");
+    var fill = MoonfallMotion.sample(WorkshopProcess.DISTILL, 1, 10, 3);
+    var drain = MoonfallMotion.sample(WorkshopProcess.INFUSE, 1, 2, 3);
+    check(h, fill.units() == 2 && fill.lit() == 12 && drain.units() == 2 && drain.lit() == 0,
+        "Visible paths end at the first or last physical socket");
+    check(h, IronPressModel.pull(WorkshopProcess.INFUSE, 4F/60) == 1
+        && IronPressModel.pull(WorkshopProcess.INFUSE, 17F/60) == 0, "A late view cannot replay the pull");
+  }
+
+  private static void moonfall(GameTestHelper h, int from, int to) {
+    boolean distill = to > from;
+    int phase = distill ? WorkshopProcess.DISTILL : WorkshopProcess.INFUSE;
+    int units = Math.abs(to - from), duration = distill ? 80 : 60;
+    String batch = "Moonfall " + from + " to " + to + " • ";
+    var start = MoonfallMotion.sample(phase, 0, from, units);
+    var end = MoonfallMotion.sample(phase, 1, from, units);
+    check(h, start.lit() == from && end.lit() == to, batch + "Socket count must match the bank");
+    check(h, end.targetY() == 20 && end.targetZ() == 0 && end.impact() == 0,
+        batch + "The target settles in the pool before idle");
+    if (distill) {
+      check(h, start.donorY() == 30 && start.donorSize() == 13 && end.donorSize() == 0,
+          batch + "The donor leaves the tray and disappears");
+    }
+    // Use the individual measure clocks so the test does not duplicate the choreography.
+    for (int i = 0; i < units; i++) {
+      float tick = -start.age(i);
+      int prior = from + (distill ? i : -i);
+      var before = MoonfallMotion.sample(phase, (tick - .01F) / duration, from, units);
+      var event = MoonfallMotion.sample(phase, tick / duration, from, units);
+      check(h, before.age(i) < 0 && before.lit() == prior && event.age(i) == 0
+          && event.lit() == prior + (distill ? 1 : -1), batch + "Socket changes on measure " + (i + 1));
+      if (!distill) {
+        float landing = (tick + MoonfallMotion.FALL_END) / duration;
+        var hit = MoonfallMotion.sample(phase, landing, from, units);
+        check(h, landing < 1 && hit.impact() == 1 && hit.reach() == 1,
+            batch + "Pool receives measure " + (i + 1));
+        check(h, hit.finishing() == (i == units-1), batch + "Glint starts on the last impact");
+      }
+    }
+  }
+
+  static ServerPlayer survival(GameTestHelper h) {
     var player = h.makeMockServerPlayerInLevel();
     player.setGameMode(GameType.SURVIVAL);
     player.getInventory().clearContent();
     return player;
+  }
+
+  private static void cinderstamp(GameTestHelper h, int choice, float... strikeZ) {
+    int hits = 0;
+    boolean touching = false;
+    for (float tick = 0; tick <= 50; tick += .25F) {
+      var pose = CinderstampMotion.sample(tick / 50, choice);
+      String at = "Cinderstamp choice " + choice + " at tick " + tick + " • ";
+      if (tick == 0 || tick == 50)
+        check(h, pose.targetZ() == 0 && pose.targetY() == 20 && pose.targetTilt() == 30
+            && pose.dieY() == 31, at + "Match the idle pose");
+      if (choice != 16) {
+        if (tick <= 3)
+          check(h, pose.donorTilt() == 30 && pose.donorY() == 32 && pose.donorSize() == 9,
+              at + "Start in the loaded cup");
+        if (tick >= 14) check(h, pose.donorSize() == 0, at + "Finish feeding before the drop");
+        if (pose.donorSize() >= .2F) {
+          double angle = Math.toRadians(pose.donorTilt());
+          double halfY = pose.donorSize() * (.5*Math.cos(angle) + Math.sin(angle)/32);
+          check(h, pose.donorY() - halfY <= 29 && pose.donorY() + halfY > 29,
+              at + "Keep the donor in contact with the melt");
+          if (tick >= 9 && tick <= 10.5F)
+            check(h, pose.donorY() + halfY > 31, at + "Show the upper edge above the lip as flow starts");
+        }
+      }
+      // A flat generated item is one texel thick across a sixteen-texel face.
+      float half = pose.targetSize() / 32;
+      check(h, pose.targetSize() == 10 && pose.dieY() >= pose.targetY() + half,
+          at + "The die must clear the target");
+      boolean contact = pose.dieY() == 16 + 2 * half;
+      if (contact) {
+        if (!touching) hits++;
+        check(h, hits <= strikeZ.length && pose.targetZ() == strikeZ[hits - 1]
+            && pose.targetTilt() == 90 && pose.targetY() == 16 + half,
+            at + "Hold the target flat on the bed under the die");
+        check(h, tick >= (choice == 16 ? 21 : hits == 1 ? 29 : 38) && pose.donorSize() == 0,
+            at + "No early strike");
+      }
+      touching = contact;
+    }
+    check(h, hits == strikeZ.length, "Cinderstamp choice " + choice + " needs " + strikeZ.length + " strikes");
   }
 
   private static void load(WorkshopProcess process, ServerPlayer player, WorkshopPort port, ItemStack item) {
@@ -178,11 +296,86 @@ public final class WorkshopProcessTests {
     tap(process, player, port, false);
   }
 
-  private static String tap(WorkshopProcess process, ServerPlayer player, WorkshopPort port, boolean shift) {
+  static String tap(WorkshopProcess process, ServerPlayer player, WorkshopPort port, boolean shift) {
     player.setShiftKeyDown(shift);
     var message = process.use(player, MAIN_HAND, port);
     player.setShiftKeyDown(false);
     return message;
+  }
+
+  private static void realms(GameTestHelper h, ServerPlayer owner, ServerPlayer other) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(3, 2, 3));
+    var altar = WorkshopPattern.build(level, pos, Direction.NORTH, WorkshopKind.INFLUENCE, 0);
+    owner.snapTo(pos.getX() + .1, pos.getY(), pos.getZ() - 2.5);
+    other.snapTo(pos.getX() + .9, pos.getY(), pos.getZ() - 2.5);
+    for (var port : new WorkshopPort[] {LEFT, RIGHT}) {
+      var opposite = port == LEFT ? RIGHT : LEFT;
+      var realm = port == LEFT ? ModifierInfluence.NETHER : ModifierInfluence.END;
+      int choice = port == LEFT ? 0 : 1;
+      var piece = StrengthViseTests.target();
+      piece.set(DataComponents.CUSTOM_NAME, Component.literal("Survey " + realm.label));
+      load(altar.process(), owner, TARGET, piece.copy());
+      button(h, altar, owner, port, false);
+      altar = reload(h, altar);
+      button(h, altar, owner, port, true);
+      check(h, altar.process().phase == WorkshopProcess.IDLE && altar.process().choice == choice
+          && ItemStack.matches(piece, altar.process().target), "Reload keeps the offering but disarms " + realm);
+
+      button(h, altar, owner, opposite, false);
+      button(h, altar, owner, port, false);
+      button(h, altar, owner, opposite, true);
+      button(h, altar, other, port, true);
+      check(h, altar.process().phase == WorkshopProcess.IDLE && altar.process().choice == choice
+          && ItemStack.matches(piece, altar.process().target), "Only the latest button and player may confirm " + realm);
+      button(h, altar, owner, port, true);
+      var result = altar.process().target.copy();
+      check(h, altar.process().phase == WorkshopProcess.TREAT && altar.process().ticks == 50
+          && ComponentInfluences.current(result) == realm
+          && ComponentWork.recovered(result).equals(ComponentWork.recovered(piece))
+          && piece.get(DataComponents.CUSTOM_NAME).equals(result.get(DataComponents.CUSTOM_NAME)),
+          "Confirm " + realm + " on the original named offering before the first tick");
+
+      advance(h, altar.process(), 20);
+      altar = reload(h, altar);
+      button(h, altar, other, opposite, true);
+      advance(h, altar.process(), 29);
+      tap(altar.process(), other, TARGET, false);
+      check(h, altar.process().phase == WorkshopProcess.TREAT && altar.process().ticks == 1
+          && altar.process().duration == 50 && altar.process().choice == choice
+          && ItemStack.matches(result, altar.process().target) && other.getMainHandItem().isEmpty(),
+          "Keep the confirmed " + realm + " rolls and selection until the last tick");
+      advance(h, altar.process(), 1);
+      button(h, altar, owner, opposite, false);
+      button(h, altar, owner, opposite, true);
+      tap(altar.process(), owner, TARGET, false);
+      tap(altar.process(), other, TARGET, false);
+      check(h, altar.process().target.isEmpty() && ItemStack.matches(result, owner.getMainHandItem())
+          && other.getMainHandItem().isEmpty(), "Collect the exact " + realm + " result once without rerolling");
+      owner.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    }
+  }
+
+  private static void button(GameTestHelper h, WorkshopBlockEntity altar, ServerPlayer player,
+      WorkshopPort port, boolean confirm) {
+    var aim = Vec3.atBottomCenterOf(altar.getBlockPos()).add((port == LEFT ? 15 : -15) / 16.0, 9 / 16.0, -6.5 / 16);
+    var hit = player.level().clip(new ClipContext(player.getEyePosition(), aim,
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(h, hit.getType() == HitResult.Type.BLOCK && WorkshopTests.aimedControl(altar, hit) == port,
+        "Reach the lower " + port + " button from the front");
+    player.setShiftKeyDown(confirm);
+    player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), MAIN_HAND, hit);
+    player.setShiftKeyDown(false);
+  }
+
+  static WorkshopBlockEntity reload(GameTestHelper h, WorkshopBlockEntity be) {
+    var level = h.getLevel();
+    var registry = level.registryAccess();
+    var loaded = BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), be.saveWithFullMetadata(registry), registry);
+    if (!(loaded instanceof WorkshopBlockEntity restored)) throw h.assertionException("Reload " + be.kind());
+    level.setBlockEntity(restored);
+    check(h, restored.refresh(level), "Re-form " + be.kind() + " after reload");
+    return restored;
   }
 
   private static void execute(GameTestHelper h, WorkshopProcess process, ServerPlayer player) {
@@ -198,7 +391,7 @@ public final class WorkshopProcessTests {
     for (int i = 0; i < ticks; i++) process.tick(h.getLevel(), pos);
   }
 
-  private static void check(GameTestHelper h, boolean ok, String message) {
+  static void check(GameTestHelper h, boolean ok, String message) {
     if (!ok) throw h.assertionException(message);
   }
 }

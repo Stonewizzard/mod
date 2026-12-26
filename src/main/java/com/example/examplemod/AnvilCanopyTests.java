@@ -20,7 +20,9 @@ public final class AnvilCanopyTests {
         @Override public MapCodec<? extends GameTestInstance> codec(){return MapCodec.unit(this);}
         @Override protected MutableComponent typeDescription(){return Component.literal("Grand Runic Canopy: connected geometry, recipe, all facings, native aerial construction and protection");}
         @Override public void run(GameTestHelper h){
-            var l=h.getLevel();var core=h.absolutePos(new BlockPos(20,8,20));var stage=AnvilStages.all().get(2);
+            // The 35-block base crosses plot boundaries. A nearby rune forge can spill water
+            // from Y212 into the expansion cells below it. Keep even the base above that forge.
+            var l=h.getLevel();var core=h.absolutePos(new BlockPos(3,272,3));var stage=AnvilStages.all().get(2);
             check(h,stage.tier()==5&&stage.blocks().size()==172,"Tier 5 has 156 Runestone and 16 keystones");
             var offsets=new HashSet<BlockPos>();for(var req:stage.blocks())offsets.add(req.offset());
             check(h,offsets.stream().mapToInt(BlockPos::getX).min().orElseThrow()==-12&&offsets.stream().mapToInt(BlockPos::getX).max().orElseThrow()==12,"Canopy spans 25 blocks");
@@ -39,6 +41,8 @@ public final class AnvilCanopyTests {
                 l.destroyBlock(core,false);for(var req:stage.blocks())l.setBlock(req.at(core,front),Blocks.AIR.defaultBlockState(),3);
             }
             prepare(l,core,Direction.NORTH);refresh(l,core);tier(h,l,core,4,"Complete ground workshop unlocks the canopy");
+            check(h,l.getBlockState(core).getValue(AncientAnvilBlock.EXPANDED),
+                "Tier 4 anvil at "+core.toShortString()+" must have room to expand before forging");
             var player=h.makeMockServerPlayerInLevel();player.setGameMode(GameType.SURVIVAL);player.giveExperiencePoints(1280);player.snapTo(core.getX()+.5,core.getY()+2.5,core.getZ()+.5,0,90);
             var hammer=new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get());player.setItemInHand(InteractionHand.MAIN_HAND,hammer);var be=(AncientAnvilBlockEntity)l.getBlockEntity(core);
             for(var slot:List.of(AnvilSlot.NORTH_WEST,AnvilSlot.NORTH_EAST,AnvilSlot.SOUTH_WEST,AnvilSlot.SOUTH_EAST))be.placeInput(slot,new ItemStack(AncientAnvilContent.RUNESTONE_ITEM.get()));

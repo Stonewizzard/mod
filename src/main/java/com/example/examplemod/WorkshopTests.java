@@ -1,6 +1,9 @@
 package com.example.examplemod;
 
 import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -10,6 +13,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -25,6 +30,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 public final class WorkshopTests extends GameTestInstance {
@@ -52,15 +59,25 @@ public final class WorkshopTests extends GameTestInstance {
     switch (scenario) {
       case "workshop_builder" -> builder(h);
       case "workshop_shapes" -> shapes(h);
-      case "workshop_controls" -> WorkshopProcessTests.run(h);
+      case "workshop_controls" -> {
+        WorkshopProcessTests.run(h);
+        PausedWorkshopTests.run(h, builderSpace(h));
+      }
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
     h.succeed();
   }
 
+  private static void loadGalleryTool(ServerPlayer player, WorkshopBlockEntity be, int role) {
+    var tool = new ItemStack(ArchaeologyTableMenu.tool(role));
+    tool.setDamageValue(21);
+    player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+    be.use(player.level(), player, InteractionHand.MAIN_HAND, WorkshopPort.TARGET);
+  }
+
   /** Drive the gallery from its fixed camera in the disposable client QA world.
    * Use actual operations and payments so the motion comes from server ticks. */
-  public static void galleryCycle(ServerPlayer player, BlockPos at) {
+  public static void galleryCycle(ServerPlayer player, BlockPos at, String action) {
     var level = player.level();
     if (!(level.getBlockEntity(at) instanceof WorkshopBlockEntity be) || !be.formed()) return;
     var hand = InteractionHand.MAIN_HAND;
@@ -68,12 +85,23 @@ public final class WorkshopTests extends GameTestInstance {
     var mode = player.gameMode.getGameModeForPlayer();
     try {
       player.setGameMode(GameType.CREATIVE);
-      if (!be.process().target.isEmpty()) {
+      // For close-up shots, let the tool rest on the bed before pulling the cocoon.
+      int role = switch (action) {
+        case "shop_spindle_drill" -> 1;
+        case "shop_spindle_brush" -> 2;
+        case "shop_spindle_hammer" -> 3;
+        default -> 0;
+      };
+      boolean mend = action.equals("shop_spindle_mend");
+      if (role != 0) {
+        loadGalleryTool(player, be, role);
+      } else if (!be.process().target.isEmpty() && !mend) {
         // Retrieve the finished piece before changing exhibits to avoid drops in the next shot.
         player.setItemInHand(hand, ItemStack.EMPTY);
         be.use(level, player, hand, WorkshopPort.TARGET);
       } else if (be.kind() == WorkshopKind.ARRAY) {
-        var core = at.south(10).above(4);
+        // The close cameras need a nearer bank for the initial eight-block rod binding.
+        var core = at.south(mend ? 5 : 10).above(4);
         var bank = WorkshopArrayTests.bank(level, core);
         var rod = new ItemStack(RunicContent.ROD.get());
         RunicLink.select(player, core).write(rod);
@@ -82,10 +110,7 @@ public final class WorkshopTests extends GameTestInstance {
               at.getX() + .5, at.getY() + 1.2, at.getZ() + .5, 3));
         } else {
           bank.insertExperience(4, false);
-          var tool = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
-          tool.setDamageValue(21);
-          player.setItemInHand(hand, tool);
-          be.use(level, player, hand, WorkshopPort.TARGET);
+          if (!mend) loadGalleryTool(player, be, 1);
         }
         player.setItemInHand(hand, rod);
         be.use(level, player, hand, WorkshopPort.PULL);
@@ -131,6 +156,7 @@ public final class WorkshopTests extends GameTestInstance {
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
     var middle = builderSpace(h);
+    BellBuilderTests.run(h, middle);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
@@ -326,6 +352,28 @@ public final class WorkshopTests extends GameTestInstance {
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
         if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
+        if (pattern.kind == WorkshopKind.BELL) {
+          var stump = pos.relative(front);
+          var stone = pos.relative(front.getCounterClockWise(), 3).above(2);
+          for (var control : java.util.List.of(stump, stone)) {
+            var state = level.getBlockState(control);
+            if (!state.is(WorkshopContent.FRAME.get()) || state.getShape(level, control).isEmpty())
+              throw h.assertionException("Missing bell control " + label + " at " + control);
+          }
+          var gap = pos.relative(front, 2).above(2);
+          if (!level.getBlockState(gap).getShape(level, gap).isEmpty())
+            throw h.assertionException("Bell blocks the approach at rest " + label);
+          level.setBlockAndUpdate(gap, Blocks.BARREL.defaultBlockState());
+          if (be.refresh(level) || !level.getBlockState(gap).is(Blocks.BARREL))
+            throw h.assertionException("Bell obstruction " + label);
+          level.removeBlock(gap, false);
+          if (!be.refresh(level)) throw h.assertionException("Bell restoration " + label);
+          level.destroyBlock(stone, true);
+          for (var c : pattern.cells)
+            if (!level.getBlockState(c.at(pos, front)).isAir())
+              throw h.assertionException("Bell dismantle " + label + " " + c);
+          continue;
+        }
         if (pattern.guardian()) guardian(h, be, pattern);
         if (pattern.press()) press(h, be, pattern);
         var cell = pattern.cells.stream().filter(c -> c.symbol() == '#').findFirst().orElseThrow();
@@ -494,10 +542,19 @@ public final class WorkshopTests extends GameTestInstance {
     if (be.formed() || batch.ticks != 2 || !level.getBlockState(gap).is(Blocks.BARREL))
       throw h.assertionException("Obstruction must survive and suspend the hoist");
     var tag = be.getUpdateTag(level.registryAccess());
-    be.loadAdditional(TagValueInput.create(
+    Runnable reload = () -> be.loadAdditional(TagValueInput.create(
         ProblemReporter.DISCARDING, level.registryAccess(), tag));
+    reload.run();
     if (be.layout() != 1 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
     level.removeBlock(gap, false);
+    if (front == Direction.NORTH) {
+      for (int rate = 1; rate <= 3; rate++) {
+        quenchSounds(h, be, rate, false);
+        reload.run();
+      }
+      quenchSounds(h, be, 3, true);
+      reload.run();
+    }
     for (int i = 0; i < 82; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (!be.formed() || !batch.finished() || batch.target.getCount() != 1 || !batch.donor.isEmpty()
         || !batch.cold.is(Items.BUCKET)
@@ -513,5 +570,63 @@ public final class WorkshopTests extends GameTestInstance {
     drops.getFirst().discard();
     level.setBlockAndUpdate(at, intake.state(pattern.kind, front));
     if (!be.refresh(level) || !batch.finished()) throw h.assertionException("Rebuild a loaded guardian");
+  }
+
+  private static void quenchSounds(GameTestHelper h, WorkshopBlockEntity be, int rate, boolean pause) {
+    var level = h.getLevel();
+    var p = be.process();
+    Runnable tick = () -> WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
+    record Cue(SoundEvent sound, int remaining) {}
+    var heard = new ArrayList<Cue>();
+    Consumer<PlayLevelSoundEvent> listener = event -> {
+      if (event.getLevel() != level || event.getSound() == null) return;
+      var sound = event.getSound().value();
+      if (sound == SoundEvents.BUCKET_EMPTY_LAVA || sound == SoundEvents.FIRE_EXTINGUISH)
+        heard.add(new Cue(sound, p.ticks));
+    };
+    NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
+    int pour = -1, contact = -1;
+    try {
+      // Finish the last two melt ticks. No pour while the full ladle is still level.
+      if (pause) p.chill = 0;
+      tick.run();
+      tick.run();
+      if (pause) for (int i = 0; i < 40; i++) tick.run();
+      if (p.phase != WorkshopProcess.QUENCH || p.ticks != 80 || !heard.isEmpty())
+        throw h.assertionException("The level Wyrm ladle must wait for the cold chain");
+      p.chill = pause ? 1 : rate;
+      for (int i = 0; i < 80 && !p.finished(); i++) {
+        // Interrupt just before each threshold. Restart fast enough to skip the exact value.
+        if (pause && (p.ticks == 71 || p.ticks == 45)) {
+          int held = p.ticks;
+          p.chill = 0;
+          for (int j = 0; j < 3; j++) tick.run();
+          if (p.ticks != held || heard.size() != (held == 71 ? 0 : 1))
+            throw h.assertionException("Unexpected sound with the cold chain shut");
+          p.chill = rate;
+        }
+        tick.run();
+        if (p.phase != WorkshopProcess.QUENCH) continue;
+        var pose = GuardianFoundryModel.pose(p.phase, 1 - (float)p.ticks / p.duration);
+        if (pour < 0 && pose.time() > 10.14F) {
+          pour = p.ticks;
+          if (pause) {
+            // Reload after the pour, then approach the second stop at single speed.
+            var save = be.getUpdateTag(level.registryAccess());
+            be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), save));
+            p.chill = 1;
+          }
+        }
+        // The casting rests at Y=20 and the water surface is at Y=16.
+        if (contact < 0 && 20 - pose.dip() <= 16) contact = p.ticks;
+      }
+    } finally {
+      NeoForge.EVENT_BUS.unregister(listener);
+    }
+    if (!p.finished() || pour < 0 || contact < 0 || !heard.equals(List.of(
+        new Cue(SoundEvents.BUCKET_EMPTY_LAVA, pour), new Cue(SoundEvents.FIRE_EXTINGUISH, contact),
+        new Cue(SoundEvents.FIRE_EXTINGUISH, 0))))
+      throw h.assertionException("Wyrm pour, contact, release at rate " + rate + ", pause " + pause
+          + ", pour at " + pour + ", contact at " + contact + " remaining, heard " + heard);
   }
 }
