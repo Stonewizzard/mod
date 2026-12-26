@@ -152,6 +152,8 @@ final class GuardianRenderer {
           float age=valve.spray(t, k * .052F, false);
           if(age<0 || age>1.41F) continue;
           float X=43+((k*17)%15-7)*(1+age),Y=15+age*20,Z=((k*23)%13-6);
+          // Keep the first puff clear of the leading water droplet.
+          if (k == 0) { X -= 1; Z += 4; }
           float r=(1-age*.7F)*2.6F;
           m.glow(k%2==0?0xe3ebef:0xa7bfc3,X-r,Y,Z-r,X+r,Y+2*r,Z+r);
         }
