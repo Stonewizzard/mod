@@ -66,9 +66,9 @@
 +  }
 +
    static void observe(Minecraft mc, JsonObject state) {
-     if ("bell_place".equals(scene) && mc.player != null) {
+     if ("graft_place".equals(scene) && mc.player != null) {
 @@ -823,4 +845,9 @@
-     if (be.kind() == WorkshopKind.TRANSFER) {
+     if (be.kind() == WorkshopKind.TRANSFER || be.kind() == WorkshopKind.GRAFTING) {
        var hand = mc.player.getMainHandItem();
 +      state.add("cinderTarget", cinderPart(p.target));
 +      state.add("cinderDonor", cinderPart(p.donor));

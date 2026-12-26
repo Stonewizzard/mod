@@ -67,6 +67,7 @@ The visual direction draws on familiar mod guidebook category browsing, with ori
 - [Rune of Master Craftsmanship](#forge-rune-master-craftsmanship) — Stations
 - [Rune of Grand Pattern](#forge-rune-grand-pattern) — Stations
 - [Rune of Mutation](#forge-rune-mutation) — Stations
+- [Grafting Engine](#grafting-engine) — Stations
 
 - All 120 modifiers: generated in the in-game Modifiers category from the same definitions and tuning values used by gameplay. See also [the complete modifier table](PICKAXE_MODIFIERS.md).
 
@@ -909,3 +910,23 @@ Four blank Runestone corners; dragon breath at center. Inner ring: four end crys
 Produces one rune. Hold an Iron Forge Hammer and strike the anvil to craft. XP and work values are provisional.
 
 Replace any full Runestone position in the completed structure. This rune needs Tier 6 or higher to activate. Ordinary full Runestone remains valid in every replaceable position.
+
+<a id="grafting-engine"></a>
+
+## Grafting Engine
+
+To add a modifier to a free slot, use the Grafting Engine. To improve a tier the two parts already share, use Cinderstamp. Both frames use the same materials.
+
+Gather one Rune of Transfer, 58 Runestone, six clear Runeglass, two Runic Sluices, one Runic Intake, one Runic Dial and one Runic Valve.
+
+Clear an area eight blocks wide, four deep and five high. Facing the build from the front, place the rune in the second row, fifth from the left.
+
+With both hands empty, sneak-use the rune for Grafting Engine hints. Tap it for the next block. Face the same way to place all fittings. Sneak when building against a fitting or the rune. The two sluices run from left to right. The finished frame forms automatically.
+
+Place a revealed, unlocked donor on the left rails and the receiving part on the right. With both hands empty, tap the left key to choose a compatible modifier and the right key to preview it.
+
+Sneak-use the right key within 15 seconds to confirm. The donor is consumed when the arm finishes. Take the result from the right rails. The transferred roll keeps its grade and uses the receiving part’s quality.
+
+Use a stone pickaxe or better to mine a front base block and recover the materials. Repair the frame to resume a paused job. To switch stations, empty the rune first. Mining the rune returns the parts it holds.
+
+Craft transfer rune: grid rows .G. / CKC / RAR. A dot means an empty cell. G = any runeglass; K = hopper; A = ancient ingot; C = copper ingot; R = runestone.

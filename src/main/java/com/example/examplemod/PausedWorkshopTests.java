@@ -71,6 +71,10 @@ final class PausedWorkshopTests {
       var kept = ArtifactModifiers.read(be.process().target).getFirst();
       int missing = kept.id().equals(ArtifactModifiers.read(source).getFirst().id()) ? 1 : 0;
       load(DONOR, source);
+      // An idle choice from 6.2.1 is not a paid job. It must no longer appear in the Forge.
+      be.process().choice = 8 + missing;
+      be = WorkshopProcessTests.reload(h, be);
+      check(h, be.process().choice == 0 && be.process().phase == IDLE, "Forget an idle Forge extraction");
       cycle(TREAT, 50, 8 + missing, 0, 0);
     }
     var result = be.process().target.copy();
@@ -160,10 +164,19 @@ final class PausedWorkshopTests {
     var port = phase == DISTILL ? DONOR : PULL;
     var target = be.process().target.copy();
     var donor = be.process().donor.copy();
-    use(owner, port, false);
-    use(other, port, true);
-    verify(IDLE, 0, 0, choice, tank, target, donor);
-    use(owner, port, true);
+    if (phase == TREAT && choice >= 8 && choice < 16) {
+      // Only an already-confirmed 6.2.1 extraction can still run on a Forge.
+      var p = be.process();
+      p.phase = TREAT;
+      p.duration = p.ticks = duration;
+      p.choice = choice;
+      be = WorkshopProcessTests.reload(h, be);
+    } else {
+      use(owner, port, false);
+      use(other, port, true);
+      verify(IDLE, 0, 0, choice, tank, target, donor);
+      use(owner, port, true);
+    }
     // Annulment alone commits at confirmation. Save the actual random survivor.
     if (choice == 16) {
       var kept = ArtifactModifiers.read(be.process().target);

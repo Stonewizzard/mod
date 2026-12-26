@@ -80,7 +80,7 @@ public final class WorkshopBlock extends BaseEntityBlock {
   protected VoxelShape getShape(
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     if (state.getValue(INSET) && level.getBlockEntity(pos) instanceof WorkshopBlockEntity be) {
-      var plan = WorkshopPattern.of(kind, be.layout());
+      var plan = be.plan();
       if (plan.hasInset()) {
         var front = state.getValue(FACING);
         return be.movingParts.shape(plan, WorkshopPattern.SURFACE, be, plan.workSurface(be.design(), front));
@@ -155,6 +155,9 @@ public final class WorkshopBlock extends BaseEntityBlock {
     if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
     if (!level.hasChunkAt(pos)) return InteractionResult.FAIL;
     var controller = level.getBlockEntity(pos);
+    // Both Engine seats are on the frame. The central opening is never an input.
+    if (controller instanceof WorkshopBlockEntity engine && engine.kind() == WorkshopKind.GRAFTING
+        && engine.formed()) return InteractionResult.PASS;
     // The stump straddles the controller and its front frames. The roots behind it are scenery.
     if (controller instanceof WorkshopBlockEntity bell && bell.kind() == WorkshopKind.BELL && bell.formed()
         && (hit == null || !pos.equals(hit.getBlockPos()) || WorkshopControls.pick(
@@ -166,7 +169,8 @@ public final class WorkshopBlock extends BaseEntityBlock {
         || !server.mayInteract(player, pos)
         || player.distanceToSqr(Vec3.atCenterOf(pos)) > 64) return InteractionResult.FAIL;
     if (controller instanceof WorkshopBlockEntity workshop)
-      workshop.use(server, operator, hand, WorkshopPort.TARGET);
+      workshop.use(server, operator, hand,
+          workshop.kind() == WorkshopKind.GRAFTING ? WorkshopPort.FRAME : WorkshopPort.TARGET);
     else if (server.getBlockState(pos).is(WorkshopContent.FRAME.get()))
       WorkshopFrameBlock.operate(server, pos, operator, hand, hit);
     else WorkshopPattern.route(server, operator, hand, pos);

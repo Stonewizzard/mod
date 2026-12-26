@@ -59,7 +59,7 @@ public final class StrengthViseTests {
         new Roll(FORTUNE.id, 1.0, .7, ModifierScaling.S, "t2", 2));
   }
 
-  private static ItemStack piece(ArtifactProfile.Find find, int quality, Roll... rolls) {
+  static ItemStack piece(ArtifactProfile.Find find, int quality, Roll... rolls) {
     var part = ComponentWorkTests.component(find, quality, 2, 1337L + find.ordinal());
     var data = part.get(DataComponents.CUSTOM_DATA).copyTag();
     var record = data.getCompoundOrEmpty(ArtifactModifiers.KEY);

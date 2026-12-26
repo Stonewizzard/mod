@@ -38,7 +38,7 @@ def plans():
     source = (JAVA / "WorkshopPattern.java").read_text().split("ALL = List.of(")[1].split("));")[0]
     result = {}
     for kind, args in re.findall(r'(?:plan|new WorkshopPattern)\(WorkshopKind\.(\w+),([^)]*)', source):
-        if kind == "BELL":  # The standalone bell is outside the nine-workshop yard.
+        if kind in ("BELL", "GRAFTING"):  # Outside the nine-workshop Creative yard.
             continue
         numbers = [int(n) for n in re.findall(r'\d+', args.split('"')[0])]
         layout, left, front = ([0] + numbers if len(numbers) == 2 else numbers)

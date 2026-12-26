@@ -393,7 +393,7 @@ def run():
         for _ in range(12):
             if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
             click_widget('World Type:',exact=False)
-        if os.environ.get('CLIENT_QA_SCOPE') in ('bank_trip', 'realms_willow', 'wyrm', 'spindle', 'moon_reentry', 'wash_archive', 'bell', 'cinderstamp', 'moonfall'):
+        if os.environ.get('CLIENT_QA_SCOPE') in ('bank_trip', 'realms_willow', 'wyrm', 'spindle', 'moon_reentry', 'wash_archive', 'bell', 'grafting', 'cinderstamp', 'moonfall'):
             clear_workshop_plot()
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
@@ -410,6 +410,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='bell':
         import bell
         return bell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'grafting':
+        import grafting
+        return grafting.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') == 'wash_archive':
         import wash_archive
         return wash_archive.run(QA, process, native_chat_command, command, expect, capture, wait_for)

@@ -1,6 +1,12 @@
 {
   "block.examplemod.workshop_builder": "Workshop Builder",
   "item.examplemod.workshop_builder": "Workshop Builder",
+  "block.examplemod.grafting_engine": "Grafting Engine",
+  "tooltip.examplemod.grafting_engine.size": "Creative only \u2022 8 wide \u00d7 4 deep \u00d7 5 high",
+  "tooltip.examplemod.grafting_engine.place": "Click clear ground at the front center",
+  "tooltip.examplemod.grafting_engine.load": "Left rails \u2022 donor / Right rails \u2022 recipient",
+  "tooltip.examplemod.grafting_engine.preview": "Left key cycles rolls \u2022 Right key reviews",
+  "tooltip.examplemod.grafting_engine.confirm": "Sneak-use the right key to extract and spend the donor",
   "block.examplemod.creaking_heart_bell": "Creaking Heart Bell",
   "item.examplemod.creaking_heart_bell": "Creaking Heart Bell",
   "tooltip.examplemod.creaking_heart_bell.size": "Creative only \u2022 9 wide \u00d7 5 deep \u00d7 7 high",
