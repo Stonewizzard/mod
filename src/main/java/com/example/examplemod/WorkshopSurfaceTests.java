@@ -393,6 +393,8 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         throw new IllegalStateException("Bluefall crest disconnected from its pool at tick " + tick);
       // The target is centered at y=17 and leans back 30 degrees. Probe just above its center.
       boolean contact = frame.wet(0,17.5F,.29F);
+      if (tick <= 20 && contact != (tick == 20))
+        throw new IllegalStateException("Bluefall must first touch the component on the splash at tick 20");
       boolean open = frame.wet(0,24,9);
       if (tick == 8 && (!frame.wet(0,28,23.5F) || open)
           || tick == 15 && (!open || !frame.wet(0,24,7.5F) || contact)
@@ -421,6 +423,16 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       choice = code;
       for (int tick = 0; tick <= 50; tick++) {
         archiveAt(tick, false);
+        int contact = choice < 8 ? 22 : 29;
+        if (tick <= contact) {
+          // The brass collar shares the footprint. Measure the bottom of the die.
+          double base = boxes.stream().filter(b -> b.x == 13 && b.X == 19 && b.z == -4 && b.Z == 4)
+              .mapToDouble(Box::y).min().orElseThrow();
+          boolean touching = boxes.stream().anyMatch(b -> b.y == 18 && b.x < 16 && b.X > 16
+              && b.z < 0 && b.Z > 0 && Math.abs(b.Y - base) < .0001);
+          if (touching != (tick == contact) || touching && Math.abs(base - 19.072) > .0001)
+            throw new IllegalStateException("Archive tap must coincide with first wax contact at tick " + contact);
+        }
         if (choice < 8 ? tick >= 23 && tick <= 28 : tick >= 30 && tick <= 39) {
           var die = boxes.stream().filter(b -> b.x == 13 && b.X == 19 && b.z == -4)
               .findFirst().orElseThrow();

@@ -64,7 +64,15 @@ def slot_click(x,y,shift=False):
 def capture(name,delay=.6):
     # Capture the X11 client window, after presentation. No drawing-plan reconstruction.
     time.sleep(delay);path=CAPTURES/(name+'.png')
-    process('import','-window',WINDOW or 'root','-depth','8',str(path))
+    if os.environ.get('QA_XVFB_CAPTURE') == '1':
+        # Opt in only on the disposable Xvfb display occupied by this one game.
+        # Avoid spawning an encoder for each short contact in a 50-tick stroke.
+        from PIL import ImageGrab
+        frame = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
+        assert frame.size == (1280, 720), frame.size
+        frame.save(path, compress_level=1)
+    else:
+        process('import','-window',WINDOW or 'root','-depth','8',str(path))
     (CAPTURES/(name+'.json')).write_text(json.dumps(observe(),indent=2));log('screenshot '+name)
 
 def native_chat_command(value):
