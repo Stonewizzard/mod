@@ -391,13 +391,16 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           || tick > 0 && tick <= 21 && !frame.wet(0,28.9F,27)
           || tick == 22 && frame.wet(0,30,25))
         throw new IllegalStateException("Bluefall crest disconnected from its pool at tick " + tick);
-      // The target is centered at y=17 and leans back 30 degrees. Probe just above its center.
+      // The part leans back 30 degrees. Wash its center without burying
+      // the upper handle three units above it on the same tilted plane.
       boolean contact = frame.wet(0,17.5F,.29F);
+      if (contact != (tick >= 20 && tick <= 40) || frame.wet(0,20,1.73F))
+        throw new IllegalStateException("Bluefall shifted contact or covered the upper handle at tick " + tick);
       boolean open = frame.wet(0,24,9);
       if (tick == 8 && (!frame.wet(0,28,23.5F) || open)
-          || tick == 15 && (!open || !frame.wet(0,24,7.5F) || contact)
-          || tick == 28 && (!contact || !frame.wet(-3.5F,15,0) || !frame.wet(3.5F,15,0))
-          || tick == 36 && (open || !contact))
+          || tick == 15 && (!open || !frame.wet(0,24,7.5F))
+          || tick == 28 && (!frame.wet(0,17.5F,1.5F) || !frame.wet(-3.5F,15,0) || !frame.wet(3.5F,15,0))
+          || tick == 36 && open)
         throw new IllegalStateException("Bluefall lost the wash from pool to component at tick " + tick);
       if (frame.surface < surface || frame.surface > 14 || frame.surface > previous && !contact
           || tick == 32 && frame.surface <= surface || tick == 46 && frame.surface >= previous)
