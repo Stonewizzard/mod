@@ -4,6 +4,7 @@ import com.example.examplemod.ArchaeologyContent;
 import com.example.examplemod.ComponentInfluences;
 import com.example.examplemod.ModifierInfluence;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.ReconstructionContent;
 import com.example.examplemod.SpindleBinding;
 import com.example.examplemod.SpindlePose;
 import com.example.examplemod.UnveilingDesigns;
@@ -94,7 +95,7 @@ public final class WorkshopRenderer
     private Frame frame;
     private int turn;
     private boolean finished, corrupted, revealAfterLock;
-    private float drillSeat;
+    private float drillSeat, offeringLift;
     private float bedEdge, cupEdge;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
@@ -192,6 +193,7 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.offeringLift = offeringLift(be);
     s.drillSeat = 0;
     if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
       s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
@@ -211,6 +213,14 @@ public final class WorkshopRenderer
     boolean press = be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design() == 0;
     s.bedEdge = press ? CinderstampSeat.edge(target, s.target) : Float.NaN;
     s.cupEdge = press ? CinderstampSeat.edge(p.donor, s.donor) : Float.NaN;
+  }
+
+  static float offeringLift(WorkshopBlockEntity be) {
+    if (be.kind() != WorkshopKind.INFLUENCE || be.layout() != 0 || be.design() != 0) return 0;
+    var part = be.process().target;
+    // Bring the bridge's lower edge from 14.408054 to the seal at 15. The longer tip stays inset.
+    return part.is(ReconstructionContent.LEFT.get()) || part.is(ReconstructionContent.BRIDGE.get())
+        ? .591946F : 0;
   }
 
   private ItemStackRenderState item(WorkshopBlockEntity be, ItemStack stack, int slot) {
@@ -300,7 +310,7 @@ public final class WorkshopRenderer
       poses.translate(0, 2 * contact, 5 * contact);
       boolean fitted = f.kind == WorkshopKind.TRANSFER && f.layout == 1;
       display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light,
-          0, fitted ? CinderstampSeat.height(s.bedEdge, 20, 16, 30, 10) : 17, 10);
+          0, fitted ? CinderstampSeat.height(s.bedEdge, 20, 16, 30, 10) : 17 + s.offeringLift, 10);
       poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
           ? 1 - smooth(f.progress / (fitted ? .35F : .55F)) : 1;

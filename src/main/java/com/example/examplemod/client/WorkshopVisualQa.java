@@ -39,13 +39,15 @@ final class WorkshopVisualQa {
     var level = player.level();
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
-      case "realms", "willow" -> {
-        boolean altar = mark.equals("realms");
+      case "realms", "realm-seat", "willow" -> {
+        boolean altar = !mark.equals("willow");
         gallery(player, altar ? 15 : 21, false);
         var inv = player.getInventory();
         inv.clearContent();
         if (altar) {
-          for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.target());
+          boolean paired = mark.equals("realm-seat");
+          for (int i = 0; i < (paired ? 8 : 4); i++)
+            inv.setItem(i, paired && i % 2 == 1 ? StrengthViseTests.donor() : StrengthViseTests.target());
         } else {
           bank = at.south(10);
           level.setBlockAndUpdate(bank, AncientAnvilContent.ANVIL.get().defaultBlockState()
@@ -78,12 +80,13 @@ final class WorkshopVisualQa {
         level.tickRateManager().setFrozen(true);
         level.addFreshEntity(new ExperienceOrb(level, base.x, base.y + 1.2, base.z, 3));
       }
-      case "front", "detail" -> {
+      case "front", "detail", "reach", "level" -> {
         player.setGameMode(GameType.SPECTATOR);
-        boolean front = mark.equals("front");
         var altar = (WorkshopBlockEntity) level.getBlockEntity(at);
         int side = altar.process().choice == 0 ? -1 : 1;
-        if (front) RegionalVisualQa.look(player, base.add(0,2.60,3.89), base.add(0,1.86,-.3));
+        if (mark.equals("reach")) RegionalVisualQa.look(player, base.add(0,1.62,2.45), base.add(0,1.32,0));
+        else if (mark.equals("level")) RegionalVisualQa.look(player, base.add(-side*.75,1.20,1.08), base.add(0,1.09,0));
+        else if (mark.equals("front")) RegionalVisualQa.look(player, base.add(0,2.60,3.89), base.add(0,1.86,-.3));
         else if (side < 0) RegionalVisualQa.look(player, base.add(-1.55,2.45,2.35), base.add(-.55,1.54,0));
         // Stay just below the bridge deck to see the entire arc past the pier.
         else RegionalVisualQa.look(player, base.add(.42,1.60,2.10), base.add(.96,1.4,0));
@@ -725,6 +728,12 @@ final class WorkshopVisualQa {
       state.addProperty("shopSwings", swings);
       state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
       var part = p.target.isEmpty() ? hand : p.target;
+      if (be.kind() == WorkshopKind.INFLUENCE) {
+        state.addProperty("realmItem", BuiltInRegistries.ITEM.getKey(part.getItem()).getPath());
+        state.addProperty("realmCount", part.getCount());
+        state.addProperty("realmLift", WorkshopRenderer.offeringLift(be));
+        state.add("realmRolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(part)));
+      }
       state.addProperty("shopInfluence", ComponentInfluences.current(part).name());
       state.addProperty("shopActions", ComponentWork.state(part).getIntOr("Actions", 0));
       if (bank != null && mc.level.getBlockEntity(bank) instanceof AncientAnvilBlockEntity anvil) {
