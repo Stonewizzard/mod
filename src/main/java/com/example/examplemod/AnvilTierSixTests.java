@@ -24,7 +24,9 @@ public final class AnvilTierSixTests {
         @Override public MapCodec<? extends GameTestInstance> codec(){return MapCodec.unit(this);}
         @Override protected MutableComponent typeDescription(){return Component.literal("Tier 6 network, normal End Crystals, colored lens, harmless forging and exact inventory construction");}
         @Override public void run(GameTestHelper h){
-            var l=h.getLevel();var core=h.absolutePos(new BlockPos(20,8,20));var stages=AnvilStages.all();
+            // A neighboring guide pillar can occupy two cells of the shell in the original plot.
+            // Give this test its own layer above the Y272 canopy, with room for the 16-block lens.
+            var l=h.getLevel();var core=h.absolutePos(new BlockPos(20,296,20));var stages=AnvilStages.all();
             check(h,stages.size()==4&&stages.getLast().tier()==6&&stages.getLast().blocks().size()==109,"Tier 6 loads caps, lens and the four metal-accented collars");
             var links=AnvilTierSix.links(stages);check(h,links.size()==16&&links.stream().map(AnvilTierSix.Link::from).distinct().count()==16&&links.stream().map(AnvilTierSix.Link::to).distinct().count()==16,"All sixteen energized blocks link to exactly one unique keystone");
             var targets=stages.get(2).blocks().stream().filter(r->r.tag().equals(AnvilStages.KEYSTONES)).map(AnvilStages.Requirement::offset).toList();check(h,links.stream().allMatch(v->targets.contains(v.to())),"Beam ends are actual canopy keystones");
@@ -32,6 +34,9 @@ public final class AnvilTierSixTests {
             check(h,AnvilGuidePayload.snapshot().decode().equals(stages)&&AnvilGuidePayload.snapshot().json().length()<65536,"Tier 6 geometry syncs to remote clients within the payload bound");
             var player=h.makeMockServerPlayerInLevel();player.setGameMode(GameType.SURVIVAL);player.giveExperiencePoints(640);
             for(var front:Direction.Plane.HORIZONTAL){
+                // Contain the elevated pools so they cannot flood the tests below.
+                for(var side:AnvilBasins.Side.values())for(var p:AnvilBasins.pool(core,front,side))
+                    l.setBlock(p.below(),Blocks.STONE.defaultBlockState(),Block.UPDATE_CLIENTS);
                 prepare(l,core,front,AnvilTierSix.stainedGlass("light_blue"),false);refresh(l,core);tier(h,l,core,5,"Caps and lens alone preserve Tier 5 until real crystals are placed");
                 player.snapTo(core.getX()+.5,core.getY()+2.5,core.getZ()+.5,0,90);player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.END_CRYSTAL,4));
                 for(var req:AnvilTierSix.requirements(stages,AnvilTierSix.OBSIDIAN)){
@@ -61,6 +66,7 @@ public final class AnvilTierSixTests {
             lens(l,core,front,Blocks.GLASS);refresh(l,core);tier(h,l,core,5,"Ordinary glass cannot substitute for Runeglass");
             for(var glass:glasses){lens(l,core,front,glass);refresh(l,core);tier(h,l,core,6,"Each uniform clear/tinted/stained glass lens works");check(h,AnvilTierSix.inspect(l,core,front,stages).color()==AnvilTierSix.glassColor(glass),"Lens selects its actual glass color");}
             lens(l,core,front,AnvilTierSix.stainedGlass("red"));var lensPos=AnvilTierSix.requirements(stages,AnvilTierSix.GLASS).getFirst().at(core,front);l.setBlock(lensPos,AnvilTierSix.stainedGlass("blue").defaultBlockState(),3);refresh(l,core);tier(h,l,core,5,"One mismatched color invalidates Tier 6");lens(l,core,front,AnvilTierSix.stainedGlass("red"));refresh(l,core);
+            check(h,l.getBlockState(core).getValue(AncientAnvilBlock.EXPANDED),"Tier 6 needs an unobstructed anvil shell before hammer work");
             var be=(AncientAnvilBlockEntity)l.getBlockEntity(core);recipe(be);var hammer=new ItemStack(AncientAnvilContent.IRON_FORGE_HAMMER.get());player.setItemInHand(InteractionHand.MAIN_HAND,hammer);float health=player.getHealth();
             for(int n=0;n<16;n++){be.lastStrike=l.getGameTime()-8;check(h,AnvilWork.strike(be,player,InteractionHand.MAIN_HAND),"Native hammer work produces the real Runestone craft");}
             check(h,be.output().is(AncientAnvilContent.RUNESTONE_ITEM.get())&&be.output().getCount()==4&&AnvilExperience.available(player)==480&&be.energyUntil>l.getGameTime()&&be.energyColor==0xb02e26,"A valid Tier 6 craft starts the red lens-colored energy pillar");
