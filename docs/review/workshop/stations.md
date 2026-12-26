@@ -36,3 +36,17 @@ The server tests load 6.2.1 save fields directly on both forge layouts. They res
 Mining an Engine or Bell now checks the player's permission across the formed station before dismantling. The server suite models a boundary in both directions and checks that an allowed break still returns the original pair or the committed Bell result once. A separate disposable GameTest server moved the world border between the Engine controller and its outer frame with one tick left. Mining from either accessible side was refused. The frame, both inputs and the pickaxe stayed intact. This exercises vanilla interaction permissions. Third-party land claims were outside this check.
 
 An Engine save with an unsupported foundry phase could wait forever for a heat or cooling control. Reload now clears that invalid countdown and leaves the parts available for pickup. The test covers both foundry phases and a normal extraction that resumes on its final tick.
+
+### Multiplayer and saved worlds
+
+Two Survival clients on one local server tested the Engine at 69cc794e. The second player could not confirm the first player's preview. The first player then confirmed it without another review. Both requested pickup on the same server tick after the 50-tick job. The second player got the marked tip with Fortune added. The first found an empty seat. One tip remained across the inventories and no drops appeared. XP stayed at 27 and 11. The test supplied the station, parts and aim and synchronized the pickup requests. Remote latency remains untested.
+
+A separate dedicated server saved six working forges on 6.2.1 and reopened the same world twice on 7419911c. Each layout resumed an upgrade, extraction and annulment with 33 ticks remaining. The Bell resumed with 151. All seven finished once and kept their exact results through the next restart. A blocked Engine still had its two inputs and one tick left. Clearing the obstruction finished it. A second Engine kept the selected roll and refused the stale confirmation. All ten withdrawals succeeded once. This used a simulated Survival player, prebuilt frames spanning two chunks, an empty legacy controller fixture for the retired layout and clean shutdowns.
+
+### Frame recovery at a chunk boundary
+
+A server edit can remove a controller while part of its frame is outside the loaded area. The old cleanup could bring a neighboring chunk back mid-pass and leave the first invisible cell behind. With random ticks off that cell blocked rebuilding. In the reverse case, removing an outer piece while the controller was unavailable could leave a hole in a working station.
+
+A fully loaded station still dismantles immediately. With a missing chunk the contents return immediately and the remaining frame waits for the controller chunk to tick again. A working station repairs a missing air cell only after checking the whole footprint. A solid obstruction still pauses work.
+
+The dedicated-server check kept random ticks disabled, removed an Engine and a Bell controller with the far side unavailable, replaced a pending frame block at each with a stocked barrel and restarted before cleanup. After loading, zero stray frames remained. Both barrels kept all seven copper ingots and each station returned its marked input once. Two other stations lost an outer cell during the same test. Both recovered their full frames and kept their inputs. These were server-side edits in a disposable world. A bulk edit that removes every queued block can still leave remote pieces dependent on random ticks.

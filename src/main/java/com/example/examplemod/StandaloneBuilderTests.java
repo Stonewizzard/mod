@@ -11,6 +11,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -68,9 +69,34 @@ final class StandaloneBuilderTests {
           || !be.getBlockState().getValue(WorkshopBlock.INSET) || be.layout() != 0 || be.design() != 0
           || stack.getCount() != 1)
         throw h.assertionException("Failed to place " + kind.title + " facing " + front);
+
+      // Simulate a lost edge while its owner could not receive a neighbor notification.
+      var marker = middle.above();
+      var frame = level.getBlockState(marker);
+      var outer = level.getBlockState(corner);
+      level.setBlock(corner, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+      if (!level.isEmptyBlock(corner) || !be.formed() || !be.refresh(level) || level.getBlockState(corner) != outer)
+        throw h.assertionException(kind.title + " did not restore its missing edge " + front);
+
+      // A delayed cleanup must leave a re-established owner alone.
+      frame.tick(level, marker, level.getRandom());
+      if (level.getBlockState(marker) != frame || level.getBlockState(corner) != outer)
+        throw h.assertionException(kind.title + " cleanup removed a live frame");
       level.destroyBlock(middle, true);
       for (var pos : volume)
         if (!level.isEmptyBlock(pos)) throw h.assertionException(kind.title + " frame left at " + pos);
+
+      // Only the matching pieces of an orphaned station belong to its cleanup.
+      level.setBlock(marker, frame, Block.UPDATE_CLIENTS);
+      level.setBlock(corner, outer, Block.UPDATE_CLIENTS);
+      var obstruction = marker.above();
+      level.setBlockAndUpdate(obstruction, Blocks.BARREL.defaultBlockState());
+      var replacement = level.getBlockEntity(obstruction);
+      frame.tick(level, marker, level.getRandom());
+      if (!level.isEmptyBlock(marker) || !level.isEmptyBlock(corner) || replacement == null
+          || level.getBlockEntity(obstruction) != replacement)
+        throw h.assertionException(kind.title + " orphan cleanup crossed an obstruction " + front);
+      level.removeBlock(obstruction, false);
       if (!level.getBlockState(ground).is(Blocks.STONE)
           || !level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(2),
               entity -> entity.getItem().is(block.asItem())).isEmpty())

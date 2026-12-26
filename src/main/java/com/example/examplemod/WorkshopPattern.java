@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -376,6 +377,28 @@ public final class WorkshopPattern {
     return parts.computeIfAbsent(cell, c -> WorkshopFrameBlock.index(this, c));
   }
 
+  void dismantle(ServerLevel level, BlockPos origin, Direction front) {
+    // A server edit can remove the controller with only part of its frame loaded.
+    // Even clearing a loaded cell can pull in its neighbor via shape updates.
+    // Once the controller chunk ticks again, its neighbors cover the whole
+    // station. The first surviving frame cleans up the rest, even if another
+    // edit replaces a queued block before then.
+    if (kind.standalone() && cells.stream().anyMatch(c -> !level.hasChunkAt(c.at(origin, front)))) {
+      boolean queued = false;
+      for (var cell : cells) {
+        if (cell.symbol != '_') continue;
+        var pos = cell.at(origin, front);
+        if (ChunkPos.pack(pos) != ChunkPos.pack(origin)) continue;
+        var state = level.getBlockState(pos);
+        if (!WorkshopFrameBlock.matches(state, this, cell, front)) continue;
+        level.scheduleTick(pos, state.getBlock(), 1);
+        queued = true;
+      }
+      if (queued) return;
+    }
+    assemble(level, origin, front, false);
+  }
+
   void assemble(ServerLevel level, BlockPos origin, Direction front, boolean assemble) {
     int design = level.getBlockEntity(origin) instanceof WorkshopBlockEntity be ? be.design() : 0;
     for (var cell : cells) {
@@ -396,6 +419,16 @@ public final class WorkshopPattern {
 
   /** Return the first discrepancy for a build hint or null for a complete and operable layout. */
   Cell missing(ServerLevel level, BlockPos origin, Direction front, ServerPlayer player) {
+    return missing(level, origin, front, player, null);
+  }
+
+  boolean validate(ServerLevel level, WorkshopBlockEntity owner) {
+    return missing(level, owner.getBlockPos(), owner.front(), null, owner) == null;
+  }
+
+  private Cell missing(ServerLevel level, BlockPos origin, Direction front, ServerPlayer player,
+                       WorkshopBlockEntity owner) {
+    boolean gap = false;
     for (var cell : cells) {
       var pos = cell.at(origin, front);
       if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)
@@ -407,8 +440,14 @@ public final class WorkshopPattern {
             || actual.getValue(WorkshopBlock.FACING) != front) return cell;
       } else if ((cell.frame() || addedFrame(cell)) && WorkshopFrameBlock.matches(actual, this, cell, front)) {
         continue;
-      } else if (cell.symbol == '_' ? !actual.isAir() : actual != cell.state(kind, front)) return cell;
+      } else if (cell.symbol == '_') {
+        if (!actual.isAir()) return cell;
+        if (kind.standalone()) gap = true;
+      } else if (actual != cell.state(kind, front)) return cell;
     }
+    // An edge can lose its picking shape while the controller is unavailable.
+    // Rebuild only after every cell has passed, never over an obstruction.
+    if (gap && owner != null && owner.formed()) owner.reconcileNextTick();
     return null;
   }
 

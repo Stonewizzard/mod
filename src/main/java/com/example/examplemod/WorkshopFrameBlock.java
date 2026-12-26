@@ -284,6 +284,15 @@ final class WorkshopFrameBlock extends Block {
 
   @Override
   protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    cleanOrphan(state, level, pos);
+  }
+
+  @Override
+  protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    if (PARTS.get(state.getValue(PIECE)).plan.kind.standalone()) cleanOrphan(state, level, pos);
+  }
+
+  private static void cleanOrphan(BlockState state, ServerLevel level, BlockPos pos) {
     // If the core was removed with a distant edge unloaded, restore that edge once both are loaded.
     var part = PARTS.get(state.getValue(PIECE));
     var front = state.getValue(WorkshopBlock.FACING);

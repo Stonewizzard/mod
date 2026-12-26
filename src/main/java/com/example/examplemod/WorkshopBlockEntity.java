@@ -198,7 +198,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     ambiguous = false;
     for (int i : WorkshopPattern.current(kind)) {
       var plan = WorkshopPattern.of(kind, i);
-      if (plan.missing(server, worldPosition, front(), null) != null) continue;
+      if (!plan.validate(server, this)) continue;
       if (match >= 0) {
         ambiguous = true;
         break;
@@ -391,7 +391,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   public void preRemoveSideEffects(BlockPos pos, BlockState state) {
     if (level instanceof ServerLevel server) {
       clearShell();
-      if (formed()) WorkshopPattern.of(kind, layout).assemble(server, pos, front(), false);
+      if (formed()) WorkshopPattern.of(kind, layout).dismantle(server, pos, front());
       var p = process;
       var inventory = List.of(p.target, p.donor, p.hot, p.cold);
       p.cocoon = false;
