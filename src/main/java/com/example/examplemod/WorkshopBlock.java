@@ -80,7 +80,7 @@ public final class WorkshopBlock extends BaseEntityBlock {
   protected VoxelShape getShape(
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     if (state.getValue(INSET) && level.getBlockEntity(pos) instanceof WorkshopBlockEntity be) {
-      var plan = WorkshopPattern.of(kind, be.layout());
+      var plan = be.plan();
       if (plan.hasInset()) {
         var front = state.getValue(FACING);
         return be.movingParts.shape(plan, WorkshopPattern.SURFACE, be, plan.workSurface(be.design(), front));

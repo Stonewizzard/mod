@@ -4,22 +4,26 @@ The [54 decisions](https://github.com/Stonewizzard/mod/blob/79b25f696b75a1097413
 
 ## First review · One extraction at the Grafting Engine
 
-**Awaiting player feedback.** The [hinged design](https://github.com/Stonewizzard/mod/pull/162) now has its own controller. This review covers choosing a roll, moving it between two parts and picking up the result.
+**Player decision · Keep as shown for now.** Revisit visibility and modifier selection later. Make the Engine available in Survival and retire the overlapping extraction option on Cinderstamp. This is an unreleased mod. Prior downloads do not constrain the design.
 
-1. In Creative, place **Grafting Engine** on clear ground at the front edge of an 8 × 4 × 5 space. Click the right of the two middle blocks. Switch to Survival to try the controls.
+The [hinged design](https://github.com/Stonewizzard/mod/pull/162) now runs its own extraction jobs. This review covers choosing a roll, moving it between two parts and picking up the result.
+
+1. In Survival, [build the two pedestals and arch](../../workflows/workshop-plans.md#grafting-engine) around a Rune of Transfer. The Creative placement shortcut is still available.
 2. Put a revealed, unlocked donor on the left rails and a recovered part with a compatible vacancy on the right. Use an empty hand on either seat to take its part back before starting.
 3. With both hands empty, tap the left lit key to cycle the eligible donor rolls. Tap the right key to preview. Sneak-use that same key within 15 seconds to confirm.
 4. The 50-tick job consumes the donor on completion. Take the result from the right rails with an empty hand.
 
-The client check uses supplied recovered parts, assisted aim and native clicks in a disposable world. Run it with `CLIENT_QA_SCOPE=grafting xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash tools/client_qa/run.sh`. The first run uses 5 TPS for captures. The second runs uninterrupted at 20 TPS from a second angle. Both handle close-ups use Minecraft’s tick stepping after confirmation.
+The client check uses supplied recovered parts, assisted aim and native clicks in a disposable world. For a Creative controller run it with `CLIENT_QA_SCOPE=grafting xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash tools/client_qa/run.sh`. The first run uses 5 TPS for captures. The second runs uninterrupted at 20 TPS from a second angle. Both handle close-ups use Minecraft’s tick stepping after confirmation.
 
 ## Survival access
 
-The Bell and Engine operate in Survival once placed. Both temporary items require Creative placement. Neither has a Survival recipe, loot source or world placement. A recipe alone would leave the placement restriction in place. Mining either temporary frame returns the contents but gives no reusable station item. Cinderstamp retains all three operations and its saved jobs until the replacements are accessible.
+The hand-built Grafting Engine uses one Rune of Transfer, 58 Runestone, six clear Runeglass, two sluices, a dial, an intake and a valve. This implementation uses the same materials and same progression as Cinderstamp. One kit can be rebuilt as either station. Keeping both assembled takes two kits. No new recipe, power or extraction charge.
 
-**Open choice for the player.** I recommend separate frame plans that reuse the existing Rune of Transfer and fittings. A player could rebuild one kit into the station they need. Keeping all three assembled would require three kits. Dedicated runes would make the recipes easier to distinguish but require new ingredient and progression decisions. Neither approach is implemented.
+New extraction jobs start only at the Engine. The Forge upgrades shared rolls and still offers annulment without a donor. The Bell works in Survival once placed, but placing its temporary controller still requires Creative. Keep the annulment fallback until Survival players can build the Bell.
 
-For scale, the [current forge plan](../../workflows/workshop-plans.md#transfer-forge) uses 58 Runestone in the frame. Crafting its rune, glass and fittings from scratch takes another nine, or 67 total. At the [base anvil rate](../../../src/main/resources/data/examplemod/anvil_recipes/runestone.json) that is 17 batches and 2,720 XP before any discounts. A recipe for a single placement item could bypass most of this investment.
+[Survival build screenshots](grafting-survival.jpg) show the last placement from player height, then a wider view of the loaded Engine. The client check stages the 69 surrounding blocks with commands and supplies a Rune of Transfer. The player in Survival places the rune through the open aisle using a native right-click. The second frame uses a spectator camera while the job is paused. Add `GRAFT_SURVIVAL=1` to the client command above to run this route.
+
+The Survival route completed four transfers on the same assembled station. Two tips gained Fortune and Mining Speed respectively. A handle donated Mending affinity to a connector and a second handle received it from a connector. Each result preserved its original identity and quality 80, consumed one donor and recorded one action. XP stayed at 25. Its controls were at most 3.90 blocks away. The last construction click was 4.33 blocks from the player's eye.
 
 ## In-game check
 

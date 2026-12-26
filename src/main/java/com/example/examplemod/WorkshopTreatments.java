@@ -50,16 +50,17 @@ final class WorkshopTreatments {
         }
       }
       case BELL -> annulment(out, target);
-      case TRANSFER, GRAFTING -> {
-        if (kind == WorkshopKind.TRANSFER && donor.isEmpty()) annulment(out, target);
+      case TRANSFER -> {
+        if (donor.isEmpty()) annulment(out, target);
         if (!valid(donor, true)) break;
-        if (kind == WorkshopKind.TRANSFER) {
-          for (int i = 0; i < rolls.size(); i++) {
-            var plan = upgrade(target, donor, rolls.get(i));
-            if (plan != null) out.add(new Action(i, "Destroy donor • " + name(plan.before())
-                + " T" + plan.before().tierRank() + " → T" + plan.after().tierRank(), null));
-          }
+        for (int i = 0; i < rolls.size(); i++) {
+          var plan = upgrade(target, donor, rolls.get(i));
+          if (plan != null) out.add(new Action(i, "Destroy donor • " + name(plan.before())
+              + " T" + plan.before().tierRank() + " → T" + plan.after().tierRank(), null));
         }
+      }
+      case GRAFTING -> {
+        if (!valid(donor, true)) break;
         var sources = ArtifactModifiers.read(donor);
         for (int i = 0; i < sources.size(); i++) {
           var source = sources.get(i);

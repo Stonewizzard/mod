@@ -8,7 +8,9 @@ import static com.example.examplemod.WorkshopProcessTests.*;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import com.mojang.authlib.GameProfile;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
@@ -79,12 +83,14 @@ public final class GraftingTests {
     var opening = level.clip(new ClipContext(eye, base.add(0, 1, 0),
         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
     check(h, opening.getType() == HitResult.Type.MISS, "Clear space between rails " + front);
+    if (!plan.rune().standalone()) return;
     level.destroyBlock(origin.relative(front).relative(front.getCounterClockWise(), 2), true);
     for (var c : plan.cells)
       check(h, level.getBlockState(c.at(origin, front)).isAir(), "Engine dismantle " + front + " " + c);
   }
 
   static void run(GameTestHelper h, BlockPos pos) {
+    buildInSurvival(h, pos);
     resumeForge(h, pos, 0);
     resumeForge(h, pos, 1);
     var level = h.getLevel();
@@ -244,6 +250,110 @@ public final class GraftingTests {
     } finally {
       level.removeBlock(pos, false);
     }
+  }
+
+  private static Map<Item, Integer> materials(WorkshopPattern plan) {
+    var kit = new HashMap<Item, Integer>();
+    for (var c : plan.cells) if (c.symbol() != '_')
+      kit.merge(c.state(plan.rune(), Direction.SOUTH).getBlock().asItem(), 1, Integer::sum);
+    return kit;
+  }
+
+  // Use normal block items and mine the whole kit back. No builder or block-entity data.
+  private static void buildInSurvival(GameTestHelper h, BlockPos pos) {
+    var level = h.getLevel();
+    var plan = WorkshopPattern.of(GRAFTING, WorkshopPattern.ENGINE);
+    var forge = WorkshopPattern.of(WorkshopKind.TRANSFER, 1);
+    var kit = materials(forge);
+    check(h, kit.equals(materials(plan)) && kit.values().stream().mapToInt(i -> i).sum() == 70,
+        "The Engine must use exactly one Cinderstamp kit");
+    var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "EngineBuilder"));
+    player.setGameMode(GameType.SURVIVAL);
+    player.snapTo(pos.getX()+.5, pos.getY(), pos.getZ()+3.5, 180, 25);
+    for (var c : plan.cells) {
+      var at = c.at(pos, Direction.SOUTH);
+      if (c.y() == 0) level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+      if (c.symbol() == '_') continue;
+      var state = c.state(plan.rune(), Direction.SOUTH);
+      var face = Direction.UP;
+      if (level.isEmptyBlock(at.below()))
+        face = !level.isEmptyBlock(at.west()) ? Direction.EAST : Direction.NORTH;
+      var support = at.relative(face.getOpposite());
+      check(h, !level.isEmptyBlock(support), "Missing support for " + c);
+      var hit = new BlockHitResult(Vec3.atCenterOf(support).relative(face, .5), face, support, false);
+      var item = new ItemStack(state.getBlock());
+      player.setItemInHand(MAIN_HAND, item);
+      player.setShiftKeyDown(true);
+      player.gameMode.useItemOn(player, level, item, MAIN_HAND, hit);
+      player.setShiftKeyDown(false);
+      check(h, player.getMainHandItem().isEmpty() && level.getBlockState(at) == state, "Survival placement " + c);
+      if (c.symbol() == '@') {
+        var rune = (WorkshopBlockEntity) level.getBlockEntity(pos);
+        var tap = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.SOUTH, .5), Direction.SOUTH, pos, false);
+        player.setShiftKeyDown(true);
+        player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, tap);
+        check(h, !rune.formed() && rune.plan() == plan, "Sneak-use the rune for Engine building hints");
+        player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, tap);
+        player.setShiftKeyDown(false);
+        check(h, rune.plan() == forge, "Switch back to the Forge hint before automatic recognition");
+      }
+    }
+    var be = (WorkshopBlockEntity) level.getBlockEntity(pos);
+    var tip = target();
+    var bridge = StrengthViseTests.donor();
+    player.setItemInHand(MAIN_HAND, tip.copy());
+    use(be, player, TARGET, false);
+    check(h, be.formed() && be.plan() == plan && be.kind() == GRAFTING && be.process().target.isEmpty()
+        && ItemStack.matches(player.getMainHandItem(), tip), "Recognize the Engine without loading through the rune");
+    use(be, player, TARGET, false);
+    player.setItemInHand(MAIN_HAND, bridge.copy());
+    use(be, player, DONOR, false);
+    use(be, player, SELECT, false);
+    use(be, player, PULL, false);
+    use(be, player, PULL, true);
+    tick(level, be, 17);
+    var foot = pos.south().east(2);
+    check(h, player.gameMode.destroyBlock(foot) && !be.refresh(level) && level.getBlockEntity(pos) == be,
+        "Mining the base must expose the rune and pause the job");
+    be = (WorkshopBlockEntity) WorkshopBankTests.reload(h, be);
+    use(be, player, FRAME, true);
+    check(h, be.plan() == plan && be.process().ticks == 33 && be.process().choice == 9
+        && ItemStack.matches(be.process().target, tip) && ItemStack.matches(be.process().donor, bridge),
+        "An occupied rune cannot change stations through a hint");
+    var area = new AABB(pos).inflate(6);
+    var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+    check(h, drops.size() == 1 && drops.getFirst().getItem().is(AncientAnvilContent.RUNESTONE.get().asItem()),
+        "The mined foot returns one Runestone");
+    player.setItemInHand(MAIN_HAND, drops.getFirst().getItem().copy());
+    drops.getFirst().discard();
+    var repair = new BlockHitResult(Vec3.atBottomCenterOf(foot), Direction.UP, foot.below(), false);
+    player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, repair);
+    check(h, be.refresh(level) && player.getMainHandItem().isEmpty(), "Repair with the dropped stone");
+    tick(level, be, 32);
+    be = reload(h, be);
+    tick(level, be, 1);
+    use(be, player, TARGET, false);
+    check(h, be.process().donor.isEmpty() && be.process().target.isEmpty()
+        && ArtifactModifiers.read(player.getMainHandItem()).equals(List.of(
+            ArtifactModifiers.read(tip).getFirst(), ArtifactModifiers.read(bridge).get(1).withQuality(.8))),
+        "Resume the exact extraction through repair and reload");
+    // The exposed Runestone, like any loose Runestone, requires a pickaxe for drops.
+    player.setItemInHand(MAIN_HAND, new ItemStack(Items.STONE_PICKAXE));
+    check(h, player.gameMode.destroyBlock(foot), "Open the Engine for dismantling");
+    for (var c : plan.cells) {
+      var at = c.at(pos, Direction.SOUTH);
+      if (c.symbol() != '_' && !at.equals(foot))
+        check(h, level.getBlockState(at) == c.state(plan.rune(), Direction.SOUTH)
+            && player.gameMode.destroyBlock(at), "Recover " + c);
+      check(h, level.isEmptyBlock(at), "No stray frame at " + at);
+      if (c.y() == 0) level.removeBlock(at.below(), false);
+    }
+    var recovered = new HashMap<Item, Integer>();
+    for (var drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+      recovered.merge(drop.getItem().getItem(), drop.getItem().getCount(), Integer::sum);
+      drop.discard();
+    }
+    check(h, recovered.equals(kit), "Return exactly one kit after extraction, got " + recovered);
   }
 
   // Mine the controller after reloading a paused or completed extraction.

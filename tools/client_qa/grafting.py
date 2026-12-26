@@ -1,9 +1,42 @@
-"""CLIENT_QA_SCOPE=grafting. Native Creative placement and four Survival transfers at the same real Engine."""
+"""Four Survival transfers. GRAFT_SURVIVAL=1 builds with a Rune of Transfer instead of the Creative item."""
 import json
+import os
 import time
 
 
+def prepare_frame(chat):
+    # Relative to graft-place, stage only the loose construction blocks, facing south.
+    # Leave the rune socket at ~ ~ ~-4 empty. No formed blocks or saved data are supplied.
+    for command in (
+        'fill ~-4 ~ ~-5 ~3 ~1 ~-3 examplemod:runestone',
+        'fill ~-3 ~ ~-6 ~2 ~1 ~-6 examplemod:runestone',
+        'fill ~-1 ~ ~-3 ~ ~1 ~-3 air',
+        'fill ~-1 ~1 ~-6 ~ ~1 ~-4 air',
+        'setblock ~ ~ ~-4 air',
+        'fill ~-1 ~1 ~-5 ~ ~1 ~-5 examplemod:runic_sluice[axis=x]',
+        'setblock ~-3 ~1 ~-3 examplemod:runic_dial[facing=south]',
+        'setblock ~2 ~1 ~-3 examplemod:runic_valve[facing=south]',
+        'setblock ~-3 ~1 ~-4 examplemod:runic_intake[facing=south]',
+        'fill ~-3 ~2 ~-5 ~-2 ~2 ~-5 examplemod:runestone',
+        'fill ~1 ~2 ~-5 ~2 ~2 ~-5 examplemod:runestone',
+        'setblock ~-3 ~2 ~-4 examplemod:runeglass',
+        'setblock ~2 ~2 ~-4 examplemod:runeglass',
+        'fill ~-2 ~3 ~-6 ~1 ~3 ~-5 examplemod:runestone',
+        'fill ~-1 ~3 ~-6 ~ ~3 ~-6 air',
+        'fill ~-1 ~3 ~-5 ~ ~4 ~-5 examplemod:runeglass',
+        'fill ~-2 ~4 ~-6 ~1 ~4 ~-6 examplemod:runestone',
+    ):
+        chat(command)
+    chat('gamemode survival')
+    chat('give @s[gamemode=survival] examplemod:transfer_rune')
+    # At 22 degrees the player hits the floor through the central gap, 4.32 blocks away.
+    chat('tp @s ~ ~ ~ 180 22')
+
+
 def run(qa, process, chat, command, expect, capture, wait_for):
+    survival = os.environ.get('GRAFT_SURVIVAL') == '1'
+    layout = 2 if survival else 0
+
     def key(value):
         process('xdotool', 'key', str(value))
 
@@ -14,20 +47,26 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     def mark(where, **fields):
         command('shop_treatment', mark='graft-' + where)
         return expect(shopScene='graft_' + where, shopKind='GRAFTING', shopFormed=True,
-                      shopLayout=0, shopXP=25, **fields)
+                      shopLayout=layout, shopXP=25, **fields)
 
     key('Escape')
     expect(screen='InGame', windowWidth=1280, windowHeight=720)
     chat('difficulty peaceful')
     chat('time set noon')
     chat('experience add @s 25 points')
-    chat('give @s examplemod:grafting_engine')
+    if not survival:
+        chat('give @s examplemod:grafting_engine')
     key(1)
     command('shop_treatment', mark='graft-place')
     expect(graftPlacement=True)
+    if survival:
+        prepare_frame(chat)
+        process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     capture('grafting-place')
     use()
-    expect(shopKind='GRAFTING', shopFormed=True, shopLayout=0)
+    expect(shopKind='GRAFTING', shopFormed=True, shopLayout=layout, shopHandEmpty=survival)
+    if survival:
+        capture('grafting-survival-formed', 1.75)
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     mark('setup', shopPhase=0, graftStance=True, shopTarget=False, shopDonor=False)
     results = []
@@ -117,5 +156,5 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                             recipient=recipient, source=donor, seed=before['graftSeed'],
                             tps=5 if view == 'operator' else 20, stepped=utility))
         print('GRAFTING_PASS', results[-1], flush=True)
-    result = {'pass': True, 'scope': 'grafting', 'ticks': 50, 'runs': results}
+    result = {'pass': True, 'scope': 'grafting', 'layout': layout, 'ticks': 50, 'runs': results}
     (qa / 'result.json').write_text(json.dumps(result, indent=2))

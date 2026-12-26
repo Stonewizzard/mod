@@ -548,7 +548,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
 
 
 def cinderstamp(qa, process, native_chat_command, command, expect, capture, wait_for):
-    """Keep one forge and run the same upgrade, annulment and extraction as WorkshopProcessTests."""
+    """Upgrade and annul at one forge, then verify that only the Engine can fill the vacancy."""
     clips = []
 
     def use(where, slot=None):
@@ -610,15 +610,21 @@ def cinderstamp(qa, process, native_chat_command, command, expect, capture, wait
         use('shop_target', 6)
         expect(shopTargetCount=1, shopRolls=1, shopHandEmpty=True)
         use('shop_cup', 7)
-        # Which modifier was randomly removed determines the matching donor index.
-        choice = expect(shopDonorCount=1, shopHandEmpty=True)['shopChoice']
-        if choice not in (8, 9):
-            raise AssertionError(f'Expected an extraction, got choice {choice}')
-        take('extract', 'view', 20, 38, choice, 1, 2)
+        # Neither possible survivor can be upgraded by this donor. Even after a
+        # review and confirmation attempt both original stacks must be recoverable.
+        expect(shopDonorCount=1, shopHandEmpty=True, shopChoice=0)
+        command('shop_cinder_confirm')
+        expect(shopScene='shop_cinder_confirm', shopPhase=0, shopRolls=1,
+               shopTargetCount=1, shopDonorCount=1, shopChoice=0)
+        use('shop_cup')
+        expect(shopTargetCount=1, shopDonorCount=0, shopHandRolls=2)
+        process('xdotool', 'key', '6')
+        use('shop_target')
+        expect(shopTargetCount=0, shopDonorCount=0, shopHandRolls=1)
     finally:
         process('xdotool', 'key', 'F1')
     (qa / 'result.json').write_text(json.dumps({
-        'pass': True, 'scope': 'cinderstamp', 'tier': 'T6 to T3', 'takes': clips}, indent=2))
+        'pass': True, 'scope': 'cinderstamp', 'tier': 'T6 to T3', 'refusedExtraction': True, 'takes': clips}, indent=2))
 
 
 def previews(qa, process):

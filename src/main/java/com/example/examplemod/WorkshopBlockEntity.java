@@ -24,10 +24,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** A structure has one inventory. Formation changes the rune in place, never consumes the frame. */
 public final class WorkshopBlockEntity extends BlockEntity {
-  private final WorkshopKind kind;
-  private final WorkshopProcess process;
+  private final WorkshopKind rune;
+  private WorkshopPattern plan;
+  private WorkshopProcess process;
   private SpindleCocoon shell;
-  private int layout, design;
+  private int design;
   // An old world may resume and repair its own retired layout until the controller is rebuilt.
   private boolean legacy;
   public int design() { return design; }
@@ -44,17 +45,33 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   public WorkshopBlockEntity(BlockPos pos, BlockState state) {
     super(WorkshopContent.ENTITY.get(), pos, state);
-    kind = ((WorkshopBlock) state.getBlock()).kind;
-    process = new WorkshopProcess(kind);
-    layout = WorkshopPattern.current(kind).getFirst();
-    design = WorkshopPattern.of(kind, layout).buildDesign();
+    rune = ((WorkshopBlock) state.getBlock()).kind;
+    selectPlan(WorkshopPattern.forRune(rune, WorkshopPattern.current(rune).getFirst()));
+    design = plan.buildDesign();
   }
 
-  public WorkshopKind kind() { return kind; }
+  WorkshopPattern plan() { return plan; }
+  public WorkshopKind kind() { return plan.kind; }
   public WorkshopProcess process() { return process; }
   public Direction front() { return getBlockState().getValue(WorkshopBlock.FACING); }
   public boolean formed() { return getBlockState().getValue(WorkshopBlock.FORMED); }
-  public int layout() { return layout; }
+  public int layout() { return plan.layout; }
+
+  // A transfer rune with seated parts, a pending job or an unclaimed result belongs
+  // to that station until emptied. Even switching construction hints must respect it.
+  private boolean canSelect(WorkshopPattern next) {
+    return next.kind == kind() || emptyForRebuild();
+  }
+
+  private boolean emptyForRebuild() {
+    return process.phase == WorkshopProcess.IDLE && process.ticks == 0
+        && process.target.isEmpty() && process.donor.isEmpty() && process.hot.isEmpty() && process.cold.isEmpty();
+  }
+
+  private void selectPlan(WorkshopPattern next) {
+    if (plan == null || next.kind != plan.kind) process = new WorkshopProcess(next.kind);
+    plan = next;
+  }
 
   SpindleCocoon shell() { return shell; }
 
@@ -69,16 +86,16 @@ public final class WorkshopBlockEntity extends BlockEntity {
   }
 
   static void ambience(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
-    if (!be.formed() || be.layout != 1) return;
+    if (!be.formed() || be.layout() != 1) return;
     var front = be.front();
     var right = front.getCounterClockWise();
     double x, y, z;
-    boolean candle = be.kind == WorkshopKind.UNVEILER && be.design == 1;
+    boolean candle = be.kind() == WorkshopKind.UNVEILER && be.design == 1;
     if (candle) {
       x = UnveilingDesigns.WICK_X;
       y = UnveilingDesigns.WICK_Y;
       z = UnveilingDesigns.WICK_Z;
-    } else if (be.kind == WorkshopKind.BATH && be.design == 0) {
+    } else if (be.kind() == WorkshopKind.BATH && be.design == 0) {
       if (level.getRandom().nextInt(be.process.phase == WorkshopProcess.IDLE ? 6 : 2) != 0) return;
       x = level.getRandom().nextInt(11) - 5;
       y = 35;
@@ -92,14 +109,14 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   static void tick(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
     if (!(level instanceof ServerLevel server)) return;
-    var p = be.process;
     // Stagger idle frames. Every operating tick must see a complete, loaded structure.
-    if (p.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0
-        && !(p.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
-    if (!be.refresh(server) || p.ticks == 0) return;
+    if (be.process.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0
+        && !(be.process.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
+    if (!be.refresh(server) || be.process.ticks == 0) return;
+    var p = be.process;
     int prior = p.phase;
-    boolean wyrm = be.kind == WorkshopKind.FOUNDRY && be.layout == 1;
-    boolean changed = be.kind == WorkshopKind.ARRAY
+    boolean wyrm = be.kind() == WorkshopKind.FOUNDRY && be.layout() == 1;
+    boolean changed = be.kind() == WorkshopKind.ARRAY
         ? WorkshopArray.tick(be, server) : p.tick(server, pos, wyrm);
     if (changed) {
       if (wyrm) {
@@ -116,11 +133,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
       }
-      if (be.kind == WorkshopKind.GRAFTING && p.phase == WorkshopProcess.TREAT)
+      if (be.kind() == WorkshopKind.GRAFTING && p.phase == WorkshopProcess.TREAT)
         be.graftingCue(server, p.duration - p.ticks);
       // Only the two donor strokes of Cinderstamp. The saved countdown advances
       // once per valid server tick, including when a paused treatment resumes.
-      if (be.kind == WorkshopKind.TRANSFER && be.layout == 1 && be.design == 0
+      if (be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design == 0
           && p.phase == WorkshopProcess.TREAT && p.duration == 50 && p.choice >= 0 && p.choice < 16
           && !p.target.isEmpty() && !p.donor.isEmpty()) {
         int elapsed = p.duration - p.ticks;
@@ -133,17 +150,17 @@ public final class WorkshopBlockEntity extends BlockEntity {
               first ? 1.10F : .96F, first ? 4096L : 6144L);
         }
       }
-      if (be.kind == WorkshopKind.STILL && be.layout == 1 && prior == WorkshopProcess.DISTILL) {
+      if (be.kind() == WorkshopKind.STILL && be.layout() == 1 && prior == WorkshopProcess.DISTILL) {
         var hearth = pos.relative(be.front().getCounterClockWise(), 4).above(2);
         if (p.ticks == 61 || p.ticks == 30)
           server.playSound(null, hearth, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, .65F, .72F);
         if (p.ticks == 55)
           server.playSound(null, hearth, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, .32F, .65F);
       }
-      if (be.kind == WorkshopKind.STILL && be.layout == 1 && be.design == 2
+      if (be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design == 2
           && prior == WorkshopProcess.INFUSE && p.phase == WorkshopProcess.INFUSE)
         be.moonDrop(server);
-      if (be.kind == WorkshopKind.SCULK && be.layout == 1 && p.ticks == 20)
+      if (be.kind() == WorkshopKind.SCULK && be.layout() == 1 && p.ticks == 20)
         server.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .9F, 1.4F);
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
@@ -179,7 +196,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     for (int units = 1; units <= Math.min(p.fluid, MOON_DRIPS.length); units++) {
       int i = MoonfallMotion.landingIndex(tick, units);
       if (i < 0 || p.infusionCost() != units) continue;
-      var options = WorkshopTreatments.options(kind, p.target, p.donor);
+      var options = WorkshopTreatments.options(kind(), p.target, p.donor);
       if (WorkshopTreatments.selected(options, p.choice) == null) return;
       var pose = MoonfallMotion.sample(p.phase, tick / (float)p.duration, p.fluid, units);
       var point = Vec3.atBottomCenterOf(worldPosition).relative(front().getOpposite(), pose.targetZ() / 16);
@@ -196,48 +213,47 @@ public final class WorkshopBlockEntity extends BlockEntity {
       return false;
     int match = -1;
     ambiguous = false;
-    for (int i : WorkshopPattern.current(kind)) {
-      var plan = WorkshopPattern.of(kind, i);
-      if (!plan.validate(server, this)) continue;
+    for (int i : WorkshopPattern.current(rune)) {
+      var candidate = WorkshopPattern.forRune(rune, i);
+      if (!canSelect(candidate) || !candidate.validate(server, this)) continue;
       if (match >= 0) {
         ambiguous = true;
         break;
       }
       match = i;
     }
-    if (legacy && kind == WorkshopKind.ARRAY && layout == 7 && match == WorkshopPattern.SPINDLE) {
+    if (legacy && kind() == WorkshopKind.ARRAY && layout() == 7 && match == WorkshopPattern.SPINDLE) {
       // The compact footprint is a subset of the old loom. Keep saved A/C
       // machines intact. For B, unframe the two spare pieces before switching.
       if (!server.hasChunkAt(worldPosition.relative(front()))
           || !server.hasChunkAt(worldPosition.relative(front(), 2))) return false;
-      if (design != 1 && WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null) == null)
-        match = layout;
+      if (design != 1 && plan.missing(server, worldPosition, front(), null) == null)
+        match = layout();
     }
-    if (match < 0 && legacy && WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null) == null)
-      match = layout;
+    if (match < 0 && legacy && plan.missing(server, worldPosition, front(), null) == null)
+      match = layout();
     boolean valid = match >= 0 && !ambiguous;
-    boolean changed = valid && layout != match;
+    boolean changed = valid && layout() != match;
     if (formed() && (!valid || changed))
-      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), false);
+      plan.assemble(server, worldPosition, front(), false);
     if (valid) {
-      layout = match;
-      var plan = WorkshopPattern.of(kind, layout);
+      selectPlan(WorkshopPattern.forRune(rune, match));
       if (!plan.retired()) legacy = false;
       if (plan.singleDesign()) design = plan.fixedDesign();
       else if (changed && !plan.retired()) design = plan.buildDesign();
     }
     if (valid && (!formed() || changed || reconcile)) {
-      WorkshopPattern.of(kind, layout).assemble(server, worldPosition, front(), true);
+      plan.assemble(server, worldPosition, front(), true);
       reconcile = false;
     }
-    boolean inset = valid && WorkshopPattern.of(kind, layout).hasInset();
+    boolean inset = valid && plan.hasInset();
     if (formed() != valid || getBlockState().getValue(WorkshopBlock.INSET) != inset) {
       server.setBlock(worldPosition, getBlockState().setValue(WorkshopBlock.FORMED, valid)
           .setValue(WorkshopBlock.INSET, inset), Block.UPDATE_ALL);
       if (valid) {
         server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
             SoundSource.BLOCKS, .65F, 1.15F);
-        for (var cell : WorkshopPattern.of(kind, layout).cells) {
+        for (var cell : plan.cells) {
           if (cell.port() == WorkshopPort.FRAME) continue;
           var at = cell.at(worldPosition, front());
           server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + 1,
@@ -247,7 +263,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
       changed = true;
     }
     // A rune rebuilt as another array still allows normal recovery of its tool.
-    if (process.cocoon && (process.target.isEmpty() || valid && !SpindlePose.appliesTo(kind, layout, design))) {
+    if (process.cocoon && (process.target.isEmpty() || valid && !SpindlePose.appliesTo(kind(), layout(), design))) {
       process.cocoon = false;
       changed = true;
     }
@@ -260,36 +276,44 @@ public final class WorkshopBlockEntity extends BlockEntity {
   void use(ServerLevel server, ServerPlayer player, InteractionHand hand, WorkshopPort port) {
     if (!server.mayInteract(player, worldPosition) || !server.hasChunkAt(worldPosition)
         || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
+    var clickedKind = kind();
     if (!refresh(server)) {
       if (ambiguous) {
         AnvilWork.message(player, "Two patterns overlap • Complete only one workshop");
         return;
       }
-      var options = WorkshopPattern.current(kind);
+      var options = WorkshopPattern.current(rune);
       if (!legacy && options.size() > 1 && player.isShiftKeyDown()) {
-        layout = options.get((options.indexOf(layout) + 1) % options.size());
-        design = WorkshopPattern.of(kind, layout).buildDesign();
-        sync();
+        var next = WorkshopPattern.forRune(rune, options.get((options.indexOf(layout()) + 1) % options.size()));
+        if (canSelect(next)) {
+          selectPlan(next);
+          design = plan.buildDesign();
+          sync();
+        }
       }
-      var missing = WorkshopPattern.of(kind, layout).missing(server, worldPosition, front(), null);
+      var missing = plan.missing(server, worldPosition, front(), null);
       if (missing == null) return;
       var at = missing.at(worldPosition, front());
       String expected = switch (missing.symbol()) {
         case '_' -> "Clear space";
         case 'w' -> "Water source";
-        default -> new ItemStack(missing.state(kind, front()).getBlock()).getHoverName().getString();
+        default -> new ItemStack(missing.state(rune, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(layout)
-          : kind == WorkshopKind.SCULK && layout == 1 ? "Sculk Temple" : kind.title;
-      AnvilWork.message(player, name + " • " + expected + " at " + at.toShortString());
+      var name = kind() == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(layout())
+          : kind() == WorkshopKind.SCULK && layout() == 1 ? "Sculk Temple" : kind().title;
+      var hint = name + " • " + expected + " at " + at.toShortString();
+      if (rune == WorkshopKind.TRANSFER && !legacy && emptyForRebuild())
+        hint += kind() == WorkshopKind.TRANSFER ? " • Sneak-use for Engine" : " • Sneak-use for Forge";
+      AnvilWork.message(player, hint);
       if (server.hasChunkAt(at))
         server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + .5,
             at.getZ() + .5, 16, .2, .2, .2, .01);
       return;
     }
-    var plan = WorkshopPattern.of(kind, layout);
-    if (plan.missing(server, worldPosition, front(), player) != null) return;
-    boolean temple = kind == WorkshopKind.SCULK && layout == 1;
+    // The last block may have just been placed. A click on the old rune or fitting
+    // may form the new station, but its port belongs to the previous plan.
+    if (kind() != clickedKind || plan.missing(server, worldPosition, front(), player) != null) return;
+    boolean temple = kind() == WorkshopKind.SCULK && layout() == 1;
     if (temple) {
       double height = player.getY() - worldPosition.getY();
       if (!player.onGround() || height < -.01 || height > 1.01
@@ -300,14 +324,14 @@ public final class WorkshopBlockEntity extends BlockEntity {
       }
     }
     boolean vacant = process.target.isEmpty();
-    String hint = kind == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
+    String hint = kind() == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
         : temple ? process.offer(player, hand, port)
         : process.use(player, hand, port, !plan.retired() && design == plan.buildDesign());
     if (hint != null) AnvilWork.message(player, hint);
     if (temple) {
       if (vacant && !process.target.isEmpty())
         server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .8F, .65F);
-    } else if (kind != WorkshopKind.BELL
+    } else if (kind() != WorkshopKind.BELL
         && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL))
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
           .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
@@ -336,7 +360,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     out.putInt("Duration", p.duration);
     out.putInt("Phase", p.phase);
     out.putInt("Choice", p.choice);
-    out.putInt("Layout", layout);
+    out.putInt("Layout", layout());
     out.putInt("Design", design);
     out.putBoolean("LegacyFrame", legacy);
   }
@@ -344,12 +368,20 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   protected void loadAdditional(ValueInput in) {
     super.loadAdditional(in);
+    int saved = in.getIntOr("Layout", 0);
+    var fallback = WorkshopPattern.forRune(rune, WorkshopPattern.current(rune).getFirst());
+    var restored = WorkshopPattern.ALL.stream().filter(a -> a.rune() == rune && a.layout == saved)
+        .findFirst().orElse(fallback);
+    legacy = restored.retired() && (rune != WorkshopKind.FOUNDRY && rune != WorkshopKind.STILL
+        || in.getBooleanOr("LegacyFrame", true));
+    selectPlan(!legacy && restored.retired() ? fallback : restored);
+    design = plan.singleDesign() ? plan.fixedDesign() : Math.clamp(in.getIntOr("Design", 0), 0, 2);
     var p = process;
     reconcile = true;
     p.disarm();
     clearShell();
     p.target = in.read("Target", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-    p.cocoon = kind == WorkshopKind.ARRAY && !p.target.isEmpty() && in.getBooleanOr("Cocoon", false);
+    p.cocoon = kind() == WorkshopKind.ARRAY && !p.target.isEmpty() && in.getBooleanOr("Cocoon", false);
     p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.hot = in.read("Hot", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.cold = in.read("Cold", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -361,20 +393,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
     // A foreign foundry phase would wait forever for valves the Engine doesn't have.
     // Discard only the invalid countdown so the original parts can still be withdrawn.
-    if (kind == WorkshopKind.GRAFTING && p.ticks > 0 && p.phase != WorkshopProcess.TREAT) {
+    if (kind() == WorkshopKind.GRAFTING && p.ticks > 0 && p.phase != WorkshopProcess.TREAT) {
       p.phase = WorkshopProcess.IDLE;
       p.ticks = p.duration = 0;
     }
-    p.choice = in.getIntOr("Choice", 0);
-    design = Math.clamp(in.getIntOr("Design", 0), 0, 2);
-    int saved = in.getIntOr("Layout", 0);
-    var plan = WorkshopPattern.ALL.stream().filter(a -> a.kind == kind && a.layout == saved)
-        .findFirst().orElseGet(() -> WorkshopPattern.of(kind, WorkshopPattern.current(kind).getFirst()));
-    legacy = plan.retired() && (kind != WorkshopKind.FOUNDRY && kind != WorkshopKind.STILL
-        || in.getBooleanOr("LegacyFrame", true));
-    if (!legacy && plan.retired()) plan = WorkshopPattern.of(kind, WorkshopPattern.current(kind).getFirst());
-    layout = plan.layout;
-    if (plan.singleDesign()) design = plan.fixedDesign();
+    p.restoreChoice(in.getIntOr("Choice", 0));
   }
 
   @Override
@@ -391,7 +414,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   public void preRemoveSideEffects(BlockPos pos, BlockState state) {
     if (level instanceof ServerLevel server) {
       clearShell();
-      if (formed()) WorkshopPattern.of(kind, layout).dismantle(server, pos, front());
+      if (formed()) plan.dismantle(server, pos, front());
       var p = process;
       var inventory = List.of(p.target, p.donor, p.hot, p.cold);
       p.cocoon = false;

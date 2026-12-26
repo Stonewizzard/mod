@@ -185,6 +185,12 @@ public final class WorkshopProcess {
     choice = options.isEmpty() ? 0 : options.getFirst().code();
   }
 
+  void restoreChoice(int saved) {
+    // A 6.2.1 Forge can finish a confirmed extraction, but cannot offer one again.
+    if (kind == WorkshopKind.TRANSFER && phase == IDLE && saved >= 8 && saved < 16) resetSelection();
+    else choice = saved;
+  }
+
   private String describe(boolean builderControls) {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
     if (option != null) return option.hint() + switch (kind) {
@@ -205,8 +211,8 @@ public final class WorkshopProcess {
       case BELL -> "No unlocked roll to annul";
       case BATH -> "Already at maximum quality";
       case UNVEILER -> "No eligible ancient choice or unlocked modifier";
-      case TRANSFER -> donor.isEmpty() ? "Add a donor to transfer a modifier"
-          : "Need a stronger shared roll or a compatible free slot";
+      case TRANSFER -> donor.isEmpty() ? "Add a donor to upgrade a shared roll"
+          : "Need a stronger shared roll • Use the Grafting Engine for extraction";
       case STILL -> "Need a revealed, unlocked modifier below S";
       case INFLUENCE -> "Cannot apply a new influence to this piece";
       default -> "No eligible operation";
@@ -374,6 +380,7 @@ public final class WorkshopProcess {
       if (cost <= fluid && WorkshopTreatments.infuse(target, choice)) fluid -= cost;
     } else if (phase == TREAT && !donor.isEmpty() && (kind == WorkshopKind.TRANSFER
         || kind == WorkshopKind.GRAFTING && choice >= 8 && choice < 16)) {
+      // Saved Forge jobs still own their original 8–15 extraction codes.
       if (WorkshopTreatments.transfer(target, donor, choice)) donor = ItemStack.EMPTY;
     }
     start(IDLE, 0);

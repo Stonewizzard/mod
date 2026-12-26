@@ -653,7 +653,7 @@ final class WorkshopVisualQa {
       var inv = p.getInventory();
       inv.clearContent();
       if (action.equals("shop_cinder")) {
-        // Three independent upgrades, then a matching donor to fill the annulled slot.
+        // Three upgrades and a donor the Forge must refuse after annulment.
         for (int i = 0; i < 7; i++) inv.setItem(i, i % 2 == 0 ? StrengthViseTests.target() : StrengthViseTests.donor());
       } else if (action.equals("shop_press")) {
         for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.donor());

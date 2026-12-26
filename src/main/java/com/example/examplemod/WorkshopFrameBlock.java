@@ -271,7 +271,7 @@ final class WorkshopFrameBlock extends Block {
     // Standalone stations have no construction blocks to mine. Breaking any part to air
     // removes its owner, which releases the inventory and clears the other cells
     // with UPDATE_CLIENTS. A solid obstruction instead pauses the workshop.
-    if (part.plan.kind.standalone() && restored) {
+    if (part.plan.rune().standalone() && restored) {
       if (be.formed() && be.layout() == part.plan.layout && be.front() == front)
         level.removeBlock(origin, false);
       return;

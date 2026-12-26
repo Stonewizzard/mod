@@ -12,7 +12,7 @@ public enum WorkshopKind {
   BELL("creaking_heart_bell", "Creaking Heart Bell"),
   GRAFTING("grafting_engine", "Grafting Engine");
 
-  // Standalone Creative controllers reserve air instead of consuming a material frame.
+  // These machines have a standalone Creative controller in addition to any hand-built plan.
   boolean standalone() { return this == BELL || this == GRAFTING; }
 
   final String id;

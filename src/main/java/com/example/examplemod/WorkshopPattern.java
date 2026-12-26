@@ -243,21 +243,42 @@ public final class WorkshopPattern {
           BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER),
       // The elbows sweep eight blocks across. The rear feet extend one pixel into row four.
       plan(WorkshopKind.GRAFTING, 4, 1, "________/____@___/________/________",
-          ENGINE_LAYER, ENGINE_LAYER, ENGINE_LAYER, ENGINE_LAYER));
+          ENGINE_LAYER, ENGINE_LAYER, ENGINE_LAYER, ENGINE_LAYER),
+      // The same kit as Cinderstamp. The two forward plinths flank an open aisle.
+      // Shape and motion are identical to the one-block Creative Engine above.
+      new WorkshopPattern(WorkshopKind.GRAFTING, 2, 4, 1,
+          "###__###/####@###/########/_######_",
+          "#d#__#p#/#o#__###/###ee###/_##__##_",
+          "________/_g____g_/_##__##_/________",
+          "________/________/__#gg#__/__#__#__",
+          "________/________/___gg___/__####__"));
 
   static final int SPINDLE = 11;
+  static final int ENGINE = 2;
+  private static final List<Integer> TRANSFER_PLANS = List.of(1, ENGINE);
   private static final List<Integer> ARRAYS = List.of(2, SPINDLE);
   private static final List<Integer> PRIMARY = List.of(0), REPLACEMENT = List.of(1);
 
   static List<Integer> current(WorkshopKind kind) {
     return switch (kind) {
-      case FOUNDRY, STILL, BATH, UNVEILER, TRANSFER, SCULK -> REPLACEMENT;
+      case FOUNDRY, STILL, BATH, UNVEILER, SCULK -> REPLACEMENT;
+      case TRANSFER -> TRANSFER_PLANS;
       case ARRAY -> ARRAYS;
       default -> PRIMARY;
     };
   }
 
-  boolean retired() { return !current(kind).contains(layout); }
+  // A rune identifies the physical block and its drops. The matched plan supplies the job.
+  WorkshopKind rune() {
+    return kind == WorkshopKind.GRAFTING && layout == ENGINE ? WorkshopKind.TRANSFER : kind;
+  }
+
+  static WorkshopPattern forRune(WorkshopKind rune, int layout) {
+    for (var p : ALL) if (p.layout == layout && p.rune() == rune) return p;
+    throw new IllegalArgumentException("Invalid rune layout for " + rune);
+  }
+
+  boolean retired() { return !current(rune()).contains(layout); }
   boolean fittedForge() { return kind == WorkshopKind.TRANSFER && layout == 1; }
   boolean fittedControls() { return fittedForge() || kind == WorkshopKind.UNVEILER && layout == 1; }
 
@@ -386,7 +407,7 @@ public final class WorkshopPattern {
     if (kind.standalone() && cells.stream().anyMatch(c -> !level.hasChunkAt(c.at(origin, front)))) {
       boolean queued = false;
       for (var cell : cells) {
-        if (cell.symbol != '_') continue;
+        if (cell.symbol == '@') continue;
         var pos = cell.at(origin, front);
         if (ChunkPos.pack(pos) != ChunkPos.pack(origin)) continue;
         var state = level.getBlockState(pos);
@@ -410,7 +431,7 @@ public final class WorkshopPattern {
       boolean cover = assemble && (realmFitting(cell) ? design == 0 : cell.symbol != 'P' || fittedValve(design));
       if (!cover) {
         if (matches) level.setBlock(pos, cell.state(kind, front), Block.UPDATE_CLIENTS);
-      } else if (matches || (kind.standalone() ? state.isAir() : state == cell.state(kind, front))) {
+      } else if (matches || (cell.symbol == '_' ? state.isAir() : state == cell.state(kind, front))) {
         var framed = WorkshopFrameBlock.formed(this, cell, front, design);
         if (state != framed) level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
       }
@@ -436,7 +457,7 @@ public final class WorkshopPattern {
           || player != null && !level.mayInteract(player, pos)) return cell;
       var actual = level.getBlockState(pos);
       if (cell.symbol == '@') {
-        if (!actual.is(WorkshopContent.RUNES.get(kind).get())
+        if (!actual.is(WorkshopContent.RUNES.get(rune()).get())
             || actual.getValue(WorkshopBlock.FACING) != front) return cell;
       } else if ((cell.frame() || addedFrame(cell)) && WorkshopFrameBlock.matches(actual, this, cell, front)) {
         continue;
@@ -482,7 +503,7 @@ public final class WorkshopPattern {
       WorkshopKind kind, int layout) {
     var pattern = of(kind, layout);
     for (var cell : pattern.cells)
-      level.setBlock(cell.at(pos, front), cell.state(kind, front), Block.UPDATE_CLIENTS);
+      level.setBlock(cell.at(pos, front), cell.state(pattern.rune(), front), Block.UPDATE_CLIENTS);
     var be = (WorkshopBlockEntity) level.getBlockEntity(pos);
     be.refresh(level);
     return be;

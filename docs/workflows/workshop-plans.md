@@ -18,7 +18,7 @@ Each drawing shows one layer from above. **Start at layer 0 with the front edge 
 | `w` `s` | Water source and sculk block |
 | `_` `.` | Required air and unused space |
 
-If a frame breaks, rebuild the missing section to resume the batch. Mining the central rune returns the physical contents separately. The Rune of Distillation carries the stored measures when mined. The distiller and transfer forge consume their donors when a pour finishes. Treatments commit before the animation ends. The Sculk Temple commits on placement.
+If a frame breaks, rebuild the missing section to resume the batch. Mining the central rune returns the physical contents separately. The Rune of Distillation carries the stored measures when mined. The distiller, Transfer Forge and Grafting Engine consume their donors at completion. Treatments commit before the animation ends. The Sculk Temple commits on placement.
 
 ## Alloy Foundry
 
@@ -106,6 +106,22 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 ####@##   .O==_D.   .gggg#.   .##g##.   .......
 .......   .....P.   .....#.   .......   .......
 ```
+
+## Grafting Engine
+
+Use the **Rune of Transfer** and the [same materials as Cinderstamp](#transfer-forge). Allow **8 × 4 blocks, five blocks tall**. Facing the front, place the rune in the second row, fifth block from the left. With both hands empty, sneak-use the rune to switch building hints between Forge and Engine. Tap for the next block. The complete frame determines which station forms.
+
+Keep the gap between the two pedestals clear. The dial goes on the left, the valve on the right and the intake directly behind the dial. Align the two sluices left to right. Build the small glass arch from the sides toward the middle.
+
+```text
+Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
+_######_  _##__##_  ________  __#__#__  __####__
+########  ###==###  _##__##_  __#gg#__  ___gg___
+####@###  #O#__###  _g____g_  ________  ________
+###__###  #D#__#P#  ________  ________  ________
+```
+
+[Extract one modifier](workshop-controls.md#other-component-workshops). To reuse the kit, empty both rails and use a stone pickaxe or better to mine a front base block and recover the materials. Repairing a broken frame resumes any paused job. Mining the rune releases its contents.
 
 ## Influence Altar
 

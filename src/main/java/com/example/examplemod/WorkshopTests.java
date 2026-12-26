@@ -355,7 +355,7 @@ public final class WorkshopTests extends GameTestInstance {
         if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
         if (pattern.kind == WorkshopKind.GRAFTING) {
           GraftingTests.controls(h, be, pattern);
-          continue;
+          if (pattern.rune().standalone()) continue;
         }
         if (pattern.kind == WorkshopKind.BELL) {
           var stump = pos.relative(front);
