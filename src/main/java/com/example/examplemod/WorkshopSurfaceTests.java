@@ -245,14 +245,12 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       }
       model(plan.kind, plan.layout, false, false, tick, true);
       if (!wrapped && tick <= 22) {
-        // Project the entire 10 x 10 item and its thickness onto the bed normal.
-        double tilt = Math.toRadians(pose.tilt()), roll = Math.toRadians(pose.roll());
-        double depth = 5*Math.abs(Math.cos(tilt)) + 10D/32*Math.abs(Math.sin(tilt));
-        double low = pose.toolY() - 5*Math.abs(Math.sin(roll)) - depth*Math.abs(Math.cos(roll));
-        if (tick <= 11 && (pose.tilt() != 90 || pose.roll() != 0 || Math.abs(low-15) > .001))
-          throw new IllegalStateException("Spindle tool must lie flat before lift at tick " + tick);
-        if (tick > 11 && low <= 15 || tick == 22 && pose.tilt() != 30)
-          throw new IllegalStateException("Spindle tool must tip clear of the bed at tick " + tick);
+        // The original angled pickup starts at Y=17. The hooks close before the first lift.
+        if (pose.tilt() != 30 || Math.abs(pose.toolY() - 17 - pose.lift()) > .001F)
+          throw new IllegalStateException("Spindle lost its angled pickup at tick " + tick);
+        if (tick <= 11 && (pose.roll() != 0 || pose.toolY() != 17)
+            || tick >= 10 && pose.grip() != 1 || tick > 11 && pose.toolY() <= 17)
+          throw new IllegalStateException("Spindle must grip before lifting the tool at tick " + tick);
         if (boxes.stream().anyMatch(b -> b.x < 8 && b.X > -8 && b.z < 8 && b.Z > -8 && b.y < 15 && b.Y > 15))
           throw new IllegalStateException("Spindle hooks crossed the bed at tick " + tick);
       }
