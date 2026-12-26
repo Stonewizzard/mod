@@ -169,6 +169,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         test.progress = 16F / 24;
         test.model(plan.kind, plan.layout, false, false, 16, true);
         if (plan.kind == WorkshopKind.TRANSFER && plan.layout == 1) {
+          if (style == 0) test.checkPour();
           test.boxes.clear();
           test.choice = 16;
           test.model(plan.kind, plan.layout, false, false, 16, true);
@@ -179,6 +180,28 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           test.kingdoms();
         if (plan.kind == WorkshopKind.ARRAY && plan.layout == 2 && style == 0)
           WillowMotionTests.check();
+      }
+    }
+  }
+
+  // Isolate the moving charge from the static melt and rails. Reuse
+  // the surface check for each fraction of the trip between the seats.
+  private void checkPour() {
+    for (int job : new int[]{0, 8}) {
+      for (float tick = 5; tick <= 24.25F; tick += .125F) {
+        boxes.clear();
+        CinderstampMotion.sample(tick/50, job).draw(this, job, 0);
+        if (tick < 11 && boxes.stream().anyMatch(b ->
+            b.x < -44 && b.X > -52 && b.z < -1.75F && b.Y > 31))
+          throw new IllegalStateException("Cinderstamp flecks crossed the front of the donor at " + tick);
+        if (tick == 8 && (boxes.stream().noneMatch(b -> b.X < -48)
+            || boxes.stream().noneMatch(b -> b.x > -48)))
+          throw new IllegalStateException("Cinderstamp lost one side of the spray");
+        // The crest must clear the near rail and still touch the liquid below.
+        if (tick == 12 && boxes.stream().noneMatch(b -> b.contains(-33.6F,33,0) && b.y <= 31)
+            || tick == 18 && boxes.stream().noneMatch(b -> b.contains(-18,18.5F,0) && b.y <= 16)
+            || tick == 21 && boxes.stream().noneMatch(b -> b.contains(0,17,0)))
+          throw new IllegalStateException("Cinderstamp lost the pour at " + tick);
       }
     }
   }

@@ -93,12 +93,13 @@ public record CinderstampMotion(float tick, float targetY, float targetZ, float 
   }
 
   private void heat(WorkshopGeometry g) {
-    // Flecks lift off the donor as it meets the melt.
+    // Flecks lift off the donor at the far shoulders of the cup. Leave
+    // the narrow strip of the bridge above the front rim in view.
     for (int i=0; i<10; i++) {
       float u = (tick-5-i*.7F)/8;
       if (u < 0 || u >= 1) continue;
-      float x = -48+(i%2==0 ? 1 : -1)*(2+5*u);
-      ember(g,i%3==1 ? HOT : FIRE,x,30+(34+5*(i%3))*u*(1-u),-2-i%3,1.17F*(1-u));
+      float x = -48+(i%2==0 ? 1 : -1)*(4.25F+3*u);
+      ember(g,i%3==1 ? HOT : FIRE,x,30+(34+5*(i%3))*u*(1-u),3.5F+.4F*(i%3),.75F*(1-u));
     }
     // Follow the existing channel, including its lip and vertical face.
     // Each trailing fleck runs into the same bead as the anvil feeds.
@@ -122,8 +123,16 @@ public record CinderstampMotion(float tick, float targetY, float targetZ, float 
         z = -2.5F + 2.5F*ease(u,0,.36F) + targetZ*ease(u,.5F,1);
       }
       float r = 1.36F-.105F*i;
+      // Raise a crest above each rail, anchored to the melt at y=31
+      // and y=16. Let it subside before feeding the original bead.
+      float crest = ease(t,10,11) - ease(t,14,14.75F)
+          + ease(t,16.5F,17) - ease(t,19,20);
+      // Submerge the base slightly by radius so neighbours do not
+      // overlap on the same plane where they enter the channel.
+      float toSurface = t >= 17 ? y-16 : .75F;
+      float depth = Math.max(.55F*r, crest*(toSurface + r/16));
       g.luminousEffect(i%3==0 ? HOT : i%2==0 ? 0xffbd27 : FIRE,
-          x-r,y-r*.55F,z-1.25F*r, x+r,y+r*.55F,z+1.25F*r);
+          x-r,y-depth,z-1.25F*r, x+r,y+(.55F+1.35F*crest)*r,z+1.25F*r);
     }
     // The bead rides on the item. Flatten it into the face at impact.
     if (tick >= 21 && tick < FIRST) {
