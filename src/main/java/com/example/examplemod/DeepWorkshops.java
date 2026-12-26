@@ -423,7 +423,7 @@ final class DeepWorkshops {
     lit(VOID, 15, 37, -19, 17, 39, -18);
     if (t > 0) {
       if (chosen(-1)) netherSpill(t);
-      else endArc(t);
+      else endPulse(t);
     }
   }
 
@@ -456,30 +456,39 @@ final class DeepWorkshops {
     if (X > x) m.luminousEffect(0xffffff, x,y,-2, X,17.5F,2);
   }
 
-  // The bright knot rises from the obsidian well and bends around the front
-  // of the bridge pier. Neighbouring slices share a face all the way down
-  // to the offering. This light and the lava never catch a player's cursor.
-  private void endArc(float t) {
+  // Draw a fine level thread under the city bridge. Two bright pulses
+  // travel along it from the well to the seal, twelve model pixels apart.
+  private void endPulse(float t) {
     float tail = 32*ease(t,.73F,.96F);
     float head = Math.min(32.5F*ease(t,.03F,.63F), 64-tail);
+    float lead = 60*t - 6;
     m.material("white_concrete");
     for (int i=0; i<33; i++) {
       float start = Math.max(tail,i), end = Math.min(head,i+1);
       if (end <= start) continue;
       float d = (start+end)*.5F;
-      float u = Math.min(1,d/32);
-      float y = 23 + 6*(float)Math.sin(Math.PI*u) - 6*u*u*u;
-      // Curl behind the tilted component once clear of the pier. The last
-      // three steps taper down its back to the centre, leaving its face clear.
-      float bend = -2 - 3.5F*ease(u,.10F,.32F) + 9.5F*ease(u,.60F,.90F);
-      float z = Math.min(bend, 1.3F*Math.max(0,32-d));
-      float knot = Math.max(0, 1-Math.abs(head-d-1.75F)/2.5F);
-      float radius = .875F - .2F*ease(u,.83F,.95F) + 1.125F*knot*(1-ease(u,.63F,.83F));
+      float distance = Math.min(Math.abs(lead-d),Math.abs(lead-12-d));
+      float pulse = 1-ease(distance, .8F, 2);
+      // Pull the light in as it enters the back of the offering.
+      float radius = .25F + 1.25F*pulse*(1-ease(d,25,31)) + .425F*ease(d,29,32);
       float r = radius*Math.min(1,32-tail);
-      int color = knot > .65F ? 0xffefff : knot > .15F ? 0xedbaff : 0xad53ff;
-      float bottom = i < 5 ? Math.max(23,y-r) : y-r;
-      m.luminousEffect(color, 32-end,bottom,z-r, 32-start,y+r,z+r);
+      int color = pulse > .66F ? 0xffefff : pulse > .1F ? VOID : 0x9749da;
+      // Cover both ends of each step so even the thin sections meet
+      // while rounding the pier and descending to the tilted component.
+      float a = endHeight(start), b = endHeight(end);
+      float z = endDepth(start), Z = endDepth(end);
+      float bottom = Math.min(a,b)-r;
+      m.luminousEffect(color, 32-end, i < 5 ? Math.max(23,bottom) : bottom, Math.min(z,Z)-r,
+          32-start, Math.max(a,b)+r, Math.max(z,Z)+r);
     }
+  }
+
+  private static float endHeight(float d) {
+    return 23 + 3*ease(d,0,4) - 9*ease(d,22,32);
+  }
+
+  private static float endDepth(float d) {
+    return -2 - 3.5F*ease(d,0,6) + 7.5F*ease(d,22,28) - 2*ease(d,28,32);
   }
 
   private void molten(String material, int x,int y,int z,int X,int Y,int Z) {
