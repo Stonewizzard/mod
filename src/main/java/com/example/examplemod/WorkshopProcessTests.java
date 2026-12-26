@@ -23,6 +23,7 @@ public final class WorkshopProcessTests {
 
   public static void run(GameTestHelper h) {
     BellProcessTests.run(h);
+    selectionPrompts(h);
     var p = survival(h);
     var foundry = new WorkshopProcess(WorkshopKind.FOUNDRY);
     load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
@@ -289,6 +290,50 @@ public final class WorkshopProcessTests {
       touching = contact;
     }
     check(h, hits == strikeZ.length, "Cinderstamp choice " + choice + " needs " + strikeZ.length + " strikes");
+  }
+
+  private static void selectionPrompts(GameTestHelper h) {
+    var owner = survival(h);
+    var engine = new WorkshopProcess(WorkshopKind.GRAFTING);
+    load(engine, owner, TARGET, GraftingTests.target());
+    load(engine, owner, DONOR, StrengthViseTests.donor());
+    check(h, tap(engine, owner, PULL, false).startsWith("1/2  Destroy donor • Add Mining speed")
+        && engine.choice == 8, "First Engine choice keeps its cost and saved code");
+    var second = tap(engine, owner, SELECT, false);
+    var review = tap(engine, owner, PULL, false);
+    check(h, engine.choice == 9 && second.startsWith("2/2  Destroy donor • Add Fortune T2 [S]")
+        && second.endsWith("Left cycles, right reviews")
+        && review.startsWith("2/2  Destroy donor • Add Fortune T2 [S]")
+        && review.endsWith("Sneak + use to confirm"), "Review the selected extraction");
+    check(h, tap(engine, owner, PULL, true).equals("Fortune T2 [S]"),
+        "Keep the short modifier label while the Engine moves");
+
+    var single = new WorkshopProcess(WorkshopKind.GRAFTING);
+    load(single, owner, TARGET, GraftingTests.utility(ArtifactProfile.Find.TOOL_CONNECTOR, false));
+    load(single, owner, DONOR, GraftingTests.utility(ArtifactProfile.Find.TOOL_HANDLE, true));
+    var only = tap(single, owner, SELECT, false);
+    check(h, single.choice == 9 && only.startsWith("Destroy donor • Add Mending affinity")
+        && only.endsWith("Right key reviews") && !only.contains("cycles"), "No phantom first choice for a single eligible roll");
+
+    var archive = new WorkshopProcess(WorkshopKind.UNVEILER);
+    var piece = CreativeAncientParts.variants().getFirst();
+    owner.setItemInHand(MAIN_HAND, piece.copy());
+    var hint = archive.use(owner, MAIN_HAND, TARGET, true);
+    int[] codes = {0, 1, 2, 9, 10};
+    String[] labels = {"1/3  Reveal ", "2/3  Reveal ", "3/3  Reveal ",
+        "1/2  Permanently lock ", "2/2  Permanently lock "};
+    for (int i = 0; i < codes.length; i++) {
+      var preview = archive.use(owner, MAIN_HAND, PULL, true);
+      check(h, archive.choice == codes[i] && hint.startsWith(labels[i]) && hint.contains("stamp")
+          && preview.startsWith(labels[i]) && preview.endsWith("Sneak + use to confirm"),
+          "Count eligible Archive reveals and locks separately at code " + codes[i]);
+      hint = archive.use(owner, MAIN_HAND, SELECT, true);
+    }
+    tap(archive, owner, PULL, true);
+    check(h, archive.choice == 0 && archive.phase == WorkshopProcess.IDLE
+        && ItemStack.matches(piece, archive.target), "Cycling past the last lock invalidates its preview");
+    check(h, tap(archive, owner, PULL, false).startsWith("Reveal "),
+        "The old lever layout keeps its original wording");
   }
 
   private static void load(WorkshopProcess process, ServerPlayer player, WorkshopPort port, ItemStack item) {
