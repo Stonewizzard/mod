@@ -105,7 +105,7 @@ public final class WorkshopRenderer
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
     private ContactClock contact;
-    private int stored, measures;
+    private int stored, measures, repeatWear = -1;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -126,6 +126,12 @@ public final class WorkshopRenderer
         stored = p.fluid;
         measures = units;
       }
+      boolean wrappedRepair = visible == 2 && p.cocoon && p.duration == SpindlePose.DURATION
+          && SpindlePose.appliesTo(be.kind(), be.layout(), be.design());
+      // A second payment reduces wear even if we missed idle and see the same countdown.
+      int wear = wrappedRepair ? p.target.getDamageValue() : -1;
+      restart |= wear != repeatWear;
+      repeatWear = wear;
       if (restart || ticks != p.ticks) update = now;
       phase = visible;
       ticks = p.ticks;
@@ -134,7 +140,7 @@ public final class WorkshopRenderer
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       ValveClock valve = forge ? WyrmValves.sample(be, now, partial) : null;
       float elapsed;
-      if (be.kind() == WorkshopKind.STILL || valve != null) {
+      if (be.kind() == WorkshopKind.STILL || valve != null || wrappedRepair) {
         if (contact == null) contact = new ContactClock();
         boolean frozen = be.getLevel() != null && be.getLevel().tickRateManager().isFrozen();
         elapsed = contact.sample(now, partial, frozen, restart, ticks, rate);
