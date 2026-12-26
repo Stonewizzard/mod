@@ -210,13 +210,23 @@ final class GuardianRenderer {
     // The last metal travels along the spout first, then falls to the mould.
     // Do not predict a new pour or advance the casting while the valve is shut.
     float time = valve.closed ? t + valve.age * QUENCH_STEP : t;
-    float lo=top-(top-bottom)*ease(time,a,a+.16F),hi=top-(top-bottom)*ease(time,b,b+.19F);
+    float landing = a + .16F;
+    float lo=top-(top-bottom)*ease(time,a,landing),hi=top-(top-bottom)*ease(time,b,b+.19F);
     if (!valve.closed && hi <= lo) return;
     float impact = lo;
     float front = top-(top-bottom)*ease(valve.age,1.5F,4);
     if (valve.closed) hi = Math.min(hi, front);
     else lo = Math.max(lo, front);
     if(hi>lo) m.glow(0xffffff,x-3,lo,-2,x+3,hi,2);
+    if (impact > bottom) {
+      // On a quick reopen the recipe clock can still be above the mould
+      // even though the last metal landed during the hold. Let those
+      // sparks finish at the mould until the new stream catches up.
+      if (valve.closed || valve.pauses == null) return;
+      float held = 15 - valve.pauses.remaining() * QUENCH_STEP;
+      if (held < a || held + valve.previous * QUENCH_STEP < landing) return;
+      impact = bottom;
+    }
     for(int j=0;j<5;j++){
       float f = valve.particle((t*2+j*.2F)%1, QUENCH_STEP*2, 4);
       if (f < 0 || f >= 1) continue;
