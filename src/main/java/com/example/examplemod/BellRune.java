@@ -7,12 +7,18 @@ final class BellRune {
   private static final int[] X = {0,1,2,3,2,1,0,-1,-2,-3,-2,-1};
   private static final int[] Y = {3,2,1,0,-1,-2,-3,-2,-1,0,1,2};
 
-  static void draw(WorkshopGeometry m, float v) {
+  // v is measured in seconds from the first strike. The offset eases out in six ticks.
+  static float emergence(float v) {
+    return .75F * (1 - smooth((v + 1.44F) / .30F));
+  }
+
+  static void draw(WorkshopGeometry m, float v, boolean propped) {
     if (v <= -1.44F || v > 1.26F) return;
     m.material("quartz_block_side");
     float rise = smooth((v + 1.44F) / .6F);
     float x = 9.9F * smooth((v + 1.42F) / .66F);
     float y = 14.6F + 7.9F * rise, z = -16.25F - 1.8F * rise, w = .32F + .68F * rise;
+    if (propped) z += emergence(v);
     float split = clamp((v - .168F) / .86F);
     float flare = pulse(v, .143F, .093F);
     int color = blend(blend(0xffb026, 0xff2308, smooth((v+.64F)/.44F)), 0xffefa7, flare);

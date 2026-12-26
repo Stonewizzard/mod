@@ -94,6 +94,7 @@ public final class WorkshopRenderer
     private Frame frame;
     private int turn;
     private boolean finished, corrupted, revealAfterLock;
+    private BellRenderer.Seat bellSeat;
     private float drillSeat;
     private float bedEdge, cupEdge;
     private ItemStackRenderState target, donor;
@@ -208,6 +209,7 @@ public final class WorkshopRenderer
     }
     s.target = item(be, target, 0);
     s.donor = item(be, p.donor, 1);
+    if (be.kind() == WorkshopKind.BELL) s.bellSeat = BellRenderer.Seat.of(target, s.target);
     boolean press = be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design() == 0;
     s.bedEdge = press ? CinderstampSeat.edge(target, s.target) : Float.NaN;
     s.cupEdge = press ? CinderstampSeat.edge(p.donor, s.donor) : Float.NaN;
@@ -229,7 +231,7 @@ public final class WorkshopRenderer
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
     if (f.kind == WorkshopKind.BELL) {
-      BellRenderer.submit(poses, collector, f.progress, f.light, s.target);
+      BellRenderer.submit(poses, collector, f.progress, f.light, s.target, s.bellSeat);
       poses.popPose();
       return;
     }
