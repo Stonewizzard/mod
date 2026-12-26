@@ -1,4 +1,4 @@
-"""CLIENT_QA_SCOPE=grafting. Two native Survival transfers at the same real Engine."""
+"""CLIENT_QA_SCOPE=grafting. Native Creative placement and four Survival transfers at the same real Engine."""
 import json
 import time
 
@@ -21,10 +21,23 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     chat('difficulty peaceful')
     chat('time set noon')
     chat('experience add @s 25 points')
+    chat('give @s examplemod:grafting_engine')
+    key(1)
+    command('shop_treatment', mark='graft-place')
+    expect(graftPlacement=True)
+    capture('grafting-place')
+    use()
+    expect(shopKind='GRAFTING', shopFormed=True, shopLayout=0)
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     mark('setup', shopPhase=0, graftStance=True, shopTarget=False, shopDonor=False)
     results = []
-    for view, slot, choice in [('operator', 1, 9), ('angle', 3, 8)]:
+    for view, slot, choice, recipient, donor in [
+        ('operator', 1, 9, 'PICKAXE_LEFT', 'PICKAXE_BRIDGE'),
+        ('angle', 3, 8, 'PICKAXE_LEFT', 'PICKAXE_BRIDGE'),
+        ('give', 5, 9, 'TOOL_CONNECTOR', 'TOOL_HANDLE'),
+        ('take', 7, 9, 'TOOL_HANDLE', 'TOOL_CONNECTOR'),
+    ]:
+        utility = view in ('give', 'take')
         prefix = 'grafting-' + view + '-'
         hits = {}
 
@@ -33,23 +46,27 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                          shopSneak=where == 'confirm', **fields)
             hits[where] = state['graftDistance']
             assert hits[where] <= 4.5, hits
-            return state['graftHand']
+            return state
 
         key(slot)
-        tip = aim('target', 'TARGET', shopHandCount=1, shopTarget=False, shopDonor=False)
-        assert len(tip) == 1 and tip[0]['id'] == 'examplemod:aquatic', tip
+        before = aim('target', 'TARGET', shopHandCount=1, shopTarget=False, shopDonor=False,
+                     graftItem=recipient, graftQuality=80, graftActions=0)
+        tip = before['graftHand']
+        assert len(tip) == 1 and tip[0]['id'] == ('examplemod:reinforced' if utility else 'examplemod:aquatic'), tip
         use()
         expect(shopHandEmpty=True, graftTarget=tip)
         key(slot + 1)
-        bridge = aim('donor', 'DONOR', shopHandCount=1, graftTarget=tip)
-        assert [r['id'] for r in bridge] == ['examplemod:mining_speed', 'examplemod:fortune'], bridge
+        bridge = aim('donor', 'DONOR', shopHandCount=1, graftTarget=tip, graftItem=donor)['graftHand']
+        ids = ['reinforced', 'mending_boost'] if utility else ['mining_speed', 'fortune']
+        assert [r['id'] for r in bridge] == ['examplemod:' + i for i in ids], bridge
         use()
         loaded = dict(graftTarget=tip, graftDonor=bridge, shopHandEmpty=True)
-        aim('select', 'SELECT', shopChoice=8, **loaded)
+        aim('select', 'SELECT', shopChoice=9 if utility else 8, **loaded)
         if choice == 9:
             use()
             expect(shopChoice=9, **loaded)
-            capture(prefix + 'selected', .35)
+            if not utility:
+                capture(prefix + 'selected', .35)
         aim('review', 'PULL', shopChoice=choice, **loaded)
         use()
         capture(prefix + 'review', .45)
@@ -69,12 +86,22 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             capture('grafting-wide', .75)
         mark(view, shopFrozen=True, shopTicks=50, shopHudHidden=True, **loaded)
         capture(prefix + 'loaded', .75)
-        mark('run', shopFrozen=False, shopTps=5, shopPhase=5, **loaded)
-        for tick, label in [(7, 'grip'), (20, 'lens'), (32, 'seat'), (42, 'return')]:
-            state = wait_for(lambda s: s.get('shopTicks', 50) <= 50 - tick, prefix + label)
-            assert state['shopPhase'] == 5 and state['shopChoice'] == choice, state
-            assert view != 'operator' or state['graftStance'], state
-            capture(prefix + label, 0)
+        frames = [(7, 'grip'), (20, 'lens'), (32, 'seat'), (42, 'return')]
+        if utility:
+            for tick, label in frames:
+                mark(label, shopFrozen=True, shopPhase=5, shopChoice=choice, **loaded)
+                # Running stations sync on even game ticks, so the client can trail by one.
+                wait_for(lambda s: s.get('shopTicks') in (50 - tick, 51 - tick), prefix + label)
+                capture(prefix + label, .35)
+            mark('normal', shopFrozen=False, shopTps=20)
+        elif view == 'operator':
+            mark('run', shopFrozen=False, shopTps=5, shopPhase=5, **loaded)
+            for tick, label in frames:
+                state = wait_for(lambda s: s.get('shopTicks', 50) <= 50 - tick, prefix + label)
+                assert state['shopPhase'] == 5 and state['shopChoice'] == choice and state['graftStance'], state
+                capture(prefix + label, 0)
+        else:
+            mark('normal', shopFrozen=False, shopTps=20, shopPhase=5, **loaded)
         output = tip + [dict(bridge[choice - 8], qualityScale=.8)]
         expect(shopPhase=0, shopTicks=0, shopTargetCount=1, shopDonorCount=0, graftTarget=output)
         capture(prefix + 'settled')
@@ -83,9 +110,12 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         aim('collect', 'TARGET', shopHandEmpty=True, graftTarget=output)
         use()
         expect(shopHandCount=1, graftHand=output, graftActions=1, graftQuality=80,
+               graftItem=recipient, graftSeed=before['graftSeed'],
                shopTarget=False, shopDonor=False, shopXP=25, graftStance=True)
         capture(prefix + 'collected', .35)
-        results.append(dict(view=view, hits=hits, choice=choice, before=tip, donor=bridge, after=output))
+        results.append(dict(view=view, hits=hits, choice=choice, before=tip, donor=bridge, after=output,
+                            recipient=recipient, source=donor, seed=before['graftSeed'],
+                            tps=5 if view == 'operator' else 20, stepped=utility))
         print('GRAFTING_PASS', results[-1], flush=True)
-    result = {'pass': True, 'scope': 'grafting', 'ticks': 50, 'tps': 5, 'runs': results}
+    result = {'pass': True, 'scope': 'grafting', 'ticks': 50, 'runs': results}
     (qa / 'result.json').write_text(json.dumps(result, indent=2))

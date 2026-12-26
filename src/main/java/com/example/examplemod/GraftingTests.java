@@ -13,12 +13,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
@@ -36,6 +39,15 @@ public final class GraftingTests {
     tip.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
     ArtifactQuality.showRecoveredScore(tip);
     return tip;
+  }
+
+  // Reciprocal utility fixtures from #162. The shared Reinforced roll is upgrade-only.
+  public static ItemStack utility(ArtifactProfile.Find part, boolean donor) {
+    if (donor) return StrengthViseTests.piece(part, 70,
+        new ArtifactModifiers.Roll(PickaxeTrait.DURABILITY.id, .32, .7, ModifierScaling.D, "t3", 3),
+        new ArtifactModifiers.Roll(PickaxeTrait.MENDING_BOOST.id, .55, .7, ModifierScaling.S, "t2", 2));
+    return StrengthViseTests.piece(part, 80,
+        new ArtifactModifiers.Roll(PickaxeTrait.DURABILITY.id, .08, .8, ModifierScaling.A, "t5", 5));
   }
 
   static void controls(GameTestHelper h, WorkshopBlockEntity be, WorkshopPattern plan) {
@@ -67,6 +79,8 @@ public final class GraftingTests {
   }
 
   static void run(GameTestHelper h, BlockPos pos) {
+    resumeForge(h, pos, 0);
+    resumeForge(h, pos, 1);
     var level = h.getLevel();
     var owner = survival(h);
     var other = survival(h);
@@ -102,6 +116,14 @@ public final class GraftingTests {
       check(h, be.formed() && owner.getMainHandItem().isEmpty() && be.process().choice == 8
           && ItemStack.matches(be.process().target, tip) && ItemStack.matches(be.process().donor, bridge),
           "Offer Mining Speed first");
+      use(be, owner, PULL, false);
+      use(be, other, DONOR, false);
+      check(h, ItemStack.matches(bridge, other.getMainHandItem()) && be.process().donor.isEmpty(),
+          "A second player can withdraw the bridge before confirmation");
+      use(be, other, DONOR, false);
+      use(be, owner, PULL, true);
+      check(h, be.process().phase == IDLE && be.process().choice == 8 && ItemStack.matches(be.process().donor, bridge),
+          "Returning the identical bridge still expires the original approval");
       use(be, owner, PULL, false);
       use(be, owner, SELECT, false);
       use(be, owner, PULL, true);
@@ -151,12 +173,12 @@ public final class GraftingTests {
           && owner.getMainHandItem().getCount() == 64, "Leave the output seated with a full inventory");
       be = reload(h, be);
       owner.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
-      use(be, owner, TARGET, false);
       use(be, other, TARGET, false);
-      check(h, ItemStack.matches(result, owner.getMainHandItem()) && other.getMainHandItem().isEmpty()
+      use(be, owner, TARGET, false);
+      check(h, ItemStack.matches(result, other.getMainHandItem()) && owner.getMainHandItem().isEmpty()
           && be.process().target.isEmpty() && be.process().donor.isEmpty()
           && level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).isEmpty(),
-          "Only the first empty hand can claim the finished tip");
+          "A second player can claim the tip once, even after reload");
 
       // The next operator starts with fresh inputs and takes the other roll.
       other.setItemInHand(MAIN_HAND, bridge.copy());
@@ -190,6 +212,57 @@ public final class GraftingTests {
       dropped.forEach(ItemEntity::discard);
     } finally {
       level.removeBlock(pos, false);
+    }
+  }
+
+  // Read 6.2.1 field names and IDs directly. A round trip through the current menus and
+  // serializer alone would miss a simultaneous change to both sides of the save format.
+  private static void resumeForge(GameTestHelper h, BlockPos pos, int layout) {
+    var level = h.getLevel();
+    var registry = level.registryAccess();
+    var plan = WorkshopPattern.of(WorkshopKind.TRANSFER, layout);
+    int piece = layout == 0 ? 150 : 1186; // First persisted frame piece in 476456d.
+    for (var cell : plan.cells) if (cell.frame())
+      check(h, plan.frameIndex(cell) == piece++, "Changed saved forge frame " + layout + " at " + cell);
+    var be = WorkshopPattern.build(level, pos, Direction.SOUTH, WorkshopKind.TRANSFER, layout);
+    try {
+      for (int choice : new int[] {1, 9, 16}) {
+        var tip = choice == 9 ? target() : StrengthViseTests.target();
+        var donor = choice == 16 ? ItemStack.EMPTY : StrengthViseTests.donor();
+        // Annulment is already committed when saved. Both donor jobs are still unpaid.
+        if (choice == 16)
+          check(h, ComponentWork.apply(ComponentStationKind.ANULLER, tip, 0, level.getRandom()), "Saved annulment");
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registry);
+        saved.putInt("Layout", layout);
+        saved.putBoolean("LegacyFrame", layout == 0);
+        saved.putInt("Phase", 5);
+        saved.putInt("Choice", choice);
+        saved.putInt("Duration", 50);
+        saved.putInt("Ticks", 2);
+        saved.store("Target", ItemStack.CODEC, tip);
+        if (!donor.isEmpty()) saved.store("Donor", ItemStack.CODEC, donor);
+        be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, registry, saved.buildResult()));
+        tick(level, be, 1);
+        var p = be.process();
+        String batch = "Saved forge layout " + layout + " choice " + choice;
+        check(h, be.formed() && be.layout() == layout && p.phase == TREAT && p.choice == choice
+            && p.duration == 50 && p.ticks == 1 && ItemStack.matches(tip, p.target) && ItemStack.matches(donor, p.donor),
+            batch + " must resume without an early debit");
+        tick(level, be, 1);
+        var expected = ArtifactModifiers.read(tip);
+        if (choice != 16) {
+          var fortune = ArtifactModifiers.read(donor).get(1).withQuality(.8);
+          // Upgrades preserve the recipient grade. Extraction brings over the donor grade.
+          expected = List.of(expected.getFirst(), choice == 1 ? fortune.withScaling(ModifierScaling.B) : fortune);
+        }
+        check(h, p.phase == IDLE && p.donor.isEmpty() && ComponentWork.state(p.target).getIntOr("Actions", 0) == 1
+            && ArtifactModifiers.read(p.target).equals(expected) && (choice != 16 || ItemStack.matches(tip, p.target)),
+            batch + " must preserve the saved operation and apply it once");
+        p.target = ItemStack.EMPTY;
+      }
+    } finally {
+      level.removeBlock(pos, false);
+      for (var cell : plan.cells) level.removeBlock(cell.at(pos, Direction.SOUTH), false);
     }
   }
 

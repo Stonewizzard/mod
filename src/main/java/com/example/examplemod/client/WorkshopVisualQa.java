@@ -161,24 +161,45 @@ final class WorkshopVisualQa {
     var clock = level.tickRateManager();
     var base = Vec3.atBottomCenterOf(at).add(GraftingModel.CENTER_X/16., 0, 0);
     switch (mark) {
-      case "setup" -> {
+      case "place" -> {
         for (var floor : BlockPos.betweenClosed(at.offset(-8,-1,-6), at.offset(8,-1,6)))
           level.setBlock(floor.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
-        WorkshopPattern.build(level, at, Direction.SOUTH, WorkshopKind.GRAFTING, 0);
+        player.connection.teleport(at.getX() + .5, base.y, base.z + 4, 180, 28);
+      }
+      case "setup" -> {
         var inv = player.getInventory();
         inv.clearContent();
         for (int i = 0; i < 4; i += 2) {
           inv.setItem(i, GraftingTests.target());
           inv.setItem(i + 1, StrengthViseTests.donor());
         }
+        inv.setItem(4, GraftingTests.utility(ArtifactProfile.Find.TOOL_CONNECTOR, false));
+        inv.setItem(5, GraftingTests.utility(ArtifactProfile.Find.TOOL_HANDLE, true));
+        inv.setItem(6, GraftingTests.utility(ArtifactProfile.Find.TOOL_HANDLE, false));
+        inv.setItem(7, GraftingTests.utility(ArtifactProfile.Find.TOOL_CONNECTOR, true));
         player.inventoryMenu.broadcastChanges();
         player.setGameMode(GameType.SURVIVAL);
         player.connection.teleport(base.x, base.y, base.z + 60./16, 180, -8);
       }
       case "hold" -> clock.setFrozen(true);
-      case "run" -> {
-        clock.setTickRate(5);
+      case "grip", "lens", "seat", "return" -> {
+        // Vanilla /tick step keeps both handle close-ups reproducible on slow capture hosts.
+        int ticks = switch (mark) {
+          case "grip" -> 7;
+          case "lens" -> 13;
+          case "seat" -> 12;
+          default -> 10;
+        };
+        level.getServer().tickRateManager().stepGameIfPaused(ticks);
+      }
+      case "run", "normal" -> {
+        clock.setTickRate(mark.equals("run") ? 5 : 20);
         clock.setFrozen(false);
+      }
+      case "give", "take" -> {
+        player.setGameMode(GameType.SPECTATOR);
+        int side = mark.equals("give") ? -1 : 1;
+        RegionalVisualQa.look(player, base.add(side * 2.85, 2.49, 3.21), base.add(side * 1.94, 1.87, .65));
       }
       case "wide", "angle" -> {
         player.setGameMode(GameType.SPECTATOR);
@@ -744,6 +765,11 @@ final class WorkshopVisualQa {
   }
 
   static void observe(Minecraft mc, JsonObject state) {
+    if ("graft_place".equals(scene) && mc.player != null) {
+      state.addProperty("graftPlacement", mc.hitResult instanceof BlockHitResult hit
+          && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.south().below())
+          && hit.getDirection() == Direction.UP);
+    }
     if ("bell_place".equals(scene) && mc.player != null) {
       state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit
           && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.south(2).below())
@@ -762,6 +788,8 @@ final class WorkshopVisualQa {
       state.add("graftHand", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(hand)));
       state.add("graftTarget", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(p.target)));
       state.add("graftDonor", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(p.donor)));
+      state.addProperty("graftItem", String.valueOf(ComponentWork.find(hand)));
+      state.addProperty("graftSeed", ComponentWork.recovered(hand).getLongOr("Seed", -1L));
       state.addProperty("graftActions", ComponentWork.state(hand).getIntOr("Actions", 0));
       state.addProperty("graftQuality", ArtifactQuality.score(hand));
     }

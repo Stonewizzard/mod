@@ -11,14 +11,24 @@ The [54 decisions](https://github.com/Stonewizzard/mod/blob/79b25f696b75a1097413
 3. With both hands empty, tap the left lit key to cycle the eligible donor rolls. Tap the right key to preview. Sneak-use that same key within 15 seconds to confirm.
 4. The 50-tick job consumes the donor on completion. Take the result from the right rails with an empty hand.
 
-The client check uses supplied recovered parts, assisted aim and native clicks in a disposable world. Run it with `CLIENT_QA_SCOPE=grafting xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash tools/client_qa/run.sh`. It slows the stroke to 5 TPS for captures. The second run moves the camera after confirmation.
+The client check uses supplied recovered parts, assisted aim and native clicks in a disposable world. Run it with `CLIENT_QA_SCOPE=grafting xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' bash tools/client_qa/run.sh`. The first run uses 5 TPS for captures. The second runs uninterrupted at 20 TPS from a second angle. Both handle close-ups use Minecraft’s tick stepping after confirmation.
 
 ## Survival access
 
-The Bell and Engine operate in Survival once placed. Their temporary items require Creative placement. The Bell has no Survival recipe, loot source or world placement. Adding a recipe alone would still leave the placement restriction in place. A Survival acquisition path for each station remains open. Cinderstamp retains all three operations and its saved jobs until the replacements are accessible.
+The Bell and Engine operate in Survival once placed. Both temporary items require Creative placement. Neither has a Survival recipe, loot source or world placement. A recipe alone would leave the placement restriction in place. Mining either temporary frame returns the contents but gives no reusable station item. Cinderstamp retains all three operations and its saved jobs until the replacements are accessible.
+
+**Open choice for the player.** I recommend separate frame plans that reuse the existing Rune of Transfer and fittings. A player could rebuild one kit into the station they need. Keeping all three assembled would require three kits. Dedicated runes would make the recipes easier to distinguish but require new ingredient and progression decisions. Neither approach is implemented.
+
+For scale, the [current forge plan](../../workflows/workshop-plans.md#transfer-forge) uses 58 Runestone in the frame. Crafting its rune, glass and fittings from scratch takes another nine, or 67 total. At the [base anvil rate](../../../src/main/resources/data/examplemod/anvil_recipes/runestone.json) that is 17 batches and 2,720 XP before any discounts. A recipe for a single placement item could bypass most of this investment.
 
 ## In-game check
 
 [Phone screenshots of the Fortune transfer](grafting-engine.jpg) show selection, pickup, travel and contact. The camera stays at the player's position and turns from the left key toward the center after confirmation. The top of the lens leaves the frame at mid-stroke.
 
-On Minecraft 26.3 with NeoForge 26.3.0.77, the first tip gained Fortune T2 [S] and the second gained Mining Speed T3 [D]. Each kept Aquatic T3 [B], quality 80 and the player's 25 XP. Each recorded one action. The farthest hit was 3.90 blocks away. These two runs cover bridge-to-tip extraction. The crosswise handles still need a live check on this station.
+On Minecraft 26.3 with NeoForge 26.3.0.77, the first tip gained Fortune T2 [S] and the second gained Mining Speed T3 [D]. Each kept Aquatic T3 [B], quality 80 and the player's 25 XP. Each recorded one action. The farthest hit was 3.90 blocks away.
+
+[Both crosswise handles](grafting-handles.jpg) show pickup from a donor handle above and landing on a receiving handle below. These are two separate Survival transfers with a connector on the opposite side. Both results gained Mending affinity T2 [S], kept Reinforced T5 [A], quality 80 and the recipient’s identity, and cost one donor and one action. The rails make the placement easy to read, though the gold grip covers the middle of the handle during contact. The two close-ups use fixed cameras and native tick stepping.
+
+## Compatibility checks
+
+The server tests load 6.2.1 save fields directly on both forge layouts. They resume an upgrade, a second-roll extraction and an already-paid annulment with two ticks remaining. Each must finish once without changing the original frame IDs. At the Engine, withdrawing and replacing an identical donor cancels a preview. A confirmed extraction survives an obstruction and reload, and the first empty hand can claim the finished part once.
