@@ -2,6 +2,7 @@ package com.example.examplemod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /** A formed frame remembers exactly which construction block it covers. Its coordinate, material
  * and controller offset are encoded by the recipe. No inventory or duplicate item on dismantling. */
@@ -227,6 +229,32 @@ final class WorkshopFrameBlock extends Block {
   @Override
   protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
     return PARTS.get(state.getValue(PIECE)).original(state).getDrops(params);
+  }
+
+  static void beforeBreak(BreakBlockEvent event) {
+    if (!(event.getLevel() instanceof ServerLevel level)) return;
+    var block = event.getState().getBlock();
+    if (block instanceof WorkshopFrameBlock || block instanceof WorkshopBlock)
+      checkDismantle(event, level, at -> level.mayInteract(event.getPlayer(), at));
+  }
+
+  // Mining one standalone cell also removes its owner and the rest of its frame.
+  // Check the footprint before vanilla removes the first block or damages the tool.
+  static void checkDismantle(BreakBlockEvent event, ServerLevel level, Predicate<BlockPos> allowed) {
+    var state = event.getState();
+    var front = state.getValue(WorkshopBlock.FACING);
+    var part = state.getBlock() instanceof WorkshopFrameBlock ? PARTS.get(state.getValue(PIECE)) : null;
+    if (part != null && !part.plan.kind.standalone()) return;
+    var origin = part == null ? event.getPos() : part.cell.origin(event.getPos(), front);
+    if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
+        || !be.kind().standalone() || !be.formed() || be.front() != front) return;
+    if (part != null && (be.kind() != part.plan.kind || be.layout() != part.plan.layout)) return;
+    for (var cell : WorkshopPattern.of(be.kind(), be.layout()).cells) {
+      if (allowed.test(cell.at(origin, front))) continue;
+      event.setCanceled(true);
+      event.setNotifyClient(true);
+      return;
+    }
   }
 
   @Override

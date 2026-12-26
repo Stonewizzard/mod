@@ -359,6 +359,12 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.duration = Math.clamp(in.getIntOr("Duration", 0), 0, 200);
     p.ticks = Math.clamp(in.getIntOr("Ticks", 0), 0, p.duration);
     p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
+    // A foreign foundry phase would wait forever for valves the Engine doesn't have.
+    // Discard only the invalid countdown so the original parts can still be withdrawn.
+    if (kind == WorkshopKind.GRAFTING && p.ticks > 0 && p.phase != WorkshopProcess.TREAT) {
+      p.phase = WorkshopProcess.IDLE;
+      p.ticks = p.duration = 0;
+    }
     p.choice = in.getIntOr("Choice", 0);
     design = Math.clamp(in.getIntOr("Design", 0), 0, 2);
     int saved = in.getIntOr("Layout", 0);

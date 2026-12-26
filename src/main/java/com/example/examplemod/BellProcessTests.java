@@ -21,6 +21,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /** Approval is temporary, but the result must survive all three strikes and any interruption. */
 final class BellProcessTests {
@@ -82,7 +83,11 @@ final class BellProcessTests {
     checkArrival(h, be, 0, committed);
     tap(p, other, PULL, false);
     tap(p, other, PULL, true);
-    level.destroyBlock(gap, true);
+    var denied = new BreakBlockEvent(level, gap, level.getBlockState(gap), other);
+    WorkshopFrameBlock.checkDismantle(denied, level, cell -> !cell.equals(pos));
+    check(h, denied.isCanceled() && denied.shouldNotifyClient() && ItemStack.matches(p.target, committed),
+        "A protected Bell keeps the committed result when mining the frame is denied");
+    check(h, other.gameMode.destroyBlock(gap), "Allow mining an unprotected Bell frame");
     var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2),
         e -> e.getItem().is(committed.getItem()));
     check(h, ArtifactModifiers.read(committed).size() == 1 && level.getBlockEntity(pos) == null

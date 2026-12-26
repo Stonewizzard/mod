@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -85,7 +86,9 @@ public final class WorkshopContent {
       ExampleMod.ENTITIES.registerEntityType("spindle_cocoon", SpindleCocoon::new, MobCategory.MISC,
           b -> b.sized(.88F, .47F).noSave().noSummon().noLootTable().fireImmune().noUpdateInterval());
 
-  static void register() {}
+  static void register() {
+    NeoForge.EVENT_BUS.addListener(WorkshopFrameBlock::beforeBreak);
+  }
 
   private WorkshopContent() {}
 }

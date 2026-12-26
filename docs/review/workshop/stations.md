@@ -32,3 +32,7 @@ On Minecraft 26.3 with NeoForge 26.3.0.77, the first tip gained Fortune T2 [S] a
 ## Compatibility checks
 
 The server tests load 6.2.1 save fields directly on both forge layouts. They resume an upgrade, a second-roll extraction and an already-paid annulment with two ticks remaining. Each must finish once without changing the original frame IDs. At the Engine, withdrawing and replacing an identical donor cancels a preview. A confirmed extraction survives an obstruction and reload, and the first empty hand can claim the finished part once.
+
+Mining an Engine or Bell now checks the player's permission across the formed station before dismantling. The server suite models a boundary in both directions and checks that an allowed break still returns the original pair or the committed Bell result once. A separate disposable GameTest server moved the world border between the Engine controller and its outer frame with one tick left. Mining from either accessible side was refused. The frame, both inputs and the pickaxe stayed intact. This exercises vanilla interaction permissions. Third-party land claims were outside this check.
+
+An Engine save with an unsupported foundry phase could wait forever for a heat or cooling control. Reload now clears that invalid countdown and leaves the parts available for pickup. The test covers both foundry phases and a normal extraction that resumes on its final tick.

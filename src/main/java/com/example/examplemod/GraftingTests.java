@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 public final class GraftingTests {
   private GraftingTests() {}
@@ -116,6 +117,18 @@ public final class GraftingTests {
       check(h, be.formed() && owner.getMainHandItem().isEmpty() && be.process().choice == 8
           && ItemStack.matches(be.process().target, tip) && ItemStack.matches(be.process().donor, bridge),
           "Offer Mining Speed first");
+      for (int foreign : new int[] {MELT, QUENCH}) {
+        be.process().phase = foreign;
+        be.process().duration = be.process().ticks = 50;
+        be = reload(h, be);
+        tick(level, be, 1);
+        use(be, owner, DONOR, false);
+        check(h, be.process().phase == IDLE && be.process().ticks == 0 && be.process().duration == 0
+            && ItemStack.matches(be.process().target, tip) && be.process().donor.isEmpty()
+            && ItemStack.matches(owner.getMainHandItem(), bridge),
+            "A foreign valve phase must not trap either part in a saved Engine");
+        use(be, owner, DONOR, false);
+      }
       use(be, owner, PULL, false);
       use(be, other, DONOR, false);
       check(h, ItemStack.matches(bridge, other.getMainHandItem()) && be.process().donor.isEmpty(),
@@ -203,7 +216,19 @@ public final class GraftingTests {
       use(be, owner, PULL, true);
       tick(level, be, 49);
       check(h, be.process().ticks == 1, "Dismantle during extraction");
-      level.destroyBlock(pos.south().east(2), true);
+      var edge = pos.south().east(2);
+      for (var at : List.of(edge, pos)) {
+        var denied = new BreakBlockEvent(level, at, level.getBlockState(at), owner);
+        // Model a protection boundary without moving the shared world's border.
+        var protectedCell = at.equals(edge) ? pos : edge;
+        WorkshopFrameBlock.checkDismantle(denied, level, cell -> !cell.equals(protectedCell));
+        check(h, denied.isCanceled() && denied.shouldNotifyClient() && level.getBlockEntity(pos) == be
+            && be.process().ticks == 1 && ItemStack.matches(be.process().target, tip)
+            && ItemStack.matches(be.process().donor, bridge)
+            && level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).isEmpty(),
+            "An accessible block cannot dismantle a protected station");
+      }
+      check(h, owner.gameMode.destroyBlock(edge), "Allow mining an unprotected Engine frame");
       var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
       check(h, level.isEmptyBlock(pos) && dropped.size() == 2
           && dropped.stream().anyMatch(e -> ItemStack.matches(e.getItem(), tip))
