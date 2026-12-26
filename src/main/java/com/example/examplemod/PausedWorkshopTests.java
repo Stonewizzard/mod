@@ -20,6 +20,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -43,21 +45,60 @@ final class PausedWorkshopTests {
     var test = new PausedWorkshopTests(h);
     test.owner.snapTo(pos.getX() + .1, pos.getY(), pos.getZ() + 3.5);
     test.other.snapTo(pos.getX() + .9, pos.getY(), pos.getZ() + 3.5);
-    for (var kind : new WorkshopKind[] {WorkshopKind.STILL, WorkshopKind.TRANSFER}) {
+    for (var kind : new WorkshopKind[] {WorkshopKind.STILL, WorkshopKind.TRANSFER,
+        WorkshopKind.BATH, WorkshopKind.UNVEILER}) {
       test.be = WorkshopPattern.build(h.getLevel(), pos, Direction.SOUTH, kind, 1);
       try {
         test.exercise(kind);
       } finally {
         h.getLevel().removeBlock(pos, false);
+        // Clear the Weir's source water too, without sending it into nearby test fixtures.
         for (var cell : WorkshopPattern.of(kind, 1).cells)
-          h.getLevel().removeBlock(cell.at(pos, Direction.SOUTH), false);
+          h.getLevel().setBlock(cell.at(pos, Direction.SOUTH), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
       }
     }
   }
 
   private void exercise(WorkshopKind kind) {
     boolean moon = kind == WorkshopKind.STILL;
-    check(h, be.formed() && be.design() == (moon ? 2 : 0), "Build " + kind);
+    check(h, be.formed() && be.design() == WorkshopPattern.of(kind, 1).buildDesign(), "Build " + kind);
+    if (kind == WorkshopKind.BATH) {
+      load(TARGET, StrengthViseTests.target());
+      cycle(TREAT, 50, 0, 0, 0);
+    } else if (kind == WorkshopKind.UNVEILER) {
+      var part = ComponentWorkTests.ancient(ArtifactProfile.Find.PICKAXE_LEFT, 4);
+      load(TARGET, part);
+      use(owner, SELECT, false);
+      cycle(TREAT, 50, 1, 0, 0);
+      cycle(TREAT, 50, 8, 0, 0);
+      collect(0);
+      // Reverse the order on a fresh part. Only a visible roll can be locked.
+      load(TARGET, part);
+      for (int i = 0; i < 3; i++) use(owner, SELECT, false);
+      int lock = be.process().choice;
+      check(h, lock >= 8, "Select a lock before revealing");
+      cycle(TREAT, 50, lock, 0, 0);
+      cycle(TREAT, 50, 0, 0, 0);
+    } else {
+      pour(moon);
+    }
+    collect(moon ? 1 : 0);
+  }
+
+  private void collect(int balance) {
+    var result = be.process().target.copy();
+    be = WorkshopProcessTests.reload(h, be);
+    use(owner, TARGET, false);
+    use(other, TARGET, false);
+    check(h, !result.isEmpty() && ItemStack.matches(result, owner.getMainHandItem())
+        && other.getMainHandItem().isEmpty() && be.process().target.isEmpty() && be.process().donor.isEmpty()
+        && be.process().fluid == balance && paidNothing()
+        && h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(be.getBlockPos()).inflate(2)).isEmpty(),
+        "Collect exactly one " + be.kind() + " result");
+    owner.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+  }
+
+  private void pour(boolean moon) {
     load(DONOR, StrengthViseTests.donor());
     if (moon) cycle(DISTILL, 80, 0, 0, 3);
     load(TARGET, StrengthViseTests.target());
@@ -73,16 +114,6 @@ final class PausedWorkshopTests {
       load(DONOR, source);
       cycle(TREAT, 50, 8 + missing, 0, 0);
     }
-    var result = be.process().target.copy();
-    be = WorkshopProcessTests.reload(h, be);
-    use(owner, TARGET, false);
-    use(other, TARGET, false);
-    check(h, !result.isEmpty() && ItemStack.matches(result, owner.getMainHandItem())
-        && other.getMainHandItem().isEmpty() && be.process().target.isEmpty() && be.process().donor.isEmpty()
-        && be.process().fluid == (moon ? 1 : 0) && paidNothing()
-        && h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(be.getBlockPos()).inflate(2)).isEmpty(),
-        "Collect exactly one " + kind + " result");
-    owner.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
   }
 
   private void load(WorkshopPort port, ItemStack stack) {
@@ -103,9 +134,10 @@ final class PausedWorkshopTests {
   private void cycle(int phase, int duration, int choice, int tank, int balance) {
     // Pause on both sides of the first contact, at the original midpoint and
     // one tick before completion. Exercise the quiet annulment at the same stops.
-    var stops = switch (phase) {
-      case DISTILL -> List.of(62, 61, 40, 1);
-      case INFUSE -> List.of(30, 23, 22, 1);
+    var stops = switch (be.kind()) {
+      case STILL -> phase == DISTILL ? List.of(62, 61, 40, 1) : List.of(30, 23, 22, 1);
+      case BATH -> List.of(31, 30, 25, 1);
+      case UNVEILER -> choice < 8 ? List.of(29, 28, 25, 1) : List.of(25, 22, 21, 1);
       default -> List.of(25, 22, 21, 1);
     };
     var center = Vec3.atCenterOf(be.getBlockPos());
@@ -118,6 +150,12 @@ final class PausedWorkshopTests {
       if (sound == SoundEvents.CHAIN_HIT || sound == SoundEvents.ANVIL_LAND) {
         // Ignore chain clinks from control clicks at the rune.
         if (!event.getPosition().equals(hearth)) return;
+      } else if (sound == SoundEvents.BUCKET_EMPTY || sound == SoundEvents.CHISELED_BOOKSHELF_INSERT) {
+        if (event.getPosition().distanceToSqr(center) > 2) return;
+        var origin = Vec3.atBottomCenterOf(be.getBlockPos());
+        var source = sound == SoundEvents.BUCKET_EMPTY ? origin.add(0, 17/16., 0)
+            : origin.relative(be.front().getCounterClockWise(), 1).add(0, 19.072/16, 0);
+        check(h, event.getPosition().distanceToSqr(source) < 1e-10, "Contact sound missed its source");
       } else if (sound == SoundEvents.POINTED_DRIPSTONE_DRIP_WATER || sound == SoundEvents.HEAVY_CORE_PLACE
           || sound == SoundEvents.AMETHYST_BLOCK_CHIME) {
         if (event.getPosition().distanceToSqr(center) > 2) return;
@@ -145,6 +183,10 @@ final class PausedWorkshopTests {
     } else if (phase == INFUSE) {
       expected.add(new Cue(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 22, .45F, 1.2F));
       expected.add(new Cue(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 15, .45F, 1.2F));
+    } else if (be.kind() == WorkshopKind.BATH) {
+      expected.add(new Cue(SoundEvents.BUCKET_EMPTY, 30, .038F, 1.16F));
+    } else if (be.kind() == WorkshopKind.UNVEILER) {
+      expected.add(new Cue(SoundEvents.CHISELED_BOOKSHELF_INSERT, choice < 8 ? 28 : 21, .046F, 1.08F));
     } else if (choice != 16) {
       expected.add(new Cue(SoundEvents.HEAVY_CORE_PLACE, 21, .14F, 1.10F));
       expected.add(new Cue(SoundEvents.HEAVY_CORE_PLACE, 12, .17F, .96F));
@@ -164,8 +206,12 @@ final class PausedWorkshopTests {
     use(other, port, true);
     verify(IDLE, 0, 0, choice, tank, target, donor);
     use(owner, port, true);
-    // Annulment alone commits at confirmation. Save the actual random survivor.
-    if (choice == 16) {
+    // The bath, Archive and annulment all commit once at confirmation.
+    if (be.kind() == WorkshopKind.BATH || be.kind() == WorkshopKind.UNVEILER) {
+      var action = be.kind() == WorkshopKind.BATH ? ComponentStationKind.RESTORER
+          : choice < 8 ? ComponentStationKind.UNVEILER : ComponentStationKind.LOCKER;
+      check(h, ComponentWork.apply(action, target, choice % 8, owner.getRandom()), "Reference " + action);
+    } else if (choice == 16) {
       var kept = ArtifactModifiers.read(be.process().target);
       check(h, kept.size() == 1 && ArtifactModifiers.read(target).contains(kept.getFirst())
           && ComponentWork.recovered(target).equals(ComponentWork.recovered(be.process().target))
@@ -190,12 +236,14 @@ final class PausedWorkshopTests {
     // Compare with a single ordinary treatment of untouched copies, including lore and provenance.
     var expected = target.copy();
     if (phase == INFUSE) check(h, WorkshopTreatments.infuse(expected, choice), "Reference infusion");
-    if (phase == TREAT && choice != 16)
+    if (be.kind() == WorkshopKind.TRANSFER && choice != 16)
       check(h, WorkshopTreatments.transfer(expected, donor.copy(), choice), "Reference transfer " + choice);
-    verify(IDLE, 0, 0, phase == TREAT ? 16 : 0, balance, expected, ItemStack.EMPTY);
+    int next = be.kind() == WorkshopKind.TRANSFER ? 16
+        : be.kind() == WorkshopKind.UNVEILER && ComponentWork.locked(expected).isEmpty() ? 8 : 0;
+    verify(IDLE, 0, 0, next, balance, expected, ItemStack.EMPTY);
     use(owner, port, true);
     tick(level, be, 2);
-    verify(IDLE, 0, 0, phase == TREAT ? 16 : 0, balance, expected, ItemStack.EMPTY);
+    verify(IDLE, 0, 0, next, balance, expected, ItemStack.EMPTY);
   }
 
   private void interrupt(int phase, int duration, int left, int choice, int tank, ItemStack target, ItemStack donor) {

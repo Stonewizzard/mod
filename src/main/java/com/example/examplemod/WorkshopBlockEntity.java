@@ -116,6 +116,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
       }
+      if (be.layout == 1 && p.phase == WorkshopProcess.TREAT && p.duration == 50
+          && !p.target.isEmpty() && p.donor.isEmpty())
+        be.treatmentContact(server);
       // Only the two donor strokes of Cinderstamp. The saved countdown advances
       // once per valid server tick, including when a paused treatment resumes.
       if (be.kind == WorkshopKind.TRANSFER && be.layout == 1 && be.design == 0
@@ -145,6 +148,23 @@ public final class WorkshopBlockEntity extends BlockEntity {
         server.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .9F, 1.4F);
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
+    }
+  }
+
+  // The saved choice still identifies the stroke after confirmation consumes the offer.
+  private void treatmentContact(ServerLevel server) {
+    int tick = process.duration - process.ticks;
+    int choice = process.choice;
+    if (kind == WorkshopKind.BATH && design == 0 && choice == 0 && tick == 20) {
+      var bowl = Vec3.atBottomCenterOf(worldPosition);
+      server.playSeededSound(null, bowl.x, bowl.y + 17/16., bowl.z,
+          SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, .038F, 1.16F, 4096L);
+    } else if (kind == WorkshopKind.UNVEILER && design == 1 && choice >= 0 && choice < 16
+        && tick == (choice < 8 ? 22 : 29)) {
+      // For either stroke the die touches the wax at y=19.072, one tick before the full press.
+      var seal = Vec3.atBottomCenterOf(worldPosition).relative(front().getCounterClockWise(), 1);
+      server.playSeededSound(null, seal.x, seal.y + 19.072F/16, seal.z,
+          SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.BLOCKS, .046F, 1.08F, 0L);
     }
   }
 
