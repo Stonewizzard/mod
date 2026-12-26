@@ -128,7 +128,7 @@ final class WorkshopFrameBlock extends Block {
 
   private static boolean customControl(Part part, BlockState state) {
     var plan = part.plan;
-    if (plan.spindle() || plan.kind == WorkshopKind.BELL) return true;
+    if (plan.spindle() || plan.kind.standalone()) return true;
     if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1) return state.getValue(DESIGN) == 1;
     if (state.getValue(DESIGN) != 0) return false;
     return plan.kind == WorkshopKind.INFLUENCE || plan.kind == WorkshopKind.BATH && plan.layout == 1
@@ -240,10 +240,10 @@ final class WorkshopFrameBlock extends Block {
     var origin = part.cell.origin(pos, front);
     if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind) return;
-    // The bell has no construction blocks to mine. Breaking any part to air
+    // Standalone stations have no construction blocks to mine. Breaking any part to air
     // removes its owner, which releases the inventory and clears the other cells
     // with UPDATE_CLIENTS. A solid obstruction instead pauses the workshop.
-    if (part.plan.kind == WorkshopKind.BELL && restored) {
+    if (part.plan.kind.standalone() && restored) {
       if (be.formed() && be.layout() == part.plan.layout && be.front() == front)
         level.removeBlock(origin, false);
       return;
@@ -264,8 +264,8 @@ final class WorkshopFrameBlock extends Block {
     if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind || be.layout() != part.plan.layout || !be.formed()
         || be.front() != front) {
-      // A single tick can reclaim the entire loaded edge of a dismantled bell.
-      if (part.plan.kind == WorkshopKind.BELL) part.plan.assemble(level, origin, front, false);
+      // A single tick can reclaim the entire loaded edge of a dismantled station.
+      if (part.plan.kind.standalone()) part.plan.assemble(level, origin, front, false);
       else level.setBlockAndUpdate(pos, part.original(state));
     }
   }

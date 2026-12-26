@@ -1,7 +1,9 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.ArtifactProfile;
 import com.example.examplemod.ComponentInfluences;
+import com.example.examplemod.ComponentWork;
 import com.example.examplemod.ModifierInfluence;
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.SpindleBinding;
@@ -94,6 +96,7 @@ public final class WorkshopRenderer
     private Frame frame;
     private int turn;
     private boolean finished, corrupted, revealAfterLock;
+    private boolean targetHandle, donorHandle;
     private float drillSeat;
     private float bedEdge, cupEdge;
     private ItemStackRenderState target, donor;
@@ -208,6 +211,10 @@ public final class WorkshopRenderer
     }
     s.target = item(be, target, 0);
     s.donor = item(be, p.donor, 1);
+    if (be.kind() == WorkshopKind.GRAFTING) {
+      s.targetHandle = ComponentWork.find(target) == ArtifactProfile.Find.TOOL_HANDLE;
+      s.donorHandle = ComponentWork.find(p.donor) == ArtifactProfile.Find.TOOL_HANDLE;
+    }
     boolean press = be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design() == 0;
     s.bedEdge = press ? CinderstampSeat.edge(target, s.target) : Float.NaN;
     s.cupEdge = press ? CinderstampSeat.edge(p.donor, s.donor) : Float.NaN;
@@ -228,6 +235,12 @@ public final class WorkshopRenderer
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+    if (f.kind == WorkshopKind.GRAFTING) {
+      GraftingRenderer.draw(poses, collector, f.light, s.target, s.donor,
+          s.targetHandle, s.donorHandle, f.progress);
+      poses.popPose();
+      return;
+    }
     if (f.kind == WorkshopKind.BELL) {
       BellRenderer.submit(poses, collector, f.progress, f.light, s.target);
       poses.popPose();

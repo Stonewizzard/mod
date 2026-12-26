@@ -62,6 +62,7 @@ public final class WorkshopTests extends GameTestInstance {
       case "workshop_controls" -> {
         WorkshopProcessTests.run(h);
         PausedWorkshopTests.run(h, builderSpace(h));
+        GraftingTests.run(h, builderSpace(h));
       }
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
@@ -156,7 +157,7 @@ public final class WorkshopTests extends GameTestInstance {
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
     var middle = builderSpace(h);
-    BellBuilderTests.run(h, middle);
+    StandaloneBuilderTests.run(h, middle);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
@@ -352,6 +353,10 @@ public final class WorkshopTests extends GameTestInstance {
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
         if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
+        if (pattern.kind == WorkshopKind.GRAFTING) {
+          GraftingTests.controls(h, be, pattern);
+          continue;
+        }
         if (pattern.kind == WorkshopKind.BELL) {
           var stump = pos.relative(front);
           var stone = pos.relative(front.getCounterClockWise(), 3).above(2);

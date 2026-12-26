@@ -80,7 +80,8 @@ public final class WorkshopProcess {
         ? "Wait for the bell to settle" : "Working • Wait for the chime";
     var held = player.getItemInHand(hand);
     if (port == WorkshopPort.TARGET) return seat(player, hand, false, builderControls);
-    if (port == WorkshopPort.DONOR && (kind == WorkshopKind.STILL || kind == WorkshopKind.TRANSFER)) {
+    if (port == WorkshopPort.DONOR && (kind == WorkshopKind.STILL || kind == WorkshopKind.TRANSFER
+        || kind == WorkshopKind.GRAFTING)) {
       if (kind == WorkshopKind.STILL && !donor.isEmpty() && held.isEmpty())
         return distill(player, hand);
       return seat(player, hand, true, builderControls);
@@ -91,7 +92,7 @@ public final class WorkshopProcess {
       if (target.isEmpty()) return "Place a recovered component on the stump";
       if (port != WorkshopPort.PULL) return describe(builderControls);
     }
-    if (target.isEmpty()) return "Place a recovered component on the work surface";
+    if (target.isEmpty()) return describe(builderControls);
     boolean realm = kind == WorkshopKind.INFLUENCE && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT);
     if (!realm && port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe(builderControls);
     if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())
@@ -124,12 +125,13 @@ public final class WorkshopProcess {
     if (!player.isShiftKeyDown()) {
       arm(player, port);
       if (realm) return action.hint() + " • Sneak + tap this button to confirm";
-      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind == WorkshopKind.BELL
+      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind.standalone()
           || builderControls && (kind == WorkshopKind.TRANSFER || kind == WorkshopKind.UNVEILER)
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
     if (!approved(player, port)) {
       if (kind == WorkshopKind.BELL) return "Stand and tap the Witness Stone to review first";
+      if (kind == WorkshopKind.GRAFTING) return "Stand and tap the right key to review first";
       if (realm || builderControls && (kind == WorkshopKind.UNVEILER || kind == WorkshopKind.TRANSFER))
         return "Use this control standing to review before confirming";
       return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
@@ -148,6 +150,8 @@ public final class WorkshopProcess {
       ComponentWork.apply(action.station(), target, action.code() % 8, player.getRandom());
     }
     start(TREAT, kind == WorkshopKind.BELL ? BELL_TICKS : 50);
+    if (kind == WorkshopKind.GRAFTING)
+      return WorkshopTreatments.label(ArtifactModifiers.read(donor).get(choice - 8));
     return action.hint();
   }
 
@@ -184,6 +188,7 @@ public final class WorkshopProcess {
   private String describe(boolean builderControls) {
     var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
     if (option != null) return option.hint() + switch (kind) {
+      case GRAFTING -> " • Left key cycles • Right reviews";
       case BELL -> " • Review at the Witness Stone";
       case BATH -> builderControls ? " • Tap the right copper button to review" : " • Tap the right bank to review";
       case INFLUENCE -> builderControls ? " • Choose Nether or End below" : " • Pull to review";
@@ -192,8 +197,11 @@ public final class WorkshopProcess {
       case SCULK -> " • Use right control to review";
       default -> " • Pull to review";
     };
-    if (target.isEmpty()) return "Place a recovered component on the work surface";
+    if (target.isEmpty()) return kind == WorkshopKind.GRAFTING
+        ? "Place the recipient on the right rails" : "Place a recovered component on the work surface";
     return switch (kind) {
+      case GRAFTING -> donor.isEmpty() ? "Place a revealed, unlocked donor on the left rails"
+          : "No compatible modifier or free slot";
       case BELL -> "No unlocked roll to annul";
       case BATH -> "Already at maximum quality";
       case UNVEILER -> "No eligible ancient choice or unlocked modifier";
@@ -364,7 +372,8 @@ public final class WorkshopProcess {
     } else if (kind == WorkshopKind.STILL && phase == INFUSE) {
       int cost = infusionCost();
       if (cost <= fluid && WorkshopTreatments.infuse(target, choice)) fluid -= cost;
-    } else if (kind == WorkshopKind.TRANSFER && phase == TREAT && !donor.isEmpty()) {
+    } else if (phase == TREAT && !donor.isEmpty() && (kind == WorkshopKind.TRANSFER
+        || kind == WorkshopKind.GRAFTING && choice >= 8 && choice < 16)) {
       if (WorkshopTreatments.transfer(target, donor, choice)) donor = ItemStack.EMPTY;
     }
     start(IDLE, 0);

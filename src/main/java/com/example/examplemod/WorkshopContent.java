@@ -47,13 +47,14 @@ public final class WorkshopContent {
     return block;
   }
 
-  private static ItemLore bellLore() {
+  private static ItemLore standaloneLore(WorkshopKind kind) {
+    String prefix = "tooltip.examplemod." + kind.id + ".";
     return new ItemLore(List.of(
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.size"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.place"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.load"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.preview"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.confirm")));
+        Component.translatable(prefix + "size"),
+        Component.translatable(prefix + "place"),
+        Component.translatable(prefix + "load"),
+        Component.translatable(prefix + "preview"),
+        Component.translatable(prefix + "confirm")));
   }
 
   static {
@@ -61,13 +62,13 @@ public final class WorkshopContent {
     ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem("runic_sluice", SLUICE));
     for (var kind : WorkshopKind.values()) {
       var rune = ExampleMod.BLOCKS.registerBlock(kind.id, p -> new WorkshopBlock(kind, p), p -> {
-        if (kind == WorkshopKind.BELL) p.noLootTable();
+        if (kind.standalone()) p.noLootTable();
         return material(p).dynamicShape().lightLevel(s -> s.getValue(WorkshopBlock.FORMED) ? 8 : 0);
       });
       RUNES.put(kind, rune);
-      if (kind == WorkshopKind.BELL) {
-        ITEMS.add(ExampleMod.ITEMS.registerItem(kind.id, p -> new WorkshopBuilderItem.Bell(rune.get(), p),
-            p -> p.useBlockDescriptionPrefix().stacksTo(1).component(DataComponents.LORE, bellLore())));
+      if (kind.standalone()) {
+        ITEMS.add(ExampleMod.ITEMS.registerItem(kind.id, p -> new WorkshopBuilderItem.Standalone(rune.get(), p),
+            p -> p.useBlockDescriptionPrefix().stacksTo(1).component(DataComponents.LORE, standaloneLore(kind))));
       } else {
         ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem(kind.id, rune));
       }

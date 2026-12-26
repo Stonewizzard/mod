@@ -103,6 +103,8 @@ public final class WorkshopPattern {
 
   private static final String BELL_LAYER = "_________/_________/_________/_________/_________";
 
+  private static final String ENGINE_LAYER = "________/________/________/________";
+
   static final List<WorkshopPattern> ALL = List.of(
       plan(WorkshopKind.FOUNDRY, 6, 1,
           "###.......###/###.##@##.###/###.#####.###",
@@ -237,7 +239,10 @@ public final class WorkshopPattern {
       // The Creative bell is one controller. Every other cell returns to air.
       plan(WorkshopKind.BELL, 4, 2,
           "_________/_________/____@____/_________/_________",
-          BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER));
+          BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER, BELL_LAYER),
+      // The elbows sweep eight blocks across. The rear feet extend one pixel into row four.
+      plan(WorkshopKind.GRAFTING, 4, 1, "________/____@___/________/________",
+          ENGINE_LAYER, ENGINE_LAYER, ENGINE_LAYER, ENGINE_LAYER));
 
   static final int SPINDLE = 11;
   private static final List<Integer> ARRAYS = List.of(2, SPINDLE);
@@ -291,7 +296,7 @@ public final class WorkshopPattern {
   // shapes and restore air on teardown, without consuming construction blocks.
   boolean extension(Cell cell) {
     if (cell.symbol != '_') return false;
-    if (kind == WorkshopKind.BELL) return true;
+    if (kind.standalone()) return true;
     if (press()) return cell.x == 4 && cell.y == 3 && cell.z == 1;
     if (!guardian()) return false;
     // The ladle travels along the front, suspended from the winch in the
@@ -323,7 +328,7 @@ public final class WorkshopPattern {
   boolean spindle() { return kind == WorkshopKind.ARRAY && layout == SPINDLE; }
 
   boolean singleDesign() {
-    return guardian() || spindle() || kind == WorkshopKind.BELL
+    return guardian() || spindle() || kind.standalone()
         || kind == WorkshopKind.ARRAY && retired() && layout != 7;
   }
 
@@ -382,7 +387,7 @@ public final class WorkshopPattern {
       boolean cover = assemble && (realmFitting(cell) ? design == 0 : cell.symbol != 'P' || fittedValve(design));
       if (!cover) {
         if (matches) level.setBlock(pos, cell.state(kind, front), Block.UPDATE_CLIENTS);
-      } else if (matches || (kind == WorkshopKind.BELL ? state.isAir() : state == cell.state(kind, front))) {
+      } else if (matches || (kind.standalone() ? state.isAir() : state == cell.state(kind, front))) {
         var framed = WorkshopFrameBlock.formed(this, cell, front, design);
         if (state != framed) level.setBlock(pos, framed, Block.UPDATE_CLIENTS);
       }

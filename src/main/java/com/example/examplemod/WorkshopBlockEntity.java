@@ -116,6 +116,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
       }
+      if (be.kind == WorkshopKind.GRAFTING && p.phase == WorkshopProcess.TREAT)
+        be.graftingCue(server, p.duration - p.ticks);
       // Only the two donor strokes of Cinderstamp. The saved countdown advances
       // once per valid server tick, including when a paused treatment resumes.
       if (be.kind == WorkshopKind.TRANSFER && be.layout == 1 && be.design == 0
@@ -146,6 +148,23 @@ public final class WorkshopBlockEntity extends BlockEntity {
       be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
     }
+  }
+
+  // Follow the saved extraction clock and the two rail positions in every facing.
+  private void graftingCue(ServerLevel server, int tick) {
+    var sound = switch (tick) {
+      case 6, 36 -> SoundEvents.LEVER_CLICK;
+      case 9 -> SoundEvents.PISTON_EXTEND;
+      case 20 -> SoundEvents.AMETHYST_BLOCK_CHIME;
+      case 30 -> SoundEvents.ANVIL_LAND;
+      case 39 -> SoundEvents.PISTON_CONTRACT;
+      default -> null;
+    };
+    if (sound == null) return;
+    var point = Vec3.atBottomCenterOf(worldPosition).relative(front(), .65)
+        .relative(front().getCounterClockWise(), (GraftingModel.CENTER_X + Integer.compare(tick, 20) * 31)/16.);
+    server.playSeededSound(null, point.x, point.y + 1.6, point.z, sound, SoundSource.BLOCKS,
+        tick == 30 ? .09F : .32F, tick == 6 ? .85F : tick == 30 ? 1.59F : 1.16F, 1600L + tick);
   }
 
   private static final long[] MOON_DRIPS = {0L, 13L, 3L};

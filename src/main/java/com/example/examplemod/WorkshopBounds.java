@@ -42,7 +42,7 @@ final class WorkshopBounds implements WorkshopGeometry {
         return resting;
       boolean hot = plan.guardian() && p.hot.is(net.minecraft.world.item.Items.LAVA_BUCKET);
       boolean cold = plan.guardian() && p.cold.is(net.minecraft.world.item.Items.WATER_BUCKET);
-      if (p.phase == WorkshopProcess.IDLE && (p.choice == 0 || plan.kind == WorkshopKind.BELL) && !hot && !cold) return resting;
+      if (p.phase == WorkshopProcess.IDLE && (p.choice == 0 || plan.kind.standalone()) && !hot && !cold) return resting;
       var current = new Pose(plan, be.front(), be.design(), p.phase, p.ticks, WorkshopArray.motionDuration(be), p.choice,
           hot, cold, p.cocoon, UnveilingDesigns.revealAfterLock(be));
       if (!current.equals(pose)) {
@@ -61,7 +61,7 @@ final class WorkshopBounds implements WorkshopGeometry {
   private WorkshopBounds(WorkshopPattern plan, WorkshopPattern.Cell cell, int design, MovingParts.Pose pose) {
     this.design = design;
     scale = plan.guardian() ? GuardianFoundryModel.SCALE : 1;
-    left = 16 * cell.x() - 8;
+    left = 16 * cell.x() - 8 - (plan.kind == WorkshopKind.GRAFTING ? GraftingModel.CENTER_X : 0);
     floor = 16 * cell.y();
     near = 16 * cell.z() - 8;
     if (!plan.temple() && !plan.retired()) {
