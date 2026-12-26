@@ -16,6 +16,10 @@ final class CinderstampSeat implements Consumer<Vector3fc> {
 
   static float edge(ItemStack part, ItemStackRenderState item) {
     if (item == null || !part.is(ReconstructionContent.BRIDGE.get())) return Float.NaN;
+    return generatedEdge(item);
+  }
+
+  static float generatedEdge(ItemStackRenderState item) {
     var seat = new CinderstampSeat();
     item.visitExtents(seat);
     // Leave custom 3D models and missing extrusion data at their authored heights.

@@ -3,6 +3,7 @@ package com.example.examplemod.client;
 import com.example.examplemod.*;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -125,10 +127,13 @@ final class WorkshopVisualQa {
       case "parts" -> {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
-        for (int slot = 0; slot < 2; slot++)
+        for (int slot = 0; slot < 3; slot++)
           player.getInventory().setItem(slot, StrengthViseTests.target());
+        player.getInventory().setItem(3, StrengthViseTests.donor());
         player.inventoryMenu.broadcastChanges();
       }
+      case "start", "rise", "clear" ->
+          player.level().getServer().tickRateManager().stepGameIfPaused(mark.equals("start") ? 33 : 3);
       case "stump", "stone" -> {
         player.setGameMode(GameType.SURVIVAL);
         player.setDeltaMovement(Vec3.ZERO);
@@ -147,6 +152,9 @@ final class WorkshopVisualQa {
           case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
           case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
           case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
+          case "trim" -> RegionalVisualQa.look(player, base.add(0,.56,2.75), base.add(0,.70,.98));
+          case "rail" -> RegionalVisualQa.look(player, base.add(1.50,.91,.70), base.add(0,.70,.98));
+          case "origin" -> RegionalVisualQa.look(player, base.add(-1.50,.80,.98), base.add(0,.80,.98));
           default -> throw new IllegalArgumentException(mark);
         }
       }
@@ -696,6 +704,17 @@ final class WorkshopVisualQa {
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
     if (be.kind() == WorkshopKind.BELL) {
+      if (!p.target.isEmpty()) {
+        var model = new ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(model, p.target, ItemDisplayContext.FIXED, mc.level, null, 0);
+        var seat = BellRenderer.Seat.of(p.target, model);
+        state.addProperty("bellSeat", seat.name());
+        if (seat != BellRenderer.Seat.ORIGINAL) {
+          double angle = Math.toRadians(40);
+          state.addProperty("bellBottom", seat.y + 16 * CinderstampSeat.generatedEdge(model) * Math.cos(angle)
+              - .5 * Math.sin(angle));
+        }
+      }
       state.addProperty("bellFrozen", mc.level.tickRateManager().isFrozen());
       state.addProperty("bellFacing", be.front().name());
       state.addProperty("bellDuration", p.duration);

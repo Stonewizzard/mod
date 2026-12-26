@@ -28,6 +28,10 @@ final class BellProcessTests {
 
   static void run(GameTestHelper h) {
     checkSwing(h);
+    check(h, BellRune.emergence(-1.44F) == .75F
+        && Math.abs(BellRune.emergence(-1.29F) - .375F) < .00001F
+        && BellRune.emergence(-1.14F) == 0 && BellRune.emergence(0) == 0,
+        "Propped offering must rejoin the original rune path after six ticks");
     var level = h.getLevel();
     var room = h.absolutePos(new BlockPos(3, 14, 3));
     var pos = new BlockPos((room.getX() & ~15) + 8, room.getY(), (room.getZ() & ~15) + 8);
