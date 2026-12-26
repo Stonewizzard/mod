@@ -1,5 +1,6 @@
 package com.example.examplemod;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -125,7 +126,7 @@ public final class WorkshopProcess {
     if (!player.isShiftKeyDown()) {
       arm(player, port);
       if (realm) return action.hint() + " • Sneak + tap this button to confirm";
-      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind.standalone()
+      return selection(options, action, builderControls) + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind.standalone()
           || builderControls && (kind == WorkshopKind.TRANSFER || kind == WorkshopKind.UNVEILER)
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
@@ -185,15 +186,31 @@ public final class WorkshopProcess {
     choice = options.isEmpty() ? 0 : options.getFirst().code();
   }
 
+  // Saved codes identify source slots, including ineligible gaps. Count only
+  // available choices, keeping the Archive's reveals and locks separate.
+  private String selection(List<WorkshopTreatments.Action> options, WorkshopTreatments.Action selected,
+                           boolean builderControls) {
+    if (kind != WorkshopKind.GRAFTING && !(kind == WorkshopKind.UNVEILER && builderControls))
+      return selected.hint();
+    int position = 0, count = 0;
+    for (var option : options) {
+      if (option.station() != selected.station()) continue;
+      count++;
+      if (option.code() == selected.code()) position = count;
+    }
+    return count > 1 ? position + "/" + count + "  " + selected.hint() : selected.hint();
+  }
+
   private String describe(boolean builderControls) {
-    var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
-    if (option != null) return option.hint() + switch (kind) {
-      case GRAFTING -> " • Left key cycles • Right reviews";
+    var options = WorkshopTreatments.options(kind, target, donor);
+    var option = WorkshopTreatments.selected(options, choice);
+    if (option != null) return selection(options, option, builderControls) + switch (kind) {
+      case GRAFTING -> options.size() > 1 ? " • Left cycles, right reviews" : " • Right key reviews";
       case BELL -> " • Review at the Witness Stone";
       case BATH -> builderControls ? " • Tap the right copper button to review" : " • Tap the right bank to review";
       case INFLUENCE -> builderControls ? " • Choose Nether or End below" : " • Pull to review";
       case TRANSFER -> builderControls ? " • Tap the center key to review" : " • Pull to review";
-      case UNVEILER -> builderControls ? " • Tap the stamp to review" : " • Pull to review";
+      case UNVEILER -> builderControls ? " • Tap stamp to review" : " • Pull to review";
       case SCULK -> " • Use right control to review";
       default -> " • Pull to review";
     };
