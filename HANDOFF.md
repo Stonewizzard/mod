@@ -2,19 +2,52 @@
 
 ## Pick up here
 
-**The unattended work is over. The next chat is a guided review.** Read [AGENTS.md](AGENTS.md), then use the [numbered checklist with in-game movies and screenshots](docs/review/workshop/README.md). Begin with **01 · Bell B and the temporary placement block** unless a later decision log exists. Show one item, state your judgment, and wait for the user before continuing. Record each decision. An OK on a design never grants merge permission.
+**The workshop review is complete. All 54 decisions are recorded.** [PR #199](https://github.com/Stonewizzard/mod/pull/199) merged Workshop Preview 6.2.1 into `main` at [`476456d`](https://github.com/Stonewizzard/mod/commit/476456dc85880033887b390222a6ec15bfeafd3a) on December 26, 2026 UTC. The next priority is separating the three stations. Keep the earlier review closed.
 
-The [61-PR map](docs/review/workshop/branches.md) links each branch to its review numbers. The latest playable snapshot is [Workshop Preview 6.2.1 on #194](https://github.com/Stonewizzard/mod/pull/194), commit `e0440ec`. The handoff branch carries documentation only. Main was `9bd94d0` at handoff. Check for newer main changes before implementation. Do not merge the overlapping branches as a batch.
+Read [AGENTS.md](AGENTS.md), the [decision log](docs/review/workshop/README.md) and [item 54’s scope table](docs/review/workshop/README.md#scope-and-merge-readiness) on `codex/workshop-review-handoff` ([#198](https://github.com/Stonewizzard/mod/pull/198)). That branch holds documentation and review media. **Create a fresh gameplay branch from the latest `main`** after checking for changes since `476456d`. The [61-PR map](docs/review/workshop/branches.md) is historical. The seven stacked drafts already contributed their combined snapshot through #199. Leave them and the separate experiments open.
 
-Preserve unrequested designs, textures, interactions and mechanics. Require GPT-6.3 Astra with Ultra reasoning for texture work including review. Keep the geode workflow independent and reserve the sculk pyramid for another review. The earlier Spindle and Moonfall requests below are historical. Both have already been implemented on review branches.
+### Next change · Separate the stations
+
+| Station | Approved role | Current state and next work |
+| --- | --- | --- |
+| Cinderstamp Forge | Upgrades only | Still offers all three operations. Keep the bridge seating, two Heavy Core knocks, chime and upgrade behavior. Retire each other option when its replacement is usable. |
+| Creaking Heart Bell B | Annulment only | The temporary placement block requires Creative. A placed Bell works in Survival. Check how a Survival player will access it before retiring forge annulment. Keep the Witness Stone confirmation personal and allow shared collection once the Bell settles. |
+| Grafting Engine | Extraction only | [#162](https://github.com/Stonewizzard/mod/pull/162) displays a real forge transaction through a test renderer. The Engine still needs a playable station. Use the hinged arm, rune-following magnifier, approved bridge and tip positions and both handles crosswise on the rails. |
+
+**Suggested first change.** Trace the current forge transaction and Bell access on `main`. Then make one donor-to-recipient extraction work through the Engine, with the player choosing the roll. Show this first in game before moving on. Preserve existing costs, eligibility, saved jobs and inventory behavior. If Survival access needs a new recipe or progression choice, flag it for the player.
+
+- In [WorkshopTreatments.java](https://github.com/Stonewizzard/mod/blob/476456dc85880033887b390222a6ec15bfeafd3a/src/main/java/com/example/examplemod/WorkshopTreatments.java), `options` currently groups `BELL` and `TRANSFER`. For the forge, codes 0–7 select upgrades, 8–15 extraction and 16 annulment. Keep saved codes stable. Follow `WorkshopProcess.use`, `WorkshopControls`, `WorkshopBlockEntity` and `WorkshopBuilderItem.Bell`. Append new saved layout IDs. Preserve existing frames and in-progress work.
+- The [#162 study source](https://github.com/Stonewizzard/mod/tree/e4529f3698a210a6bc86b10f59eebe2734939fcb/tools/client_qa/grafting) and [driver](https://github.com/Stonewizzard/mod/blob/e4529f3698a210a6bc86b10f59eebe2734939fcb/tools/client_qa/grafting_cycle.py) show the chosen motion. See [items 08–12](docs/review/workshop/README.md#grafting-engine-and-extraction) and 14–15. Reuse the real transaction logic and keep test instrumentation out of gameplay.
+- Verify one selected modifier transfers, other target rolls survive, the donor is spent once and the result can be claimed once. Test interruption, reload, full inventory and repeated use. Check control reach, grip, contact, visibility and return to idle from player height and a second angle. Run regression checks for upgrades and the Bell before removing the corresponding forge controls.
+
+### Follow-up decisions
+
+- **Approved, still to implement.** Prop the Bell bridge and tip and start the rune at the item (05–06). Restore Spindle’s angled pickup A while keeping the wrap (19–20). Add Bluefall’s softer splash and the Archive taps for both actions (33, 36). Apply the smaller Far Kingdoms lift B to both parts and recheck it after the effects change (43).
+- **Rework later.** The End transfer was rejected. Keep the lilac indicator fix (42). Revisit Nether lava (41), forge melting and pouring (13, 18), Bluefall water (32, 37), Wyrm pouring and quenching (44–47), selection and text (10, 34, 48), repeat repair timing (25) and Willow visibility in game (39). Preserve the accepted mechanics and timing fixes.
+- **Separate scope.** Leave the geode workflow, First Scream, sculk pyramid and historical reviews alone. No unattended jobs. Preserve unrequested designs, textures, controls, costs and timing. Follow [AGENTS.md](AGENTS.md) for any texture work, including review.
+
+### Verification and review
+
+The merged Git tree and JAR match [#194](https://github.com/Stonewizzard/mod/pull/194) at `e0440ec`. The [main build](https://github.com/Stonewizzard/mod/actions/runs/51894092473) passed all 78 server tests, asset checks and client rendering. [#199’s Minecraft run](https://github.com/Stonewizzard/mod/actions/runs/51892705658) passed nine layouts, the gallery and yard. The branch-specific two-client Spindle job was skipped. The earlier 14-route run was on 6.2. Check which client routes a new branch actually runs. Use Minecraft 26.3, NeoForge 26.3.0.77, JDK 25 and a disposable world.
+
+Show one meaningful change at a time with **actual Minecraft screenshots**, stacked in one compact JPEG for the player’s phone. For motion, select frames from real footage. Give a candid assessment and label test fixtures or limitations. Wait for feedback and log each decision. Routine fixes may be grouped. Use PRs. The merge authorization applied only to #199. **No further merges, closures or rebases without explicit permission.**
+
+## Copy into a new chat
+
+[Open the short handoff prompt](docs/review/workshop/NEXT_CHAT.txt)
+
+---
+
+<details>
+<summary>Historical notes from before the 54-item review. Use the current instructions above for new work.</summary>
 
 ## Previous starting point before the animation pass
 
-**Next chat — multiblock animations.** Start from the latest `main`. The [combined gameplay build](https://github.com/Stonewizzard/mod/actions/runs/49896095499) at [`5b6f1e4`](https://github.com/Stonewizzard/mod/commit/5b6f1e4088f664e412a69b967371d7c6dc96d8c8) includes [geode work through #130](https://github.com/Stonewizzard/mod/pull/130), the [render distance fix](https://github.com/Stonewizzard/mod/pull/134) and [Moonfall’s final lighting and crescent](https://github.com/Stonewizzard/mod/pull/135). The next animation pass is open. Follow the player’s next batch. Leave the sculk pyramid for its own review.
+The [earlier combined gameplay build](https://github.com/Stonewizzard/mod/actions/runs/49896095499) at [`5b6f1e4`](https://github.com/Stonewizzard/mod/commit/5b6f1e4088f664e412a69b967371d7c6dc96d8c8) included [geode work through #130](https://github.com/Stonewizzard/mod/pull/130), the [render distance fix](https://github.com/Stonewizzard/mod/pull/134) and [Moonfall’s final lighting and crescent](https://github.com/Stonewizzard/mod/pull/135).
 
 Read [AGENTS.md](AGENTS.md) first. Work through GitHub PRs and wait for an explicit merge request for each batch. Keep #101, #109 and #120 as historical review snapshots. Preserve unmarked parts, controls, costs and timing. Give candid feedback when a motion would hide the item, miss the point of contact or put a control out of reach. Earlier annotations used red for removal, blue for rework and green for loading. Follow each new caption first. Use **GPT‑6.3 Astra with Ultra reasoning** for any agent creating, editing, reviewing or troubleshooting textures.
 
-### Two open animation requests
+### Historical animation requests addressed during the review
 
 **09B · Spindle Hollow** is the clearest place to start if the player gives no other priority. Watch the [current repair](docs/visuals/workshop-details/9B.mp4?raw=1) and check the [cocoon control](docs/visuals/workshop-details/spindle-hud.webp). The spider should pick up the actual tool with its arms, work on it and set it back on the bed. Check the grip from the front and side with a drill, brush and hammer. The tool should stay visible and touch the arms throughout the lift.
 
@@ -229,6 +262,4 @@ See the [roadmap](docs/MOD_DIRECTION.md) and [detailed design reference](docs/AR
 
 Refresh the checkpoint, next decision and links when the project changes direction.
 
-## Copy into a new chat
-
-> We’re continuing Ancient Discoveries in Stonewizzard/mod. Read AGENTS.md and HANDOFF.md on codex/workshop-review-handoff, then docs/review/workshop/README.md. Start at item 01 unless a decision log shows progress. Show one change at a time with actual in-game footage and your judgment. Wait for my feedback before advancing. No merges unless I explicitly request them.
+</details>

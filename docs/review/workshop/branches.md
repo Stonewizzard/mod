@@ -1,6 +1,6 @@
 # Ancient Discoveries · review branches
 
-These branches overlap. The combined build contains selected work from the individual branches and stays separate for playtesting. No PR has been merged as part of this review. Open each link for current checks and discussion.
+This historical map covers the 61 PRs reviewed in items 01–54. [#199](https://github.com/Stonewizzard/mod/pull/199) merged the combined 6.2.1 snapshot into main at [476456d](https://github.com/Stonewizzard/mod/commit/476456dc85880033887b390222a6ec15bfeafd3a). Statuses below describe the original review branches. They overlap. See the [scope table](README.md#scope-and-merge-readiness) for outstanding work and [HANDOFF.md](../../../HANDOFF.md#pick-up-here) for the next task.
 
 | PR | Work | Based on | Reviewed revision | Status | Review items |
 |---|---|---|---|---|---|

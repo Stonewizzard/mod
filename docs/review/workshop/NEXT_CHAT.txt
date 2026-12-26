@@ -1,0 +1,5 @@
+We’re continuing Ancient Discoveries in Stonewizzard/mod. Read AGENTS.md, the “Pick up here” section of HANDOFF.md and docs/review/workshop/README.md on codex/workshop-review-handoff (PR #198). All 54 decisions are recorded. PR #199 merged 6.2.1 into main at 476456d. Start a fresh branch from the latest main.
+
+Continue the station split. Keep upgrades on Cinderstamp, move annulment exclusively to the Bell and extraction exclusively to the Grafting Engine. Check Bell access in Survival and start with a playable extraction using the hinged design from #162. Keep each forge option until its replacement works. Preserve saved jobs and the approved mechanics.
+
+Show me one change at a time with actual in-game screenshots stacked for my phone and your honest assessment. Wait for my feedback and record each decision. Bundle routine fixes. No merges unless I explicitly request them.
