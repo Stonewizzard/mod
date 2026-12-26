@@ -464,7 +464,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         realmPath.clear();
         progress = tick / 50F;
         model(WorkshopKind.INFLUENCE, 0, false, false, tick, true);
-        if (realmPath.isEmpty() && (tick < 5 || tick > 47)) continue;
+        if (realmPath.isEmpty() && (tick < (choice == 0 ? 5 : 2) || tick > 47)) continue;
         String pose = name + " choice " + choice + " tick " + tick;
         if (realmPath.isEmpty() || tick == 0 || tick == 50)
           throw new IllegalStateException("Incorrect path duration on " + pose);
@@ -474,6 +474,19 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         var first = realmPath.getFirst();
         boolean source = choice == 0 ? first.contains(-27,22.5F,0) : first.contains(32,23,-2);
         boolean target = realmPath.stream().anyMatch(b -> b.contains(0,17,0));
+        if (choice == 1) {
+          // Sample under the bridge as each pulse passes and in the gap between them.
+          if (tick == 18 || tick == 23 || tick == 28) {
+            boolean thread = realmPath.stream().anyMatch(b -> b.contains(16.5F,26,-5.5F));
+            boolean pulse = realmPath.stream().anyMatch(b -> b.contains(16.5F,27,-5.5F));
+            if (!thread || pulse != (tick != 23))
+              throw new IllegalStateException("Lost End pulse spacing on " + pose);
+          }
+          // Probe through both the original center and the lifted offering's tilted plane.
+          boolean lifted = realmPath.stream().anyMatch(b -> b.contains(-.125F,17.25F,-.197F));
+          if (source != (tick <= 36) || target != (tick >= 30) || lifted != (tick >= 30))
+            throw new IllegalStateException("End transfer shifted contact on " + pose);
+        }
         if (!source && (!target || contact == 0))
           throw new IllegalStateException("Detached influence on " + pose);
         if (source && target) contact++;
