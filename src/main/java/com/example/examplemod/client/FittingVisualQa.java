@@ -3,6 +3,7 @@ package com.example.examplemod.client;
 import com.example.examplemod.*;
 import com.google.gson.JsonObject;
 import java.util.BitSet;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,11 +14,14 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** Disposable test inventory and camera positions. OS clicks place, strike and collect every piece. */
 final class FittingVisualQa {
@@ -33,6 +37,22 @@ final class FittingVisualQa {
   }
   private static volatile BlockPos core;
   private static volatile BlockPos galleryOrigin;
+  private record Hand(List<String> art, int settled) {}
+  private static volatile Hand rendered;
+
+  static void watchHand() {
+    if (rendered == null) NeoForge.EVENT_BUS.addListener(FittingVisualQa::renderHand);
+    rendered = new Hand(List.of(), 0);
+  }
+
+  private static void renderHand(RenderHandEvent event) {
+    if (galleryOrigin == null || event.getHand() != InteractionHand.MAIN_HAND) return;
+    var art = event.getItemStack().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
+    var previous = rendered;
+    // The renderer renders the previous stack during the first half of a hotbar swap.
+    boolean raised = event.getEquipProgress() < .01f && event.getSwingProgress() < .01f;
+    rendered = new Hand(art, !raised ? 0 : previous.art.equals(art) ? previous.settled + 1 : 1);
+  }
 
   private static ItemStack leftTip() {
     var crust = SpecimenVolume.Crust.BADLANDS;
@@ -123,10 +143,24 @@ final class FittingVisualQa {
       inventory.setItem(8, PickaxeRefit.assemble(world.registryAccess(), pieces));
       // A final adjacent frame applies both hardware changes to the same pair of tips.
       var bridge = ArtifactProfile.Find.PICKAXE_BRIDGE;
-      if (extra == 4 && PickaxeFinishes.designs(bridge).size() > 1) {
+      var handle = ArtifactProfile.Find.TOOL_HANDLE;
+      if (extra == 2 || extra == 3) {
+        // Show the candidate right tip or connector on an otherwise original tool.
+        var original = new java.util.ArrayList<>(pieces);
+        original.set(0, inventory.getItem(2).copy());
+        if (extra != 2) original.set(2, inventory.getItem(3).copy());
+        inventory.setItem(2, PickaxeRefit.assemble(world.registryAccess(), original));
+      }
+      if ((extra >= 2 && extra <= 4) && PickaxeFinishes.designs(bridge).size() > 1) {
         var bridgeSeed = findSeed(bridge, PickaxeFinishes.designs(bridge).getLast(), 121L);
         pieces.set(1, ArchaeologyContent.reward(new ExcavationStudy(
             new ArtifactProfile(bridgeSeed, 1, ArtifactProfile.Matrix.SHALE, bridge))));
+        if ((extra == 2 || extra == 3) && PickaxeFinishes.designs(handle).size() > 1) {
+          inventory.setItem(3, PickaxeRefit.assemble(world.registryAccess(), pieces));
+          var handleSeed = findSeed(handle, PickaxeFinishes.designs(handle).getLast(), 188L);
+          pieces.set(4, ArchaeologyContent.reward(new ExcavationStudy(
+              new ArtifactProfile(handleSeed, 1, ArtifactProfile.Matrix.SHALE, handle))));
+        }
         inventory.setItem(5, PickaxeRefit.assemble(world.registryAccess(), pieces));
       }
     }
@@ -208,18 +242,22 @@ final class FittingVisualQa {
   static void observe(Minecraft mc, JsonObject state) {
     if (galleryOrigin != null && mc.player != null && mc.level != null) {
       var hand = mc.player.getMainHandItem();
-      var model = hand.getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
-          net.minecraft.world.item.component.CustomModelData.EMPTY);
+      var model = hand.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
       var art = new com.google.gson.JsonArray();
       for (var id : model.strings()) art.add(id);
       state.add("galleryArt", art);
+      state.addProperty("galleryTick", mc.player.tickCount);
+      state.addProperty("gallerySlot", mc.player.getInventory().getSelectedSlot() + 1);
+      var view = rendered;
+      state.addProperty("gallerySettledFrames", view != null && model.strings().equals(view.art) ? view.settled : 0);
       if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof ItemFrame frame) {
         var mounted = new com.google.gson.JsonArray();
-        var display = frame.getItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
-            net.minecraft.world.item.component.CustomModelData.EMPTY);
+        var display = frame.getItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
         for (var id : display.strings()) mounted.add(id);
         state.add("frameArt", mounted);
       }
+      state.addProperty("galleryQuartz", mc.level.getEntitiesOfClass(ItemFrame.class,
+          mc.player.getBoundingBox().inflate(6), ItemFrame::isInvisible).size());
       var eyes = mc.player.blockPosition().above();
       state.addProperty("gallerySky", mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, eyes));
       state.addProperty("galleryLight", mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, eyes));

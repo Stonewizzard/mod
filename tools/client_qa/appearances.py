@@ -18,6 +18,35 @@ PARTS = [
 ]
 
 
+def gallery_plan(live, controls, requested):
+    """Reserve the four spare hotbar slots for named candidates or a cross-section of roles."""
+    groups = []
+    matched = set()
+    for name, item, socket in PARTS:
+        group = []
+        for choice in live[item]:
+            if choice == BRONZE or (name, choice) in controls:
+                continue
+            keys = {choice, item + '/' + choice}
+            if not requested or keys & requested:
+                group.append((name, choice, socket))
+                matched.update(keys & requested)
+        groups.append(group)
+    if requested != matched:
+        raise ValueError(f'Requested study missing from the QA overlay: {sorted(requested - matched)}')
+    studies = [study for group in groups for study in group]
+    if len(studies) <= 4:
+        return studies, []
+    if requested:
+        raise ValueError('Set QA_FINISHES to at most four extra finishes for the available hotbar slots')
+
+    # Cover the newest choices across sockets first. Always report the other studies.
+    from itertools import zip_longest
+    ordered = [study for row in zip_longest(*(reversed(g) for g in groups)) for study in row if study]
+    by_socket = {socket: item for _, item, socket in PARTS}
+    return ordered[:4], [by_socket[socket] + '/' + target for _, target, socket in ordered[4:]]
+
+
 def run(qa, window, process, chat, command, expect, capture, wait_for, physical):
     import fitting
 
@@ -26,20 +55,15 @@ def run(qa, window, process, chat, command, expect, capture, wait_for, physical)
     left = FIRE if FIRE in live['pickaxe_left_tip'] else BRONZE
     right = ICE if ICE in live['pickaxe_right_tip'] else BRONZE
     requested = {s.strip() for s in os.getenv('QA_FINISHES', '').split(',') if s.strip()}
-    controls = {(LEFT, left), (RIGHT, right)}
-    extras = []
-    matched = set()
-    for name, item, socket in PARTS:
-        for choice in live[item]:
-            if choice == BRONZE or (name, choice) in controls:
-                continue
-            hits = requested & {choice, item + '/' + choice}
-            if not requested or hits:
-                extras.append((name, choice, socket))
-                matched.update(hits)
-    assert requested == matched, 'Requested study missing from the QA overlay'
-    if len(extras) > 4:
-        raise ValueError('Set QA_FINISHES to at most four extra finishes for the available hotbar slots')
+    extras, omitted = gallery_plan(live, {(LEFT, left), (RIGHT, right)}, requested)
+    if omitted:
+        print('Additional QA_FINISHES for separate runs', omitted, flush=True)
+
+    def tag_for(target, socket):
+        tag = target.split(':')[-1]
+        if sum(t == target for _, t, _ in extras) > 1:
+            return socket + '-' + tag
+        return tag
 
     def key(name):
         process('xdotool', 'key', name)
@@ -102,8 +126,8 @@ def run(qa, window, process, chat, command, expect, capture, wait_for, physical)
     for i, name in enumerate(('left', 'right', 'bronze-left', 'bronze-right'), 1):
         key(str(i))
         capture('appearance-' + name, 1.1)
-    for index, (_, target, _) in enumerate(extras, 5):
-        prefix = 'appearance-' + target.split(':')[1]
+    for index, (_, target, socket) in enumerate(extras, 5):
+        prefix = 'appearance-' + tag_for(target, socket)
         key(str(index))
         capture(prefix, 1.1)
         key('f')
@@ -115,6 +139,7 @@ def run(qa, window, process, chat, command, expect, capture, wait_for, physical)
         time.sleep(.5)
         key('q')
         capture(prefix + '-drop', 1.2)
+        capture(prefix + '-drop-turned', .72)  # A broadside and the extrusion during normal rotation.
         # Keep independent dropped profiles readable as the item entities rotate.
         chat('tp @s ~4 ~ ~ 0 28')
         process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
@@ -127,14 +152,81 @@ def run(qa, window, process, chat, command, expect, capture, wait_for, physical)
     capture('appearance-drop', .82)
     (qa / 'creative-appearance-result.json').write_text(json.dumps({
         'pass': True, 'scope': 'Native Ingredients grabs, hand, shortcut and drop', 'finishes': expected,
-        'shortcut': got['creativeFinishes'][8],
+        'shortcut': got['creativeFinishes'][8], 'omittedFromDefaultPlan': omitted,
     }, indent=2))
     print('CREATIVE_APPEARANCE_PASS', expected, flush=True)
-    # Normal-size icon, main hand, contrast and complete native animation cycles.
+
     def gallery(target, socket, first):
-        suffix = target.split(':')[-1]
-        both = socket == 'south_outer' and len(live['pickaxe_head_bridge']) > 1
-        complete = [left, live['pickaxe_head_bridge'][-1], right, BRONZE, target]
+        suffix = tag_for(target, socket)
+        bridge = live['pickaxe_head_bridge'][-1]
+        handle = live['ancient_tool_handle'][-1]
+        collar = socket == 'south_inner'
+        tooth = socket == 'east_inner'
+        both = socket in ('south_outer', 'south_inner') and bridge != BRONZE
+        mixed = [left, BRONZE, right, BRONZE, BRONZE]
+        checks = {
+            1: ('left', [left]), 2: ('right', [right]), 5: ('stock', [BRONZE] * 5),
+            6: ('single', [left] + [BRONZE] * 4), 7: ('mixed', mixed),
+        }
+        cases = [1, 2, 5, 6, 7] if first else []
+        if target:
+            fitted = mixed.copy()
+            fitted[next(i for i, part in enumerate(PARTS) if part[2] == socket)] = target
+            checks[8] = (suffix, [target])
+            checks[9] = ('mixed-' + suffix, fitted)
+            cases.extend([8, 9])
+        if collar:
+            checks[3] = ('stock-connector', [BRONZE, BRONZE, BRONZE, target, BRONZE])
+            cases.append(3)
+            if both and handle != BRONZE:
+                checks[4] = ('bridge-connector', [left, bridge, right, target, BRONZE])
+                cases.append(4)
+        if both:
+            checks[6] = (('complete-connector', [left, bridge, right, target, handle]) if collar else
+                         ('both-hardware', [left, bridge, right, BRONZE, target]))
+            if 6 not in cases:
+                cases.append(6)
+
+        if tooth:
+            checks[3] = ('stock-' + suffix, [BRONZE, BRONZE, target, BRONZE, BRONZE])
+            cases.append(3)
+            if bridge != BRONZE:
+                checks[6] = ('complete-' + suffix, [left, bridge, target, BRONZE, handle])
+                if 6 not in cases:
+                    cases.append(6)
+                if handle != BRONZE:
+                    checks[4] = ('bridge-' + suffix, [left, bridge, target, BRONZE, BRONZE])
+                    cases.append(4)
+
+        def held_pose(slot, side):
+            key(str(slot))
+            label, expected = checks[slot]
+            equipped = expect(gallerySlot=slot, galleryArt=expected)
+            if slot in (3, 4, 6) and sum(s == socket for _, _, s in extras) > 1 and not tooth:
+                label += '-' + suffix
+            name = 'fixture-' + side + '-' + label
+
+            def raised(state):
+                return (state.get('galleryTick', -1) >= equipped['galleryTick'] + 30
+                        and state.get('gallerySlot') == slot and state['galleryArt'] == expected
+                        and state.get('gallerySettledFrames', 0) >= 4)
+
+            # The active stack can change before the visible arm does. Keep transitional
+            # screenshots for inspection, but only accept the post-capture pose if raised.
+            for attempt in range(4):
+                wait_for(raised, 'Settled main hand with ' + label)
+                capture(name, .03)
+                path = qa / 'captures' / name
+                state = json.loads(path.with_suffix('.json').read_text())
+                if raised(state):
+                    if side == 'cave':
+                        assert state['gallerySky'] == 0 and 0 < state['galleryLight'] <= 8
+                    return
+                for ext in ('.png', '.json'):
+                    path.with_suffix(ext).rename(path.with_name(f'{name}-equipping-{attempt}{ext}'))
+            raise AssertionError('Unstable held pose for ' + name)
+
+        chat('time set noon')
         command('fitting_gallery', slot=socket, finish=target)
         time.sleep(1)
         process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
@@ -142,19 +234,8 @@ def run(qa, window, process, chat, command, expect, capture, wait_for, physical)
             if side == 'light':
                 chat('tp @s ~ ~ ~ 180 0')
                 process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
-            cases = [(1, 'left'), (2, 'right'), (5, 'stock'), (6, 'single'), (7, 'mixed')] if first else []
-            if suffix:
-                cases.extend([(8, suffix), (9, 'mixed-' + suffix)])
-            if both:
-                cases = [(k, name) for k, name in cases if k != 6] + [(6, 'both-hardware')]
-            for slot, label in cases:
-                key(str(slot))
-                if both and slot == 6:
-                    expect(galleryArt=complete)
-                if slot in (8, 9):
-                    wait_for(lambda s: target in s.get('galleryArt', [])
-                             and len(s['galleryArt']) == (1 if slot == 8 else 5), target)
-                capture('fixture-' + side + '-' + label, 1.4)
+            for slot in cases:
+                held_pose(slot, side)
                 if slot in (1, 2, 7):
                     time.sleep(1.8)  # Session recording covers the longest complete cycle.
         tag = '-' + suffix if suffix else ''
@@ -162,48 +243,55 @@ def run(qa, window, process, chat, command, expect, capture, wait_for, physical)
         capture('fixture-mixed-inventory' + tag, 1)
         key('Escape')
         expect(screen='InGame')
-        # Mount the held fixtures with normal right clicks. No GUI scale or model overrides.
+        # Mount the held fixtures with normal right clicks. Move within entity reach first.
         chat('item replace entity @s hotbar.3 with minecraft:item_frame 3')
-        # A wall can be placed farther away than an entity can be clicked in Survival.
         chat('tp @s ~ ~ ~-1 180 2')
-        mounts = [(158, 5), (180, 7)] + ([(202, 9)] if suffix else [])
+        mounts = [5, 7] + ([9] if suffix else [])
         if both:
-            mounts = [(158, 7), (180, 9), (202, 6)]
-        for yaw, slot in mounts:
+            mounts = [7, 9, 6]
+        if collar:
+            mounts = [3, 9, 6 if both else 7]
+        shown = []
+        if tooth:
+            mounts = [3, 9, 6 if bridge != BRONZE else 7]
+        for yaw, slot in zip((158, 180, 202), mounts):
             chat(f'tp @s ~ ~ ~ {yaw} 2')
             key('4')
+            expect(gallerySlot=4)
             time.sleep(.6)
             process('xdotool', 'click', '3')
             expect(frameArt=[])
             key(str(slot))
-            state = wait_for(lambda s: len(s.get('galleryArt', [])) == 5, 'Tool before mounting')
-            expected = state['galleryArt']
-            if slot == 9:
-                assert target in expected
-            if both and slot == 6:
-                assert complete == expected
+            name, expected = checks[slot]
+            expect(gallerySlot=slot, galleryArt=expected)
             time.sleep(.65)
             process('xdotool', 'click', '3')
-            expect(frameArt=expected, galleryArt=[])
+            measured = expect(frameArt=expected, galleryArt=[])
+            shown.append({'label': name, 'frameArt': measured['frameArt']})
         chat('tp @s ~ ~ ~-1.1 180 5')
         key('F1')
         capture('fixture-frames' + tag, 1)
+        (qa / ('mounted' + tag + '.json')).write_text(json.dumps(shown, indent=2))
         time.sleep(2)
         key('F1')
+
+        if tooth:
+            chat('execute as @e[type=minecraft:item_frame,distance=..6] run data merge entity @s {Invisible:1b}')
+            expect(galleryQuartz=3)
+            process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+            key('F1')
+            capture('fixture-quartz' + tag, 1.2)
+            key('F1')
 
         if suffix:
             command('fitting_gallery', slot=socket, finish=target, cave=True)
             time.sleep(1.5)
-            if first:
-                for key_number, label in [('5', 'stock'), ('7', 'mixed')]:
-                    key(key_number)
-                    capture('fixture-cave-' + label, 1.45)
-            for key_number, label in [('8', ''), ('9', 'mixed-')]:
-                key(key_number)
-                wait_for(lambda s: target in s.get('galleryArt', [])
-                         and len(s['galleryArt']) == (1 if key_number == '8' else 5)
-                         and s['gallerySky'] == 0 and 0 < s['galleryLight'] <= 8, 'Lit cave and correct held art')
-                capture('fixture-cave-' + label + suffix, 1.5)
+            dark_cases = ([5, 7] if first else []) + [8, 9]
+            if collar or tooth:
+                dark_cases.extend(slot for slot in (3, 4, 6) if slot in cases)
+            for slot in dark_cases:
+                held_pose(slot, 'cave')
+
     if extras:
         for index, (_, target, socket) in enumerate(extras):
             gallery(target, socket, index == 0)

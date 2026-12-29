@@ -7,10 +7,10 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
 | Ancient Pickaxe Left Tip | 5 | Pry Hook |
-| Ancient Pickaxe Head Bridge | 2 | None |
-| Ancient Pickaxe Right Tip | 2 | Chisel Tusk and an early red jasper study |
+| Ancient Pickaxe Head Bridge | 2 | Bound Saddle |
+| Ancient Pickaxe Right Tip | 2 | Chisel Tusk and Jasper Chisel |
 | Ancient Tool Connector | 2 | None |
-| Ancient Tool Handle | 2 | None |
+| Ancient Tool Handle | 2 | Linen Ash |
 
 Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. The eight new appearances allow 80 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
@@ -74,12 +74,25 @@ The three passes apply only to the named revisions. The originals, drafts and ga
 | --- | --- | --- |
 | Left tip, `examplemod:nephrite_adze` | R1 looked like a curved green pouch. R6 defined the ground blade, dark shoulder, peg and small nick in the cutting edge. R8 narrows the lower fitted bevel so the working point meets the edge. | R8 passed. The bevel survives against blackstone, in a frame and by a soul lantern. The revised rim removes the doubled lower edge on the exposed head. The old geometry remains more angular. |
 | Left tip, `examplemod:knapped_obsidian` | R1 repeated parallel bright ridges. R5 introduced broader pressure scars and crossed hide lacing. R7 lost the point against deepslate at block light 5 and sky light 0. The independent reviewer agreed to hold it. R8 brightened too much of the blade. | R9 passed. The interrupted fracture extends to the point in the same cave and on the pale wall. The newer `qa-hook` stills show the hand raised. The lashing and narrow purple edge remain legible in the exposed study. |
-| Left tip, `examplemod:pry_hook` | R10 gave the hooked jaw a conspicuous round rivet and it read as an eye. R12 replaces the brow with a flat sleeve and a muted copper key. | R12 held. On quartz the jaw reads clearly. In a cave it almost disappears. A tiny bright chip floats above the buried blade. R15 opens the notch. R16 carries the inside bevel into the shank. Test the revised contact in game. |
+| Left tip, `examplemod:pry_hook` | R10 gave the hooked jaw a conspicuous round rivet and it read as an eye. R12 replaces the brow with a flat sleeve and a muted copper key. | R12 held. On quartz the jaw reads clearly. In a cave it almost disappears. A tiny bright chip floats above the buried blade. R15 opens the notch. R16 carries the inside bevel into the shank. R16 held. In a frame the gap is narrow. In the raised hand, the extrusion almost closes the gap against the shaft. The inside edge remains too dark in a cave. R30 narrows the jaw and continues the ground bevel. It has no in-game verdict. |
 | Left tip, `examplemod:amber_fern` | R1 looked like another lava vein. R4 placed a sprig in honey-colored amber behind a gray cutting spine. R7 simplifies the smaller fitted inclusion. | R7 passed. The forked inclusion remains visible in hand and in the frame. The fitted iron lip is blunt at the smallest scale. The very end fades into the study wall from above, but the fossil and gray spine are recognizable. |
-| Right tip, `examplemod:chisel_tusk` | R1 looked like a banana. R3 had a credible long tooth but lost its point at hotbar size. R5 curved the tip inward. R7 adds an iron lip around the copper key and a small chip on the return bevel. | Held. Check the last few ivory pixels on a pale mount, the seat against the right shoulder and the curved edge in the Reef. |
-| Right tip, red jasper study | R1 resembled meat. R2 and R3 straightened the outer tooth too much. | Held. Rework the facets and notch before native inspection. |
+| Right tip, `examplemod:chisel_tusk` | R1 looked like a banana. R3 had a credible long tooth but lost its point at hotbar size. R5 curved the tip inward. R7 adds an iron lip around the copper key and a small chip on the return bevel. | R7 awaits independent review. The steel seat separates the ivory from a quartz wall. Its mounted return survives the iron wedge and the dark outline recedes against blackstone. The first-person pose clips the far point as on the original. |
+| Right tip, `examplemod:jasper_chisel` | R1 resembled meat. R4 split into two legs. R8 gave the shoulder a bright cuff. R10 sharpened the return and R11 overlit the pale quartz intrusion. R16 had a blocky jaw over the slot. R17 fits a low iron back over a single broken mineral band. | R17 awaits independent review. The small face is clearly red beside the dark lava tip. On the wood mount the last few pixels blend into the frame. The metal back and pale intrusion stand apart against quartz and at block light 5. |
+
+Under `qa-stone/build/client-qa/captures/`, look first at `appearance-ingredients.png`, then both `fixture-frames-*.png` images and the corresponding `mounted-*.json` records one folder above. `fixture-light-mixed-pry_hook.png` shows the tight return gap. Compare `fixture-cave-mixed-pry_hook.png` and `fixture-quartz-jasper_chisel.png` against the standard mounts. In the original session video, the dropped items turn from 244.9 and 254.2 seconds onward. The controlled hand test records both the active slot and the rendered art. It waits for the equip and swing movements to finish and rechecks the photographed pose. If either moves, it saves the transition and retries.
+
+In the separate `coord/gallery-19/build/client-qa/captures/` test, compare each `gallery-*-flat-pair.png` and `gallery-*-inclined-pair.png` with the matching `detail` view. This was a staged field with six live seeds and simulated excavation. The ivory bevel and inset pin are clear in the flatter Tusk case at seed 1357. Seen nearly edge-on at seed 12, the tip merges into its dark backing and one horizontal step cuts across the shoulder. Jasper’s uninterrupted red edge and pale mineral band are clear at seed 387. Both remain visible at the steeper angle at seed 396. The creator passed both right tips for independent review. Pry Hook R16 has a continuous return at seed 661 but a detached-looking bright patch at seed 126. Keep that revision out.
 
 Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. The isolated tusk trial exercised it against all six current left silhouettes in 1,024 layouts and 24 assisted replays. These checks cover space and access. They cannot approve art.
+
+### Second hardware studies
+
+| Slot and ID | Source verdict and next check |
+| --- | --- |
+| Handle, `examplemod:linen_ash` | Held. R1 had a bulky heel. A loose fabric end on R6 read as another antler tine. R8 folds it back under the upper turn. R10 cut too straight across the grip. R12 retains the diagonal tuck and shows the lower edge when fitted. Compare both grips with iron and bronze shoulders in a native trial. |
+| Bridge, `examplemod:bound_saddle` | Held. R1 looked like a hat with a slash. R3 looked like a parcel. Both overlapped the right tip. R5 has two open jaws and an oxidized bearing. R6 put a bright, distracting spot at the lower fastening. R10 tucks the leather tail under the socket lip. Inspect whether the ivory crosshead still has convincing weight when mounted. |
+
+These two studies are scratch previews and have no entries in the live catalog. Before another trial, check them at hotbar size with the pale ivory and fiery blade controls.
 
 ## How it works
 
@@ -141,7 +154,7 @@ python tools/test_asset_guardrails.py
 ANCIENT_GAME_TESTS=field,equipment bash ./gradlew --offline build runGameTestServer
 ```
 
-For the live set, or with a separate review overlay installed in a disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. With more than four additional designs, set `QA_FINISHES` to a comma-separated list of at most four IDs per trial. Use the item path as a prefix to distinguish a shared ID, such as `ancient_tool_handle/examplemod:antler`. Keep the overlay out of the distributable build.
+For the live set, or with a separate review overlay installed in a disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. Each run reserves comparison slots for stock, Molten Fissure and Ice Shard. By default, it picks at most four additional designs, starting with the latest choices across roles. The console and `omittedFromDefaultPlan` in `creative-appearance-result.json` identify which ones still need a run. To choose the entries yourself, set `QA_FINISHES` to a comma-separated list of at most four extra IDs per trial. Use the item path as a prefix to distinguish a shared ID, such as `ancient_tool_handle/examplemod:antler`. Keep the overlay out of the distributable build.
 
 ### What the joint check proves
 
@@ -171,5 +184,8 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 08:59 • The revised projected rim passed the private comparison for Jade, Knapped and Amber. Edition 5 passed all 16 focused tests, four asset checks and independent source archive verification for exactly eight reviewed additions. Pry Hook and both right studies remain outside all five editions.
 - 09:16 • The private ivory study passed Creative pulls and a Survival forge and refit. All 25 dark, light and cave stills had a raised hand at capture. Three assembled tools stayed legible on pale quartz in `qa-tusk/build/client-qa/captures/fixture-quartz-chisel_tusk.png`. The first dropped still was edge-on. The native recording shows opposite sides at 255.1 and 257.2 seconds.
 - 09:21 • The opt-in batch preview passed all 18 focused tests and all four asset checks. Reimporting the latest Pry Hook, Chisel Tusk and Jasper Chisel PNG pairs reproduced every byte of the 57-resource hand-staged overlay, including all native tip pixels. The eight approved additions remain the entire public source catalog.
+- 09:35 • The separate Pry Hook R16 and Jasper Chisel R17 gallery passed Ingredients grabs, a hotbar shortcut, all six real frame insertions and a Survival forge and refit. All 33 posed hand captures had at least five settled rendered frames. Nine cave captures had block light 5 and no skylight. The creator held Pry Hook. Neither blade is live. Twenty focused tests passed including bounded gallery selection and handling IDs shared across item types.
+- 09:41 • Reviewed both exposed orientations of all three held blades and the native rotation recordings. The revised Pry Hook R30 separately passed 52 assisted excavation replays using its provisional mask. These are geometry checks only.
+- 09:51 • The edition 5 build passed all 38 equipment and field GameTests, 20 focused tests and all four asset checks. Seed 1 paid bronze in edition 1, Molten Fissure in editions 2–4 and Amber Fern in edition 5 after save and reload. Replacing the edition 4 selection with the newer draw failed recovery. The coordinator's jar check matched all eight approved hashes and all native tip pixels.
 
-Next, check the three held blades in both exposed orientations. Test the new return jaw and jasper edge in the client. Repeat the standalone build, GameTests and independent jar check.
+Next, obtain independent verdicts for both right tips. Keep the hook out of the draw until the fitted jaw is distinct in a dark cave.

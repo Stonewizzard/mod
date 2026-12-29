@@ -43,8 +43,10 @@ final class PickaxeFinishTests {
     mixed(h, left, right);
     rejectStudyWrapper(h);
     legacy(h);
+    previousDraws(h);
     System.out.println("PICKAXE_FINISH_CHECK: PASS: Creative cursor, hotbar packets, direct drops, "
-        + "old and tampered seals, copied study wrapper, exact embedded texels, mixed assembly, codec and refit");
+        + "old and tampered seals, previous draw pools, copied study wrapper, exact embedded texels, "
+        + "mixed assembly, codec and refit");
   }
 
   private static void creative(GameTestHelper h, ServerPlayer player) {
@@ -180,6 +182,35 @@ final class PickaxeFinishTests {
     CustomData.update(DataComponents.CUSTOM_DATA, sample,
         root -> root.getCompoundOrEmpty(SEAL).putInt("FinishEdition", Integer.MAX_VALUE));
     check(h, SpecimenTip.reward(sample, 100, 0).isEmpty(), "Reject an invalid edition without indexing it");
+  }
+
+  /** Seed one changed from molten to amber in edition 5. Test against fixed historical draws. */
+  private static void previousDraws(GameTestHelper h) {
+    var sample = SpecimenTip.sample(1, 2, Crust.BADLANDS, Pose.FLAT);
+    var records = List.of(BRONZE, FIRE, FIRE, FIRE, "examplemod:amber_fern");
+    for (int index = 0; index < records.size(); index++) {
+      int edition = index + 1;
+      var recorded = records.get(index);
+      CustomData.update(DataComponents.CUSTOM_DATA, sample, root -> {
+        var seal = root.getCompoundOrEmpty(SEAL);
+        seal.putInt("FinishEdition", edition);
+        seal.putString(PickaxeFinishes.FIELD, recorded);
+      });
+      var loaded = roundTrip(h, sample);
+      var paid = SpecimenTip.reward(loaded, 94, 7);
+      check(h, !paid.isEmpty(), "Rejecting valid historical draw in edition " + edition);
+      var part = roundTrip(h, paid);
+      check(h, PickaxeFinishes.of(part).equals(recorded) && render(part).equals(List.of(recorded))
+              && ComponentWork.recovered(part).getIntOr("FinishEdition", 0) == edition,
+          "Reopening edition " + edition + " changed its recorded draw");
+      if (edition == 4) {
+        check(h, TipArtwork.forSample(loaded).argb(14, 13) == 0xffffa332,
+            "The old buried molten blade must still match the paid part");
+        CustomData.update(DataComponents.CUSTOM_DATA, loaded,
+            root -> root.getCompoundOrEmpty(SEAL).putString(PickaxeFinishes.FIELD, records.getLast()));
+        check(h, SpecimenTip.reward(loaded, 94, 7).isEmpty(), "Do not accept a later draw on a prior seal");
+      }
+    }
   }
 
   private static void mixed(GameTestHelper h, ItemStack left, ItemStack right) {

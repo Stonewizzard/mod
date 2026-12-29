@@ -51,6 +51,40 @@ class Appearances(unittest.TestCase):
                     self.assertTrue((ASSETS / f'models/{path}.json').is_file())
                     self.assertTrue((ASSETS / f'textures/{path}.png').is_file())
 
+    def test_bounded_gallery_reports_every_unseen_design(self):
+        from client_qa.appearances import BRONZE, PARTS, gallery_plan
+
+        # Repeated IDs across slots are legal. The selection must use qualified
+        # names wherever two roles could claim the same requested finish.
+        data = {item: [BRONZE, *(f'examplemod:study_{i}' for i in range(8))]
+                for _, item, _ in PARTS}
+        first, pending = gallery_plan(data, set(), set())
+        self.assertEqual(len(first), 4)
+        self.assertEqual(len({socket for _, _, socket in first}), 4)
+        self.assertEqual(len(pending), 36)
+        seen = set(first)
+        for page in range(0, len(pending), 4):
+            selected, deferred = gallery_plan(data, set(), set(pending[page:page + 4]))
+            self.assertFalse(deferred)
+            seen.update(selected)
+        expected = {(name, design, socket) for name, item, socket in PARTS
+                    for design in data[item] if design != BRONZE}
+        self.assertEqual(seen, expected)
+        with self.assertRaisesRegex(ValueError, 'missing'):
+            gallery_plan(data, set(), {'examplemod:unknown'})
+        with self.assertRaisesRegex(ValueError, 'at most four'):
+            gallery_plan(data, set(), {'examplemod:study_7'})
+
+    def test_default_gallery_does_not_repeat_controls(self):
+        from client_qa.appearances import BRONZE, FIRE, ICE, LEFT, PARTS, RIGHT, gallery_plan
+
+        data = {item: [BRONZE] for _, item, _ in PARTS}
+        data['pickaxe_left_tip'].extend([FIRE, 'examplemod:extra'])
+        data['pickaxe_right_tip'].append(ICE)
+        selected, deferred = gallery_plan(data, {(LEFT, FIRE), (RIGHT, ICE)}, set())
+        self.assertEqual(selected, [(LEFT, 'examplemod:extra', 'west_inner')])
+        self.assertFalse(deferred)
+
     def test_tip_geometry_is_exact_first_frame(self):
         rows = json.loads((ASSETS / 'pickaxe_tip_pixels.json').read_text())
         for slot in ('left_tip', 'right_tip'):

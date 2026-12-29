@@ -424,6 +424,7 @@ public final class ClientVisualQa {
                         }
                         case "fitting_fixture","fitting_hand","fitting_aim","fitting_gallery"->{
                             var action=command.get("action").getAsString();
+                            if(action.equals("fitting_gallery"))FittingVisualQa.watchHand();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
                             var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;
