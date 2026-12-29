@@ -176,10 +176,10 @@ final class SpecimenVisualQa {
         inv.setItem(6, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
         inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
       } else {
-      inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
-      inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
-      inv.setItem(2, GeodeItem.sized(RegionalStudies.sample(125, Deposit.PLAIN), 3));
-      inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+        inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
+        inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
+        inv.setItem(2, GeodeItem.sized(RegionalStudies.sample(125, Deposit.PLAIN), 3));
+        inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
       }
       p.inventoryMenu.broadcastChanges();
     }

@@ -45,8 +45,31 @@ final class BuriedTip {
   private final Int2IntOpenHashMap colors = new Int2IntOpenHashMap();
   final BitSet dust = new BitSet();
 
-  private BuriedTip(Transform transform) {
+  private final TipArtwork art;
+  private final double c, s, a, b, u, v;
+
+  private BuriedTip(Transform transform, TipArtwork art) {
     this.transform = transform;
+    this.art = art;
+    c = StrictMath.cos(transform.yaw);
+    s = StrictMath.sin(transform.yaw);
+    a = StrictMath.cos(transform.tilt);
+    b = StrictMath.sin(transform.tilt);
+    u = StrictMath.cos(transform.roll);
+    v = StrictMath.sin(transform.roll);
+  }
+
+  /** Project a world-space surface sample into the native art using the inverse rigid basis.
+   * The raster is the authoritative surface. Keep the edge texel where a pixel corner falls
+   * outside the cutout so that a transparent fragment can never create an invisible hit. */
+  int surface(int i, double x, double y, double z) {
+    double dx = x - transform.x, dy = y - transform.y, dz = z - transform.z;
+    double along = dx * c + dz * s;
+    double down = (dz * c - dx * s) * a + dy * b;
+    int col = (int) Math.floor((along * u + down * v) / PITCH + 16);
+    int row = (int) Math.floor((down * u - along * v) / PITCH + 16);
+    int rgba = art.argb(col, row);
+    return (rgba >>> 24) == 0 ? color(i) : rgba & 0xffffff;
   }
 
   int color(int cell) {
@@ -80,28 +103,32 @@ final class BuriedTip {
       var tip = raster(reef, art, pose, occupied);
       if (tip != null) return tip;
     }
-    return null;
+    // Constructive fit for a dense 28px silhouette. Counter the yaw with a near-aligned roll
+    // while retaining a continuous tilt and offset. The same margin test still applies.
+    double yaw = random.nextDouble(.15, Math.PI);
+    double x = w == 48 ? (index == 0 ? 12 : 36) : w / 2.;
+    var last = new Transform(x + random.nextDouble(-.02, .02), w == 16 ? 3.1 : w == 32 ? 6 : 9,
+        w / 2. + random.nextDouble(-.02, .02), yaw, random.nextDouble(.01),
+        Math.TAU - yaw + random.nextDouble(.095, .105));
+    return raster(reef, art, last, occupied);
   }
 
   static BuriedTip raster(ReefFormation reef, TipArtwork art, Transform p, byte[] occupied) {
     var grid = reef.grid;
     if (!p.fits(grid.width())) return null;
-    var tip = new BuriedTip(p);
-    double c = StrictMath.cos(p.yaw), s = StrictMath.sin(p.yaw);
-    double a = StrictMath.cos(p.tilt), b = StrictMath.sin(p.tilt);
-    double u = StrictMath.cos(p.roll), v = StrictMath.sin(p.roll);
+    var tip = new BuriedTip(p, art);
     for (int row = 0; row < TipArtwork.SIZE; row++) {
       for (int col = 0; col < TipArtwork.SIZE; col++) {
         int color = art.argb(col, row);
         if ((color >>> 24) == 0) continue;
         double left = (col - 15.5) * PITCH, down = (row - 15.5) * PITCH;
-        double x = left * u - down * v, z = left * v + down * u;
+        double x = left * tip.u - down * tip.v, z = left * tip.v + down * tip.u;
         for (int k = -2; k <= 2; k++) {
           double d = k * PITCH;
-          double back = z * a - d * b;
-          int i = grid.at((int) Math.floor(p.x + x * c - back * s),
-              (int) Math.floor(p.y + z * b + d * a),
-              (int) Math.floor(p.z + x * s + back * c));
+          double back = z * tip.a - d * tip.b;
+          int i = grid.at((int) Math.floor(p.x + x * tip.c - back * tip.s),
+              (int) Math.floor(p.y + z * tip.b + d * tip.a),
+              (int) Math.floor(p.z + x * tip.s + back * tip.c));
           if (i < 0 || !reef.rock.get(i) || reef.group(i) != 0 || occupied[i] != 0) return null;
           tip.colors.put(i, color);
         }

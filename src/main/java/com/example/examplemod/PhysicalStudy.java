@@ -44,9 +44,13 @@ final class PhysicalStudy {
       return i < 0 || i >= labels.length ? -1 : Math.abs(labels[i]) - 1;
     }
 
-    int color(int i) {
+    int color(int i, int stage, BitSet removed) {
       int n = labels[i];
-      return n < 0 ? -1 : n == 0 ? reef.color(i) : sites[n - 1].tip.color(i);
+      return n < 0 ? -1 : n == 0 ? reef.color(i, stage, removed) : sites[n - 1].tip.color(i);
+    }
+
+    int surface(int i, double x, double y, double z) {
+      return sites[owner(i)].tip.surface(i, x, y, z);
     }
 
     BuriedTip.Transform transform(int n) {
@@ -58,8 +62,10 @@ final class PhysicalStudy {
 
   final Layout layout;
   private final Progress[] results;
+  private final int strokes;
 
-  private PhysicalStudy(Layout layout, Progress[] results) {
+  private PhysicalStudy(Layout layout, Progress[] results, int strokes) {
+    this.strokes = strokes;
     this.layout = layout;
     this.results = results;
   }
@@ -87,7 +93,7 @@ final class PhysicalStudy {
       progress[n] = new Progress(100, 0, false);
     }
     layout.finish();
-    return new SpecimenVolume(new PhysicalStudy(layout, progress), new BitSet());
+    return new SpecimenVolume(new PhysicalStudy(layout, progress, 0), new BitSet());
   }
 
   static SpecimenVolume read(ItemStack stack, CompoundTag data) {
@@ -102,7 +108,9 @@ final class PhysicalStudy {
     int strokes = data.getIntOr("Strokes", -1);
     if (strokes < 0 || strokes > removed.cardinality() || !layout.reef.valid(removed)) return null;
     var progress = new Progress[saved.size()];
-    int unclaimed = 0;
+    int unclaimed = 0, attributed = 0;
+    var first = ArtifactProfile.read(stack);
+    if (!ArtifactProfile.sealed(stack) || first.find() != ArtifactProfile.Find.PICKAXE_LEFT) return null;
     for (int n = 0; n < saved.size(); n++) {
       var site = saved.getCompoundOrEmpty(n);
       var seal = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
@@ -112,8 +120,7 @@ final class PhysicalStudy {
         return null;
       seal.set(DataComponents.CUSTOM_DATA, CustomData.of(origin));
       var profile = ArtifactProfile.read(seal);
-      var first = ArtifactProfile.read(stack);
-      if (!ArtifactProfile.sealed(stack) || !ArtifactProfile.sealed(seal)
+      if (!ArtifactProfile.sealed(seal)
           || profile.seed() != seed(first.seed(), n) || profile.rarity() != first.rarity()
           || profile.find() != (n == 0 ? ArtifactProfile.Find.PICKAXE_LEFT : ArtifactProfile.Find.PICKAXE_RIGHT))
         return null;
@@ -123,22 +130,25 @@ final class PhysicalStudy {
       layout.add(n, seal, tip);
       int score = site.getIntOr("Score", -1), count = site.getIntOr("Strokes", -1);
       if (score < 0 || score > 100 || count < 0 || count > strokes || !site.contains("Claimed")) return null;
+      if ((100 - score) % 4 != 0 || 100 - score > count * 4) return null;
+      attributed += count;
       boolean claimed = site.getBooleanOr("Claimed", true);
+      if (!claimed && !origin.contains(ArtifactModifiers.KEY)) return null;
       if (!claimed) unclaimed++;
       progress[n] = new Progress(score, count, claimed);
     }
     layout.finish();
     var outside = (BitSet) removed.clone();
     outside.andNot(layout.cover);
-    if (unclaimed == 0 || !outside.isEmpty()) return null;
-    var study = new PhysicalStudy(layout, progress);
+    if (unclaimed == 0 || !outside.isEmpty() || attributed < strokes) return null;
+    var study = new PhysicalStudy(layout, progress, strokes);
     for (int n = 0; n < saved.size(); n++)
       if (study.claimed(n) && (layout.reef.stage(removed) != 0 || study.grains(n, removed) > 0))
         return null;
     return new SpecimenVolume(study, removed);
   }
 
-  CompoundTag save(byte[] removed, int strokes) {
+  CompoundTag save(byte[] removed) {
     var data = new CompoundTag();
     data.putInt("Version", 2);
     data.putString("Kind", "reef");
@@ -149,7 +159,11 @@ final class PhysicalStudy {
     for (int n = 0; n < results.length; n++) {
       var tag = new CompoundTag();
       var site = layout.sites[n];
-      tag.put("Seal", site.seal.get(DataComponents.CUSTOM_DATA).copyTag());
+      var seal = site.seal.get(DataComponents.CUSTOM_DATA).copyTag();
+      // The original finish and rigid transform still identify the void after collection.
+      // Retire the payable modifier record as well as setting the claim flag.
+      if (claimed(n)) seal.remove(ArtifactModifiers.KEY);
+      tag.put("Seal", seal);
       tag.put("Transform", site.tip.transform.save());
       tag.putInt("Score", score(n));
       tag.putInt("Strokes", results[n].strokes);
@@ -229,7 +243,7 @@ final class PhysicalStudy {
       int penalty = (stroke.riskMask() & (1 << n)) == 0 ? 0 : stroke.damage();
       next[n] = new Progress(Math.max(0, score(n) - penalty), next[n].strokes + 1, false);
     }
-    return new PhysicalStudy(layout, next);
+    return new PhysicalStudy(layout, next, strokes + 1);
   }
 
   ItemStack reward(int n, ItemStack stack) {
@@ -237,12 +251,22 @@ final class PhysicalStudy {
     var seal = layout.sites[n].seal.copy();
     var name = stack.get(DataComponents.CUSTOM_NAME);
     if (name != null) seal.set(DataComponents.CUSTOM_NAME, name);
-    return SpecimenTip.reward(seal, score(n), results[n].strokes);
+    var reward = SpecimenTip.reward(seal, score(n), results[n].strokes);
+    if (!reward.isEmpty()) {
+      var root = reward.get(DataComponents.CUSTOM_DATA).copyTag();
+      var record = root.getCompoundOrEmpty(ArtifactQuality.RECOVERED);
+      record.put("Transform", layout.transform(n).save());
+      record.putString("Geode", "reef");
+      record.putInt("Span", layout.reef.grid.width() / SIZE);
+      record.putInt("FindIndex", n);
+      reward.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+    }
+    return reward;
   }
 
   PhysicalStudy claim(int n) {
     var next = results.clone();
     next[n] = new Progress(score(n), next[n].strokes, true);
-    return new PhysicalStudy(layout, next);
+    return new PhysicalStudy(layout, next, strokes);
   }
 }

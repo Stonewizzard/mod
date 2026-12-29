@@ -353,6 +353,11 @@ public final class SpecimenVolume {
     return layers.hint(this, active);
   }
 
+  /** Only for an exposed physical tip surface, in unscaled study-pixel coordinates. */
+  public int embeddedColor(int i, double x, double y, double z) {
+    return physical == null || findAt(i) < 0 ? -1 : physical.layout.surface(i, x, y, z);
+  }
+
   public int risingFan(int i) {
     if (physical == null || active != 1) return 0;
     int fan = physical.layout.reef.group(i);
@@ -360,7 +365,7 @@ public final class SpecimenVolume {
   }
 
   public int layerColor(int i) {
-    if (physical != null) return physical.layout.color(i);
+    if (physical != null) return physical.layout.color(i, active, removed);
     if (!layerActive()) return -1;
     int n = layers.index(i);
     return n < 0 ? -1 : layers.color(this, n, i, n == active ? sequence : -1);

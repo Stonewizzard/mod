@@ -283,7 +283,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
     var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     if (volume.physical != null) {
-      root.put(KEY, volume.physical.save(volume.cuts(), strokes));
+      root.put(KEY, volume.physical.save(volume.cuts()));
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
       LayeredGeode.display(stack, volume);
       return;
@@ -329,7 +329,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
       var physical = PhysicalStudy.fresh(sample);
       if (physical != null) write(sample, physical, 0);
     }
-    if (!ArtifactProfile.sealed(sample))
+    if (!ArtifactProfile.sealed(sample)
+        && sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
+            .getCompoundOrEmpty(KEY).getIntOr("Version", 0) < 2)
       new ArtifactProfile(
               level.getRandom().nextLong(),
               1,
@@ -380,7 +382,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   private String inspect(int i, BlockHitResult hit) {
-    if (volume.hardened() || volume.layerActive()) return hint();
+    if (unreadable || volume.hardened() || volume.layerActive()) return hint();
     if (volume.physical != null) {
       int n = volume.findAt(i);
       if (n >= 0) return "Find " + (n + 1) + " • " + volume.score(n) + "% condition • "
@@ -453,7 +455,6 @@ public final class SpecimenBlockEntity extends BlockEntity {
     }
     if (volume.physical != null && held.isEmpty() && player.getOffhandItem().isEmpty()
         && player.getMainHandItem().isEmpty() && volume.findAt(i) >= 0) {
-      if (first.getDirection() != hit.getDirection() || target(first) != i) return;
       int n = volume.findAt(i);
       if (!volume.ready(n)) {
         AnvilWork.message(p, inspect(i, hit));

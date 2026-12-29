@@ -41,7 +41,7 @@ public final class SpecimenRenderer
   private static final Direction[] SIDES = Direction.values();
 
   // xyz offsets in winding order, encoded as three bits (x=1, y=2, z=4).
-  private record Face(int cell, Direction side, int color, int fan) {}
+  private record Face(int cell, Direction side, int color, int fan, int[] artwork) {}
 
   private record Mesh(Face[] rock, Face[] detail) {}
 
@@ -86,9 +86,11 @@ public final class SpecimenRenderer
             for (var neighbor : SIDES)
               if (neighbor.getAxis() != d.getAxis()
                   && volume.material(volume.adjacent(outside, neighbor)) != Material.AIR) walls++;
-          if (walls > 0) color = mix(color, 0x321e21, Math.min(55, walls * 15));
+          int shade = Math.min(55, walls * 15);
+          if (walls > 0) color = mix(color, 0x321e21, shade);
           int fan = volume.risingFan(i);
-          (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan));
+          var art = material.relic() ? artwork(volume, i, d, shade) : null;
+          (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan, art));
         }
     }
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
@@ -290,16 +292,11 @@ public final class SpecimenRenderer
       int color = cracks ? 0xffffffff
           : 0xff000000 | (preview != null && preview.get(i) ? mix(rgb, tint, 58) : rgb);
       var d = f.side();
-      // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
-      int corners =
-          switch (d) {
-            case UP -> 0x2673;
-            case DOWN -> 0x0154;
-            case EAST -> 0x1375;
-            case WEST -> 0x0462;
-            case NORTH -> 0x0231;
-            case SOUTH -> 0x4576;
-          };
+      int corners = corners(d);
+      if (!cracks && f.artwork() != null) {
+        detail(vertices, pose, f, illumination, corners);
+        continue;
+      }
       float u = ((d.getAxis() == Direction.Axis.X ? z(i) : x(i)) & 15) + .5f;
       float v = ((d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i)) & 15) + .5f;
       for (int shift = 12; shift >= 0; shift -= 4) {
@@ -316,6 +313,56 @@ public final class SpecimenRenderer
             .setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
       }
     }
+  }
+
+  // A native texel is just over one third of a study pixel. Subdivide only exposed
+  // artifact faces. Rock, sand and the crack overlay retain a single quad per pixel.
+  private static final int SAMPLES = 3;
+
+  private static int corners(Direction d) {
+    return switch (d) {
+      case UP -> 0x2673;
+      case DOWN -> 0x0154;
+      case EAST -> 0x1375;
+      case WEST -> 0x0462;
+      case NORTH -> 0x0231;
+      case SOUTH -> 0x4576;
+    };
+  }
+
+  private static float axis(int corners, int shift, float u, float v) {
+    int origin = (corners >> (12 + shift)) & 1;
+    int along = (corners >> (8 + shift)) & 1;
+    int down = (corners >> shift) & 1;
+    return origin + (along - origin) * u + (down - origin) * v;
+  }
+
+  private static int[] artwork(SpecimenVolume volume, int i, Direction face, int shade) {
+    int corners = corners(face);
+    int[] pixels = null;
+    for (int t = 0; t < SAMPLES * SAMPLES; t++) {
+      float u = (t % SAMPLES + .5f) / SAMPLES, v = (t / SAMPLES + .5f) / SAMPLES;
+      int color = volume.embeddedColor(i, x(i) + axis(corners, 0, u, v),
+          y(i) + axis(corners, 1, u, v), z(i) + axis(corners, 2, u, v));
+      if (color < 0) return null;
+      if (pixels == null) pixels = new int[SAMPLES * SAMPLES];
+      pixels[t] = 0xff000000 | (shade == 0 ? color : mix(color, 0x321e21, shade));
+    }
+    return pixels;
+  }
+
+  private static void detail(VertexConsumer vertices, PoseStack.Pose pose, Face f, int light, int corners) {
+    int i = f.cell();
+    var d = f.side();
+    for (int t = 0; t < f.artwork().length; t++)
+      for (int k = 0; k < 4; k++) {
+        float u = (t % SAMPLES + (k == 1 || k == 2 ? 1 : 0)) / (float) SAMPLES;
+        float v = (t / SAMPLES + (k >= 2 ? 1 : 0)) / (float) SAMPLES;
+        vertices.addVertex(pose, x(i) + axis(corners, 0, u, v), y(i) + axis(corners, 1, u, v),
+                z(i) + axis(corners, 2, u, v))
+            .setColor(f.artwork()[t]).setUv(.5f, .5f).setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(light).setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
+      }
   }
 
   private static Tool heldTool(Minecraft mc) {

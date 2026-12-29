@@ -6,11 +6,16 @@ import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
 import java.util.BitSet;
 import java.util.HashSet;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -58,7 +63,7 @@ final class PhysicalGeodeTests {
           }
           for (int size : sizes)
             check(h, size > 40 && size < 350, "Physical tip size is independent of geode span: " + size);
-          var route = open(h, v);
+          var route = open(h, v, 0);
           check(h, route.volume.remaining() > previous, "Larger bed requires more excavation");
           previous = route.volume.remaining();
           var ready = uncover(h, route, 0, false);
@@ -73,8 +78,7 @@ final class PhysicalGeodeTests {
 
   private record Route(SpecimenVolume volume, int strokes) {}
 
-  private static Route open(GameTestHelper h, SpecimenVolume v) {
-    int count = 0;
+  private static Route open(GameTestHelper h, SpecimenVolume v, int count) {
     while (v.layerActive()) {
       int hit = OUTSIDE;
       Tool tool = Tool.NONE;
@@ -111,6 +115,19 @@ final class PhysicalGeodeTests {
     actual.xor(BitSet.valueOf(next.cuts()));
     check(h, v.visibleFrom(i, d) && actual.get(i) && actual.equals(preview.cells())
         && next.work(i, d, tool) == next, "Visible cut equals preview and cannot be repeated");
+    if (!v.layerActive()) {
+      for (int j = actual.nextSetBit(0); j >= 0; j = actual.nextSetBit(j + 1)) {
+        int dx = x(j) - x(i), dy = y(j) - y(i), dz = z(j) - z(i);
+        int reach = dx * d.getStepX() + dy * d.getStepY() + dz * d.getStepZ();
+        int r2 = dx * dx + dy * dy + dz * dz;
+        check(h, switch (tool) {
+          case BRUSH -> r2 <= 16;
+          case HAMMER -> r2 - reach * reach <= 20 && Math.abs(reach) <= 7;
+          case DRILL -> r2 - reach * reach <= 2 && reach >= -11 && reach <= 2;
+          default -> false;
+        }, "Unscaled tool footprint in a " + v.width() + "px study");
+      }
+    }
     return next;
   }
 
@@ -172,6 +189,7 @@ final class PhysicalGeodeTests {
       if (find < 0 ? v.material(i) != Material.ROCK : v.findAt(i) != find) continue;
       for (var side : APPROACH) {
         if (!v.visibleFrom(i, side)) continue;
+        if (find == -2 && (v.risingFan(i) != 1 || !v.brushTarget(i, side))) continue;
         var target = Vec3.atLowerCornerOf(be.getBlockPos())
             .add((x(i) + .5) / 16, (y(i) + .5) / 16, (z(i) + .5) / 16);
         var eye = target.add(3.1 * side.getStepX(), 3.1 * side.getStepY(), 3.1 * side.getStepZ());
@@ -182,6 +200,20 @@ final class PhysicalGeodeTests {
       }
     }
     throw h.assertionException("No native ray to find " + find);
+  }
+
+  private static void reject(GameTestHelper h, SpecimenBlockEntity be, Consumer<CompoundTag> damage) {
+    var original = be.packed();
+    var changed = original.copy();
+    var root = changed.get(DataComponents.CUSTOM_DATA).copyTag();
+    damage.accept(root.getCompoundOrEmpty(SpecimenBlockEntity.KEY));
+    changed.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+    be.place(changed);
+    check(h, be.volume().physical == null && ItemStack.matches(changed, be.pickup()),
+        "Corrupted data must round-trip without a reroll or claim");
+    be.place(original);
+    check(h, be.volume().physical != null && ItemStack.matches(original, be.packed()),
+        "An intact study still opens after an invalid one");
   }
 
   private static void recover(GameTestHelper h, BlockPos origin, int first) {
@@ -195,7 +227,38 @@ final class PhysicalGeodeTests {
     check(h, be.volume().findCount() == 2 && !ArtifactProfile.sealed(template), "Fresh Massive Reef");
     long[] seeds = {be.findSeed(0), be.findSeed(1)};
     check(h, seeds[0] != seeds[1], "Different reward seeds");
-    Route route = open(h, be.volume());
+    if (first == 0) {
+      reject(h, be, tag -> tag.putInt("Span", 2));
+      reject(h, be, tag -> tag.putByteArray("Removed", new byte[13825]));
+      reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(1)
+          .getCompoundOrEmpty("Transform").putDouble("Tilt", Double.NaN));
+      reject(h, be, tag -> {
+        var finds = tag.getListOrEmpty("Finds");
+        finds.getCompoundOrEmpty(1).put("Transform", finds.getCompoundOrEmpty(0)
+            .getCompoundOrEmpty("Transform").copy());
+      });
+      reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(0).putInt("Score", 96));
+      reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(1).getCompoundOrEmpty("Seal")
+          .getCompoundOrEmpty(SpecimenBlockEntity.KEY).putInt("Version", 2));
+    }
+    var firstHit = aim(h, be, p, -2);
+    int pixel = be.target(firstHit);
+    var fan = be.volume().preview(pixel, firstHit.getDirection(), Tool.BRUSH).cells();
+    check(h, !firstHit.getBlockPos().equals(origin) && fan.cardinality() > 20, "Reach a remote fan");
+    if (first == 0) {
+      var partial = new BitSet();
+      partial.set(pixel);
+      reject(h, be, tag -> tag.putByteArray("Removed", partial.toByteArray()));
+    }
+    var brush = new ItemStack(Items.BRUSH);
+    p.setItemInHand(MAIN_HAND, brush);
+    be.interact(p, MAIN_HAND, firstHit);
+    be.interact(p, MAIN_HAND, firstHit);
+    check(h, be.strokes() == 1 && brush.getDamageValue() == 1 && be.target(firstHit) == OUTSIDE
+        && BitSet.valueOf(be.volume().cuts()).equals(fan), "One remote brush, one wear, one fan");
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    be.place(be.packed());
+    Route route = open(h, be.volume(), 1);
     for (int j = 0; j < 2; j++) {
       int n = j ^ first;
       route = uncover(h, route, n, n == 0);
@@ -215,11 +278,16 @@ final class PhysicalGeodeTests {
       check(h, q.getMainHandItem().isEmpty() && reward.getCount() == 1
           && reward.is(n == 0 ? ReconstructionContent.LEFT.get() : ReconstructionContent.RIGHT.get())
           && ArtifactQuality.score(reward) == (n == 0 ? 96 : 100)
-          && ComponentWork.recovered(reward).getLongOr("Seed", 0) == seeds[n], "One independent claim");
+          && ComponentWork.recovered(reward).getLongOr("Seed", 0) == seeds[n]
+          && ComponentWork.recovered(reward).getIntOr("FindIndex", -1) == n
+          && ComponentWork.recovered(reward).getCompoundOrEmpty("Transform")
+              .equals(route.volume.physical.layout.transform(n).save()), "One independent claim");
       p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
       if (j == 0) {
         check(h, be.volume().claimed(n) && be.volume().score(1 - n) == 100
             && be.volume().findAt(be.target(click)) < 0, "No claimed geometry or cross-damage");
+        reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(n)
+            .putBoolean("Claimed", false));
         var expected = be.packed();
         p.setShiftKeyDown(true);
         be.interact(p, MAIN_HAND, aim(h, be, p, -1));
