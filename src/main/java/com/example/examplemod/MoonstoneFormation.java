@@ -26,6 +26,46 @@ final class MoonstoneFormation extends PhysicalFormation {
       if (!keys.intersects(parts[j])) throw new IllegalStateException("Missing star " + j);
   }
 
+  // The top of the inner Orbit ledge survives the cuts. On large beds the side walls
+  // split along two inclined planes and a cleft. Its dark and pale halves face each other.
+  private int facet(double u, double v, double h, double r, double bevel) {
+    double t = h - 3;
+    double sky, root, seam, notch;
+    switch (span) {
+      case 1 -> {
+        sky = Math.max(-u - .31 * v, .89 * v + .42 * u) + .53 * t;
+        root = Math.max(u - .36 * v, -v + .23 * u) - .59 * t;
+        seam = u - 2.7 + .56 * t;
+        notch = -v + 1.7 - Math.abs(seam);
+      }
+      case 2 -> {
+        sky = Math.max(-v + .38 * u, u + .42 * v) + .78 * t;
+        root = Math.max(-u - .48 * v, v - .29 * u) - .51 * t;
+        seam = u + 2.6 - .97 * t;
+        notch = -v + 2.4 - .84 * Math.abs(seam) - .37 * Math.abs(t);
+      }
+      default -> {
+        sky = Math.max(-u + .56 * v, v + .24 * u) + .71 * t;
+        root = Math.max(-v - .46 * u, u - .29 * v) - .62 * t;
+        seam = v < 0 ? u - 1.8 + .82 * t : -u - 3.5 + .36 * t;
+        notch = Math.abs(v) + (v < 0 ? 2.6 : 2.2) - .78 * Math.abs(seam) - .28 * Math.abs(t);
+      }
+    }
+    double plane = Math.max(Math.max(sky, root), notch);
+    // The ordinary bed needs its full core to fit a tilted native tip at 1:1 scale.
+    if (span > 1 && r > 5.75 && (plane > 7.65 || bevel + .23 * Math.abs(t) > 7.93))
+      return -1;
+    if (r > 5.2 && plane > 5.6) {
+      if (notch == plane) {
+        if (seam < 0) return h + seam > 1 ? 0x423a7b : 0x2b2852;
+        return seam + .63 * t > 1.9 ? 0x6657b5 : 0x2b2852;
+      }
+      if (sky == plane) return sky > 7.18 && t + .31 * u > 1.7 ? 0x6657b5 : 0x423a7b;
+      return t < .22 * u + .35 * v ? 0x1c1934 : 0x2b2852;
+    }
+    return h + .31 * u - .44 * v < 3.8 ? 0x2b2852 : 0x393368;
+  }
+
   // Flat concentric terraces allow a crown hammer blow to strike matching heights at quarter turns.
   // Below that orbit the rim steps back in oblique, dark facets.
   private void bed() {
@@ -43,17 +83,13 @@ final class MoonstoneFormation extends PhysicalFormation {
         for (int y = foot; y < height; y++) {
           double h = (y + .5) / span;
           int i = grid.at(x, y, z);
-          double edge = h + .44 * u - .6 * v - 2.8;
-          boolean lip = y == height - 1 && r >= 5.5 && r < 6.5;
-          if (y == height - 1 && r >= 5.5 && r < 7.6) track.set(i);
-          int color;
-          if (lip) {
-            color = r < 6 ? 0xb79fea : 0x8274cd;
-          } else if (y == height - 1) color = r > 5.9 ? 0x544593 : r > 3 ? 0x44377c : 0x302558;
-          else if (h < 2.2 && bevel > 6.3) color = edge < 0 ? 0x1c1934 : 0x2b2852;
-          else if (r >= 6.3 && edge > 3.4) color = 0x554896;
-          else if (r >= 6.3 && edge < -1.8) color = 0x3d356f;
-          else color = h + u * .4 < 4 ? 0x2b2750 : 0x403970;
+          boolean top = y == height - 1;
+          boolean lip = top && r >= 5.5 && r < 6.5;
+          int color = facet(u, v, h, r, bevel);
+          if (color < 0 && !lip) continue;
+          if (top && r >= 5.5 && r < 7.6) track.set(i);
+          if (lip) color = r < 6 ? 0xb79fea : 0x8274cd;
+          else if (top) color = r > 5.9 ? 0x544593 : r > 3 ? 0x44377c : 0x302558;
           put(x, y, z, 0, false, color);
         }
       }

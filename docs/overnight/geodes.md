@@ -188,3 +188,12 @@ Direct Java 25 compile and Python syntax checks passed. The field case checks th
 ### 09:55 UTC • Count visible marks separately
 
 In the Tall lens capture, the tip had ten grains left and only four visible from the north. The lens now says “10 left • Brush 4 pink grains”. When all remaining grains are visible it gives just the brush count. The existing face visibility test, twelve-grain limit, brush size and scoring are unchanged. Direct Java 25 compile passed. The field assertions cover both singular and partial counts.
+
+### 10:06 UTC • Broken Moonstone facets
+
+The revised Big and Massive beds have inclined faces, a deep cleft below the front star and sloping rear shoulders. Each cut is real missing stone. The ledge carrying the four-way Orbit pulse stays intact. The ordinary Moonstone keeps its inner volume. An earlier, more deeply cut trial left too little room for a tilted tip in the smallest size and was discarded. The recipe, tools, layer order, scoring and wear rules are unchanged.
+
+In a disposable Survival client with the revised sides, the three gold stars released 64, 69 and 68 cells. A safe four-point Orbit preview covered 437 cells and removed exactly those 437. The bottom of the new Massive shell still looks quite dark. The Big and Massive eye-height captures show the clefts most clearly. The first ordinary front capture caught the stock sandstone during placement sync. Use the side, rear or full gallery for this run. See `actual/sandbox/build/client-qa/facets-gallery.json`, original `captures/moonstone-*.png` and the earlier and new views stacked in `review/moon-*.jpg`. The new shape source has SHA-256 `4eb279d35cf38d15a7573596704573fa776c25bcad17a86d07f4f17d54158c0a`.
+
+- The three gold hammer targets are easiest to see from the north. All 297 front stances at 0.75, 1.5 and 2 blocks from the footprint, with a 1.62 block eye and 4.35 block reach, had an unobstructed line to each of the three stars. Walking around from the back can reveal a star hidden behind the crescent. This is a geometric visibility check. Human recognition time is unmeasured.
+- Standalone checks with Minecraft loading stand-ins covered 4,608 layouts, 1,616,477 independent grain paths, 96 recoveries including both orders and 192 lens checks. A separate floor solver made 432 intact lifts in 240 fresh studies. Median paid uses are now 70, 108 and 332 for the three sizes. These are assisted routes. See `sight/stars.log`, `facets/verified.log` and `facets/standing.log`. The full field pass is pending.
