@@ -15,8 +15,22 @@
             "model": "examplemod:item/fittings/forged_left_tip"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_left_tip"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 0,
+            "cases": [
+              {
+                "when": "examplemod:molten_fissure",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/molten_fissure_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_left_tip"
+            }
           }
         },
         {
@@ -41,8 +55,22 @@
             "model": "examplemod:item/fittings/forged_right_tip"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_right_tip"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 2,
+            "cases": [
+              {
+                "when": "examplemod:ice_shard",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/ice_shard_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_right_tip"
+            }
           }
         },
         {

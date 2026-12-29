@@ -6,13 +6,15 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
-| Ancient Pickaxe Left Tip | 1 | Molten Fissure, revision 3 |
-| Ancient Pickaxe Head Bridge | 1 | None |
-| Ancient Pickaxe Right Tip | 1 | Ice Shard, revision 3 |
+| Ancient Pickaxe Left Tip | 2 | Nephrite Adze and Knapped Obsidian |
+| Ancient Pickaxe Head Bridge | 1 | Wedged Iron |
+| Ancient Pickaxe Right Tip | 2 | None |
 | Ancient Tool Connector | 1 | None |
-| Ancient Tool Handle | 1 | None |
+| Ancient Tool Handle | 1 | Antler |
 
-Bronze is the original. The separate forged iron items do not count. There are no approved additions yet. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds exactly **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded and fitted count.
+
+To try the two new looks, pull fresh **Ancient Pickaxe Left Tip** and **Ancient Pickaxe Right Tip** copies from Creative Ingredients. Each side has two equally likely appearances. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
 
 ## Review log
 
@@ -20,14 +22,14 @@ The first source sheet came from `0a94f880`. The artist and independent coordina
 
 | ID | Slot | Decision and reason |
 | --- | --- | --- |
-| molten_fissure | Left tip | Held. The continuous orange line resembled tubing. Revision 3 exposes small, separate pools through chipped dark basalt. A narrow brass shoe seats it against the bridge. Check the break between the two fitted pools at native size. |
+| molten_fissure | Left tip | R1 held, R3 passed. The continuous orange line resembled tubing. Revision 3 exposes small, separate pools through chipped dark basalt. A narrow brass shoe seats it against the bridge. Both fitted pools remain separate in motion. |
 | molten_fissure | Bridge | Held. A luminous eye occupied the bearing. Rebuild it around a visible socket with a load-bearing band. |
 | molten_fissure | Right tip | Held. The silhouette worked, but an orange border traced nearly the entire blade. Retain the weight and break the surface into plates. |
 | molten_fissure | Connector | Held. The five-point badge and hanging ember obscured the fastening. Give the shaft a seat and show a physical fastener. |
 | molten_fissure | Handle | Held. A glowing stripe left no credible hand grip. Explore a matte charred haft with wrapped leather and a ferrule. |
 | ice_shard | Left tip | Held. The mirrored arrow cut and bright streak looked generic. Draw a different edge and fracture pattern. |
 | ice_shard | Bridge | Held. The suspended gem lacked a structural support. Mount a smaller mineral face in a metal bearing. |
-| ice_shard | Right tip | Held. The first bright slashes lost the cutting edge. A second draft looked like three bands of armor. Revision 3 keeps the riveted collar, reduces the width and cuts one spur under a narrow, cold facet. Check that it does not outweigh the opposite tip. |
+| ice_shard | Right tip | R1 and R2 held, R3 passed. The first bright slashes lost the cutting edge. A second draft looked like three bands of armor. Revision 3 keeps the riveted collar, reduces the width and cuts one spur under a narrow, cold facet. The heavier shoulder still leaves the basalt blade legible. |
 | ice_shard | Connector | Held. The snowflake symbol gave no indication of how the tool fitted together. Replace it with a collar that grips both parts. |
 | ice_shard | Handle | Held. Twin finials made this a wand. Establish a usable grip and one lower end cap. |
 
@@ -35,16 +37,29 @@ The first source sheet came from `0a94f880`. The artist and independent coordina
 
 The disposable `qa-r3` client on 29 December used only stock parts plus the two revision 3 candidate tips. No other family pieces were present. A real Ingredients mouse grab placed each design and its bronze counterpart into the hotbar. The number-key shortcut resolved another left tip on the server, with one listing per component across Ingredients, Ancient Discoveries and Search. The inventory gallery below uses fixture stacks. The Survival trial uses a prepared starting inventory, anvil and camera positions. Normal clicks forge, place, strike, mine and refit the actual objects.
 
-| Piece | What held up in game | What remains to check |
+| Piece | What held up in game | Study and full-tool findings |
 | --- | --- | --- |
-| Molten Fissure, left | The brass shoe meets the bronze and iron shoulders. Two pools remain legible on the fitted blade, with a dark interruption between them through the one-second cycle. The narrow dark point recedes against blackstone. | See the full silhouette in a frame. Inspect the partly exposed blade in a Reef study. |
-| Ice Shard, right | The small fastener survives at hotbar scale. A brief glint crosses two blue facets in 32 ticks. The single spur separates it from the stock wedge. | The far right point runs past the first-person edge at this field of view, as on the bronze tool. Check the whole edge in a frame and inside a study. |
+| Molten Fissure, left | The brass shoe meets the bronze and iron shoulders. Two pools remain legible on the fitted blade, with a dark interruption between them through the one-second cycle. The narrow dark point recedes against blackstone. | The lit seams, offset heel and brass shoe remain clear in the buried face. Some light-colored rim pixels project as tan steps on the underside. |
+| Ice Shard, right | The small fastener survives at hotbar scale. A brief glint crosses two blue facets in 32 ticks. The single spur separates it from the stock wedge. | The far right point runs past the first-person edge at this field of view, as on the bronze tool. The full edge is visible in third person. A small dark notch appears on the projected upper rim at high magnification. |
 
-The independent reviewer also found both pieces readable in the inventory, hotbar and hands. These observations apply to the exact source pixels at `1cfa1315`. Both remain out of fresh rolls pending an embedded review.
+The independent reviewer also found both pieces readable in the inventory, hotbar and hands. These observations apply to the exact source pixels at `1cfa1315`. At 07:36 UTC the coordinator recorded a private playtest pass for both after viewing the unobstructed third-person comparison, native animation and a Survival claim of each from the same Reef. The review ledger records the complete loose and fitted resource hashes beginning `3caeaaee` and `9988cdb3`, respectively. The geode team is checking the small rim projection issues separately. Inspect `/workspace/scratch/discoveries-night/coord/evidence/mixed03/combined-both-tips.png` and `detail.png` for the original observation.
 
 Under `/workspace/scratch/discoveries-night/appearances/qa-r3/build/client-qa/`, inspect `creative-appearance-result.json`, `result.json`, `session.mp4` and `captures/`. Start with `appearance-ingredients.png`, `appearance-pair.png`, `appearance-drop.png`, `fixture-dark-mixed.png` and `fixture-mixed-inventory.png`. The 245-second video frame is also saved as `light-mixed-from-video.png` above the test directory. A contact-sheet command overwrote that individual still. The original footage remains intact. `cycle-molten.png`, `cycle-ice.png` and `cycle-mixed.png` there show 20 consecutive native frames each.
 
-For the anvil run, compare `fitting-tool-before.png` and `fitting-tool-and-return.png` with the matching state JSON, then `appearance-refit-inventory.png`. Eight forge strikes, four assembly strikes, one mined stone and two refit strikes left one tool with its earned XP, level and wear. The rejected replacement consumed nothing. The original field tip survived, the table tip replaced the forged right and the old right returned once. The earlier gallery wall obscured the initial third-person view. A taller stage and item frames are planned for the next recording.
+For the anvil run, compare `fitting-tool-before.png` and `fitting-tool-and-return.png` with the matching state JSON, then `appearance-refit-inventory.png`. Eight forge strikes, four assembly strikes, one mined stone and two refit strikes left one tool with its earned XP, level and wear. The rejected replacement consumed nothing. The original field tip survived, the table tip replaced the forged right and the old right returned once. The initial gallery wall obscured the third-person view. The raised stage in `qa-antler/build/client-qa/captures/fitting-front-before.png` and `fitting-front-after.png` shows the whole tool clearly.
+
+### Additional source studies
+
+Only the named source revision is under review. Until both inspections pass, no work in this table enters a new study or Creative draw. The originals, drafts and game proofs are kept apart under `/workspace/scratch/discoveries-night/appearances/`.
+
+| Role and proposed ID | Revision history | Outstanding evidence |
+| --- | --- | --- |
+| Handle, `examplemod:antler` | R1 had a heavy palm stop and a fork that read like a slingshot. R3 established the curved grip and oxblood hide binding. R8 shortens the sawn tine and uses one warm rivet on a blackened ferrule. Compare `antler-r1.png` with `antler-r8.png`. | Check that the pale cut surface remains distinct from the wrapping against both walls and that the grip sits naturally on a complete pickaxe. |
+| Bridge, `examplemod:wedged_iron` | R1 doubled the copper key into an eye-like center. R6 removed the second bright mass but the body still looked like a helmet. R10 has two open square sleeves, a shadow at the sliding shoulder and one copper wedge in the central mortise. See `wedge-r10.png`. | Check the key still reads at the socket, especially between the two revised tips. |
+| Left tip, `examplemod:nephrite_adze` | R1 looked like a curved green pouch. R6 defined the ground blade, dark shoulder, peg and small nick in the cutting edge. R8 narrows the lower fitted bevel so the working point meets the edge. | Check the low-resolution edge against the stock pick and inspect a real exposed face. |
+| Left tip, `examplemod:knapped_obsidian` | R1 repeated parallel bright ridges. R5 established larger pressure scars on volcanic glass with a rawhide binding. R6 had too many evenly spaced highlights. R7 keeps one short reflection and clarifies the crossed tie. | Check the glass outline against blackstone and in a dark cave, then embedded. Hold the study if the edge disappears. |
+
+The two later left-tip candidates are isolated in `preview-left-review/left_tip-001.png`. Both passed a geometry-only sweep of 6,144 combined cases. Neither the sweep nor the sheet is a Minecraft visual review.
 
 ## How it works
 
@@ -74,7 +89,7 @@ python tools/test_asset_guardrails.py
 ANCIENT_GAME_TESTS=field,equipment bash ./gradlew --offline build runGameTestServer
 ```
 
-With the two-tip review overlay installed in the disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. Keep the overlay out of the distributable build.
+For the live pair, or with a separate review overlay installed in a disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. Keep the overlay out of the distributable build.
 
 ## Checkpoints, 29 December 2026 UTC
 
@@ -85,5 +100,8 @@ With the two-tip review overlay installed in the disposable tree, run `CLIENT_QA
 - 06:49 • The bronze-only gate passed all four asset checks and six focused tests. The separate two-tip preview reproduced the candidate assets byte for byte. The revised field and equipment run follows below.
 - 07:00 • Both revised tips passed the native Creative and Survival routes in a disposable preview. The geode agent also fitted the two exact masks without layout failures in a separate 6,144-case geometry sweep. That sweep checks space and placement only.
 - 07:12 • The bronze-only build at `1cfa1315` passed all 38 field and equipment GameTests and the coordinator's private jar ledger check. This run exercised the restricted Creative and study pools. A separate combined preview of the two candidate tips passed all 39 field and equipment checks including both claim orders and 64 refits.
+- 07:35 • Repeated the real Creative and Survival checks in a disposable hardware preview. Both candidate hardware pieces remain on hold. The first item-frame setup placed empty frames beyond the player's interaction range. The second dropped item overlapped the first.
+- 07:36 • The independent reviewer admitted only the revised molten left and ice right to the private playtest. The other eight original studies and the later candidates are held separately.
+- 07:38 • All 18 generated resources matched the tested two-tip preview byte for byte. Seven focused tests, all four asset checks and the independent ledger check on the source resource archive passed for exactly two additions.
 
-Next, inspect the two tips on the exposed study and in native item frames. Keep both candidates out of fresh draws until independent acceptance. Test the new hand-drawn antler grip and iron bridge separately alongside the same unmodified tips.
+Next, check the corrected frame placement with actual mounted item data, compare both hardware pieces separately and together, and inspect the two other left-tip candidates under low light. Wait for a separate visual decision on each.

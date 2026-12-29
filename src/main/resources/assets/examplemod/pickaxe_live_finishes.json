@@ -1,12 +1,14 @@
 {
   "pickaxe_left_tip": [
-    "examplemod:bronze"
+    "examplemod:bronze",
+    "examplemod:molten_fissure"
   ],
   "pickaxe_head_bridge": [
     "examplemod:bronze"
   ],
   "pickaxe_right_tip": [
-    "examplemod:bronze"
+    "examplemod:bronze",
+    "examplemod:ice_shard"
   ],
   "ancient_tool_connector": [
     "examplemod:bronze"

@@ -32,14 +32,15 @@
     }
   ],
   "editions": [
-    {}
+    {},
+    {
+      "left_tip": [
+        "examplemod:molten_fissure"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard"
+      ]
+    }
   ],
-  "review": {
-    "left_tip": [
-      "examplemod:molten_fissure"
-    ],
-    "right_tip": [
-      "examplemod:ice_shard"
-    ]
-  }
+  "review": {}
 }
