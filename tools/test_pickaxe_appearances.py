@@ -11,9 +11,10 @@ from unittest.mock import patch
 from PIL import Image
 
 from finish_item_assets import holes, regions
+from import_pickaxe_finish import encode_pair, propose
 from pickaxe_appearances import (
-    ASSETS, ITEMS, SOCKETS, TOOL, assembly_gap_count, check_tile, editions, manifest, read_art, read_catalog,
-    released, socket_sheets, verify,
+    ASSETS, ITEMS, SOCKETS, TOOL, assembly_gap_count, check_tile, editions, manifest, read_art,
+    read_catalog, released, socket_sheets, verify,
 )
 
 
@@ -130,6 +131,86 @@ class Appearances(unittest.TestCase):
             left.append(duplicate)
             with self.assertRaisesRegex(ValueError, 'repeated silhouette'):
                 verify(parts, self.original)
+        parts = copy.deepcopy(self.candidates)
+        left = parts['left_tip']
+        duplicate = copy.deepcopy(left[1])
+        duplicate.id = 'examplemod:shifted'
+        moved = Image.new('RGBA', (32, 32))
+        moved.paste(left[1].loose[0], (1, 0))
+        duplicate.loose = [moved]
+        left.append(duplicate)
+        with self.assertRaisesRegex(ValueError, 'examplemod:shifted: repeated silhouette'):
+            verify(parts, self.original)
+
+    def test_import_real_png_pairs(self):
+        for slot in ('left_tip', 'right_tip', 'handle', 'bridge'):
+            design = self.parts[slot][1]
+            root = ASSETS / 'textures/item/finishes' / slot
+            source, decoded, animation = encode_pair(
+                slot, root / (design.path+'.png'), root / (design.path+'_fitted.png'))
+            self.assertIn('['+slot+'.fitted ', source)
+            self.assertEqual(animation, design.animation)
+            for name, original in ((slot, design.loose), (slot+'.fitted', design.fitted)):
+                self.assertEqual([f.tobytes() for f in original], [f.tobytes() for f in decoded[name]])
+
+    def test_import_holds_and_never_overwrites(self):
+        root = ASSETS / 'textures/item/finishes/handle'
+        argument = ('handle', 'examplemod:candidate', 'Cut bone with a ferrule',
+                    root/'antler.png', root/'antler_fitted.png')
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with self.assertRaisesRegex(ValueError, 'repeated silhouette'):
+                propose(*argument, folder)
+            self.assertEqual(list(folder.iterdir()), [])
+            with self.assertRaisesRegex(ValueError, 'outside src'):
+                propose(*argument, ASSETS)
+            # Simulate a first proposal against a clean bronze-only installation.
+            (folder/'catalog.json').write_text('{"entries":[{"id":"examplemod:bronze"}],"editions":[{}]}')
+            icons = folder/'textures/item'
+            icons.mkdir(parents=True)
+            for item in ITEMS.values():
+                name = item+'.png'
+                (icons/name).write_bytes((ASSETS/'textures/item'/name).read_bytes())
+            with (patch('pickaxe_appearances.SOURCE', folder), patch('pickaxe_appearances.ASSETS', folder)):
+                proposal = propose(*argument, folder/'proposals')
+                self.assertEqual({p.name for p in proposal.iterdir()},
+                                 {'candidate.pixels', 'entry.json', 'handle-001.png'})
+                self.assertEqual(manifest()['editions'], [{}])
+                self.assertNotIn('review', manifest())
+                with self.assertRaisesRegex(ValueError, 'already exists'):
+                    propose(*argument, folder/'proposals')
+
+    def test_import_rejects_scaled_alpha_and_motion_errors(self):
+        design = self.parts['left_tip'][1]
+        root = ASSETS / 'textures/item/finishes/left_tip'
+        installed = root / (design.path+'_fitted.png')
+        with TemporaryDirectory() as tmp:
+            loose = Path(tmp)/'bad.png'
+            Image.new('RGBA', (16, 16)).save(loose)
+            with self.assertRaisesRegex(ValueError, 'expected a 32px'):
+                encode_pair('left_tip', loose, installed)
+            sprite = design.loose[0].copy()
+            sprite.putpixel((1, 1), (1, 2, 3, 100))
+            sprite.save(loose)
+            with self.assertRaisesRegex(ValueError, 'binary alpha'):
+                encode_pair('left_tip', loose, installed)
+            sprite = Image.new('RGBA', (32, 64))
+            sprite.paste(design.loose[0], (0, 0))
+            sprite.paste(design.loose[1], (1, 32))
+            sprite.save(loose)
+            with self.assertRaisesRegex(ValueError, 'animated silhouette'):
+                encode_pair('left_tip', loose, installed)
+            loose.write_bytes((root/(design.path+'.png')).read_bytes())
+            meta = loose.with_suffix('.png.mcmeta')
+            meta.write_text('{"animation":{"frames":[0,1,2],"frametime":3}}')
+            with self.assertRaisesRegex(ValueError, 'timing differs'):
+                encode_pair('left_tip', loose, installed)
+            meta.write_text('{"animation":{"frames":[0,1]}}')
+            with self.assertRaisesRegex(ValueError, 'do not match'):
+                encode_pair('left_tip', loose, installed)
+            meta.write_text('{"animation":{"interpolate":true}}')
+            with self.assertRaisesRegex(ValueError, 'only frames'):
+                encode_pair('left_tip', loose, installed)
 
     def test_held_candidates_stay_out_of_pack(self):
         hidden = copy.deepcopy(self.candidates)

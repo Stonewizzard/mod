@@ -30,7 +30,7 @@ SOCKETS = {
 ORIGINAL = 'examplemod:bronze'
 
 
-def manifest():
+def manifest(path=None):
     """Repeated JSON keys would silently replace an entire approved slot."""
     def unique(pairs):
         result = {}
@@ -40,7 +40,7 @@ def manifest():
             result[key] = value
         return result
 
-    return json.loads((SOURCE / 'catalog.json').read_text(), object_pairs_hook=unique)
+    return json.loads((path or SOURCE / 'catalog.json').read_text(), object_pairs_hook=unique)
 
 
 @dataclass
@@ -57,10 +57,14 @@ class Design:
 
 def read_art(path, frames):
     """Decode a palette followed by [slot x y] sections on a native 32px grid."""
+    return decode_art(path.read_text(), path, frames)
+
+
+def decode_art(source, path, frames):
     palette = {'.': [(0, 0, 0, 0)] * frames}
     art = {}
     name = None
-    for number, row in enumerate(path.read_text().splitlines(), 1):
+    for number, row in enumerate(source.splitlines(), 1):
         if not row or row.startswith('#'):
             continue
         if row.startswith('[') and row.endswith(']'):
@@ -168,7 +172,9 @@ def verify(catalog, original):
                         for frame in frames:
                             if check_tile(frame, slot, fitted) != mask:
                                 raise ValueError('animated silhouette changes collision or extrusion')
-                    key = (fitted, frozenset(mask))
+                    # Moving a loose recolor by one pixel does not give it a new profile.
+                    x0, y0 = min(x for x, _ in mask), min(y for _, y in mask)
+                    key = (fitted, frozenset((x-x0, y-y0) for x, y in mask))
                     if key in silhouettes:
                         raise ValueError(f'repeated silhouette of {silhouettes[key]}')
                     silhouettes[key] = design.id
@@ -193,6 +199,26 @@ def assemble(finish, catalog):
     return image
 
 
+def validate_entry(entry, seen):
+    id = entry['id']
+    if not isinstance(id, str) or not re.fullmatch('examplemod:[a-z][a-z0-9_]*', id) or id in seen:
+        raise ValueError(f'invalid or repeated finish ID {id}')
+    # The paired loose and installed sprites share one directory per role.
+    if id.endswith('_fitted'):
+        raise ValueError(f'{id}: suffix _fitted is reserved for installed parts')
+    if unknown := set(entry) - {'id', 'description', 'frames', 'frametime'}:
+        raise ValueError(f'{id}: unknown finish properties {sorted(unknown)}')
+    animation = {k: entry[k] for k in ('frames', 'frametime') if k in entry}
+    frames = animation.get('frames', [0])
+    duration = animation.get('frametime', 1)
+    if (not isinstance(frames, list) or not frames or frames[0] != 0
+            or any(type(n) is not int or n < 0 for n in frames)
+            or max(frames) + 1 != len(set(frames))
+            or type(duration) is not int or duration < 1):
+        raise ValueError(f'{id}: invalid animation sequence')
+    return animation, max(frames) + 1
+
+
 def read_catalog(original):
     entries = manifest()['entries']
     if not entries or entries[0]['id'] != ORIGINAL:
@@ -205,23 +231,9 @@ def read_catalog(original):
     seen = {ORIGINAL}
     for entry in entries[1:]:
         id = entry['id']
-        if not isinstance(id, str) or not re.fullmatch('examplemod:[a-z][a-z0-9_]*', id) or id in seen:
-            raise ValueError(f'invalid or repeated finish ID {id}')
-        # The paired loose and installed sprites share one directory per role.
-        if id.endswith('_fitted'):
-            raise ValueError(f'{id}: suffix _fitted is reserved for installed parts')
-        if unknown := set(entry) - {'id', 'description', 'frames', 'frametime'}:
-            raise ValueError(f'{id}: unknown finish properties {sorted(unknown)}')
+        animation, count = validate_entry(entry, seen)
         seen.add(id)
-        animation = {k: entry[k] for k in ('frames', 'frametime') if k in entry}
-        frames = animation.get('frames', [0])
-        duration = animation.get('frametime', 1)
-        if (not isinstance(frames, list) or not frames or frames[0] != 0
-                or any(type(n) is not int or n < 0 for n in frames)
-                or max(frames) + 1 != len(set(frames))
-                or type(duration) is not int or duration < 1):
-            raise ValueError(f'{id}: invalid animation sequence')
-        data = read_art(SOURCE / (id.split(':')[1] + '.pixels'), max(frames)+1)
+        data = read_art(SOURCE / (id.split(':')[1] + '.pixels'), count)
         for slot in ITEMS.keys() & data.keys():
             catalog[slot].append(Design(id, data[slot], data[slot+'.fitted'], animation))
     verify(catalog, original)
@@ -320,7 +332,7 @@ def exports(original, choices, *, preview=False):
     }}
 
 
-def socket_sheets(catalog, original, destination):
+def socket_sheets(catalog, original, destination, *, only=None):
     """Compare one design with three physical build choices before a native trial."""
     versions = editions(catalog)
     proposed = editions(catalog, preview=True)[-1]
@@ -357,6 +369,8 @@ def socket_sheets(catalog, original, destination):
 
     # Keep a stock control on every page. Output stays bounded as more studies arrive.
     for slot, designs in catalog.items():
+        if only and slot != only:
+            continue
         for start in range(1, max(2, len(designs)), 5):
             group = [designs[0], *designs[start:start+5]]
             image = Image.new('RGB', (1280, 88+198*len(group)), '#1d2430')

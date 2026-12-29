@@ -8,7 +8,7 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 | --- | ---: | --- |
 | Ancient Pickaxe Left Tip | 2 | Nephrite Adze, Knapped Obsidian, Pry Hook and Amber Fern |
 | Ancient Pickaxe Head Bridge | 2 | None |
-| Ancient Pickaxe Right Tip | 2 | None |
+| Ancient Pickaxe Right Tip | 2 | Chisel Tusk |
 | Ancient Tool Connector | 1 | Pinned Clevis |
 | Ancient Tool Handle | 2 | None |
 
@@ -70,8 +70,9 @@ Only the named source revision is under review. Until both inspections pass, no 
 | Left tip, `examplemod:pry_hook` | R10 gave the hooked jaw a conspicuous round rivet and it read as an eye. R12 replaces the brow with a flat sleeve and a muted copper key. | Check whether the return jaw stays separate from the long point at hotbar size and after excavation. |
 | Left tip, `examplemod:amber_fern` | R1 looked like another lava vein. R4 placed a sprig in honey-colored amber behind a gray cutting spine. R7 simplifies the smaller fitted inclusion. | Look for a recognizable irregular inclusion without shimmer in hand, fitted and embedded. |
 | Connector, `examplemod:pinned_clevis` | The flared R1 looked like a helmet. R7 resembled a slipper. R8 opened the jaw gap but looked like a horseshoe. R13 squares one gripping toe and runs a brass pin between iron jaws. | Check the break between collar and bridge on the stock handle and the new antler. Test against blackstone and in low light. |
+| Right tip, `examplemod:chisel_tusk` | R1 looked like a banana. R3 had a credible long tooth but lost its point at hotbar size. R5 curved the tip inward. R7 adds an iron lip around the copper key and a small chip on the return bevel. | Check the last few ivory pixels on a pale mount, the seat against the right shoulder and the curved edge in the Reef. |
 
-Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. These checks cover space and access. They cannot approve art.
+Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. The isolated tusk trial exercised it against all six current left silhouettes in 1,024 layouts and 24 assisted replays. These checks cover space and access. They cannot approve art.
 
 ## How it works
 
@@ -82,6 +83,26 @@ Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and A
 - Native item selectors read one string on a loose piece and one string per socket on the tool. A fitted iron component retains its original flag. Unknown visual IDs fall back to the original art without deleting provenance. Removal returns the exact original stack. A pickaxe uses five independently selected models, so adding a finish requires no combination textures.
 
 ## Author and inspect a candidate
+
+### Start with a pair of PNG drawings
+
+Draw the loose icon on a 32 × 32 transparent canvas. Draw the fitted piece on its own 32 × 32 canvas aligned with the complete pickaxe. Keep both at native size. Use the current `textures/item/fittings/ancient_left_tip.png` as a positioning reference for a new left tip. Turn off smoothing and leave at least one clear pixel around the art. Use fully opaque colors inside the silhouette.
+
+Run the optional importer with your own two paths, one new ID and a short description of the material and fastening. This example uses an illustrative name.
+
+```sh
+python tools/import_pickaxe_finish.py left_tip examplemod:river_stone \
+  drawings/loose.png drawings/fitted.png \
+  --description "A water-worn stone blade with a pegged ash socket."
+```
+
+Open `build/pickaxe-imports/river_stone/left_tip-001.png` and any following pages. The new row is marked **held**. Look first at the smallest icons. The folder also contains `river_stone.pixels` and `entry.json`. The importer never adds a design to the catalog or changes the jar. A second run with the same name refuses to overwrite the first. Use `--output build/second-review` for a revision.
+
+For animation, stack 32 × 32 frames vertically in each PNG. Adjacent `.png.mcmeta` files can specify integer `frames` and `frametime`. If omitted, strips run top to bottom at one tick per frame. The two moving drawings must share a sequence. Either drawing may stay still. The converter checks that every frame keeps its own silhouette. It preserves every visible color and the entire alpha mask, discarding only invisible RGB under completely transparent pixels. The hand-editable grid can represent 90 distinct color sequences across the two drawings. Extra colors, partial alpha, scaling, changing outlines, unsupported timing and mismatched sockets fail the import.
+
+For a candidate worth testing, copy the generated `.pixels` file into the source folder in a **disposable checkout**. Append the single object from `entry.json` to the catalog's `entries` array. Continue at step 4 below. Every imported candidate still requires in-game inspection by its creator and a second reviewer.
+
+### Start with a text grid or prepare the review
 
 1. Append a namespaced ID and description to [catalog.json](../../tools/asset_sources/pickaxe-finishes/catalog.json). Reserve a distinct identity. The accepted ID belongs permanently to that role and design. Never recycle earlier IDs. The suffix `_fitted` is reserved for the installed sprite. Keep ordinary candidates out of `editions`.
 2. Add a file like [ice_shard.pixels](../../tools/asset_sources/pickaxe-finishes/ice_shard.pixels). Each character is one opaque RGB palette entry. A dot is transparent. For animation give the affected colors one RGB value per frame. Supply `frames` as an integer sequence beginning at zero and covering each frame at least once. Set `frametime` in whole ticks. Keep every silhouette fixed.
@@ -124,5 +145,7 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 07:59 • The six-candidate client passed Creative, 12 verified frame insertions, low-light fixtures and real Survival assembly and refit. Two hardware designs passed independent inspection. Nephrite awaits an embedded view and the first obsidian test needs revision.
 - 08:00 • Edition 3 passed ten focused tests, all four asset checks and the independent source archive check. The active set contains only the four individually reviewed revisions and stock parts.
 - 08:04 • Thirteen importer tests and all four asset checks passed. The added controls cover duplicate JSON keys, filenames that collide with fitted sprites, bad frame sequences, stale animation metadata and withdrawal without losing old art.
+- 08:14 • The combined Reef gallery showed the jade bevel, glass lashing, return jaw and amber inclusion from above. Pale steps appeared beyond dark contours in close views. Hold these alternatives until the combined renderer comparison.
+- 08:23 • Sixteen tests and the four asset checks passed. The PNG importer reproduced every frame of both active animations and the two static fittings. A separate round trip through all three paired proposals for Pry Hook, Pinned Clevis and Chisel Tusk reproduced their six PNGs byte for byte in the review output. All six were absent from the default output.
 
 Next, verify the standalone server with the wrapper rejection case and the complete edition. Test the clevis, revised glass and two later left tips in the separate client. Inspect each buried blade in the combined build before any further decision.
