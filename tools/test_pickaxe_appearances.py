@@ -3,13 +3,16 @@ import base64
 import copy
 import json
 import unittest
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PIL import Image
 
+from finish_item_assets import holes, regions
 from pickaxe_appearances import (
-    ASSETS, ITEMS, SOCKETS, TOOL, check_tile, editions, read_art, read_catalog, released, socket_sheets, verify,
+    ASSETS, ITEMS, SOCKETS, TOOL, assembly_gap_count, check_tile, editions, read_art, read_catalog,
+    released, socket_sheets, verify,
 )
 
 
@@ -75,6 +78,43 @@ class Appearances(unittest.TestCase):
         fitted.putpixel(min(SOCKETS['left_tip']), (0, 0, 0, 0))
         with self.assertRaisesRegex(ValueError, 'socket'):
             check_tile(fitted, 'left_tip', True)
+
+    def test_exclusive_blades_cannot_trap_air_together(self):
+        upper = {(1, 3), (1, 2), (1, 1), (2, 1), (3, 1)}
+        lower = {(1, 3), (2, 3), (3, 3), (3, 2), (3, 1)}
+        sockets = [{(4, 1)}, {(4, 1), (5, 1)}]
+        self.assertEqual(assembly_gap_count([[upper, lower], sockets]), 0)
+        # A real return lip from the socket closes only the upper blade.
+        lip = {(4, 1), (4, 2), (4, 3), (3, 3), (2, 3)}
+        self.assertEqual(assembly_gap_count([[upper], sockets + [lip]]), 1)
+
+    def test_joint_error_names_the_responsible_design(self):
+        catalog = copy.deepcopy(self.candidates)
+        left = catalog['left_tip']
+        faulty = left[0].fitted[0].copy()
+        for point in ((11, 6), (11, 7), (12, 7)):
+            faulty.putpixel(point, (50, 50, 50, 255))
+        check_tile(faulty, 'left_tip', True)  # Only the adjoining bridge closes the hole.
+        left[1].fitted = [faulty]
+        with self.assertRaisesRegex(ValueError, 'enclosed joint gaps.*left_tip/' + left[1].id):
+            verify(catalog, self.original)
+
+    def test_gap_count_matches_flood_fill(self):
+        # All 3×3 connected cutouts, including diagonal contacts and an interior gap.
+        grid = list(product(range(1, 4), repeat=2))
+        patterns = []
+        expected = 0
+        for bits in range(1, 1 << len(grid)):
+            mask = {point for index, point in enumerate(grid) if bits & (1 << index)}
+            if len(regions(mask)) != 1:
+                continue
+            tile = Image.new('RGBA', (5, 5))
+            for point in mask:
+                tile.putpixel(point, (50, 50, 50, 255))
+            expected += len(holes(tile))
+            patterns.append(mask)
+        self.assertGreater(expected, 0)
+        self.assertEqual(assembly_gap_count([patterns]), expected)
 
     def test_recolours_and_repeated_layers(self):
         for attr in ('loose', 'fitted'):

@@ -3,7 +3,9 @@ import argparse
 import base64
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass
+from math import prod
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -93,8 +95,53 @@ def check_tile(image, slot, fitted):
     return points
 
 
+def assembly_gap_count(groups):
+    """Count enclosed holes across connected assemblies without enumerating the product.
+
+    Treat each opaque pixel as a closed square. On a doubled grid its corners
+    and center have even parity, and its edge centers have odd parity. Shared
+    corners/edges count once. The fixed sockets join all five parts, so Euler's
+    formula gives holes = 1 - (vertices - edges + faces) for each possible tool.
+    """
+    stocks = []
+    for choices in groups:
+        hits = Counter()
+        for mask in choices:
+            hits.update({(2*x+i, 2*y+j) for x, y in mask for i in range(3) for j in range(3)})
+        stocks.append((len(choices), hits))
+    total = prod(size for size, _ in stocks)
+    gaps = total
+    for point in set().union(*(hits for _, hits in stocks)):
+        # A feature is absent only when every slot chooses a piece that misses it.
+        present = total - prod(size - hits[point] for size, hits in stocks)
+        gaps += present if sum(point) % 2 else -present
+    return gaps
+
+
+def verify_joints(catalog, masks):
+    if not assembly_gap_count(masks.values()):
+        return
+    # Isolate an actual failing assembly. The union of mutually exclusive
+    # blades can surround empty pixels that are open on every real pickaxe.
+    for slot in masks:
+        while len(masks[slot]) > 1:
+            choices = masks[slot]
+            half = len(choices) // 2
+            masks[slot] = choices[:half]
+            if not assembly_gap_count(masks.values()):
+                masks[slot] = choices[half:]
+    tool = Image.new('RGBA', (32, 32))
+    labels = []
+    for slot, choices in masks.items():
+        design = next(d for d in catalog[slot] if opaque(d.fitted[0]) == choices[0])
+        tool.alpha_composite(design.fitted[0])
+        labels.append(f'{slot}/{design.id}')
+    raise ValueError(f'enclosed joint gaps {holes(tool)} with {", ".join(labels)}')
+
+
 def verify(catalog, original):
     owners = {}
+    masks = {slot: [] for slot in catalog}
     for slot, designs in catalog.items():
         silhouettes = {}
         for design in designs:
@@ -104,7 +151,7 @@ def verify(catalog, original):
                     # Existing artwork already passes the generic rules. Use its actual
                     # alpha for cross-design ownership and duplicate tests as well.
                     mask = opaque(frames[0])
-                    if design.id != ORIGINAL:
+                    if fitted or design.id != ORIGINAL:
                         for frame in frames:
                             if check_tile(frame, slot, fitted) != mask:
                                 raise ValueError('animated silhouette changes collision or extrusion')
@@ -113,23 +160,14 @@ def verify(catalog, original):
                         raise ValueError(f'repeated silhouette of {silhouettes[key]}')
                     silhouettes[key] = design.id
                     if fitted:
+                        masks[slot].append(mask)
                         for xy in mask:
                             owner = owners.setdefault(xy, slot)
                             if owner != slot:
                                 raise ValueError(f'overwrites {owner} at {xy}')
                 except ValueError as exc:
                     raise ValueError(f'{label}: {exc}') from exc
-    # Fill every other socket's entire envelope, the worst case for trapping air.
-    # Every transparent texel must still have a path to the border independent of
-    # those choices. This proves gap-free joints in linear rather than N^5 work.
-    for slot, designs in catalog.items():
-        other = Image.new('RGBA', (32, 32))
-        for point, owner in owners.items():
-            if owner != slot:
-                other.putpixel(point, (0, 0, 0, 255))
-        for design in designs:
-            if gaps := holes(Image.alpha_composite(other, design.fitted[0])):
-                raise ValueError(f'{slot}/{design.id}: enclosed joint gaps {gaps}')
+    verify_joints(catalog, masks)
     if assemble(ORIGINAL, catalog).tobytes() != original.tobytes():
         raise ValueError('bronze no longer reconstructs the original pickaxe')
 

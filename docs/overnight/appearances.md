@@ -91,6 +91,10 @@ ANCIENT_GAME_TESTS=field,equipment bash ./gradlew --offline build runGameTestSer
 
 For the live pair, or with a separate review overlay installed in a disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. Keep the overlay out of the distributable build.
 
+### What the joint check proves
+
+A loose icon and an installed part must each be connected. A fitted layer must cover the fixed contact pixels and may never overwrite another socket. The importer then checks the real assembled silhouettes for enclosed gaps. It counts their edges and corners using Euler's formula on the pixel grid. The count includes every possible combination without allocating a texture for each one. A failure identifies the specific pieces and enclosed cells. This matters for an open hook or notch where a different version of the same tip would fill the opening.
+
 ## Checkpoints, 29 December 2026 UTC
 
 - 06:04 • Shared 32×32 adapter at `94656f7d`. The initial bronze left tip has 302 opaque pixels.
@@ -103,5 +107,6 @@ For the live pair, or with a separate review overlay installed in a disposable t
 - 07:35 • Repeated the real Creative and Survival checks in a disposable hardware preview. Both candidate hardware pieces remain on hold. The first item-frame setup placed empty frames beyond the player's interaction range. The second dropped item overlapped the first.
 - 07:36 • The independent reviewer admitted only the revised molten left and ice right to the private playtest. The other eight original studies and the later candidates are held separately.
 - 07:38 • All 18 generated resources matched the tested two-tip preview byte for byte. Seven focused tests, all four asset checks and the independent ledger check on the source resource archive passed for exactly two additions.
+- 07:43 • The joint check matched direct inspection of all 40 source assemblies in a scratch study. Ten appearance tests and all asset guardrails passed, including an intentional gap at a bridge. A timing check reused masks to simulate a large catalog. Repeated masks do not count as designs.
 
 Next, check the corrected frame placement with actual mounted item data, compare both hardware pieces separately and together, and inspect the two other left-tip candidates under low light. Wait for a separate visual decision on each.
