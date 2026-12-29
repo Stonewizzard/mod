@@ -85,9 +85,9 @@ final class BuriedTip {
       labels[i] = (byte) -(index + 1);
   }
 
-  static BuriedTip place(ReefFormation reef, TipArtwork art, int index, long seed, byte[] occupied) {
+  static BuriedTip place(PhysicalFormation bed, TipArtwork art, int index, long seed, byte[] occupied) {
     var random = new Random(seed ^ 0x46d8e67ba7bd6f25L);
-    int w = reef.grid.width();
+    int w = bed.grid.width();
     for (int attempt = 0; attempt < 96; attempt++) {
       // Bias toward a lower landing only when the preceding fits were rejected. Leave at
       // least one protective layer even on the underside. Never crop or shrink the piece.
@@ -100,8 +100,8 @@ final class BuriedTip {
           w / 2. + random.nextDouble(-spread, spread) * (w == 48 ? 2 : 1),
           random.nextDouble(Math.TAU), random.nextDouble(shallow ? .08 : w == 16 ? .62 : Math.PI),
           random.nextDouble(Math.TAU));
-      var tip = raster(reef, art, pose, occupied);
-      if (tip != null && tip.connected(reef.grid)) return tip;
+      var tip = raster(bed, art, pose, occupied);
+      if (tip != null && tip.connected(bed.grid)) return tip;
     }
     // Constructive fit for a dense 28px silhouette. Counter the yaw with a near-aligned roll
     // while retaining a continuous tilt and offset. The same margin test still applies.
@@ -110,8 +110,8 @@ final class BuriedTip {
     var last = new Transform(x + random.nextDouble(-.02, .02), w == 16 ? 3.1 : w == 32 ? 6 : 9,
         w / 2. + random.nextDouble(-.02, .02), yaw, random.nextDouble(.01),
         Math.TAU - yaw + random.nextDouble(.095, .105));
-    var tip = raster(reef, art, last, occupied);
-    return tip != null && tip.connected(reef.grid) ? tip : null;
+    var tip = raster(bed, art, last, occupied);
+    return tip != null && tip.connected(bed.grid) ? tip : null;
   }
 
   /** A free tip must be one solid piece. A rotated pixel can occasionally touch the rest
@@ -134,8 +134,8 @@ final class BuriedTip {
     return size == queue.length;
   }
 
-  static BuriedTip raster(ReefFormation reef, TipArtwork art, Transform p, byte[] occupied) {
-    var grid = reef.grid;
+  static BuriedTip raster(PhysicalFormation bed, TipArtwork art, Transform p, byte[] occupied) {
+    var grid = bed.grid;
     if (!p.fits(grid.width())) return null;
     var tip = new BuriedTip(p, art);
     for (int row = 0; row < TipArtwork.SIZE; row++) {
@@ -150,7 +150,7 @@ final class BuriedTip {
           int i = grid.at((int) Math.floor(p.x + x * tip.c - back * tip.s),
               (int) Math.floor(p.y + z * tip.b + d * tip.a),
               (int) Math.floor(p.z + x * tip.s + back * tip.c));
-          if (i < 0 || !reef.rock.get(i) || reef.group(i) != 0 || occupied[i] != 0) return null;
+          if (i < 0 || !bed.rock.get(i) || bed.group(i) != 0 || occupied[i] != 0) return null;
           tip.colors.put(i, color);
         }
       }
@@ -159,7 +159,7 @@ final class BuriedTip {
     for (int i : tip.colors.keySet())
       for (var dir : SIDES) {
         int j = grid.at(x(i) + dir.getStepX(), y(i) + dir.getStepY(), z(i) + dir.getStepZ());
-        if (j < 0 || !reef.rock.get(j) || reef.group(j) != 0 || occupied[j] != 0) return null;
+        if (j < 0 || !bed.rock.get(j) || bed.group(j) != 0 || occupied[j] != 0) return null;
         if (!tip.colors.containsKey(j)) tip.dust.set(j);
       }
     return tip;

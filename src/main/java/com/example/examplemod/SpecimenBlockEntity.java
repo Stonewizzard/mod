@@ -337,7 +337,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   void place(ItemStack stack) {
     sample = GeodeShell.placed(stack, level.getRandom());
-    if (GeodeShell.freshReef(stack)) {
+    if (GeodeShell.freshPhysical(stack)) {
       var physical = PhysicalStudy.fresh(sample);
       if (physical != null) write(sample, physical, 0);
     }
@@ -410,7 +410,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       int depth = volume.depth(i, hit.getDirection());
       return (depth < 0 ? "No trace here" : "Find depth: " + depth + " px")
-          + " • " + volume.physical.remaining() + " left in the reef";
+          + " • " + volume.physical.remaining() + " left in the " + volume.physical.layout.bed.kind;
     }
     if (volume.complete()) return findName() + " • " + volume.condition() + "% condition";
     if (volume.finishing())
@@ -554,10 +554,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     int removed = next.cleared() - volume.cleared();
     boolean damage = next.condition() < volume.condition();
-    int chipped = -1;
+    String chipped = "";
     if (volume.physical != null)
       for (int n = 0; n < next.findCount(); n++)
-        if (next.score(n) < volume.score(n)) chipped = n;
+        if (next.score(n) < volume.score(n))
+          chipped += (chipped.isEmpty() ? "" : " • ") + "Find " + (n + 1) + " chipped to " + next.score(n) + "%";
     boolean compacted = volume.compacted(i);
     boolean exposedKnot = next.pullReady() && !volume.pullReady();
     var debris = volume.material(i) == Material.ROOT ? Blocks.DIRT
@@ -606,9 +607,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
             case 1 -> 1F;
             default -> 1.5F;
           });
-    if (chipped >= 0)
-      AnvilWork.message(p, "Find " + (chipped + 1) + " chipped • " + next.score(chipped)
-          + "% condition • Brush the pale sand");
+    if (!chipped.isEmpty()) AnvilWork.message(p, chipped + " • Brush the pale sand");
     else if (next.physical != null && !previous.layerActive()) {
       int n = previous.physical.layout.owner(i);
       if (n >= 0 && next.ready(n)) {
@@ -617,7 +616,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
         AnvilWork.message(p, hint());
       } else if (n >= 0)
         AnvilWork.message(p, "Find " + (n + 1) + " • " + next.grains(n) + " grains to brush");
-      else AnvilWork.message(p, removed + " px removed • " + next.percent() + "% of the reef cleared");
+      else AnvilWork.message(p, removed + " px removed • " + next.percent() + "% of the "
+          + next.physical.layout.bed.kind + " cleared");
     } else if (next.complete()) {
       server.playSound(
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);

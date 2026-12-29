@@ -16,6 +16,19 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
   };
   private static final Tool[] OPENERS = {Tool.BRUSH, Tool.DRILL, Tool.HAMMER};
 
+  /** A visible, safe four-contact preview for the native Moonstone gallery. */
+  public static PhysicalGeodeRoute moonstone(SpecimenVolume v) {
+    if (v.deposit() != Deposit.ORBIT || v.physical == null) return null;
+    if (v.layerActive()) return next(v, 0, false);
+    for (int i = 0; i < v.limit(); i++) {
+      if (v.signalPhase(i) < 0) continue;
+      var strike = v.preview(i, UP, Tool.HAMMER);
+      if (strike.damage() == 0 && strike.changes())
+        return new PhysicalGeodeRoute(i, UP, Tool.HAMMER);
+    }
+    return null;
+  }
+
   /** The native fixture may inspect one of the real lens targets before the final sweep. */
   public static PhysicalGeodeRoute lens(SpecimenVolume v, int find) {
     if (v.physical == null || v.claimed(find) || v.ready(find) || v.grains(find) > 12) return null;

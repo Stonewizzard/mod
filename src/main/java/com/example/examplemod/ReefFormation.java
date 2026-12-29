@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
  * the player's tool. Geometry is fixed for a format version and shared between identical sizes.
  * Group zero is ordinary stone. The other groups are individual, detachable mineral formations.
  */
-final class ReefFormation {
+final class ReefFormation extends PhysicalFormation {
   static final List<GeodeShell> LAYERS =
       List.of(GeodeShell.CORAL, GeodeShell.SALT, GeodeShell.DRIPSTONE);
   private static final int SALT = 6, TOOTH = 7, CAP = 11, COLLAR = 15, END = 19;
@@ -19,20 +19,8 @@ final class ReefFormation {
     return REEFS[span - 1];
   }
 
-  final StudyGrid grid;
-  final BitSet rock = new BitSet();
-  private final int span;
-  private final byte[] group;
-  private final int[] tint;
-  private final BitSet[] parts = new BitSet[END];
-  private final BitSet keys = new BitSet();
-
   private ReefFormation(int span) {
-    this.span = span;
-    grid = new StudyGrid(span * SIZE, span * SIZE);
-    group = new byte[grid.limit()];
-    tint = new int[grid.limit()];
-    for (int j = 1; j < END; j++) parts[j] = new BitSet();
+    super("reef", span, END, Deposit.BASALT, LAYERS);
     bed();
     chimney(0, 4 * span, 3 * span);
     chimney(1, 12 * span, 5 * span);
@@ -165,24 +153,6 @@ final class ReefFormation {
   private static final ReefFormation[] REEFS = {
     new ReefFormation(1), new ReefFormation(2), new ReefFormation(3)
   };
-
-  private int surface(int x, int z) {
-    for (int y = grid.height() - 1; y >= 0; y--) {
-      int i = grid.at(x, y, z);
-      if (i >= 0 && rock.get(i)) return y + 1;
-    }
-    return 0;
-  }
-
-  private void put(int x, int y, int z, int part, boolean key, int color) {
-    int i = grid.at(x, y, z);
-    if (i < 0 || rock.get(i) && group[i] != part) return;
-    rock.set(i);
-    group[i] = (byte) part;
-    parts[part].set(i);
-    if (key) keys.set(i);
-    tint[i] = color;
-  }
 
   private void chimney(int q, int x0, int z0) {
     // Press each chimney into a different crag. Only its point protrudes while dormant.
@@ -318,6 +288,7 @@ final class ReefFormation {
     }
   }
 
+  @Override
   int color(int i, int stage, BitSet removed) {
     int j = group[i];
     // Dormant vents are dark basalt emerging from the host rock. Show the hot seams after
@@ -331,10 +302,7 @@ final class ReefFormation {
     return tint[i];
   }
 
-  int group(int i) {
-    return group[i];
-  }
-
+  @Override
   int stage(BitSet removed) {
     for (int j = 1; j < END; j++) {
       int first = parts[j].nextSetBit(0);
@@ -344,6 +312,7 @@ final class ReefFormation {
     return 0;
   }
 
+  @Override
   boolean valid(BitSet removed) {
     int stage = stage(removed);
     var cuts = (BitSet) removed.clone();
@@ -360,6 +329,7 @@ final class ReefFormation {
     return stage == 0 || cuts.isEmpty();
   }
 
+  @Override
   GeodeShell shell(int stage) {
     return switch (stage) {
       case 1 -> GeodeShell.CORAL;
@@ -370,6 +340,7 @@ final class ReefFormation {
     };
   }
 
+  @Override
   String hint(int stage) {
     return switch (stage) {
       case 1 -> "Brush the peach tips • Follow the current up each coral fan";
@@ -380,11 +351,13 @@ final class ReefFormation {
     };
   }
 
+  @Override
   boolean brushTarget(int stage, int i) {
     int j = group[i];
     return keys.get(i) && (stage == 1 && j < SALT || stage == SALT && j == SALT);
   }
 
+  @Override
   Stroke preview(int stage, BitSet removed, int i, Direction face, Tool tool) {
     int j = group[i];
     boolean release = switch (tool) {

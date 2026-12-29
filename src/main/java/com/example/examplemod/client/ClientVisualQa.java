@@ -66,7 +66,8 @@ public final class ClientVisualQa {
                             var uuid=minecraft.player.getUUID();
                             server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
-                        case "sizes_legacy","sizes_legacy_bronze","sizes_legacy_eye","sizes_legacy_rows",
+                        case "sizes_moonstone", "sizes_moon_recover", "sizes_moon_contact",
+                             "sizes_legacy","sizes_legacy_bronze","sizes_legacy_eye","sizes_legacy_rows",
                              "sizes_legacy_1","sizes_legacy_2","sizes_legacy_3",
                              "sizes_legacy_4","sizes_legacy_5","sizes_legacy_6",
                              "sizes_recover","sizes_next0","sizes_next1","sizes_rest",

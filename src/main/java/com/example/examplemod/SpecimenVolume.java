@@ -289,16 +289,16 @@ public final class SpecimenVolume {
 
   SpecimenVolume(PhysicalStudy study, BitSet removed) {
     physical = study;
-    grid = study.layout.reef.grid;
+    grid = study.layout.bed.grid;
     layout = null;
     layers = null;
     crust = Crust.BADLANDS;
-    deposit = Deposit.BASALT;
+    deposit = study.layout.bed.deposit;
     pose = Pose.FLAT;
     hardened = braided = false;
     this.removed = removed;
     damage = 100 - study.condition();
-    int stage = study.layout.reef.stage(removed);
+    int stage = study.layout.bed.stage(removed);
     active = stage == 0 ? -1 : stage;
     sequence = -1;
   }
@@ -352,7 +352,7 @@ public final class SpecimenVolume {
   }
 
   List<GeodeShell> shells() {
-    if (physical != null) return ReefFormation.LAYERS;
+    if (physical != null) return physical.layout.bed.layers;
     return layers == null ? List.of() : layers.shells;
   }
 
@@ -361,12 +361,12 @@ public final class SpecimenVolume {
   }
 
   GeodeShell activeShell() {
-    if (physical != null) return physical.layout.reef.shell(active);
+    if (physical != null) return physical.layout.bed.shell(active);
     return layerActive() ? layers.shells.get(active) : null;
   }
 
   String layerHint() {
-    if (physical != null) return physical.layout.reef.hint(active);
+    if (physical != null) return physical.layout.bed.hint(active);
     return layers.hint(this, active);
   }
 
@@ -375,9 +375,14 @@ public final class SpecimenVolume {
     return physical == null || findAt(i) < 0 ? -1 : physical.layout.surface(i, x, y, z);
   }
 
+  public float signalPhase(int i) {
+    return physical != null && material(i) == Material.ROCK
+        ? physical.layout.bed.phase(this, i, active) : -1;
+  }
+
   public int risingFan(int i) {
-    if (physical == null || active != 1) return 0;
-    int fan = physical.layout.reef.group(i);
+    if (physical == null || active != 1 || !(physical.layout.bed instanceof ReefFormation)) return 0;
+    int fan = physical.layout.bed.group(i);
     return fan <= 5 ? fan : 0;
   }
 
@@ -545,7 +550,7 @@ public final class SpecimenVolume {
   public boolean brushTarget(int i, Direction face) {
     if (hardened || !exposed(i, face)) return false;
     if (physical != null) {
-      if (layerActive()) return physical.layout.reef.brushTarget(active, i);
+      if (layerActive()) return physical.layout.bed.brushTarget(active, i);
       return material(i).brushable() || material(i).relic() && ordinary(i, face, Tool.BRUSH).changes();
     }
     if (layerActive()) return layers.accepts(this, active, sequence, i, Tool.BRUSH);
@@ -568,8 +573,8 @@ public final class SpecimenVolume {
   public Stroke preview(int hit, Direction face, Tool tool) {
     if (hardened || !exposed(hit, face)) return new Stroke(new BitSet(), 0);
     if (physical != null)
-      return layerActive() ? physical.layout.reef.preview(active, removed, hit, face, tool)
-          : ordinary(hit, face, tool);
+      return layerActive() ? physical.layout.bed.preview(active, removed, hit, face, tool)
+          : physical.layout.bed.excavate(this, hit, face, tool);
     if (layerActive()) return layers.preview(this, active, sequence, hit, tool);
     var challenge = deposit.challenge;
     if (challenge != null && material(hit) == Material.ROCK)

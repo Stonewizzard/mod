@@ -41,7 +41,7 @@ public final class SpecimenRenderer
   private static final Direction[] SIDES = Direction.values();
 
   // xyz offsets in winding order, encoded as three bits (x=1, y=2, z=4).
-  private record Face(int cell, Direction side, int color, int fan, int[] artwork) {}
+  private record Face(int cell, Direction side, int color, int fan, float signal, int[] artwork) {}
 
   private record Mesh(Face[] rock, Face[] detail) {}
 
@@ -91,7 +91,7 @@ public final class SpecimenRenderer
           if (walls > 0) color = mix(color, 0x321e21, shade);
           int fan = volume.risingFan(i);
           var art = material.relic() ? artwork(be, i, d, shade) : null;
-          (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan, art));
+          (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan, volume.signalPhase(i), art));
         }
     }
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
@@ -294,6 +294,16 @@ public final class SpecimenRenderer
         if (strength > 0) {
           rgb = mix(rgb, 0xffefbf, strength);
           illumination = (light & ~0xf0) | Math.max(light & 0xf0, 0xb0);
+        }
+      }
+      if (!cracks && f.signal() >= 0) {
+        // Three stars shimmer in turn. Once they are gone, the four paired contact points
+        // on the terrace light up together.
+        float phase = (1f + tide - f.signal()) % 1f;
+        int strength = (int) (80 * Math.max(0, 1 - phase * 8));
+        if (strength > 0) {
+          rgb = mix(rgb, 0xf1fcff, strength);
+          illumination = (light & ~0xf0) | Math.max(light & 0xf0, 0xd0);
         }
       }
       int color = cracks ? 0xffffffff

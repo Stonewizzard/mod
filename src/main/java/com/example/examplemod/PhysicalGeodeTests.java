@@ -97,7 +97,9 @@ final class PhysicalGeodeTests {
     replay(h, -7357878469717541867L);
     replay(h, -8986734073740359717L);
     replay(h, 8985310925719123310L);
-    for (int first = 0; first < 2; first++) recover(h, origin, first);
+    for (int first = 0; first < 2; first++) recover(h, origin, first, false);
+    MoonstoneTests.run(h);
+    recover(h, origin, 0, true);
   }
 
   /** Count a blade through the faces in the final world grid, independently of pose fitting. */
@@ -255,7 +257,7 @@ final class PhysicalGeodeTests {
       for (var d : APPROACH) {
         if (!open.visibleFrom(i, d)) continue;
         int j = open.adjacent(i, d);
-        if (j < 0 || !all.get(j) || study.layout.owner(j) >= 0 || study.layout.reef.group(j) > 0) continue;
+        if (j < 0 || !all.get(j) || study.layout.owner(j) >= 0 || study.layout.bed.group(j) > 0) continue;
         var hidden = (BitSet) cuts.clone();
         hidden.clear(j);
         var blocked = new SpecimenVolume(study, hidden);
@@ -361,11 +363,12 @@ final class PhysicalGeodeTests {
           }
         }
       }
-      check(h, hit >= 0, "Reachable reef opening " + v.activeShell() + " at " + v.width());
+      check(h, hit >= 0, "Reachable formation opening " + v.activeShell() + " at " + v.width());
       v = stroke(h, v, hit, UP, tool);
       count++;
     }
-    check(h, count == 15 + v.width() / 16, "One brush per fan, one salt, four teeth and four vent pairs");
+    if (v.deposit() == Deposit.ORBIT) check(h, count == 3, "Exactly three gold casts");
+    else check(h, count == 15 + v.width() / 16, "One brush per fan, one salt, four teeth and four vent pairs");
     return new Route(v, count);
   }
 
@@ -441,6 +444,7 @@ final class PhysicalGeodeTests {
       for (var side : APPROACH) {
         if (!v.visibleFrom(i, side)) continue;
         if (find == -2 && (v.risingFan(i) != 1 || !v.brushTarget(i, side))) continue;
+        if (find == -3 && !v.preview(i, side, Tool.HAMMER).changes()) continue;
         var target = Vec3.atLowerCornerOf(be.getBlockPos())
             .add((x(i) + .5) / 16, (y(i) + .5) / 16, (z(i) + .5) / 16);
         var eye = target.add(3.1 * side.getStepX(), 3.1 * side.getStepY(), 3.1 * side.getStepZ());
@@ -467,19 +471,20 @@ final class PhysicalGeodeTests {
         "An intact study still opens after an invalid one");
   }
 
-  private static void recover(GameTestHelper h, BlockPos origin, int first) {
+  private static void recover(GameTestHelper h, BlockPos origin, int first, boolean moon) {
     var level = h.getLevel();
     var p = h.makeMockServerPlayerInLevel();
     var q = h.makeMockServerPlayerInLevel();
     p.setGameMode(GameType.SURVIVAL);
     q.setGameMode(GameType.SURVIVAL);
-    var template = RegionalStudies.reef(3);
+    var template = moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3);
     var be = place(h, origin, template);
-    check(h, be.volume().findCount() == 2 && !ArtifactProfile.sealed(template), "Fresh Massive Reef");
+    check(h, be.volume().findCount() == 2 && !ArtifactProfile.sealed(template), "Fresh Massive study");
     long[] seeds = {be.findSeed(0), be.findSeed(1)};
     check(h, seeds[0] != seeds[1], "Different reward seeds");
     if (first == 0) {
       reject(h, be, tag -> tag.putInt("Span", 2));
+      reject(h, be, tag -> tag.putString("Kind", moon ? "reef" : "moonstone"));
       reject(h, be, tag -> tag.putByteArray("Removed", new byte[13825]));
       reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(1)
           .getCompoundOrEmpty("Transform").putDouble("Tilt", Double.NaN));
@@ -492,21 +497,21 @@ final class PhysicalGeodeTests {
       reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(1).getCompoundOrEmpty("Seal")
           .getCompoundOrEmpty(SpecimenBlockEntity.KEY).putInt("Version", 2));
     }
-    var firstHit = aim(h, be, p, -2);
+    var firstHit = aim(h, be, p, moon ? -3 : -2);
     int pixel = be.target(firstHit);
-    var fan = be.volume().preview(pixel, firstHit.getDirection(), Tool.BRUSH).cells();
-    check(h, !firstHit.getBlockPos().equals(origin) && fan.cardinality() > 20, "Reach a remote fan");
+    var release = be.volume().preview(pixel, firstHit.getDirection(), moon ? Tool.HAMMER : Tool.BRUSH).cells();
+    check(h, !firstHit.getBlockPos().equals(origin) && release.cardinality() > 20, "Reach a remote formation");
     if (first == 0) {
       var partial = new BitSet();
       partial.set(pixel);
       reject(h, be, tag -> tag.putByteArray("Removed", partial.toByteArray()));
     }
-    var brush = new ItemStack(Items.BRUSH);
-    p.setItemInHand(MAIN_HAND, brush);
+    var opener = moon ? new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()) : new ItemStack(Items.BRUSH);
+    p.setItemInHand(MAIN_HAND, opener);
     be.interact(p, MAIN_HAND, firstHit);
     be.interact(p, MAIN_HAND, firstHit);
-    check(h, be.strokes() == 1 && brush.getDamageValue() == 1 && be.target(firstHit) == OUTSIDE
-        && BitSet.valueOf(be.volume().cuts()).equals(fan), "One remote brush, one wear, one fan");
+    check(h, be.strokes() == 1 && opener.getDamageValue() == 1 && be.target(firstHit) == OUTSIDE
+        && BitSet.valueOf(be.volume().cuts()).equals(release), "One remote use, one wear, one formation");
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     be.place(be.packed());
     Route route = open(h, be.volume(), 1);
@@ -531,6 +536,7 @@ final class PhysicalGeodeTests {
           && ArtifactQuality.score(reward) == (n == 0 ? 96 : 100)
           && ComponentWork.recovered(reward).getLongOr("Seed", 0) == seeds[n]
           && ComponentWork.recovered(reward).getIntOr("FindIndex", -1) == n
+          && ComponentWork.recovered(reward).getStringOr("Geode", "").equals(moon ? "moonstone" : "reef")
           && ComponentWork.recovered(reward).getCompoundOrEmpty("Transform")
               .equals(route.volume.physical.layout.transform(n).save()), "One independent claim");
       p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);

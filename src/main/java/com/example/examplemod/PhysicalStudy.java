@@ -18,17 +18,17 @@ final class PhysicalStudy {
   private record Site(ItemStack seal, BuriedTip tip) {}
 
   static final class Layout {
-    final ReefFormation reef;
+    final PhysicalFormation bed;
     final BitSet cover;
     final Site[] sites;
     // Zero is ordinary stone, positive n is a find, negative n is its protective sand.
     private final byte[] labels;
 
-    private Layout(int span) {
-      reef = ReefFormation.size(span);
-      cover = (BitSet) reef.rock.clone();
-      labels = new byte[reef.grid.limit()];
-      sites = new Site[span == 3 ? 2 : 1];
+    private Layout(PhysicalFormation bed) {
+      this.bed = bed;
+      cover = (BitSet) bed.rock.clone();
+      labels = new byte[bed.grid.limit()];
+      sites = new Site[bed.span == 3 ? 2 : 1];
     }
 
     private void add(int n, ItemStack seal, BuriedTip tip) {
@@ -37,7 +37,7 @@ final class PhysicalStudy {
     }
 
     private void finish() {
-      for (var site : sites) site.tip.ventPockets(reef.grid, labels, cover);
+      for (var site : sites) site.tip.ventPockets(bed.grid, labels, cover);
     }
 
     int owner(int i) {
@@ -47,7 +47,7 @@ final class PhysicalStudy {
     int color(int i, int stage, BitSet removed) {
       int n = labels[i];
       if (n < 0 && stage < 0) return -1;
-      return n <= 0 ? reef.color(i, stage, removed) : sites[n - 1].tip.color(i);
+      return n <= 0 ? bed.color(i, stage, removed) : sites[n - 1].tip.color(i);
     }
 
     int surface(int i, double x, double y, double z) {
@@ -78,7 +78,9 @@ final class PhysicalStudy {
   static SpecimenVolume fresh(ItemStack original) {
     var profile = ArtifactProfile.read(original);
     int span = GeodeItem.span(original);
-    var layout = new Layout(span);
+    var bed = PhysicalFormation.fromSeal(original.get(DataComponents.CUSTOM_DATA).copyTag(), span);
+    if (bed == null) return null;
+    var layout = new Layout(bed);
     var progress = new Progress[layout.sites.length];
     boolean swap = new java.util.Random(profile.seed() ^ 0x516796024b777fa5L).nextBoolean();
     for (int n = 0; n < layout.sites.length; n++) {
@@ -88,7 +90,7 @@ final class PhysicalStudy {
       // the sole source of the spatial pose in a physical study.
       var seal = n == 0 ? original.copyWithCount(1)
           : SpecimenTip.sample(id, profile.rarity(), Crust.BADLANDS, Pose.FLAT, find);
-      var tip = BuriedTip.place(layout.reef, TipArtwork.forSample(seal), swap ? 1 - n : n, id, layout.labels);
+      var tip = BuriedTip.place(layout.bed, TipArtwork.forSample(seal), swap ? 1 - n : n, id, layout.labels);
       if (tip == null) return null;
       layout.add(n, seal, tip);
       progress[n] = new Progress(100, 0, false);
@@ -99,15 +101,17 @@ final class PhysicalStudy {
 
   static SpecimenVolume read(ItemStack stack, CompoundTag data) {
     int span = GeodeItem.span(stack);
-    if (data.getIntOr("Span", 0) != span || !"reef".equals(data.getStringOr("Kind", ""))) return null;
+    if (data.getIntOr("Span", 0) != span) return null;
+    var bed = PhysicalFormation.of(data.getStringOr("Kind", ""), span);
+    if (bed == null) return null;
     var saved = data.getListOrEmpty("Finds");
-    var layout = new Layout(span);
+    var layout = new Layout(bed);
     if (saved.size() != layout.sites.length) return null;
     var cuts = data.getByteArray("Removed").orElse(null);
-    if (cuts == null || cuts.length > layout.reef.grid.limit() / 8) return null;
+    if (cuts == null || cuts.length > layout.bed.grid.limit() / 8) return null;
     var removed = BitSet.valueOf(cuts);
     int strokes = data.getIntOr("Strokes", -1);
-    if (strokes < 0 || strokes > removed.cardinality() || !layout.reef.valid(removed)) return null;
+    if (strokes < 0 || strokes > removed.cardinality() || !layout.bed.valid(removed)) return null;
     var progress = new Progress[saved.size()];
     int unclaimed = 0, attributed = 0;
     var first = ArtifactProfile.read(stack);
@@ -119,6 +123,7 @@ final class PhysicalStudy {
       // Nested samples may only be simple sealed finds. Never recursively parse another study.
       if (origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getIntOr("Version", 0) != 1)
         return null;
+      if (n == 0 && PhysicalFormation.fromSeal(origin, span) != bed) return null;
       seal.set(DataComponents.CUSTOM_DATA, CustomData.of(origin));
       var profile = ArtifactProfile.read(seal);
       if (!ArtifactProfile.sealed(seal)
@@ -126,7 +131,7 @@ final class PhysicalStudy {
           || profile.find() != (n == 0 ? ArtifactProfile.Find.PICKAXE_LEFT : ArtifactProfile.Find.PICKAXE_RIGHT))
         return null;
       var pose = BuriedTip.Transform.load(site.getCompoundOrEmpty("Transform"));
-      var tip = BuriedTip.raster(layout.reef, TipArtwork.forSample(seal), pose, layout.labels);
+      var tip = BuriedTip.raster(layout.bed, TipArtwork.forSample(seal), pose, layout.labels);
       if (tip == null) return null;
       layout.add(n, seal, tip);
       int score = site.getIntOr("Score", -1), count = site.getIntOr("Strokes", -1);
@@ -144,7 +149,7 @@ final class PhysicalStudy {
     if (unclaimed == 0 || !outside.isEmpty() || attributed < strokes) return null;
     var study = new PhysicalStudy(layout, progress, strokes);
     for (int n = 0; n < saved.size(); n++)
-      if (study.claimed(n) && (layout.reef.stage(removed) != 0 || study.grains(n, removed) > 0))
+      if (study.claimed(n) && (layout.bed.stage(removed) != 0 || study.grains(n, removed) > 0))
         return null;
     return new SpecimenVolume(study, removed);
   }
@@ -152,8 +157,8 @@ final class PhysicalStudy {
   CompoundTag save(byte[] removed) {
     var data = new CompoundTag();
     data.putInt("Version", 2);
-    data.putString("Kind", "reef");
-    data.putInt("Span", layout.reef.grid.width() / SIZE);
+    data.putString("Kind", layout.bed.kind);
+    data.putInt("Span", layout.bed.grid.width() / SIZE);
     data.putByteArray("Removed", removed);
     data.putInt("Strokes", strokes);
     var finds = new ListTag();
@@ -262,8 +267,8 @@ final class PhysicalStudy {
       var root = reward.get(DataComponents.CUSTOM_DATA).copyTag();
       var record = root.getCompoundOrEmpty(ArtifactQuality.RECOVERED);
       record.put("Transform", layout.transform(n).save());
-      record.putString("Geode", "reef");
-      record.putInt("Span", layout.reef.grid.width() / SIZE);
+      record.putString("Geode", layout.bed.kind);
+      record.putInt("Span", layout.bed.grid.width() / SIZE);
       record.putInt("FindIndex", n);
       reward.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
     }

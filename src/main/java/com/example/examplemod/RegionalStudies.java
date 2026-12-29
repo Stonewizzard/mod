@@ -16,6 +16,10 @@ public final class RegionalStudies {
     return GeodeItem.sized(LayeredGeode.REEF.template(), span);
   }
 
+  public static ItemStack moonstone(int span) {
+    return GeodeItem.sized(LayeredGeode.MOONSTONE.template(), span);
+  }
+
   public static ItemStack sample(long seed, Deposit deposit) {
     return sample(seed, deposit, 2);
   }

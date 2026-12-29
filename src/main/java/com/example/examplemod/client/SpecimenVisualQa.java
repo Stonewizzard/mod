@@ -25,6 +25,7 @@ final class SpecimenVisualQa {
   private static int inspected;
   private static volatile boolean recovery;
   private static volatile boolean legacy;
+  private static volatile boolean moon;
   private static volatile boolean awarded;
   private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
@@ -164,10 +165,12 @@ final class SpecimenVisualQa {
 
   private static void sizes(ServerPlayer p, String action) {
     boolean legacySetup = action.equals("sizes_legacy") || action.equals("sizes_legacy_bronze");
-    if (legacySetup || action.equals("sizes_setup") || action.equals("sizes_reef")
+    boolean moonSetup = action.equals("sizes_moonstone") || action.equals("sizes_moon_recover");
+    if (legacySetup || moonSetup || action.equals("sizes_setup") || action.equals("sizes_reef")
         || action.equals("sizes_recover")) {
       legacy = legacySetup;
-      recovery = action.equals("sizes_recover");
+      moon = moonSetup;
+      recovery = action.equals("sizes_recover") || action.equals("sizes_moon_recover");
       turn = inspected = 0;
       aim = OUTSIDE;
       sizes = p.blockPosition().above(5);
@@ -182,11 +185,12 @@ final class SpecimenVisualQa {
         Pose[] poses = {Pose.FLAT, Pose.UPRIGHT, Pose.DIAGONAL};
         for (int i = 0; i < 6; i++)
           inv.setItem(i, LegacyTipFixture.exposed(poses[i % 3], i < 3 && action.equals("sizes_legacy")));
-      } else if (action.equals("sizes_reef") || recovery) {
+      } else if (moon || action.equals("sizes_reef") || recovery) {
         if (recovery) {
-          inv.setItem(0, RegionalStudies.reef(3));
+          inv.setItem(0, moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3));
           inv.setItem(1, new ItemStack(Items.BRUSH));
-        } else for (int n = 1; n <= 3; n++) inv.setItem(n - 1, RegionalStudies.reef(n));
+        } else for (int n = 1; n <= 3; n++)
+          inv.setItem(n - 1, moon ? RegionalStudies.moonstone(n) : RegionalStudies.reef(n));
         inv.setItem(3, recovery ? new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get())
             : new ItemStack(Items.IRON_INGOT));
         inv.setItem(4, new ItemStack(Items.BRUSH));
@@ -223,6 +227,17 @@ final class SpecimenVisualQa {
         var floor = Vec3.atBottomCenterOf(at);
         RegionalVisualQa.look(p, floor.add(0, 2.5, -.8), floor);
       }
+    } else if (action.equals("sizes_moon_contact")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (!moon || be == null) throw new IllegalStateException("Missing live Moonstone");
+      var point = PhysicalGeodeRoute.moonstone(be.volume());
+      if (point == null) throw new IllegalStateException("No reachable quarter-turn contact");
+      int i = point.cell();
+      var target = Vec3.atLowerCornerOf(at).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+      RegionalVisualQa.look(p, target.add(0, 4, 0), target);
+      aim = i;
+      side = Direction.UP;
+      slot = 7;
     } else if (action.startsWith("sizes_next")) {
       var be = SpecimenBlock.study(p.level(), at);
       if (be == null) throw new IllegalStateException("Missing live recovery fixture");
@@ -271,13 +286,14 @@ final class SpecimenVisualQa {
       var center = origin.add(.5 * n, .45 * n, .5 * n);
       if (action.equals("sizes_fan")) {
         for (int i = 0; i < v.limit(); i++) {
-          if (v.risingFan(i) != 1 || !v.visibleFrom(i, Direction.NORTH)
-              || !v.brushTarget(i, Direction.NORTH)) continue;
+          if (!v.visibleFrom(i, Direction.NORTH)) continue;
+          if (moon ? !v.preview(i, Direction.NORTH, Tool.HAMMER).changes()
+              : v.risingFan(i) != 1 || !v.brushTarget(i, Direction.NORTH)) continue;
           var target = origin.add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
           RegionalVisualQa.look(p, target.add(0, 0, -3.7), target);
           return;
         }
-        throw new IllegalStateException("No exposed coral tip on the near fan");
+        throw new IllegalStateException("No exposed opening target on the near face");
       }
       var eye = switch (action) {
         case "sizes_side" -> origin.add(1.72 * n, 1.02 * n, -.36 * n);
@@ -345,6 +361,7 @@ final class SpecimenVisualQa {
       if (ComponentWork.component(held)) {
         var receipt = ComponentWork.recovered(held);
         state.addProperty("reefReceipt", receipt.getIntOr("FindIndex", -1));
+        state.addProperty("reefGeode", receipt.getStringOr("Geode", ""));
         state.addProperty("reefRecoveredSeed", Long.toString(receipt.getLongOr("Seed", 0)));
         state.addProperty("reefQuality", ArtifactQuality.score(held));
       }
@@ -384,7 +401,8 @@ final class SpecimenVisualQa {
             state.addProperty("legacyArt", be.exposedArt(i, hit.getDirection(), point.x, point.y, point.z));
           }
         }
-        if (i != OUTSIDE && (recovery || be.volume().risingFan(i) > 0)) {
+        if (i != OUTSIDE && (recovery || moon || be.volume().risingFan(i) > 0)) {
+          state.addProperty("samplePulse", be.volume().signalPhase(i) >= 0);
           if (recovery && held.is(ExampleMod.MAGNIFYING_GLASS.get())) {
             var sand = be.volume().finishingSand(i, hit.getDirection());
             if (sand != null) state.addProperty("sampleGrains", sand.cardinality());
