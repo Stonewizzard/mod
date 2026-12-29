@@ -6,8 +6,8 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
- * The original 16³ grid keeps its cut addresses. A layered study adds up to three rows to
- * that grid, fitting its collision and rendered geometry into the same block (608 bytes of cuts).
+ * Immutable view of the excavation between strokes. Use at() and adjacent() for a live study.
+ * cell() and step() address the fixed-scale mineral patterns used by regional challenges.
  */
 public final class SpecimenVolume {
   public enum Crust {
@@ -150,15 +150,15 @@ public final class SpecimenVolume {
   }
 
   public static int x(int i) {
-    return i & 15;
+    return i < CELLS ? i & 15 : StudyGrid.x(i);
   }
 
   public static int y(int i) {
-    return i < CELLS ? i >> 4 & 15 : i >> 8;
+    return i < CELLS ? i >> 4 & 15 : StudyGrid.y(i);
   }
 
   public static int z(int i) {
-    return i < CELLS ? i >> 8 & 15 : i >> 4 & 15;
+    return i < CELLS ? i >> 8 & 15 : StudyGrid.z(i);
   }
 
   public static int step(int i, Direction d) {
@@ -229,6 +229,7 @@ public final class SpecimenVolume {
     return Material.ROCK;
   }
 
+  private final StudyGrid grid;
   private final Crust crust;
   private final Pose pose;
   private final Deposit deposit;
@@ -270,6 +271,7 @@ public final class SpecimenVolume {
     this.layout = (this.deposit == Deposit.PLAIN ? LAYOUTS.get(crust) : REGIONS.get(this.deposit)).get(pose);
     this.layers = shells.isEmpty() || pose == Pose.CORE || crust != Crust.BADLANDS || hardened
         ? null : new GeodeLayers(List.copyOf(shells), layout.cells());
+    grid = new StudyGrid(SIZE, SIZE + shells().size());
     this.removed = cuts.length <= limit() / 8 ? BitSet.valueOf(cuts) : new BitSet();
     if (layers != null) {
       var cover = (BitSet) layout.cover().clone();
@@ -305,17 +307,24 @@ public final class SpecimenVolume {
     return n < 0 ? -1 : layers.color(this, n, i, n == active ? sequence : -1);
   }
 
+  public int width() {
+    return grid.width();
+  }
+
   public int height() {
-    return SIZE + shells().size();
+    return grid.height();
   }
 
   public int limit() {
-    return SIZE * SIZE * height();
+    return grid.limit();
+  }
+
+  public int at(int x, int y, int z) {
+    return grid.at(x, y, z);
   }
 
   public int adjacent(int i, Direction d) {
-    if (layers == null) return step(i, d);
-    return i == OUTSIDE ? OUTSIDE : gridCell(
+    return i == OUTSIDE ? OUTSIDE : at(
         x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
   }
 
@@ -448,6 +457,15 @@ public final class SpecimenVolume {
     return -1;
   }
 
+  /** Read-only face query for the imager. A held brush can follow grit around a relic. */
+  public boolean brushTarget(int i, Direction face) {
+    if (hardened || !exposed(i, face)) return false;
+    if (layerActive()) return layers.accepts(this, active, sequence, i, Tool.BRUSH);
+    var at = material(i);
+    return at.brushable() || (at.relic() || at == Material.ROCK && deposit.challenge != null)
+        && preview(i, face, Tool.BRUSH).changes();
+  }
+
   /** A preview and a server stroke use the same calculation, always against the current volume. */
   public record Stroke(BitSet cells, int damage) {
     public boolean changes() {
@@ -480,15 +498,15 @@ public final class SpecimenVolume {
           if (d > 20) continue;
           int i =
               switch (face.getAxis()) {
-                case X -> cell(x(hit), y(hit) + u, z(hit) + v);
-                case Y -> cell(x(hit) + u, y(hit), z(hit) + v);
-                case Z -> cell(x(hit) + u, y(hit) + v, z(hit));
+                case X -> at(x(hit), y(hit) + u, z(hit) + v);
+                case Y -> at(x(hit) + u, y(hit), z(hit) + v);
+                case Z -> at(x(hit) + u, y(hit) + v, z(hit));
               };
           if (i == OUTSIDE) continue;
           int reach = drill ? 2 : d <= 5 ? 4 : d <= 13 ? 3 : 2;
           // Account for the uneven silhouette left by earlier strokes.
-          if (u != 0 || v != 0) while (step(i, face) != OUTSIDE) i = step(i, face);
-          while (i != OUTSIDE && material(i) == Material.AIR) i = step(i, face.getOpposite());
+          if (u != 0 || v != 0) while (adjacent(i, face) != OUTSIDE) i = adjacent(i, face);
+          while (i != OUTSIDE && material(i) == Material.AIR) i = adjacent(i, face.getOpposite());
           if (i == OUTSIDE) continue;
           int gap =
               (x(hit) - x(i)) * face.getStepX()
@@ -500,7 +518,7 @@ public final class SpecimenVolume {
           int depth = drill ? 10 : reach;
           for (int n = 0;
               n < depth && material(i) == Material.ROCK;
-              n++, i = step(i, face.getOpposite())) {
+              n++, i = adjacent(i, face.getOpposite())) {
             // A patch that needs brushing stops this column, including side columns
             // of a wider stroke. Never bore through it to the dark rock behind.
             if (deposit.challenge != null && deposit.challenge.brushOnly(i)) break;
@@ -530,7 +548,7 @@ public final class SpecimenVolume {
         for (int dy = -radius; dy <= radius; dy++)
           for (int dz = -radius; dz <= radius; dz++) {
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-            int i = cell(x(hit) + dx, y(hit) + dy, z(hit) + dz);
+            int i = at(x(hit) + dx, y(hit) + dy, z(hit) + dz);
             if (!material(i).brushable() || (risk && material(i) != Material.DUST)) continue;
             // Limit the sweep to the picked side. The tip is only two pixels wide, so a
             // distance check alone would also brush the hidden back of the crystal.

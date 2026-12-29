@@ -50,7 +50,7 @@ public final class SpecimenRenderer
   public static final class State extends BlockEntityRenderState {
     private Mesh mesh;
     private boolean neutral;
-    private int height;
+    private int width, height, blocksHigh;
     private BitSet preview;
     private int tint;
     private int crackStage;
@@ -62,7 +62,7 @@ public final class SpecimenRenderer
   @Override
   public net.minecraft.world.phys.AABB getRenderBoundingBox(SpecimenBlockEntity be) {
     int extra = be.span() - 1;
-    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, extra, extra);
+    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, be.blocksHigh() - 1, extra);
   }
 
   @Override
@@ -186,8 +186,10 @@ public final class SpecimenRenderer
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
+    state.width = volume.width();
     state.height = volume.height();
-    state.neutral = state.height > SIZE || volume.deposit().challenge != null;
+    state.blocksHigh = be.blocksHigh();
+    state.neutral = state.height > state.width || volume.deposit().challenge != null;
     state.crackStage = breaking == null ? -1 : breaking.progress();
     var mc = Minecraft.getInstance();
     if (mc.player == null
@@ -201,8 +203,8 @@ public final class SpecimenRenderer
     if (tool == Tool.LENS) {
       if (volume.finishing()) {
         // At the end, help the player locate the remaining grains on every visible side.
-        state.preview = new BitSet(CELLS);
-        for (int cell = 0; cell < CELLS; cell++) {
+        state.preview = new BitSet(volume.limit());
+        for (int cell = 0; cell < volume.limit(); cell++) {
           var m = volume.material(cell);
           if (m != Material.AIR && !m.relic()) state.preview.set(cell);
         }
@@ -210,7 +212,7 @@ public final class SpecimenRenderer
         return;
       }
       // Project the find onto the actual uneven surface, viewed along the selected normal.
-      state.preview = new BitSet(CELLS);
+      state.preview = new BitSet(volume.limit());
       for (var face : state.mesh.rock())
         if (face.side() == hit.getDirection() && volume.depth(face.cell(), face.side()) > 0)
           state.preview.set(face.cell());
@@ -226,20 +228,21 @@ public final class SpecimenRenderer
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
     poses.pushPose();
-    poses.scale(state.span, state.span, state.span);
+    poses.scale((float) state.span / state.width, (float) state.blocksHigh / state.height,
+        (float) state.span / state.width);
     var mesh = state.mesh;
-    int light = state.lightCoords, tint = state.tint, height = state.height;
+    int light = state.lightCoords, tint = state.tint;
     var preview = state.preview;
     if (mesh.rock().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(state.neutral ? NEUTRAL : STONE),
-          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, height, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(WHITE),
-          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, height, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices, false));
     // A custom mesh has no baked block faces for vanilla's mining overlay. Project one
     // destroy texture across each side using the same cell coordinates as the stone.
     if (state.crackStage >= 0) {
@@ -248,8 +251,8 @@ public final class SpecimenRenderer
           poses,
           RenderTypes.crumbling(cracks),
           (pose, vertices) -> {
-            draw(mesh.rock(), null, 0, light, height, pose, vertices, true);
-            draw(mesh.detail(), null, 0, light, height, pose, vertices, true);
+            draw(mesh.rock(), null, 0, light, pose, vertices, true);
+            draw(mesh.detail(), null, 0, light, pose, vertices, true);
           });
     }
     poses.popPose();
@@ -260,7 +263,6 @@ public final class SpecimenRenderer
       BitSet preview,
       int tint,
       int light,
-      int height,
       PoseStack.Pose pose,
       VertexConsumer vertices,
       boolean cracks) {
@@ -279,13 +281,13 @@ public final class SpecimenRenderer
             case NORTH -> 0x0231;
             case SOUTH -> 0x4576;
           };
-      float u = (d.getAxis() == Direction.Axis.X ? z(i) : x(i)) + .5f;
-      float v = (d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i) * SIZE / height) + .5f;
+      float u = ((d.getAxis() == Direction.Axis.X ? z(i) : x(i)) & 15) + .5f;
+      float v = ((d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i)) & 15) + .5f;
       for (int shift = 12; shift >= 0; shift -= 4) {
         int corner = corners >> shift;
-        float x = (x(i) + (corner & 1)) / 16f,
-            y = (y(i) + (corner >> 1 & 1)) / (float) height,
-            z = (z(i) + (corner >> 2 & 1)) / 16f;
+        float x = x(i) + (corner & 1),
+            y = y(i) + (corner >> 1 & 1),
+            z = z(i) + (corner >> 2 & 1);
         vertices
             .addVertex(pose, x, y, z)
             .setColor(color)
@@ -310,7 +312,8 @@ public final class SpecimenRenderer
     var be = com.example.examplemod.SpecimenBlock.study(event.getLevel(), event.getBlockPos());
     if (be == null) return;
     var pos = be.getBlockPos();
-    int span = be.span();
+    double dx = (double) be.span() / be.volume().width();
+    double dy = (double) be.blocksHigh() / be.volume().height();
     int i = be.target(hit);
     if (i == OUTSIDE) return;
     // One rock pixel can have two exposed faces with different shock footprints.
@@ -319,24 +322,23 @@ public final class SpecimenRenderer
     double thin = heldTool(Minecraft.getInstance()) == Tool.HAMMER ? 0.98 : 0;
     var target =
         Shapes.box(
-            (x(i) + Math.max(0, d.getStepX()) * thin) / 16,
-            (y(i) + Math.max(0, d.getStepY()) * thin) / be.volume().height(),
-            (z(i) + Math.max(0, d.getStepZ()) * thin) / 16,
-            (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
-            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / be.volume().height(),
-            (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
+            (x(i) + Math.max(0, d.getStepX()) * thin) * dx,
+            (y(i) + Math.max(0, d.getStepY()) * thin) * dy,
+            (z(i) + Math.max(0, d.getStepZ()) * thin) * dx,
+            (x(i) + 1 + Math.min(0, d.getStepX()) * thin) * dx,
+            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) * dy,
+            (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) * dx);
     // A second border keeps danger legible against rusty clay, even without color.
     boolean risk = thin > 0 && be.volume().preview(i, d, Tool.HAMMER).damage() > 0;
     var inset = risk ? target.bounds().deflate(
-        d.getAxis() == Direction.Axis.X ? 0 : .2 / 16,
-        d.getAxis() == Direction.Axis.Y ? 0 : .2 / 16,
-        d.getAxis() == Direction.Axis.Z ? 0 : .2 / 16) : null;
+        d.getAxis() == Direction.Axis.X ? 0 : .2 * dx,
+        d.getAxis() == Direction.Axis.Y ? 0 : .2 * dy,
+        d.getAxis() == Direction.Axis.Z ? 0 : .2 * dx) : null;
     event.addCustomRenderer(
         (renderState, collector, poses, levelState) -> {
           var camera = levelState.cameraRenderState.pos;
           poses.pushPose();
           poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-          poses.scale(span, span, span);
           collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
           if (inset != null)
             collector.submitShapeOutline(poses, Shapes.create(inset), RenderTypes.lines(), 0xffffffff, 2f, false);

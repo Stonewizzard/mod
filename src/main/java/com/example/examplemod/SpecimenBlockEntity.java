@@ -68,6 +68,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return GeodeFootprint.span(getBlockState());
   }
 
+  public int blocksHigh() {
+    return span();
+  }
+
   BlockPos contact(Direction side) {
     int last = span() - 1;
     int x = side.getStepX(), z = side.getStepZ();

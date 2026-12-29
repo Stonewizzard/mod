@@ -297,6 +297,14 @@ final class GeodeLayers {
     return s.bandColor(tone);
   }
 
+  boolean accepts(SpecimenVolume v, int n, int sequence, int hit, Tool tool) {
+    var s = shells.get(n);
+    int x = x(hit), z = z(hit);
+    return index(hit) == n && tool == pattern(s).tool()
+        && (key(s, x, z) || bridge(v, n, x, z) || rootKnot(v, n, x, z) || reedFork(v, n, x, z))
+        && (sequence < 0 || group(s, x, z) == sequence);
+  }
+
   Stroke preview(SpecimenVolume v, int n, int sequence, int hit, Tool tool) {
     var cuts = new BitSet();
     var s = shells.get(n);
@@ -304,9 +312,7 @@ final class GeodeLayers {
     boolean bore = crossing(v, n, x(hit), z(hit));
     boolean pair = bridge(v, n, x(hit), z(hit));
     boolean half = rootKnot(v, n, x(hit), z(hit)) || reedFork(v, n, x(hit), z(hit));
-    if (index(hit) == n && tool == pattern(s).tool()
-        && (pair || half || key(s, x(hit), z(hit)))
-        && (sequence < 0 || group == sequence)) {
+    if (accepts(v, n, sequence, hit, tool)) {
       for (int i = bands[n].nextSetBit(0); i >= 0; i = bands[n].nextSetBit(i + 1)) {
         if (v.material(i) == Material.AIR) continue;
         if (group == group(s, x(i), z(i)) || bore && x(i) >= 4 && x(i) < 12
