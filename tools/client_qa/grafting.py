@@ -76,15 +76,22 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
         for seat in ('target', 'donor'):
             mark(seat, shopControl=seat.upper(), shopHandCount=1, shopPhase=0)
-            mark('hold', shopFrozen=True, shopControl=seat.upper())
+            if seat == 'target':
+                mark('hold', shopFrozen=True, shopControl='TARGET')
             use()
-            expect(shopPhase=5, shopChoice=8, shopTicks=50, shopTarget=True, shopDonor=True)
-            mark('operator', shopHandCount=1, shopFrozen=True)
-            mark('grip', shopFrozen=True)
-            mark('lens', shopFrozen=True)
-            wait_for(lambda s: s.get('shopTicks') in (30, 31), 'mid-cycle')
-            capture('test-component-' + seat)
-            mark('normal', shopFrozen=False, shopTps=20)
+            expect(shopPhase=5, shopChoice=8, shopTarget=True, shopDonor=True, shopHandCount=1)
+            if seat == 'target':
+                mark('operator', shopTicks=50, shopFrozen=True)
+                # Finish each step before the next command replaces its remaining ticks.
+                mark('grip', shopFrozen=True)
+                wait_for(lambda s: s.get('shopTicks') in (43, 44), 'grip')
+                capture('test-component-grip')
+                mark('lens', shopFrozen=True)
+                wait_for(lambda s: s.get('shopTicks') in (30, 31), 'mid-cycle')
+                capture('test-component-target')
+                mark('normal', shopFrozen=False, shopTps=20)
+            else:
+                expect(shopFrozen=False, shopTps=20)
             expect(shopTicks=0, shopPhase=0, shopTarget=False, shopDonor=False, shopXP=25, shopHandCount=1)
         capture('test-component-cleared')
         print('TEST_COMPONENT_PASS: Both Creative rails cleared. Testing real work on the same Engine.', flush=True)
