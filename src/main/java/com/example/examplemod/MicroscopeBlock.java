@@ -1,5 +1,8 @@
 package com.example.examplemod;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class MicroscopeBlock extends BaseEntityBlock {
@@ -31,6 +35,27 @@ public final class MicroscopeBlock extends BaseEntityBlock {
       {6, 4, 10, 10, 15, 15}, {2, 11, 5, 14, 14, 12},
       {2, 9, 4, 6, 11, 8}, {10, 9, 4, 14, 11, 8}, {5, 14, 6, 11, 16, 10}
   });
+
+  private static final List<Map<Direction, VoxelShape>> OUTLINES =
+      List.of(SHAPES, loaded(1), loaded(2), loaded(3));
+
+  private static Map<Direction, VoxelShape> loaded(int occupied) {
+    var boxes = new ArrayList<double[]>();
+    for (int slot = 0; slot < 2; slot++) {
+      if ((occupied & (1 << slot)) == 0) continue;
+      int x = slot == 0 ? 12 : 4;
+      // Follow the incline of the displayed piece and the lowered objective. Leave
+      // a gap at the center so an oblique ray can reach the opposite slide.
+      boxes.add(new double[]{x-3, 5, 2, x+3, 6.5, 5});
+      boxes.add(new double[]{x-3, 5, 5, x+3, 7, 8});
+      boxes.add(new double[]{x-1.75, 7.75, 4.25, x+1.75, 9, 7.75});
+    }
+    var parts = WorkshopShapes.rotations(boxes.toArray(double[][]::new));
+    var result = new EnumMap<Direction, VoxelShape>(Direction.class);
+    for (var front : Direction.Plane.HORIZONTAL)
+      result.put(front, Shapes.or(SHAPES.get(front), parts.get(front)).optimize());
+    return Map.copyOf(result);
+  }
 
   public MicroscopeBlock(BlockBehaviour.Properties properties) {
     super(properties);
@@ -64,6 +89,14 @@ public final class MicroscopeBlock extends BaseEntityBlock {
 
   @Override
   protected VoxelShape getShape(
+      BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    int occupied = level.getBlockEntity(pos) instanceof MicroscopeBlockEntity scope
+        ? scope.occupiedSlides() : 0;
+    return OUTLINES.get(occupied).get(state.getValue(FACING));
+  }
+
+  @Override
+  protected VoxelShape getCollisionShape(
       BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
     return SHAPES.get(state.getValue(FACING));
   }

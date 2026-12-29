@@ -19,7 +19,7 @@ final class LabVisualQa {
 
   private static void prepare(ServerPlayer player) {
     var level = player.level();
-    var pos = player.blockPosition().above(5);
+    var pos = player.blockPosition().above(20);
     for (int x = -7; x <= 7; x++) {
       for (int z = -6; z <= 7; z++)
         level.setBlockAndUpdate(pos.offset(x, -2, z), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
@@ -118,6 +118,8 @@ final class LabVisualQa {
     }
     var study = SpecimenBlock.study(mc.level, at.south());
     if (study != null) {
+      state.addProperty("labDeposit", study.volume().deposit().name());
+      state.addProperty("labStudyRows", study.volume().height());
       state.addProperty("labCleared", study.volume().cleared());
       state.addProperty("labCondition", study.volume().condition());
     }

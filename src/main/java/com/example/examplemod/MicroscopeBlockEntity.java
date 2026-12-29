@@ -33,6 +33,10 @@ public final class MicroscopeBlockEntity extends BlockEntity {
     return slides[slot].copy();
   }
 
+  int occupiedSlides() {
+    return (slides[0].isEmpty() ? 0 : 1) | (slides[1].isEmpty() ? 0 : 2);
+  }
+
   public boolean empty() {
     return slides[0].isEmpty() && slides[1].isEmpty();
   }

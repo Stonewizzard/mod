@@ -81,6 +81,7 @@ public final class MicroscopeTests extends GameTestInstance {
       level.setBlockAndUpdate(pos, LabContent.SCOPE.get().defaultBlockState()
           .setValue(MicroscopeBlock.FACING, front));
       var scope = (MicroscopeBlockEntity) level.getBlockEntity(pos);
+      checkSight(h, pos, front, false, false);
       var sealed = ArchaeologyContent.specimen(3267, 2);
       player.setItemInHand(MAIN_HAND, sealed.copy());
       tap(player, pos, front, true);
@@ -92,6 +93,7 @@ public final class MicroscopeTests extends GameTestInstance {
       check(h, scope.empty(), "Spectators cannot transfer items");
       player.setGameMode(GameType.SURVIVAL);
       tap(player, pos, front, true);
+      checkSight(h, pos, front, true, false);
       other.setItemInHand(MAIN_HAND, b.copy());
       tap(other, pos, front, true);
       check(h, player.getMainHandItem().isEmpty() && ItemStack.matches(scope.part(0), a)
@@ -100,6 +102,7 @@ public final class MicroscopeTests extends GameTestInstance {
       tap(other, pos, front, false);
       check(h, other.getMainHandItem().isEmpty() && ItemStack.matches(scope.part(1), b),
           "Second slide holds exactly one other part");
+      checkSight(h, pos, front, true, true);
       tap(player, pos, front, true);
       check(h, player.getMainHandItem().isEmpty() && ItemStack.matches(scope.part(0), a)
           && ItemStack.matches(scope.part(1), b), "Looking must not change either item");
@@ -128,6 +131,7 @@ public final class MicroscopeTests extends GameTestInstance {
       check(h, ItemStack.matches(player.getMainHandItem(), a) && other.getMainHandItem().isEmpty()
           && scope.part(0).isEmpty() && ItemStack.matches(scope.part(1), b),
           "A full pack can reclaim to an empty hand and competing retrieval cannot duplicate it");
+      checkSight(h, pos, front, false, true);
       player.setShiftKeyDown(false);
       other.setShiftKeyDown(false);
       tap(player, pos, front, true);
@@ -140,6 +144,30 @@ public final class MicroscopeTests extends GameTestInstance {
       drops.forEach(ItemEntity::discard);
     }
     h.succeed();
+  }
+
+  private static void checkSight(GameTestHelper h, BlockPos pos, Direction front,
+      boolean left, boolean right) {
+    var level = h.getLevel();
+    var state = level.getBlockState(pos);
+    var outline = state.getShape(level, pos);
+    var collision = state.getCollisionShape(level, pos);
+    var axis = front.getClockWise();
+    for (int side : new int[]{1, -1}) {
+      boolean occupied = side == 1 ? left : right;
+      var center = Vec3.atCenterOf(pos).relative(front, .2)
+          .relative(axis, side * .25).add(0, -1.8/16, 0);
+      // Come from across the center seam. The closer lens must not steal this ray.
+      var eye = center.relative(front, 1.1).relative(axis, -side * .6);
+      var hit = outline.clip(eye, center, pos);
+      check(h, (hit != null) == occupied && collision.clip(eye, center, pos) == null,
+          "Only an occupied slide has a raised selection, never a collision at " + front);
+      if (hit != null) {
+        var offset = hit.getLocation().subtract(Vec3.atCenterOf(pos));
+        check(h, side*(offset.x * axis.getStepX() + offset.z * axis.getStepZ()) > 0,
+            "The oblique hit belongs to the intended slide");
+      }
+    }
   }
 
   private static void tap(ServerPlayer player, BlockPos pos, Direction front, boolean left) {

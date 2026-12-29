@@ -6,6 +6,7 @@ import java.util.BitSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -46,13 +47,20 @@ final class MicroscopeVisualQa {
   static void command(ServerPlayer player, String action) {
     if (at == null) return;
     switch (action) {
+      case "lab_mixed" -> {
+        // Deliberately bare components. These slots were consumed in the placement checks.
+        var tray = player.getInventory();
+        tray.setItem(1, new ItemStack(ReconstructionContent.BRIDGE.get()));
+        tray.setItem(4, new ItemStack(ReconstructionContent.CONNECTOR.get()));
+        player.inventoryMenu.broadcastChanges();
+      }
       case "lab_left" -> position(player, .75, .7, -1.3, .75, .25, .25);
-      case "lab_right" -> position(player, .25, .7, -1.3, .25, .25, .25);
+      case "lab_right" -> position(player, .65, .7, -1.3, .25, .25, .25);
       case "lab_pair" -> position(player, 1.28, 1.08, -1.05, .5, .5, .43);
       case "lab_room" -> position(player, 1.1, 1.75, -2.5, -.42, .5, .72);
       case "lab_take", "lab_take_right" -> {
         double x = action.equals("lab_take") ? .75 : .25;
-        position(player, x, player.getEyeHeight()-1, -1, x, .4, .25);
+        position(player, action.equals("lab_take") ? x : .65, player.getEyeHeight()-1, -1, x, .4, .25);
         player.getAbilities().flying = false;
         player.onUpdateAbilities();
       }
@@ -70,13 +78,16 @@ final class MicroscopeVisualQa {
     var held = mc.player.getMainHandItem();
     state.addProperty("labPart", held.isEmpty() ? "empty" : held.is(LabContent.SCOPE_ITEM.get())
         ? "scope" : held.is(ReconstructionContent.LEFT.get()) ? "left"
-        : held.is(ReconstructionContent.RIGHT.get()) ? "right" : "other");
+        : held.is(ReconstructionContent.RIGHT.get()) ? "right"
+        : held.is(ReconstructionContent.BRIDGE.get()) ? "bridge"
+        : held.is(ReconstructionContent.CONNECTOR.get()) ? "connector" : "other");
     if (mc.hitResult instanceof BlockHitResult hit) {
       var p = hit.getBlockPos();
       state.addProperty("labSlide", p.equals(at.below()) ? "base" : p.equals(at)
           ? hit.getLocation().x - at.getX() >= .5 ? "left" : "right" : "other");
     }
     if (mc.level.getBlockEntity(at) instanceof MicroscopeBlockEntity scope) {
+      state.addProperty("labOccupied", (scope.part(0).isEmpty() ? 0 : 1) | (scope.part(1).isEmpty() ? 0 : 2));
       state.addProperty("labA", LabPart.read(scope.part(0)).current());
       state.addProperty("labB", LabPart.read(scope.part(1)).current());
     }

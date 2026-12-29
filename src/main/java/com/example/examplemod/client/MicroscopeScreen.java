@@ -114,20 +114,26 @@ public final class MicroscopeScreen extends Screen {
   }
 
   private void lens(GuiGraphicsExtractor g, int slot, int mouseX, int mouseY) {
-    int x = left + 12 + slot * 150, y = top, cx = x + 68, cy = y + 88;
+    int x = left + 12 + slot * 150, y = top, cx = x + 68, cy = y + 90;
     int tint = slot == 0 ? CYAN : AMBER;
     var stack = scope.part(slot);
     g.fill(x, y+27, x+3, y+36, tint);
     var name = stack.isEmpty() ? label("vacant") : stack.getHoverName().getString();
     if (font.width(name) > 126) {
-      if (mouseX >= x && mouseX < x+135 && mouseY >= y+25 && mouseY < y+38)
+      if (mouseX >= x && mouseX < x+135 && mouseY >= y+22 && mouseY < y+41)
         g.setTooltipForNextFrame(Component.literal(name), mouseX, mouseY);
       // Grade and custom prefixes can be long. Preserve the distinguishing end of the name.
       var base = stack.getItem().components().getOrDefault(DataComponents.ITEM_NAME, Component.empty()).getString();
-      if (!base.isEmpty() && name.endsWith(base) && font.width(base) <= 126) name = base;
-      else name = font.plainSubstrByWidth(name, 36) + "…" + font.plainSubstrByWidth(name, 82, true);
+      if (!base.isEmpty() && name.endsWith(base)) name = base;
     }
-    g.text(font, name, x+7, y+28, tint, false);
+    if (font.width(name) <= 126) g.text(font, name, x+7, y+28, tint, false);
+    else {
+      var lines = font.split(Component.literal(name), 126);
+      if (lines.size() == 2) {
+        g.text(font, lines.getFirst(), x+7, y+23, tint, false);
+        g.text(font, lines.getLast(), x+7, y+32, tint, false);
+      } else g.text(font, font.plainSubstrByWidth(name, 118) + "…", x+7, y+28, tint, false);
+    }
     // Matched focal planes, sensor divisions and one shared zoom/pan transform.
     g.fill(cx-50, cy-49, cx+50, cy+49, FRAME);
     g.fill(cx-49, cy-48, cx+49, cy+48, 0xff07121b);
