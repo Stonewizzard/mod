@@ -80,11 +80,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   public int span() {
-    return GeodeFootprint.span(getBlockState());
+    return GeodeFootprint.of(getBlockState()).span;
   }
 
   public int blocksHigh() {
-    return span();
+    return GeodeFootprint.of(getBlockState()).high;
   }
 
   BlockPos contact(Direction side) {
@@ -94,13 +94,15 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   boolean accessible(ServerLevel server, Player player) {
-    return span() == 1 ? player == null || server.mayInteract(player, worldPosition)
-        : GeodeFootprint.accessible(server, worldPosition, span(), player);
+    var size = GeodeFootprint.of(getBlockState());
+    return size == GeodeFootprint.SINGLE ? player == null || server.mayInteract(player, worldPosition)
+        : size.accessible(server, worldPosition, player);
   }
 
   public int target(BlockHitResult hit) {
-    if (GeodeFootprint.index(worldPosition, hit.getBlockPos(), span()) < 0) return OUTSIDE;
-    return SpecimenShape.target(volume, hit, worldPosition, span());
+    var size = GeodeFootprint.of(getBlockState());
+    if (size.index(worldPosition, hit.getBlockPos()) < 0) return OUTSIDE;
+    return SpecimenShape.target(volume, hit, worldPosition, size.span, size.high);
   }
 
   VoxelShape shape() {
@@ -108,10 +110,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   VoxelShape shape(BlockPos pos) {
-    int n = span();
-    int i = GeodeFootprint.index(worldPosition, pos, n);
-    if (shapes == null) shapes = new VoxelShape[n * n * n];
-    if (shapes[i] == null) shapes[i] = new SpecimenShape(volume, n, i);
+    var size = GeodeFootprint.of(getBlockState());
+    int i = size.index(worldPosition, pos);
+    if (shapes == null) shapes = new VoxelShape[size.span * size.span * size.high];
+    if (shapes[i] == null) shapes[i] = new SpecimenShape(volume, size.span, size.high, i);
     return shapes[i];
   }
 
@@ -191,7 +193,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     private boolean clearDescent(ServerLevel server, SpecimenBlockEntity study, AABB body) {
       // Sweep from just above the footprint down to the exposed resin, including peeled caps.
-      double rise = study.getBlockPos().getY() + study.span() - body.minY;
+      double rise = study.getBlockPos().getY() + study.blocksHigh() - body.minY;
       var path = body.expandTowards(0, rise, 0);
       for (var pos : BlockPos.betweenClosed(BlockPos.containing(path.minX, path.minY, path.minZ),
           BlockPos.containing(Math.nextDown(path.maxX), Math.nextDown(path.maxY), Math.nextDown(path.maxZ))))
@@ -360,8 +362,9 @@ public final class SpecimenBlockEntity extends BlockEntity {
     shapes = null;
     var data = sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var saved = data.getCompoundOrEmpty(KEY);
-    unreadable = saved.getIntOr("Version", 0) >= 2
-        && (volume.physical == null || volume.width() != span() * SIZE);
+    unreadable = (saved.getIntOr("Version", 0) >= 2 || blocksHigh() != span())
+        && (volume.physical == null || volume.width() != span() * SIZE
+            || volume.height() != blocksHigh() * SIZE);
     if (unreadable) volume = new SpecimenVolume();
     strokes = saved.getIntOr("Strokes", 0);
   }

@@ -103,7 +103,7 @@ final class PhysicalStudy {
     int span = GeodeItem.span(stack);
     if (data.getIntOr("Span", 0) != span) return null;
     var bed = PhysicalFormation.of(data.getStringOr("Kind", ""), span);
-    if (bed == null) return null;
+    if (bed == null || GeodeItem.tall(stack) != (bed.grid.height() > bed.grid.width())) return null;
     var saved = data.getListOrEmpty("Finds");
     var layout = new Layout(bed);
     if (saved.size() != layout.sites.length) return null;
@@ -215,7 +215,8 @@ final class PhysicalStudy {
     if (label > 0) return claimed(label - 1) ? Material.AIR : Material.BRONZE;
     // The outer crust seals the sand. A shallow tip must not leak an unusable brush target.
     if (label < 0) return locked ? Material.ROCK : Material.DUST;
-    return layout.cover.get(i) ? Material.ROCK : Material.AIR;
+    if (!layout.cover.get(i)) return Material.AIR;
+    return locked ? Material.ROCK : layout.bed.material(i);
   }
 
   boolean claimed(int n) {

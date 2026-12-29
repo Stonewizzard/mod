@@ -20,6 +20,10 @@ public final class RegionalStudies {
     return GeodeItem.sized(LayeredGeode.MOONSTONE.template(), span);
   }
 
+  public static ItemStack tallStormglass() {
+    return GeodeItem.tallStormglass();
+  }
+
   public static ItemStack sample(long seed, Deposit deposit) {
     return sample(seed, deposit, 2);
   }

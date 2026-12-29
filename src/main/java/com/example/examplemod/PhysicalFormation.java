@@ -21,11 +21,15 @@ abstract class PhysicalFormation {
   final BitSet keys = new BitSet();
 
   PhysicalFormation(String kind, int span, int groups, Deposit deposit, List<GeodeShell> layers) {
+    this(kind, span, span, groups, deposit, layers);
+  }
+
+  PhysicalFormation(String kind, int span, int high, int groups, Deposit deposit, List<GeodeShell> layers) {
     this.kind = kind;
     this.span = span;
     this.deposit = deposit;
     this.layers = layers;
-    grid = new StudyGrid(span * SIZE, span * SIZE);
+    grid = new StudyGrid(span * SIZE, high * SIZE);
     group = new byte[grid.limit()];
     tint = new int[grid.limit()];
     parts = new BitSet[groups];
@@ -36,6 +40,7 @@ abstract class PhysicalFormation {
     return switch (kind) {
       case "reef" -> ReefFormation.size(span);
       case "moonstone" -> MoonstoneFormation.size(span);
+      case "stormglass" -> span == 1 ? StormglassFormation.TALL : null;
       default -> null;
     };
   }
@@ -45,6 +50,7 @@ abstract class PhysicalFormation {
     String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "");
     if (LayeredGeode.REEF.recipe.equals(recipe)) return ReefFormation.size(span);
     if (LayeredGeode.MOONSTONE.recipe.equals(recipe)) return MoonstoneFormation.size(span);
+    if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
     return null;
   }
 
@@ -73,6 +79,10 @@ abstract class PhysicalFormation {
   /** Animation phase of a currently usable mineral signal. Negative hides the glow. */
   float phase(SpecimenVolume v, int i, int stage) {
     return -1;
+  }
+
+  Material material(int i) {
+    return Material.ROCK;
   }
 
   abstract int color(int i, int stage, BitSet removed);

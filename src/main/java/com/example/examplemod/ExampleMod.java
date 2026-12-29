@@ -225,6 +225,7 @@ public class ExampleMod {
                     output.accept(GeodeShell.unopened(deposit));
                 output.accept(GeodeShell.unopenedLayered());
                 for (var geode : LayeredGeode.values()) output.accept(geode.template());
+                output.accept(RegionalStudies.tallStormglass());
             }).build());
 
     // Minecraft rebuilds the tabs when the operator items setting or permissions change.

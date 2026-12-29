@@ -88,17 +88,18 @@ final class BuriedTip {
   static BuriedTip place(PhysicalFormation bed, TipArtwork art, int index, long seed, byte[] occupied) {
     var random = new Random(seed ^ 0x46d8e67ba7bd6f25L);
     int w = bed.grid.width();
+    boolean tall = bed.grid.height() > w;
     for (int attempt = 0; attempt < 96; attempt++) {
       // Bias toward a lower landing only when the preceding fits were rejected. Leave at
       // least one protective layer even on the underside. Never crop or shrink the piece.
       boolean shallow = attempt >= 64;
       double spread = shallow ? .15 : w == 16 ? 1.35 : w == 32 ? 6.5 : 3.7;
       double x = w == 48 ? (index == 0 ? 12 : 36) : w / 2.;
-      double y = w == 16 ? 3.1 : w == 32 ? 6.1 : 9.4;
+      double y = tall ? 6.15 : w == 16 ? 3.1 : w == 32 ? 6.1 : 9.4;
       var pose = new Transform(x + random.nextDouble(-spread, spread),
           y + random.nextDouble(-spread, spread) * (w == 48 ? 1.32 : .37),
           w / 2. + random.nextDouble(-spread, spread) * (w == 48 ? 2 : 1),
-          random.nextDouble(Math.TAU), random.nextDouble(shallow ? .08 : w == 16 ? .62 : Math.PI),
+          random.nextDouble(Math.TAU), random.nextDouble(shallow ? .08 : w == 16 && !tall ? .62 : Math.PI),
           random.nextDouble(Math.TAU));
       var tip = raster(bed, art, pose, occupied);
       if (tip != null && tip.connected(bed.grid)) return tip;

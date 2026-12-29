@@ -41,13 +41,14 @@ public final class SpecimenBlock extends BaseEntityBlock {
 
   @Override
   public BlockState getStateForPlacement(BlockPlaceContext context) {
-    int n = GeodeItem.span(context.getItemInHand());
-    if (n > 1 && !GeodeFootprint.canPlace(context, n)) {
+    var size = GeodeFootprint.of(context.getItemInHand());
+    if (size != GeodeFootprint.SINGLE && !size.canPlace(context)) {
       if (context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p)
-        AnvilWork.message(p, "Clear " + n + "×" + n + "×" + n + " blocks east, up and south from here");
+        AnvilWork.message(p, size == GeodeFootprint.TALL ? "Clear both blocks from here up"
+            : "Clear " + size.span + "×" + size.high + "×" + size.span + " blocks east, up and south from here");
       return null;
     }
-    return defaultBlockState().setValue(GeodeFootprint.SECTION, GeodeFootprint.start(n));
+    return defaultBlockState().setValue(GeodeFootprint.SECTION, size.start);
   }
 
   @Override
@@ -55,7 +56,7 @@ public final class SpecimenBlock extends BaseEntityBlock {
     // A player breaking the owner already uses the native loot path. Creative breaking a
     // side must clear the owner without routing through the Survival drop in remove().
     if (level instanceof ServerLevel server && player.getAbilities().instabuild
-        && GeodeFootprint.span(state) > 1) {
+        && GeodeFootprint.of(state) != GeodeFootprint.SINGLE) {
       var owner = GeodeFootprint.study(server, pos, state);
       if (owner != null && !pos.equals(owner.getBlockPos()))
         server.removeBlock(owner.getBlockPos(), false);
@@ -103,7 +104,8 @@ public final class SpecimenBlock extends BaseEntityBlock {
     if (level instanceof ServerLevel server
         && level.getBlockEntity(pos) instanceof SpecimenBlockEntity specimen) {
       specimen.place(stack);
-      if (specimen.span() > 1) GeodeFootprint.fill(server, pos, specimen.span());
+      var size = GeodeFootprint.of(state);
+      if (size != GeodeFootprint.SINGLE) size.fill(server, pos);
       if (player instanceof Player p) AnvilWork.message(p, specimen.hint());
     }
   }

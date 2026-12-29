@@ -70,6 +70,8 @@ def run(qa, process, native_chat_command, command, expect, capture, shell='reef'
 
 def recover(qa, process, native_chat_command, command, expect, capture, wait_for, in_game=False, shell='reef'):
     """Automated choice of ray. Every stroke and reward goes through real mouse input."""
+    tall = shell == 'stormglass'
+    size = 'sizes_small' if tall else 'sizes_massive'
     prefix = 'recover-' if shell == 'reef' else shell + '-recover-'
 
     def key(number):
@@ -83,6 +85,36 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
         capture(prefix + label, 1.2)
         key('F1')
 
+    def pack():
+        key(3)
+        command('sizes_rest')
+        expect(reefSelected=3, sampleMaterial='ROCK')
+        time.sleep(.6)
+        process('xdotool', 'keydown', 'Shift_L')
+        try:
+            ready = expect(sampleSneak=True, sampleMaterial='ROCK')
+            if tall:
+                assert ready['sampleRemote'], ready
+                capture(prefix + 'upper-root')
+            time.sleep(.35)
+            use()
+            expect(reefLive=False, sampleHeld=True)
+        finally:
+            process('xdotool', 'keyup', 'Shift_L')
+        command(size)
+        expect(sampleFloor=True, sampleHeld=True, sampleSneak=False)
+        capture(prefix + 'packed')
+        use()
+        if tall:
+            expect(sampleWidth=16, sampleHeight=32, sampleHigh=2, sampleHeld=False,
+                   sampleCleared=count, reefClaim0=False, reefSeed0=seeds[0], reefScore0=100)
+        else:
+            expect(sampleWidth=48, sampleHeld=False, sampleCleared=count, reefClaim0=True,
+                   reefClaim1=False, reefSeed0=seeds[0], reefSeed1=seeds[1],
+                   reefScore0=96, reefScore1=100)
+        command('sizes_eye')
+        clean('replaced')
+
     steps = []
     receipts = []
     lenses = []
@@ -91,19 +123,24 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
         expect(screen='InGame')
         native_chat_command('time set noon')
         process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
-    command('sizes_moon_recover' if shell == 'moonstone' else 'sizes_recover')
+    command('sizes_stormglass' if tall else 'sizes_moon_recover' if shell == 'moonstone' else 'sizes_recover')
     key(1)
-    command('sizes_massive')
+    command(size)
     expect(sampleHeld=True, sampleFloor=True, reefSelected=1)
     time.sleep(.5)
     use()
-    study = expect(sampleWidth=48, sampleCleared=0, sampleFinds=2, sampleHeld=False)
-    seeds = [study['reefSeed0'], study['reefSeed1']]
-    assert seeds[0] != seeds[1], study
+    study = expect(sampleWidth=16 if tall else 48, sampleCleared=0, sampleFinds=1 if tall else 2,
+                   sampleHeight=32 if tall else 48, sampleHigh=2 if tall else 3, sampleHeld=False)
+    seeds = [study['reefSeed' + str(n)] for n in range(study['sampleFinds'])]
+    assert len(set(seeds)) == len(seeds)
+    if tall:
+        for angle in ('eye', 'side', 'back', 'crown'):
+            command('sizes_' + angle)
+            clean(angle)
     command('sizes_eye')
     clean('intact')
     count = turn = 0
-    for index in range(2):
+    for index in range(len(seeds)):
         for _ in range(300):
             command('sizes_next' + str(index))
             turn += 1
@@ -127,7 +164,7 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
                 capture(prefix + 'lift-' + str(index))
                 use()
                 receipt = expect(reefReceipt=index, reefRecoveredSeed=seeds[index], reefGeode=shell,
-                                 reefQuality=96 if index == 0 else 100)
+                                 reefQuality=96 if not tall and index == 0 else 100)
                 capture(prefix + 'held-' + str(index), 1.2)
                 receipts.append(dict(index=index, seed=receipt['reefRecoveredSeed'],
                                      quality=receipt['reefQuality']))
@@ -138,43 +175,27 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
             if damage:
                 capture(prefix + 'red-hammer')
             if turn == 1:
-                capture(prefix + ('first-star' if shell == 'moonstone' else 'first-brush'))
+                if tall:
+                    assert slot == 7 and aimed['sampleRemote'] and aimed['samplePulse'], aimed
+                capture(prefix + ('lightning' if tall else 'first-star' if shell == 'moonstone' else 'first-brush'))
             use()
             count += removed
-            result = expect(sampleCleared=count, reefScore1=100)
+            result = expect(sampleCleared=count, **({'reefScore0': 100} if tall else {'reefScore1': 100}))
             if damage:
                 assert result['reefScore0'] == 96, result
                 capture(prefix + 'damaged')
             steps.append(dict(index=index, slot=slot, cell=aimed['sampleHit'],
                               side=aimed['sampleFace'], preview=removed, total=count,
-                              scores=[result['reefScore0'], result['reefScore1']]))
+                              scores=[result['reefScore' + str(n)] for n in range(len(seeds))]))
             (qa / 'recovery-steps.json').write_text(json.dumps(steps, indent=2))
+            if tall and turn == 1:
+                pack()
         else:
             raise AssertionError('Reached the 300-stroke limit on find ' + str(index))
-        if index == 0:
+        if not tall and index == 0:
             expect(reefLive=True, reefClaim0=True, reefClaim1=False, reefReady1=False)
-            key(3)
-            command('sizes_rest')
-            expect(reefSelected=3, sampleMaterial='ROCK')
-            time.sleep(.6)
-            process('xdotool', 'keydown', 'Shift_L')
-            try:
-                expect(sampleSneak=True, sampleMaterial='ROCK')
-                time.sleep(.35)
-                use()
-                expect(reefLive=False, sampleHeld=True)
-            finally:
-                process('xdotool', 'keyup', 'Shift_L')
-            command('sizes_massive')
-            expect(sampleFloor=True, sampleHeld=True, sampleSneak=False)
-            capture(prefix + 'packed')
-            use()
-            expect(sampleWidth=48, sampleHeld=False, sampleCleared=count, reefClaim0=True,
-                   reefClaim1=False, reefSeed0=seeds[0], reefSeed1=seeds[1],
-                   reefScore0=96, reefScore1=100)
-            command('sizes_eye')
-            clean('replaced')
-    expect(reefLive=False, reefReceipt=1)
+            pack()
+    expect(reefLive=False, reefReceipt=len(seeds) - 1)
     (qa / 'result.json').write_text(json.dumps({
         'scope': shell + '-recovery', 'pass': True, 'assisted_camera': True,
         'strokes': len(steps), 'cells': count, 'finds': receipts,

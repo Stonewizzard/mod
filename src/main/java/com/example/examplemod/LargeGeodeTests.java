@@ -164,6 +164,7 @@ public final class LargeGeodeTests extends GameTestInstance {
         && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
             new AABB(origin).inflate(3), e -> e.getItem().is(item)).isEmpty(),
         "Creative can clear any section with no free drop");
+    TallGeodeTests.run(h, origin);
     PhysicalGeodeTests.run(h, origin);
     h.succeed();
   }

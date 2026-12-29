@@ -23,25 +23,32 @@ final class SpecimenShape extends VoxelShape {
   }
 
   SpecimenShape(SpecimenVolume volume) {
-    this(volume, 1, 0);
+    this(volume, 1, 1, 0);
   }
 
-  SpecimenShape(SpecimenVolume volume, int n, int section) {
-    super(bits(volume, n, section));
-    int rows = volume.width() == SIZE ? volume.height() : SIZE;
+  // v1 shell overlays compress their extra rows into the original cube. A physical bed
+  // always has sixteen real world pixels per owned block, including the Tall upper cell.
+  private static int rows(SpecimenVolume volume, int n, int high) {
+    return n == high && volume.width() == SIZE ? volume.height() : SIZE;
+  }
+
+  SpecimenShape(SpecimenVolume volume, int n, int high, int section) {
+    super(bits(volume, n, high, section));
+    int rows = rows(volume, n, high);
     vertical = rows == SIZE ? GRID : coordinates(rows);
   }
 
-  private static BitSetDiscreteVoxelShape bits(SpecimenVolume volume, int n, int section) {
-    int h = volume.width() == SIZE ? volume.height() : SIZE;
+  private static BitSetDiscreteVoxelShape bits(SpecimenVolume volume, int n, int high, int section) {
+    int h = rows(volume, n, high);
     var grid = new BitSetDiscreteVoxelShape(SIZE, h, SIZE);
     int ox = section % n * SIZE, oy = section / (n * n) * h, oz = section / n % n * SIZE;
     int scale = n * SIZE / volume.width();
+    int vertical = high * h / volume.height();
     // Only this block's pixels. Never scan the whole specimen to answer a local collision query.
     for (int y = 0; y < h; y++)
       for (int z = 0; z < SIZE; z++)
         for (int x = 0; x < SIZE; x++) {
-          int cell = volume.at((ox + x) / scale, (oy + y) / scale, (oz + z) / scale);
+          int cell = volume.at((ox + x) / scale, (oy + y) / vertical, (oz + z) / scale);
           if (volume.material(cell) != Material.AIR) grid.fill(x, y, z);
         }
     return grid;
@@ -63,11 +70,12 @@ final class SpecimenShape extends VoxelShape {
   }
 
   static int target(SpecimenVolume volume, BlockHitResult hit) {
-    return target(volume, hit, hit.getBlockPos(), 1);
+    return target(volume, hit, hit.getBlockPos(), 1, 1);
   }
 
-  static int target(SpecimenVolume volume, BlockHitResult hit, BlockPos from, int span) {
-    var p = hit.getLocation().subtract(Vec3.atLowerCornerOf(from)).scale(1.0 / span);
+  static int target(SpecimenVolume volume, BlockHitResult hit, BlockPos from, int span, int high) {
+    var p = hit.getLocation().subtract(Vec3.atLowerCornerOf(from))
+        .multiply(1.0 / span, 1.0 / high, 1.0 / span);
     var d = hit.getDirection();
     int x = coordinate(p.x, d.getStepX(), volume.width());
     int y = coordinate(p.y, d.getStepY(), volume.height());

@@ -26,6 +26,7 @@ final class SpecimenVisualQa {
   private static volatile boolean recovery;
   private static volatile boolean legacy;
   private static volatile boolean moon;
+  private static volatile boolean tall;
   private static volatile boolean awarded;
   private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
@@ -166,11 +167,13 @@ final class SpecimenVisualQa {
   private static void sizes(ServerPlayer p, String action) {
     boolean legacySetup = action.equals("sizes_legacy") || action.equals("sizes_legacy_bronze");
     boolean moonSetup = action.equals("sizes_moonstone") || action.equals("sizes_moon_recover");
-    if (legacySetup || moonSetup || action.equals("sizes_setup") || action.equals("sizes_reef")
+    boolean tallSetup = action.equals("sizes_stormglass");
+    if (legacySetup || moonSetup || tallSetup || action.equals("sizes_setup") || action.equals("sizes_reef")
         || action.equals("sizes_recover")) {
       legacy = legacySetup;
       moon = moonSetup;
-      recovery = action.equals("sizes_recover") || action.equals("sizes_moon_recover");
+      tall = tallSetup;
+      recovery = tall || action.equals("sizes_recover") || action.equals("sizes_moon_recover");
       turn = inspected = 0;
       aim = OUTSIDE;
       sizes = p.blockPosition().above(5);
@@ -187,7 +190,8 @@ final class SpecimenVisualQa {
           inv.setItem(i, LegacyTipFixture.exposed(poses[i % 3], i < 3 && action.equals("sizes_legacy")));
       } else if (moon || action.equals("sizes_reef") || recovery) {
         if (recovery) {
-          inv.setItem(0, moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3));
+          inv.setItem(0, tall ? RegionalStudies.tallStormglass()
+              : moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3));
           inv.setItem(1, new ItemStack(Items.BRUSH));
         } else for (int n = 1; n <= 3; n++)
           inv.setItem(n - 1, moon ? RegionalStudies.moonstone(n) : RegionalStudies.reef(n));
@@ -243,7 +247,7 @@ final class SpecimenVisualQa {
       if (be == null) throw new IllegalStateException("Missing live recovery fixture");
       int index = action.endsWith("0") ? 0 : 1;
       var step = (inspected & (1 << index)) == 0 ? PhysicalGeodeRoute.lens(be.volume(), index) : null;
-      if (step == null) step = PhysicalGeodeRoute.next(be.volume(), index, index == 0);
+      if (step == null) step = PhysicalGeodeRoute.next(be.volume(), index, index == 0 && !tall);
       else inspected |= 1 << index;
       if (step == null) throw new IllegalStateException("No route to find " + index);
       int i = step.cell();
@@ -283,7 +287,17 @@ final class SpecimenVisualQa {
       var v = be.volume();
       int n = be.span();
       var origin = Vec3.atLowerCornerOf(at);
-      var center = origin.add(.5 * n, .45 * n, .5 * n);
+      var center = origin.add(.5 * n, .45 * be.blocksHigh(), .5 * n);
+      if (tall) {
+        var eye = switch (action) {
+          case "sizes_side" -> origin.add(2.15, 1.15, -.7);
+          case "sizes_back" -> origin.add(-.43, 1.4, 2.25);
+          case "sizes_crown" -> origin.add(.15, 3.25, -.45);
+          default -> origin.add(.35, 1.62, -1.48);
+        };
+        RegionalVisualQa.look(p, eye, center);
+        return;
+      }
       if (action.equals("sizes_fan")) {
         for (int i = 0; i < v.limit(); i++) {
           if (!v.visibleFrom(i, Direction.NORTH)) continue;
@@ -377,9 +391,11 @@ final class SpecimenVisualQa {
       if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
         state.addProperty("sampleSpan", be.span());
         state.addProperty("sampleWidth", be.volume().width());
+        state.addProperty("sampleHeight", be.volume().height());
+        state.addProperty("sampleHigh", be.blocksHigh());
         state.addProperty("sampleFinds", be.volume().findCount());
-        if (recovery && be.volume().findCount() == 2) {
-          for (int n = 0; n < 2; n++) {
+        if (recovery) {
+          for (int n = 0; n < be.volume().findCount(); n++) {
             state.addProperty("reefScore" + n, be.volume().score(n));
             state.addProperty("reefClaim" + n, be.volume().claimed(n));
             state.addProperty("reefReady" + n, be.volume().ready(n));

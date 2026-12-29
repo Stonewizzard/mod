@@ -449,7 +449,7 @@ def run():
         return legacy_tips.run(QA, process, command, expect, capture, wait_for,
                                controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
     if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review','reef-controls',
-                                          'moonstone','moonstone-recovery','moonstone-review'):
+                                          'moonstone','moonstone-recovery','moonstone-review','stormglass-recovery'):
         import reef
         scope=os.environ['CLIENT_QA_SCOPE']
         shell=scope.split('-')[0]
