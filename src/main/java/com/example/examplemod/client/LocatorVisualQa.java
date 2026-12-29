@@ -18,13 +18,21 @@ final class LocatorVisualQa {
     if (action.equals("lab_locator")) {
       at = imager.south().east();
       player.level().setBlockAndUpdate(at.below(), Blocks.POLISHED_TUFF.defaultBlockState());
-      look(player, 2.6, 1.75, .5, .5, 0, .5);
+      // Compare hand silhouettes against plain masonry, clear of the neighboring microscope.
+      look(player, -4.5, .95, -3.5, -4.5, -.5, -.2);
       return;
     }
     if (at == null) return;
     switch (action) {
+      case "lab_install" -> look(player, 2.6, 1.75, .5, .5, 0, .5);
       case "lab_switch" -> look(player, 1.9, .85, .5, .5, .54, .5);
-      case "lab_sight" -> look(player, 1.7, 1.8, 1.85, 0, .65, .5);
+      case "lab_sight" -> look(player, 1.9, 1.25, 1.48, .31, .53, .5);
+      case "lab_angle" -> {
+        var unit = (SurfaceLocatorBlockEntity) player.level().getBlockEntity(at);
+        if (unit == null || unit.mark() == null) return;
+        var point = Vec3.atLowerCornerOf(at).add(unit.mark().local());
+        RegionalVisualQa.look(player, point.add(.48, 1.05, 1.3), point.add(.25, 0, .08));
+      }
       case "lab_cover" -> {
         var eye = player.getEyePosition();
         var above = new Vec3(eye.x, at.getY()+4.2, eye.z);
@@ -32,7 +40,7 @@ final class LocatorVisualQa {
         player.level().setBlockAndUpdate(at.west().above(), Blocks.GLASS.defaultBlockState());
       }
       case "lab_uncover" -> player.level().removeBlock(at.west().above(), false);
-      case "lab_bench" -> look(player, 2.4, 2.4, 2.5, 0, .4, -.15);
+      case "lab_bench" -> look(player, 1.55, 2.85, -3.08, .28, .47, -.2);
     }
   }
 

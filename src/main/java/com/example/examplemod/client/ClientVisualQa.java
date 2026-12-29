@@ -44,7 +44,7 @@ public final class ClientVisualQa {
                         case "operator_items" -> minecraft.options.operatorItemsTab().set(command.get("enabled").getAsBoolean());
                         case "lab_fixture","lab_panel","lab_key","lab_place","lab_detail","lab_rail","lab_overview","lab_brush","lab_pickup","lab_shade",
                              "lab_scope","lab_mixed","lab_left","lab_right","lab_pair","lab_room","lab_take","lab_take_right",
-                             "lab_locator","lab_switch","lab_sight","lab_cover","lab_uncover","lab_bench" -> {
+                             "lab_locator","lab_install","lab_switch","lab_sight","lab_angle","lab_cover","lab_uncover","lab_bench" -> {
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

@@ -135,18 +135,21 @@ public final class SurfaceLocatorRenderer
       p.translate(point.x, point.y, point.z);
       p.rotateDegrees(Axis.YP, heading(mark.face()));
       p.rotateDegrees(Axis.XP, 90 * mark.face().getStepY());
-      float step = mark.edge() * 16;
-      p.scale(step, step, step);
-      collector.submitCustomGeometry(p, type, (pose, out) -> {
-        var m = new LabOptics(pose, out, light);
-        for (int i = 0; i < 4; i++) {
-          float x = i % 2 == 0 ? -.49F : .14F, y = i < 2 ? -.49F : .14F;
-          float a = i % 2 == 0 ? x+.04F : x+.16F, b = i < 2 ? y+.04F : y+.16F;
-          m.panel(0x001326, x, y, -.012F, x+.35F, y+.35F);
-          m.panel(0x78fff7, x+.04F, b, -.018F, x+.31F, b+.15F);
-          m.panel(0xe9ffff, a, y+.04F, -.02F, a+.15F, y+.31F);
-        }
-      });
+      // Four inward tips meet the corners of the measured face. Their arms stay
+      // outside the crosshair and keep the same thickness on enlarged legacy grids.
+      float corner = mark.edge() * 8;
+      for (int i = 0; i < 4; i++) {
+        collector.submitCustomGeometry(p, type, (pose, out) -> {
+          var m = new LabOptics(pose, out, light);
+          float a = corner-.045F, b = corner+.35F, end = corner+.91F;
+          m.panel(0x061327, a, a, -.014F, b, end);
+          m.panel(0x061327, b, a, -.014F, end, b);
+          m.panel(0x50ffec, a+.08F, a+.08F, -.02F, b-.08F, end-.08F);
+          m.panel(0x50ffec, b-.08F, a+.08F, -.02F, end-.08F, b-.08F);
+          m.panel(0xf0ffff, a+.08F, a+.08F, -.025F, b-.08F, b-.08F);
+        });
+        p.rotateDegrees(Axis.ZP, 90);
+      }
     }
     p.popPose();
   }

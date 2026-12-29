@@ -27,6 +27,7 @@ final class LabVisualQa {
         var block = Math.abs(x) == 3 ? (y == 1 ? Blocks.SEA_LANTERN : Blocks.DEEPSLATE_TILES)
             : y == 0 ? Blocks.POLISHED_TUFF : Blocks.SMOOTH_STONE;
         level.setBlockAndUpdate(pos.offset(x, y, 5), block.defaultBlockState());
+        level.setBlockAndUpdate(pos.offset(x, y, -6), block.defaultBlockState());
       }
     }
     for (int z = -6; z < 5; z++) for (int y = -1; y <= 5; y++) {
