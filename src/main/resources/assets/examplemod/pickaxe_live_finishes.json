@@ -1,7 +1,10 @@
 {
   "pickaxe_left_tip": [
     "examplemod:bronze",
-    "examplemod:molten_fissure"
+    "examplemod:molten_fissure",
+    "examplemod:nephrite_adze",
+    "examplemod:knapped_obsidian",
+    "examplemod:amber_fern"
   ],
   "pickaxe_head_bridge": [
     "examplemod:bronze",

@@ -10,6 +10,27 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/left_tip/molten_fissure"
         }
+      },
+      {
+        "when": "examplemod:nephrite_adze",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/nephrite_adze"
+        }
+      },
+      {
+        "when": "examplemod:knapped_obsidian",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/knapped_obsidian"
+        }
+      },
+      {
+        "when": "examplemod:amber_fern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/amber_fern"
+        }
       }
     ],
     "fallback": {

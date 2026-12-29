@@ -41,6 +41,18 @@
     {
       "id": "examplemod:pinned_clevis",
       "description": "A brass cross-pin seats in two iron jaws. One toe is upset to hold the shaft."
+    },
+    {
+      "id": "examplemod:nephrite_adze",
+      "description": "A stepped celadon bevel, a dark shoulder and a pegged brass shoe."
+    },
+    {
+      "id": "examplemod:knapped_obsidian",
+      "description": "A long fracture along a knapped glass edge, held by crossed rawhide."
+    },
+    {
+      "id": "examplemod:amber_fern",
+      "description": "An old sprig in a golden amber inlay. A sharpened iron spine takes the blow."
     }
   ],
   "editions": [
@@ -70,6 +82,26 @@
     {
       "left_tip": [
         "examplemod:molten_fissure"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron"
+      ],
+      "handle": [
+        "examplemod:antler"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure",
+        "examplemod:nephrite_adze",
+        "examplemod:knapped_obsidian",
+        "examplemod:amber_fern"
       ],
       "right_tip": [
         "examplemod:ice_shard"
