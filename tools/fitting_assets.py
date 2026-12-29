@@ -76,6 +76,18 @@ def model(name):
     return {'type': 'minecraft:model', 'model': 'examplemod:item/' + name}
 
 
+def fitted_model(name):
+    # At GUI scale 3 a 32px layer spans 48px. Some display pixels land exactly
+    # on a texel boundary, where two atlas regions can both round to air.
+    # Move every fitted layer by the same hundredth of a model unit. This
+    # resolves ties without changing the native 32px or smallest 16px samples.
+    return {
+        'parent': 'minecraft:item/handheld',
+        'textures': {'layer0': 'examplemod:item/' + name},
+        'display': {'gui': {'translation': [-0.01, 0.01, 0]}},
+    }
+
+
 def exports(original, *, preview=False, review_catalog=None):
     """Yield game paths relative to assets/examplemod and their JSON or texture data."""
     parts = dict(layers(original))
@@ -86,9 +98,7 @@ def exports(original, *, preview=False, review_catalog=None):
         for finish, tile in zip(('ancient', 'forged'), pair):
             name = f'fittings/{finish}_{slot}'
             yield f'textures/item/{name}.png', tile
-            yield f'models/item/{name}.json', {
-                'parent': 'minecraft:item/handheld', 'textures': {'layer0': 'examplemod:item/' + name}
-            }
+            yield f'models/item/{name}.json', fitted_model(name)
             names.append(model(name))
         choices.append({'type': 'minecraft:condition', 'property': 'minecraft:custom_model_data',
                         'index': index, 'on_true': names[1], 'on_false': names[0]})

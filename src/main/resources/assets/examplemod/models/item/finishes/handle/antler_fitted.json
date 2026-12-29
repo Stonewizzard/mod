@@ -2,5 +2,14 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "examplemod:item/finishes/handle/antler_fitted"
+  },
+  "display": {
+    "gui": {
+      "translation": [
+        -0.01,
+        0.01,
+        0
+      ]
+    }
   }
 }

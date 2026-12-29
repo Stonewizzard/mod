@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from finish_item_assets import holes, opaque, pixels, regions
-from fitting_assets import SLOTS, TOOL, layers, model
+from fitting_assets import SLOTS, TOOL, fitted_model, layers, model
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tools/asset_sources/pickaxe-finishes'
@@ -257,7 +257,7 @@ def read_catalog(original, *, proposals=()):
     return catalog
 
 
-def sprite(path, frames, animation, parent):
+def sprite(path, frames, animation, *, fitted):
     data = Image.new('RGBA', (32, 32 * len(frames)))
     for index, frame in enumerate(frames):
         data.paste(frame, (0, index * 32))
@@ -265,8 +265,8 @@ def sprite(path, frames, animation, parent):
     yield name, data
     if animation:
         yield name + '.mcmeta', {'animation': animation}
-    yield f'models/item/{path}.json', {
-        'parent': 'minecraft:item/' + parent,
+    yield f'models/item/{path}.json', fitted_model(path) if fitted else {
+        'parent': 'minecraft:item/generated',
         'textures': {'layer0': 'examplemod:item/' + path},
     }
 
@@ -334,8 +334,8 @@ def exports(original, choices, *, preview=False, review_catalog=None):
         loose, fitted = [], []
         for design in designs[1:]:
             path = f'finishes/{slot}/{design.path}'
-            yield from sprite(path, design.loose, design.animation, 'generated')
-            yield from sprite(path + '_fitted', design.fitted, design.animation, 'handheld')
+            yield from sprite(path, design.loose, design.animation, fitted=False)
+            yield from sprite(path + '_fitted', design.fitted, design.animation, fitted=True)
             loose.append({'when': design.id, 'model': model(path)})
             fitted.append({'when': design.id, 'model': model(path + '_fitted')})
         yield f'items/{item}.json', {'model': select(0, model(item), loose)}

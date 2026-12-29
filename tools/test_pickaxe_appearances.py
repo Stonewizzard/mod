@@ -51,6 +51,21 @@ class Appearances(unittest.TestCase):
                     self.assertTrue((ASSETS / f'models/{path}.json').is_file())
                     self.assertTrue((ASSETS / f'textures/{path}.png').is_file())
 
+    def test_gui_offset_matches_across_layers_and_excludes_loose_items(self):
+        resources = dict(fitting_exports(self.original))
+        gui_only = {'gui': {'translation': [-0.01, 0.01, 0]}}
+        for slot, designs in self.parts.items():
+            layers = [f'fittings/{material}_{slot}' for material in ('ancient', 'forged')]
+            for design in designs[1:]:
+                loose = f'finishes/{slot}/{design.path}'
+                self.assertNotIn('display', resources[f'models/item/{loose}.json'])
+                layers.append(loose + '_fitted')
+            for layer in layers:
+                model = resources[f'models/item/{layer}.json']
+                self.assertEqual(model['parent'], 'minecraft:item/handheld')
+                self.assertEqual(model['textures'], {'layer0': 'examplemod:item/' + layer})
+                self.assertEqual(model.get('display'), gui_only, layer)
+
     def test_bounded_gallery_reports_every_unseen_design(self):
         from client_qa.appearances import BRONZE, PARTS, gallery_plan
 
