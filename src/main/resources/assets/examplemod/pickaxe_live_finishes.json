@@ -4,7 +4,8 @@
     "examplemod:molten_fissure",
     "examplemod:nephrite_adze",
     "examplemod:knapped_obsidian",
-    "examplemod:amber_fern"
+    "examplemod:amber_fern",
+    "examplemod:survey_hammer"
   ],
   "pickaxe_head_bridge": [
     "examplemod:bronze",

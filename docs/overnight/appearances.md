@@ -6,15 +6,15 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
-| Ancient Pickaxe Left Tip | 5 | Survey Hammer |
+| Ancient Pickaxe Left Tip | 6 | None |
 | Ancient Pickaxe Head Bridge | 3 | None |
 | Ancient Pickaxe Right Tip | 4 | None |
 | Ancient Tool Connector | 3 | None |
 | Ancient Tool Handle | 3 | None |
 
-Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. The thirteen new appearances allow 540 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. The fourteen new appearances allow 648 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
-To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has five equally likely choices on the left, four on the right, and three each for the handle, connector and bridge. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has six equally likely choices on the left, four on the right, and three each for the handle, connector and bridge. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
 
 ### Check the Reconstruction Table preview
 
@@ -94,7 +94,11 @@ In the separate `coord/gallery-19/build/client-qa/captures/` test, compare each 
 
 Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. The isolated tusk trial exercised it against all six current left silhouettes in 1,024 layouts and 24 assisted replays. These checks cover space and access. They cannot approve art.
 
-The separate **Survey Hammer** left-tip study is held outside the catalog. R1 and R6 flared into axe-like cutting edges. R10 still had a bright, sharp lip. R13 shortens the poll and shows a separate striking plane, a dark heel and a brass collar. Check the fitted weight beside a Jasper Chisel and the exposed face in the physical study before deciding.
+The **Survey Hammer** left tip (`examplemod:survey_hammer`) passed at R13. R1 and R6 flared into axe-like cutting edges. R10 still had a bright, sharp lip. R13 shortens the poll and shows a separate striking plane, a dark heel and a brass collar. Beside the long turquoise original it reads as a short counterweight. It is lighter than the broad Jasper Chisel but the square working face stays clear. At cave light 5 the underside recedes into shadow while the chamfer catches light. Both reviewers approved the exact loose and fitted pair at hash `db213996`.
+
+Compare `qa-survey/build/client-qa/captures/fixture-frames-survey_hammer.png` with `fixture-quartz-survey_hammer.png`. From left to right the blade faces the bronze original, Jasper Chisel, then Jasper on Wedged Iron. The mixed inventory shows all 20 bridge and right-tip combinations including forged iron. The rotating drop at 261.2–263 seconds shows the square impact plane on both sides. The crosshair covers part of the shank. See `survey-motion/` for the recording crops.
+
+In `coord/gallery-28/build/client-qa/captures/`, open the two `gallery-survey_hammer-*-pair.png` views and the corresponding detail stills. The staged study used simulated excavation. At seed 661 the square face is nearly horizontal. At seed 126 it tilts and the two bright corners look like small studs in the close-up. Both remain attached to the bevel. The squared steel body and brass ring read clearly at working distance in both poses.
 
 ### Second hardware studies
 
@@ -224,5 +228,9 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 11:23 • The standalone edition 7 build passed all 38 field and equipment GameTests, 24 focused tests and all four asset checks. The jar matched all eleven approved additions. Its four compiled screen and nested classes matched the native preview trial byte for byte. The experimental fixture and held artwork were absent. The proposed short hammer face separately passed 672 reach checks and 52 assisted routes in the earlier geometry harness.
 - 11:46 • The disposable hardware client passed real Creative grabs, six verified mounted stacks, a Survival forge, a mined stone and a refit. All 33 hand stills had 5–19 settled frames. Nine were in a cave with block light 5 and no skylight.
 - 11:49 • Edition 8 adds Bound Saddle R21 and Split Collet R15. All 24 focused tests, four asset checks and independent source archive verification passed for thirteen approved additions. Editions 1–7 are unchanged. All eight new models and sprites match their native trials byte for byte.
+- 12:02 • The provisional hammer client passed real Creative pulls, 25 settled hand captures including seven cave poses, three mounted tools, Survival forging, assembly, a mined stone and refitting. All 20,480 fixed inventory samples matched the source. The same separate inventory hairline occurred at 22 boundary pixels across seven slots.
+- 12:18 • A disposable edition 8 client compared the original fitted models with three GUI sampling changes. Original GUI scale 3 showed 63 unexpected background pixels in 15 of 46 slots in this run. Offsetting the model by −0.01 horizontally and +0.01 vertically removed all those seams while preserving the samples at GUI 1 and 2. These are native software-rendered fixture results. The edition 9 artwork checkpoint retains the original models.
+- 12:22 • Both reviewers passed Survey Hammer R13 after checking the staged paired study in both orientations. A source-only check of all 2,240 assemblies including forged components found one connected tool and no enclosed gaps at 32 × 32.
+- 12:23 • Edition 9 passed 24 focused tests, four asset guardrails and the independent resource archive check for exactly 14 additions. Editions 1–8 and the original GUI models are intact. The hammer models, textures, selectors and native pixels match the two game trials. Reimporting all fourteen pairs in order reproduced the 99 generated resources, including every frame and native tip pixel.
 
-Next, inspect the short hammer poll with bronze and Jasper Chisel, including both in-ground projections. Compare the inventory joint at multiple GUI scales in a separate trial.
+Next, test the separate inventory adjustment with the complete nine-edition catalog. Preserve an independently tested copy with the original GUI behavior.
