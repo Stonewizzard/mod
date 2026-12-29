@@ -40,6 +40,7 @@ final class PhysicalGeodeTests {
         var v = PhysicalStudy.fresh(original);
         check(h, v != null && v.width() == span * SIZE && v.height() == v.width()
             && v.findCount() == (span == 3 ? 2 : 1), "No missing or shrunken finds at " + span + "/" + seed);
+        if (span == 3) independentAccess(h, v);
         var pose = v.physical.layout.transform(0);
         orientations.add(pose.yaw());
         depths.add((int) pose.y());
@@ -75,7 +76,67 @@ final class PhysicalGeodeTests {
       check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4 && lobes.size() == 2),
           "Continuous angles, depth variation and both lobe assignments");
     }
+    replay(h, -7357878469717541867L);
+    replay(h, -8986734073740359717L);
     for (int first = 0; first < 2; first++) recover(h, origin, first);
+  }
+
+  /** A ray may cross stone and this site's own sand. Another site's sand counts as a wall. */
+  private static void independentAccess(GameTestHelper h, SpecimenVolume v) {
+    var layout = v.physical.layout;
+    for (int i = 0; i < v.limit(); i++) {
+      int owner = layout.owner(i);
+      if (owner < 0 || !layout.cover.get(i)) continue;
+      boolean open = false;
+      for (var side : APPROACH) {
+        int j = v.adjacent(i, side);
+        while (j >= 0 && v.findAt(j) < 0 && (layout.owner(j) < 0 || layout.owner(j) == owner))
+          j = v.adjacent(j, side);
+        if (j == OUTSIDE) {
+          open = true;
+          break;
+        }
+      }
+      check(h, open, "A grain must never require opening the neighboring find");
+    }
+  }
+
+  private static void identical(GameTestHelper h, SpecimenVolume v, SpecimenVolume copy) {
+    check(h, copy.physical != null && copy.physical.layout.cover.equals(v.physical.layout.cover)
+        && java.util.Arrays.equals(v.cuts(), copy.cuts()), "Identical bed, pockets and cuts");
+    for (int n = 0; n < v.findCount(); n++)
+      check(h, v.physical.seed(n) == copy.physical.seed(n)
+          && v.physical.layout.transform(n).equals(copy.physical.layout.transform(n))
+          && v.claimed(n) == copy.claimed(n) && v.score(n) == copy.score(n)
+          && v.grains(n) == copy.grains(n), "Identity, pose and payment survive the round trip");
+    for (int i = 0; i < v.limit(); i++)
+      check(h, v.material(i) == copy.material(i)
+          && v.physical.layout.owner(i) == copy.physical.layout.owner(i),
+          "Every address retains its original material and owner");
+  }
+
+  private static void replay(GameTestHelper h, long seed) {
+    var sample = GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), 3);
+    var v = PhysicalStudy.fresh(sample);
+    independentAccess(h, v);
+    identical(h, v, PhysicalStudy.fresh(sample.copy()));
+    var packed = sample.copy();
+    SpecimenBlockEntity.write(packed, v);
+    identical(h, v, SpecimenBlockEntity.read(packed));
+    var opened = open(h, v, 0);
+    for (int first = 0; first < 2; first++) {
+      var free = uncover(h, opened, first, first == 0);
+      int other = 1 - first;
+      check(h, free.volume.grains(other) == opened.volume.grains(other),
+          "The first piece can be freed without brushing the other");
+      var claimed = free.volume.claim(first);
+      SpecimenBlockEntity.write(packed, claimed, free.strokes);
+      var restored = SpecimenBlockEntity.read(packed);
+      identical(h, claimed, restored);
+      var last = uncover(h, new Route(restored, free.strokes), other, other == 0).volume;
+      check(h, last.ready(other) && last.claimed(first) && last.score(0) == 96 && last.score(1) == 100,
+          "Both native seeds remain payable in either order");
+    }
   }
 
   private static void legacyProfiles(GameTestHelper h) {

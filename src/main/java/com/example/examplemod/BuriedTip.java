@@ -144,14 +144,18 @@ final class BuriedTip {
     return tip;
   }
 
-  /** A hollow beneath the blade with no straight approach must never gate collection. */
+  /**
+   * A hollow must never gate collection. A path through the other tip's sand is not independent.
+   * Ordinary rock and the current tip's own dust can be worked away from this side.
+   */
   void ventPockets(StudyGrid grid, byte[] labels, BitSet cover) {
     for (int i = dust.nextSetBit(0); i >= 0; i = dust.nextSetBit(i + 1)) {
+      byte sand = labels[i];
       boolean open = false;
       for (var side : SIDES) {
         if (side == Direction.DOWN) continue;
         int j = i;
-        while (j >= 0 && labels[j] <= 0)
+        while (j >= 0 && (labels[j] == 0 || labels[j] == sand))
           j = grid.at(x(j) + side.getStepX(), y(j) + side.getStepY(), z(j) + side.getStepZ());
         if (j < 0) {
           open = true;
