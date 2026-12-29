@@ -75,7 +75,8 @@ public final class SpecimenRenderer
     var volume = be.volume();
     var rock = new ArrayList<Face>();
     var detail = new ArrayList<Face>();
-    for (int i = 0; i < volume.limit(); i++) {
+    var cells = volume.meshCandidates();
+    for (int i = cells.nextSetBit(0); i >= 0; i = cells.nextSetBit(i + 1)) {
       var material = volume.material(i);
       if (material == Material.AIR) continue;
       for (var d : SIDES)

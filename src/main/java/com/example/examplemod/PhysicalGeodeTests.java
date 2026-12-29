@@ -55,6 +55,8 @@ final class PhysicalGeodeTests {
         check(h, restored.physical != null && restored.physical.layout.transform(0).equals(pose)
             && restored.physical.seed(0) == seed, "No new pose or seed on load");
         if (seed == 0) {
+          surface(h, v);
+          surface(h, new SpecimenVolume(v.physical, (BitSet) v.physical.layout.cover.clone()));
           var sizes = new int[v.findCount()];
           for (int i = 0; i < v.limit(); i++) {
             check(h, v.material(i) == restored.material(i), "Stable world geometry on reload");
@@ -74,7 +76,9 @@ final class PhysicalGeodeTests {
           var route = open(h, v, 0);
           check(h, route.volume.remaining() > previous, "Larger bed requires more excavation");
           previous = route.volume.remaining();
+          surface(h, route.volume);
           var ready = uncover(h, route, 0, false);
+          surface(h, ready.volume);
           check(h, ready.volume.ready(0) && ready.volume.score(0) == 100, "Safe top-and-side route");
         }
       }
@@ -122,6 +126,22 @@ final class PhysicalGeodeTests {
         }
       }
       check(h, cells.isEmpty(), "Diagonal chip detached from the rest of the tip");
+    }
+  }
+
+  /** A mesh may skip only cells with no exposed face. Compare the filtered set against
+   * the original exhaustive scan at each critical state, including a freshly emptied void. */
+  static void surface(GameTestHelper h, SpecimenVolume v) {
+    var mask = v.meshCandidates();
+    var returned = v.meshCandidates();
+    returned.clear();
+    check(h, !mask.isEmpty() && mask.length() <= v.limit() && mask.equals(v.meshCandidates()),
+        "Drawing a mesh cannot mutate the formation");
+    var directions = Direction.values();
+    for (int i = 0; i < v.limit(); i++) {
+      if (mask.get(i) || v.material(i) == Material.AIR) continue;
+      for (var side : directions)
+        if (v.exposed(i, side)) throw h.assertionException("Missing visible face " + side + " at " + i);
     }
   }
 
@@ -336,6 +356,7 @@ final class PhysicalGeodeTests {
           if ((color >>> 24) != 0) palette.add(color & 0xffffff);
         }
       var original = SpecimenBlockEntity.read(sample);
+      surface(h, original);
       var seen = new HashSet<Integer>();
       boolean edgeDiffers = false;
       for (int i = 0; i < CELLS; i++) {
@@ -523,6 +544,7 @@ final class PhysicalGeodeTests {
       reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(1).getCompoundOrEmpty("Seal")
           .getCompoundOrEmpty(SpecimenBlockEntity.KEY).putInt("Version", 2));
     }
+    surface(h, be.volume());
     var firstHit = aim(h, be, p, moon ? -3 : -2);
     int pixel = be.target(firstHit);
     var release = be.volume().preview(pixel, firstHit.getDirection(), moon ? Tool.HAMMER : Tool.BRUSH).cells();
@@ -552,6 +574,7 @@ final class PhysicalGeodeTests {
       check(h, restored != null && ItemStack.matches(restored.packed(), stack)
           && restored.volume().ready(n) && restored.findSeed(n) == seeds[n]
           && (j > 0 || !restored.volume().ready(1 - n)), "Save one exposed, one still buried");
+      surface(h, be.volume());
       var click = aim(h, be, p, n);
       var stale = aim(h, be, q, n);
       be.interact(p, MAIN_HAND, click);
@@ -571,6 +594,7 @@ final class PhysicalGeodeTests {
             && be.volume().findAt(be.target(click)) < 0, "No claimed geometry or cross-damage");
         reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(n)
             .putBoolean("Claimed", false));
+        surface(h, be.volume());
         var expected = be.packed();
         p.setShiftKeyDown(true);
         be.interact(p, MAIN_HAND, aim(h, be, p, -1));

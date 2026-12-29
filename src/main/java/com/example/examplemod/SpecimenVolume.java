@@ -401,6 +401,33 @@ public final class SpecimenVolume {
     return grid.height();
   }
 
+  /** Only an original boundary, a vent, a claimed cast or a cut can meet air. Adjacent
+   * candidates still need the usual per-face exposure test before they can be drawn. */
+  public BitSet meshCandidates() {
+    if (physical == null) {
+      var all = new BitSet(limit());
+      all.set(0, limit());
+      return all;
+    }
+    var bed = physical.layout.bed;
+    if (width() == SIZE || remaining() < cleared()) {
+      var remaining = (BitSet) bed.rock.clone();
+      remaining.andNot(removed);
+      return remaining;
+    }
+    var candidates = bed.boundary();
+    var openings = (BitSet) bed.rock.clone();
+    openings.andNot(physical.layout.cover);
+    openings.or(removed);
+    for (int i = openings.nextSetBit(0); i >= 0; i = openings.nextSetBit(i + 1))
+      for (var d : SIDES) {
+        int j = adjacent(i, d);
+        if (j >= 0) candidates.set(j);
+      }
+    candidates.andNot(removed);
+    return candidates;
+  }
+
   public int limit() {
     return grid.limit();
   }

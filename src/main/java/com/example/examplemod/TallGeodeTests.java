@@ -49,6 +49,7 @@ final class TallGeodeTests {
         "One survival item, two section states, one lower owner");
     var v = be.volume();
     PhysicalGeodeTests.connected(h, v);
+    PhysicalGeodeTests.surface(h, v);
     long seed = be.findSeed(0);
     // Real rays on both sides of the section seam. An adjacent stack has no owner here.
     for (int row = 15; row <= 16; row++) {
@@ -79,6 +80,7 @@ final class TallGeodeTests {
 
     check(h, !level.getBlockCollisions(p, contact).iterator().hasNext(),
         "Released glass leaves no stale upper collision");
+    PhysicalGeodeTests.surface(h, be.volume());
     var expected = be.packed();
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     p.setShiftKeyDown(true);

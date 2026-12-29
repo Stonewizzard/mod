@@ -19,6 +19,7 @@ abstract class PhysicalFormation {
   final int[] tint;
   final BitSet[] parts;
   final BitSet keys = new BitSet();
+  private BitSet boundary;
 
   PhysicalFormation(String kind, int span, int groups, Deposit deposit, List<GeodeShell> layers) {
     this(kind, span, span, groups, deposit, layers);
@@ -52,6 +53,24 @@ abstract class PhysicalFormation {
     if (LayeredGeode.MOONSTONE.recipe.equals(recipe)) return MoonstoneFormation.size(span);
     if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
     return null;
+  }
+
+  // A sealed formation starts with the same outer surface on every specimen. Its color,
+  // ownership and collision remain live lookups. Compute only the candidate cells once.
+  final synchronized BitSet boundary() {
+    if (boundary == null) {
+      var directions = Direction.values();
+      boundary = new BitSet(grid.limit());
+      for (int i = rock.nextSetBit(0); i >= 0; i = rock.nextSetBit(i + 1))
+        for (var d : directions) {
+          int j = grid.at(x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
+          if (j < 0 || !rock.get(j)) {
+            boundary.set(i);
+            break;
+          }
+        }
+    }
+    return (BitSet) boundary.clone();
   }
 
   final int surface(int x, int z) {
