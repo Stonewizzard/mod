@@ -460,12 +460,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
         || isRemoved()
         || server.getBlockEntity(worldPosition) != this
         || !player.isAlive()
-        || player.isSpectator()
-        || !accessible(server, player)) return;
+        || player.isSpectator()) return;
+    boolean incomplete = !accessible(server, player);
+    if (incomplete && (volume.physical == null
+        || !GeodeFootprint.of(getBlockState()).canPackIncomplete(server, worldPosition, player))) return;
     var held = player.getItemInHand(hand);
     var tool = Tool.of(ArchaeologyContent.role(held));
     int i = target(hit);
-    if (i == OUTSIDE) return;
+    if (i == OUTSIDE || incomplete && SpecimenBlock.study(server, hit.getBlockPos()) != this) return;
     // The native use packet carries a hit, never a set of pixels. Recheck sight against
     // current geometry in case another player just removed the selected ledge.
     var eye = player.getEyePosition();
@@ -478,6 +480,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
         || first.getLocation().distanceToSqr(hit.getLocation()) > 1e-6) return;
     if (volume.physical != null && (first.getDirection() != hit.getDirection() || target(first) != i))
       return;
+    if (incomplete && (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()
+        || !player.getOffhandItem().isEmpty())) {
+      AnvilWork.message(p, "Missing section • Sneak and use with both hands empty to pack");
+      return;
+    }
     if (tool == Tool.LENS) {
       AnvilWork.message(p, inspect(i, hit, true));
       return;

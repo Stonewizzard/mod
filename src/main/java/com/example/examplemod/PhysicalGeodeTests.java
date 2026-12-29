@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static com.example.examplemod.SpecimenVolume.*;
 import static net.minecraft.core.Direction.UP;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
+import static net.minecraft.world.InteractionHand.OFF_HAND;
 
 import java.util.BitSet;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -614,6 +616,48 @@ final class PhysicalGeodeTests {
     }
   }
 
+  /** Simulate a satellite replaced while its owner was unavailable. One claim is already paid. */
+  private static SpecimenBlockEntity recoverPartial(GameTestHelper h, SpecimenBlockEntity be,
+      ServerPlayer p, int ready) {
+    var level = h.getLevel();
+    var expected = be.packed();
+    var origin = be.getBlockPos();
+    var corner = origin.offset(2, 2, 2);
+    level.setBlock(corner, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    check(h, !be.accessible(level, p) && be.volume().ready(ready), "Missing section with one free tip");
+    be.interact(p, MAIN_HAND, aim(h, be, p, ready));
+    check(h, p.getMainHandItem().isEmpty() && level.getBlockEntity(origin) == be,
+        "No claim until the footprint is whole again");
+    var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+    p.setItemInHand(MAIN_HAND, drill);
+    var hit = aim(h, be, p, -1);
+    check(h, !corner.equals(hit.getBlockPos())
+        && be.volume().preview(be.target(hit), hit.getDirection(), Tool.DRILL).changes(),
+        "Reach good rock on a surviving section");
+    be.interact(p, MAIN_HAND, hit);
+    check(h, ItemStack.matches(expected, be.packed()) && drill.getDamageValue() == 0,
+        "No paid work on an incomplete formation");
+    p.setShiftKeyDown(true);
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    p.setItemInHand(OFF_HAND, drill);
+    be.interact(p, MAIN_HAND, aim(h, be, p, -1));
+    check(h, p.getMainHandItem().isEmpty() && level.getBlockEntity(origin) == be,
+        "A partial pack still requires both hands empty");
+    p.setItemInHand(OFF_HAND, ItemStack.EMPTY);
+    be.interact(p, MAIN_HAND, aim(h, be, p, -1));
+    p.setShiftKeyDown(false);
+    check(h, ItemStack.matches(expected, p.getMainHandItem()), "Recover only the current study");
+    for (var pos : BlockPos.betweenClosed(origin, corner))
+      check(h, pos.equals(corner) ? level.getBlockState(pos).is(Blocks.STONE)
+          : level.getBlockState(pos).isAir(), "Leave the replacement and clear only owned parts");
+    level.removeBlock(corner, false);
+    var restored = place(h, origin, p.getMainHandItem());
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    check(h, restored.accessible(level, p) && ItemStack.matches(expected, restored.packed()),
+        "The packed study can be completed after replacement");
+    return restored;
+  }
+
   private static void recover(GameTestHelper h, BlockPos origin, int first, boolean moon) {
     var level = h.getLevel();
     var p = h.makeMockServerPlayerInLevel();
@@ -679,6 +723,7 @@ final class PhysicalGeodeTests {
           && restored.volume().ready(n) && restored.findSeed(n) == seeds[n]
           && (j > 0 || !restored.volume().ready(1 - n)), "Save one exposed, one still buried");
       surface(h, be.volume());
+      if (first == 1 && j == 1) be = recoverPartial(h, be, p, n);
       var click = aim(h, be, p, n);
       var stale = aim(h, be, q, n);
       be.interact(p, MAIN_HAND, click);

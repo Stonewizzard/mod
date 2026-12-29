@@ -16,11 +16,13 @@ Drill through ordinary rock and brush pale sand. Red previews warn of damage. Ch
 
 **Use the exposed tip with both hands empty to lift it.** Sneak and use the study with empty hands to pack it instead. If the tip is hard to see, widen the opening with the drill. On a Massive Reef or Moonstone, try lifting one find, packing the other and setting it down elsewhere. Each has its own orientation, condition and payment. A normal Creative middle click on any visible section gives a fresh template.
 
+If a physical study reports a missing section, wait until the whole area loads. Sneak and use a surviving section with both hands empty. Place the packed study in clear space to continue. This requires the original owner at the lower northwest corner.
+
 The prototype gives Massive studies a left and a right pickaxe tip. The smaller shapes contain one left tip. This is a playtest selection. The standalone branch uses bronze artwork. Additional finishes come from the appearances branch. Existing single-find studies, regular Stormglass and other geodes keep their prior layouts. The archaeology table and its rewards stay independent.
 
 ## Verification
 
-- The Java 25 field server passed all 20 tests at `28ee0e25`. They include both claim orders, stale clicks, packing, block save and load, the earlier save format, and a deliberately stale placement record alongside a paid find.
+- The Java 25 field server passed all 20 tests with the partial recovery fix. They include both claim orders, stale clicks, packing, block save and load, an earlier save format and a deliberately stale placement record alongside a paid find. An extra temporary test removed a section while the owner was unloaded and verified one exact recovery after all four chunks reloaded.
 - The offline reach checks use assisted aim and known sand positions. Across 624 simulated studies they produced 1,008 intact lifts. The camera checks sampled a small range of angles around each post-opening contact. All 370 legal states in the separate shell check retained a face-connected path down to the floor.
 - On the native client a real jump reached the low Massive Reef ledge after the first ten paid contacts. The final eight opening hits worked from that landing. In a full replay from a previous natural seed, assisted aiming and movement between supported positions led to two intact pickups in 323 paid hits. The player never flew.
 
@@ -332,5 +334,23 @@ The real client placed this version in Survival, hammered the fork, packed from 
 - Exact dark-shape source SHA-256 `336d622975eff66521ebb89ab556cf2d6ba82fd5e63c2bf774c62385575dbe3f`. See `shard/dark/build/client-qa`, `shard/contrast.log`, `shard/dark-cues.log` and `ledger/dark-verified.log`.
 - The same geometry with the earlier mint face passed 3,072 layouts, 628,969 grain paths and 144 simulated standing recoveries. The color edit preserved its full 77-hit native route in a replay of seed `6072249134117855744`. See `shard/verified*.log` and `ledger/tint-verified.log`.
 - Sixteen additional simulations with the final palette used the surface search above. They reached all 16 intact lifts, with a median of 134 paid contacts. See `discover/palette.log`.
+
+### 11:55 UTC • Tested dark Tall and first-frame fix
+
+The offline Java 25 field server passed all 20 required tests at `12e1353c` in 2m30. The workshop material check, item sprite check, asset audit, two negative-control suites and Python QA compilation passed. See `field-stable.log` and `asset-stable.log`.
+
+### Removing a section while the owner is unloaded
+
+A disposable integrated Minecraft server placed three Massive geodes over the same four-chunk crossing at separate heights. It used ordinary full-chunk tickets to unload the neighbors and checked the available chunks before each action. With just the northwest chunk loaded, deleting the owner triggered vanilla neighbor loads and left no geode. With just the southeast chunk loaded, an administrative removal of a satellite left 26 sections and the original saved study. On reload the strict ownership check prevented the study from being worked or packed. A third untouched study stayed intact across the same transitions. See `shard/dark/build/client-qa/boundary.json`.
+
+A physical study with an intact owner and a missing section now permits one explicit recovery action. Wait until all chunks have loaded, then sneak and use a surviving section with both hands empty. Place the recovered stack in clear space. The study keeps all claims, condition and progress. Until then the broken formation rejects work and claims. The recovery check requires a real ray, permission across the original footprint and immediate availability of every chunk. The teardown only removes sections still owned by that study.
+
+The permanent field checks simulate a stone replacement after the player had claimed the right tip and exposed the left tip. They exercise claim and tool rejection, the empty-hand requirement, packing, retention of the unrelated stone and successful completion after replacement on both Massive formations.
+
+### 12:26 UTC • Four-chunk recovery confirmed
+
+The first dedicated-server exercise ran through its polling limit before the remote terrain had generated. The retry generated the empty crossing before placement, then changed tickets to keep all four chunks, just northwest, just southeast and finally all four. The new availability check refused to pack while adjacent chunks were unavailable and left those chunks unloaded. After the southeast section was removed and all chunks returned, a mock player targeted a surviving section with a real ray. Packing returned the exact study with no leftover sections or extra drop. The restored study and the untouched control both had 27 sections and matched their original saves.
+
+The offline field run passed all 20 required tests in 2m31 including setup. The three reviewed source files match the tested copies byte for byte. The extra remote-ticket helper and its invocation were isolated to that server. See `field-edge.log`, `field-retry.log` and `boundary/confirmed.log`.
 
 </details>

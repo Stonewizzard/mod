@@ -97,12 +97,26 @@ enum GeodeFootprint {
         new AABB(from).expandTowards(span - 1, high - 1, span - 1)));
   }
 
+  private static boolean available(ServerLevel level, BlockPos pos, Player player) {
+    return level.hasChunkAt(pos)
+        && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
+        && level.getWorldBorder().isWithinBounds(pos)
+        && (player == null || level.mayInteract(player, pos));
+  }
+
   boolean accessible(ServerLevel level, BlockPos from, Player player) {
     for (var pos : positions(from))
-      if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
-          || level.getBlockState(pos) != section(from, pos)
-          || player != null && !level.mayInteract(player, pos)) return false;
+      if (!available(level, pos, player) || level.getBlockState(pos) != section(from, pos)) return false;
     return true;
+  }
+
+  // A remote section can be replaced while its owner is unloaded. Never force a chunk
+  // for recovery, and require the normal permissions across the entire original footprint.
+  boolean canPackIncomplete(ServerLevel level, BlockPos from, Player player) {
+    if (this == SINGLE) return false;
+    for (var pos : positions(from))
+      if (!available(level, pos, player)) return false;
+    return level.getBlockState(from) == section(from, from);
   }
 
   static void fill(ServerLevel level, BlockPos from, int span) {
