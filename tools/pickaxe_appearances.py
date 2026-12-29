@@ -461,7 +461,7 @@ if __name__ == '__main__':
     parser.add_argument('--sockets-dir', type=Path,
                         help='Write per-component sheets comparing bronze, mixed and forged joints at four sizes.')
     parser.add_argument('--compare-dir', type=Path,
-                        help='Compare each proposal or non-stock design with its closest existing outlines.')
+                        help='Compare outlines and inspect upper seams on each proposal or non-stock design.')
     parser.add_argument('--preview-dir', type=Path,
                         help='Write a separate review overlay for a disposable client, including held studies.')
     parser.add_argument('--proposal', type=Path, action='append', default=[],

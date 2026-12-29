@@ -60,6 +60,54 @@ def overlay(source, reference):
     return result
 
 
+# The tips and bridge meet in the top five painted rows on the fixed 32px grid.
+# A notch can open to the sky and therefore pass the enclosed-gap test. Look
+# only between distinct parts. The forged variant has the bronze silhouette.
+SHOULDERS = {'bridge': ('left_tip', 'right_tip'), 'left_tip': ('bridge',), 'right_tip': ('bridge',)}
+UPPER = sum(1 << (1023 - 32*y - x) for y in range(1, 6) for x in range(1, 31))
+
+
+def upper_notches(a, b):
+    """Transparent pixels with a different neighbor on either side, as a bit mask."""
+    between = ((a >> 1) & (b << 1)) | ((b >> 1) & (a << 1))
+    return between & ~(a | b) & UPPER
+
+
+def shoulders(source, studies, catalog, page):
+    """One example with the most open shoulder pixels on each side. This is a warning only."""
+    draw = ImageDraw.Draw(page)
+    draw.line((18, 760, 1078, 760), fill='#445063')
+    draw.text((18, 773), 'Upper seams    /    Check the profile in hand and against quartz', fill='#f5cf88', font_size=17)
+    draw.text((18, 804), 'Single-pixel notches in rows 1 to 5. Forged iron shares the bronze outline.',
+              fill='#d3dce4', font_size=15)
+    chosen = {source.slot: source.piece}
+    marked = 0
+    for i, role in enumerate(SHOULDERS[source.slot]):
+        pairs = [(s, upper_notches(source.installed, s.installed)) for s in studies if s.slot == role]
+        # Use the same first alternate tip for tied profiles across bridge revisions.
+        control = catalog[role][1] if role != 'bridge' and len(pairs) > 1 else catalog[role][0]
+        example, bits = max(pairs, key=lambda pair: (pair[1].bit_count(), pair[0].piece is control))
+        marked |= bits
+        chosen[role] = example.piece
+        label = role.replace('_', ' ').title()
+        count = sum(bool(points) for _, points in pairs)
+        text = f'{label}   {count} / {len(pairs)} with a notch. Showing {example.piece.path}'
+        while draw.textlength(text, font_size=15) > 645:
+            text = text[:-4] + '...'
+        draw.text((18, 833+25*i), text, fill='#f5cf88' if count else '#d3dce4', font_size=15)
+    tool = Image.new('RGBA', (32, 32))
+    for role, pieces in catalog.items():
+        tool.alpha_composite(chosen.get(role, pieces[0]).fitted[0])
+    top = tool.crop((0, 0, 32, 15)).resize((192, 90), Image.Resampling.NEAREST)
+    for x, bg in ((679, '#d8d5cc'), (882, '#59483b')):
+        draw.rectangle((x, 779, x+191, 868), fill=bg)
+        page.paste(top, (x, 779), top)
+    points = [f'({x},{y})' for y in range(1, 6) for x in range(1, 31) if marked & (1 << (1023 - 32*y - x))]
+    if points:
+        note = 'Notches at ' + ', '.join(points[:5]) + (' ...' if len(points) > 5 else '')
+        draw.text((679, 876), note, fill='#f5cf88', font_size=13)
+
+
 def shape_sheets(catalog, destination):
     """Write a page per named proposal, or per non-stock design in a catalog review."""
     studies = [Study(slot, d, list(outlines(d.loose[0])), mask(d.fitted[0]))
@@ -74,7 +122,7 @@ def shape_sheets(catalog, destination):
         cases = [('Study', (source, '', None, None)), ('Closest loose outline', nearest(source, same)),
                  ('Closest fitted outline', nearest(source, same, installed=True)),
                  ('Loose in other slots', nearest(source, others))]
-        page = Image.new('RGB', (1100, 763), '#1d2430')
+        page = Image.new('RGB', (1100, 906 if source.slot in SHOULDERS else 763), '#1d2430')
         draw = ImageDraw.Draw(page)
         draw.text((18, 12), 'Compare silhouettes    /    First frame only', fill='#f5cf88', font_size=20)
         draw.text((18, 42), 'Only the overlap map aligns or turns loose outlines. '
@@ -116,4 +164,6 @@ def shape_sheets(catalog, destination):
                 for j, (text, color) in enumerate(key):
                     draw.rectangle((854, y+35+j*31, 870, y+51+j*31), fill=color)
                     draw.text((882, y+34+j*31), text, fill='#d3dce4', font_size=15)
+        if source.slot in SHOULDERS:
+            shoulders(source, studies, catalog, page)
         page.save(destination / f'{source.slot}-{source.piece.path}.png')

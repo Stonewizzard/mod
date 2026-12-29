@@ -148,6 +148,47 @@ class Appearances(unittest.TestCase):
         self.assertTrue(target.proposal)
         self.assertEqual(editions(catalog), prior)
 
+    def test_shoulder_notches_are_separate_from_enclosed_joint_gaps(self):
+        from review_pickaxe_shapes import mask, upper_notches
+
+        def grid(points):
+            tile = Image.new('RGBA', (32, 32))
+            for point in points:
+                tile.putpixel(point, (50, 100, 150, 255))
+            return mask(tile)
+
+        # A closed lower edge seats the tool. The open upper slots still expose a
+        # sliver of the background. Ignore contours internal to a single part.
+        left = grid([(12, 2), (12, 3), (12, 4)])
+        right = grid([(14, 2), (14, 3), (14, 4), (13, 4)])
+        gap = grid([(13, 2), (13, 3)])
+        self.assertEqual(upper_notches(left, right), gap)
+        self.assertEqual(upper_notches(right, left), gap)
+        self.assertEqual(upper_notches(left, right | gap), 0)
+        self.assertEqual(upper_notches(left | right, 0), 0)
+        self.assertEqual(upper_notches(grid([(10, 6)]), grid([(12, 6)])), 0)
+        self.assertEqual(upper_notches(grid([(31, 2)]), grid([(1, 3)])), 0)
+
+    def test_shoulder_warnings_match_direct_inspection(self):
+        from fitting_assets import layers
+        from review_pickaxe_shapes import mask, upper_notches
+        for _, (bronze, iron) in layers(self.original):
+            self.assertEqual(mask(bronze), mask(iron))
+        for slot in ('left_tip', 'right_tip'):
+            for tip, bridge in product(self.candidates[slot], self.candidates['bridge']):
+                a = tip.fitted[0].getchannel('A')
+                b = bridge.fitted[0].getchannel('A')
+                seen = Image.new('RGBA', (32, 32))
+                for x in range(1, 31):
+                    for y in range(1, 6):
+                        left, right = (x-1, y), (x+1, y)
+                        if a.getpixel((x, y)) or b.getpixel((x, y)):
+                            continue
+                        if ((a.getpixel(left) and b.getpixel(right)) or
+                                (b.getpixel(left) and a.getpixel(right))):
+                            seen.putpixel((x, y), (0, 0, 0, 255))
+                self.assertEqual(upper_notches(mask(tip.fitted[0]), mask(bridge.fitted[0])), mask(seen))
+
     def test_alpha_and_alignment(self):
         loose = self.candidates['left_tip'][1].loose[0].copy()
         loose.putpixel((1, 1), (42, 32, 50, 150))
