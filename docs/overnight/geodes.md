@@ -65,3 +65,11 @@ The updated small Java harness checked 197,058 individual grain paths across 512
 A physical wrapper keeps the source profile and finish. It no longer stores a duplicate of the first site's modifier rolls. Only an unclaimed nested seal can carry that site's payable record. The existing interaction path already used the nested seal. This closes the alternate path of supplying a completed version 1 view to the public reward helper.
 
 The replay cases cover the two native seeds and seed zero, whose flat pose also matches the numeric overload. Each case tests a legitimate single-find version 1 reward, both direct overloads against a packed wrapper before either pickup and after each first-claim order, exact record equality for the untouched nested seal, and every rolled value and tier on both rewards. The only allowed change to the recovered rolls is each find's quality multiplier. Field and native reruns pending.
+
+All 20 required Minecraft field tests passed at `888c6255` in 3m17 using the Java 25 field command above. This includes both previously blocked seeds and seed zero, regeneration and reload, both claim orders, the unchanged unclaimed roll record and the attempted alternate payments. See `field-protected-paths.log`.
+
+### 08:04 UTC • Surface color at angled edges
+
+The inverse transform still projects each exposed face onto the same 3×3 samples. Where a sample falls outside the native cutout, it now borrows an existing color from the nearest supported edge. A five-texel cross just inside that edge selects the middle brightness. This prevents a one-pixel glint or dark keyline from filling a whole stepped face. Thin teeth keep a local source pixel. Direct art, occupancy, angles, contacts, masks and strokes are unchanged.
+
+The stand-alone probe used the provisional molten and ice RGBA masks from Appearances across 96 paired orientations. All 228,750 direct samples in 485,874 projected points retained their source RGB. On transparent fallback samples, the count of dark ice outlines went from 107,829 to 19,044. Isolated tan molten highlights went from 8,858 to 1,408. See `rim/first.log` in scratch. A new GameTest checks that the rim colors come from each actual source palette. Native mixed art review and this field rerun are pending.

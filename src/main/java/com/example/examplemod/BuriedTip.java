@@ -60,16 +60,16 @@ final class BuriedTip {
   }
 
   /** Project a world-space surface sample into the native art using the inverse rigid basis.
-   * The raster is the authoritative surface. Keep the edge texel where a pixel corner falls
-   * outside the cutout so that a transparent fragment can never create an invisible hit. */
+   * Fall back to a nearby rim material on stepped faces. No texture sample may remove
+   * a surface, move an occupied cell or change the selection geometry. */
   int surface(int i, double x, double y, double z) {
     double dx = x - transform.x, dy = y - transform.y, dz = z - transform.z;
     double along = dx * c + dz * s;
     double down = (dz * c - dx * s) * a + dy * b;
     int col = (int) Math.floor((along * u + down * v) / PITCH + 16);
     int row = (int) Math.floor((down * u - along * v) / PITCH + 16);
-    int rgba = art.argb(col, row);
-    return (rgba >>> 24) == 0 ? color(i) : rgba & 0xffffff;
+    int rgb = TipRim.sample(art, col, row);
+    return rgb < 0 ? color(i) : rgb;
   }
 
   int color(int cell) {

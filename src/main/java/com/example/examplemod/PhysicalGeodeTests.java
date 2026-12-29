@@ -30,6 +30,9 @@ final class PhysicalGeodeTests {
 
   static void run(GameTestHelper h, BlockPos origin) {
     legacyProfiles(h);
+    for (var find : new ArtifactProfile.Find[] {
+        ArtifactProfile.Find.PICKAXE_LEFT, ArtifactProfile.Find.PICKAXE_RIGHT})
+      rim(h, TipArtwork.forSample(SpecimenTip.sample(17, 2, Crust.BADLANDS, Pose.FLAT, find)));
     int previous = 0;
     for (int span = 1; span <= 3; span++) {
       var orientations = new HashSet<Double>();
@@ -179,6 +182,26 @@ final class PhysicalGeodeTests {
       check(h, last.ready(other) && last.claimed(first) && last.score(0) == 96 && last.score(1) == 100,
           "Both native seeds remain payable in either order");
     }
+  }
+
+  private static void rim(GameTestHelper h, TipArtwork art) {
+    var palette = new HashSet<Integer>();
+    for (int y = 0; y < TipArtwork.SIZE; y++)
+      for (int x = 0; x < TipArtwork.SIZE; x++) {
+        int c = art.argb(x, y);
+        if ((c >>> 24) == 0) continue;
+        palette.add(c & 0xffffff);
+        check(h, TipRim.sample(art, x, y) == (c & 0xffffff), "Opaque native color changed");
+      }
+    int padding = 0;
+    for (int y = -5; y < TipArtwork.SIZE + 5; y++)
+      for (int x = -5; x < TipArtwork.SIZE + 5; x++) {
+        int c = TipRim.sample(art, x, y);
+        if (c < 0) continue;
+        check(h, palette.contains(c), "No invented color at the edge of the cast");
+        if ((art.argb(x, y) >>> 24) == 0) padding++;
+      }
+    check(h, padding > 0, "The invisible fringe must use a real edge material");
   }
 
   private static void legacyProfiles(GameTestHelper h) {
