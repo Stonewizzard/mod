@@ -50,7 +50,7 @@ final class TallGeodeTests {
     var v = be.volume();
     PhysicalGeodeTests.connected(h, v);
     PhysicalGeodeTests.surface(h, v);
-    PhysicalGeodeTests.creativePick(h, be, p, stack);
+    PhysicalGeodeTests.creativePick(h, be, stack);
     long seed = be.findSeed(0);
     // Real rays on both sides of the section seam. An adjacent stack has no owner here.
     for (int row = 15; row <= 16; row++) {
@@ -94,7 +94,7 @@ final class TallGeodeTests {
       be = SpecimenBlock.study(level, base.above());
       check(h, be != null && be.findSeed(0) == seed && ItemStack.matches(expected, be.packed()),
           "No reroll or shifted cuts on replacement");
-      PhysicalGeodeTests.creativePick(h, be, p, stack);
+      PhysicalGeodeTests.creativePick(h, be, stack);
       p.gameMode.destroyBlock(base.equals(from) ? base : base.above());
       var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(3),
           item -> item.getItem().is(ExampleMod.SPECIMEN_ITEM.get()));

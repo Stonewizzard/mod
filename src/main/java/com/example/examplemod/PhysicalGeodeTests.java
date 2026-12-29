@@ -509,13 +509,16 @@ final class PhysicalGeodeTests {
     throw h.assertionException("No native ray to find " + find);
   }
 
-  static void creativePick(GameTestHelper h, SpecimenBlockEntity be, ServerPlayer p, ItemStack expected) {
-    var level = p.level();
+  static void creativePick(GameTestHelper h, SpecimenBlockEntity be, ItemStack expected) {
+    // The in-level test player always reports CREATIVE, even after a capability switch.
+    var p = h.makeMockServerPlayer(GameType.CREATIVE);
+    var survival = h.makeMockServerPlayer(GameType.SURVIVAL);
+    check(h, p.isCreative() && !survival.isCreative(), "Use distinct pick perspectives");
+    var level = h.getLevel();
     var from = be.getBlockPos();
     var to = from.offset(be.span() - 1, be.blocksHigh() - 1, be.span() - 1);
     var previous = be.packed();
     var blank = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
-    p.setGameMode(GameType.CREATIVE);
     for (var pos : BlockPos.betweenClosed(from, to)) {
       var state = level.getBlockState(pos);
       ItemStack pick = state.getCloneItemStack(pos, level, false, p);
@@ -524,9 +527,9 @@ final class PhysicalGeodeTests {
       check(h, ItemStack.matches(state.getCloneItemStack(pos, level, true, p), blank),
           "The block callback leaves Ctrl+pick to vanilla");
     }
-    p.setGameMode(GameType.SURVIVAL);
-    check(h, ItemStack.matches(level.getBlockState(to).getCloneItemStack(to, level, false, p), blank)
-        && ItemStack.matches(previous, be.packed()), "Survival picks and study data are unchanged");
+    check(h, ItemStack.matches(level.getBlockState(to).getCloneItemStack(to, level, false, survival), blank),
+        "Survival picks keep the ordinary block result");
+    check(h, ItemStack.matches(previous, be.packed()), "Picking never changes the saved study");
   }
 
   private static void reject(GameTestHelper h, SpecimenBlockEntity be, Consumer<CompoundTag> damage) {
@@ -619,7 +622,7 @@ final class PhysicalGeodeTests {
     var template = moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3);
     var be = place(h, origin, template);
     check(h, be.volume().findCount() == 2 && !ArtifactProfile.sealed(template), "Fresh Massive study");
-    creativePick(h, be, q, template);
+    creativePick(h, be, template);
     long[] seeds = {be.findSeed(0), be.findSeed(1)};
     check(h, seeds[0] != seeds[1], "Different reward seeds");
     if (first == 0) {
@@ -699,7 +702,7 @@ final class PhysicalGeodeTests {
         p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
         check(h, be.volume().claimed(n) && be.findSeed(1 - n) == seeds[1 - n]
             && ItemStack.matches(expected, be.packed()), "Claims survive pickup and replacement");
-        creativePick(h, be, q, template);
+        creativePick(h, be, template);
         route = new Route(be.volume(), be.strokes());
       }
     }
