@@ -6,7 +6,7 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
-| Ancient Pickaxe Left Tip | 5 | Pry Hook |
+| Ancient Pickaxe Left Tip | 5 | Survey Hammer |
 | Ancient Pickaxe Head Bridge | 2 | Bound Saddle |
 | Ancient Pickaxe Right Tip | 4 | None |
 | Ancient Tool Connector | 2 | Split Collet |
@@ -15,6 +15,15 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. The eleven new appearances allow 240 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
 To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has five equally likely choices on the left, four on the right, three for the handle and two each for the connector and bridge. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+
+### Check the Reconstruction Table preview
+
+In Creative with commands enabled or server operator permission, turn on **Options → Controls → Operator Items Tab**. Open **Ancient Discoveries Testing** (pickaxe icon) for the **Reconstruction Table** and **Random Test** parts. Ordinary parts stay in **Ingredients** with the option off.
+
+1. Pull the five ordinary pickaxe parts from Creative Ingredients. For the mixed example, keep Molten Fissure on the left and Ice Shard on the right. Pick up an additional Jasper Chisel right tip.
+2. Open a Reconstruction Table, select Pickaxe and shift-click all five parts into the blueprint. At 5/5, the gold **Preview** label and a full-color tool replace the faint stock icon. Clicking the icon should leave the cursor empty and the five pieces in place.
+3. Switch to Sword to see the spare-parts warning. Switch back, remove the ice tip and check for the pale 4/5 blueprint. Install Jasper Chisel. Only the right blade should change between completed previews, apart from the pulsing lava.
+4. Click **Assemble** once. The label becomes **Result**. Collect the tool and compare its hotbar and held views with the preview. Ordinary draws still have no modifiers. Scored, recovered parts keep the existing quality calculation.
 
 ## Review log
 
@@ -85,6 +94,8 @@ In the separate `coord/gallery-19/build/client-qa/captures/` test, compare each 
 
 Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. The isolated tusk trial exercised it against all six current left silhouettes in 1,024 layouts and 24 assisted replays. These checks cover space and access. They cannot approve art.
 
+The separate **Survey Hammer** left-tip study is held outside the catalog. R1 and R6 flared into axe-like cutting edges. R10 still had a bright, sharp lip. R13 shortens the poll and shows a separate striking plane, a dark heel and a brass collar. Check the fitted weight beside a Jasper Chisel and the exposed face in the physical study before deciding.
+
 ### Second hardware studies
 
 | Slot and ID | Source verdict and next check |
@@ -102,6 +113,13 @@ In `qa-ash/build/client-qa/captures/`, compare `appearance-ingredients.png` with
 - An individual sample has excavation volume version 1. Its appearance seal has its own version. Both recovery paths reject a version 2 outer study record even if a copied seal and modifier rolls remain at its root.
 - `TipArtwork.forSample(sample).argb(x, y)` exposes the original 32×32 first-frame pixels for physical study geometry on both sides. The separate geode work uses those pixels for the new physical study. Existing fixed-pose fields have their original geometry. The independent archaeology-table illustration remains unchanged.
 - Native item selectors read one string on a loose piece and one string per socket on the tool. A fitted iron component retains its original flag. Unknown visual IDs fall back to the original art without deleting provenance. Removal returns the exact original stack. A pickaxe uses five independently selected models, so adding a finish requires no combination textures.
+- The Reconstruction Table draws a client-only preview when all five pickaxe slots are valid and the result is empty. It reads the same saved finish IDs as assembly and caches the icon until an input’s custom data changes. It never inserts a stack or rolls stats. The existing **Assemble** action still creates the only output. Other patterns and incomplete blueprints retain their existing icons.
+
+### Native Reconstruction Table evidence
+
+The disposable `qa-table` client used edition 6 and the two proposed screen classes. Open `build/client-qa/captures/table-02-blueprint.png`, then `table-02a-spare.png`, `table-02b-incomplete.png`, `table-02c-updated.png`, `table-03-assembled.png` and `table-04-held.png`. The first run missed the Shift modifier on the second click. Its cursor still held the bridge. The test driver then waited for rendered frames around each Shift press and release. On the retry all six transfers used Shift. All five ordinary inputs read unscored and the preview click yielded nothing. The replacement changed the displayed right tip before assembly.
+
+The first 48 × 48 preview matched all 721 foreground pixels of the independently assembled Molten Fissure and Ice Shard control in `coord/evidence/mixed09/table-03-assembled.png`. The Jasper preview matched all 768 foreground pixels of its actual output. Both comparisons happened to show the same animation frame in each pair. The incomplete slot restored the prior pale icon exactly. See `table-validation.log`, `table-source-samples.log` and `table-before-after-output.png` in the appearances scratch directory. These checks use real client screenshots. The separate layout comparison used recorded drawing commands.
 
 ## Author and inspect a candidate
 
@@ -198,5 +216,7 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 10:18 • The isolated `qa-ash` trial passed real Creative grabs, nine mounted assemblies, a Survival forge, a mined stone and a refit. All 32 held captures had 5–20 settled observations. Eight had block light 5 and no skylight. Only the handle passed both reviews.
 - 10:20 • Edition 7 adds only Linen Ash. All 22 appearance tests and four asset checks passed. The two models and two sprites are byte-identical to the native trial. Independent verification of the source resource archive matched all eleven approvals, and editions 1–6 are unchanged.
 - 10:26 • The optional seam comparison passed all 24 tests and the four asset checks. It flagged the one-pixel upper notches on both sides of R16. R21 left no such notches across 30 tip pairs including forged iron. A separate inspection of 480 assembly masks found no enclosed holes. These checks leave the new candidates on hold.
+- 11:00 • The real table preview passed ordinary grabs, six shift-click transfers, an empty preview click, a pattern change, a blade replacement, assembly and collection. The separate layout comparison matched 2,558 unchanged states and found only the intended icon and label changes in the two ready pickaxe cases. All 78,568 button hit tests matched.
+- 11:23 • The standalone edition 7 build passed all 38 field and equipment GameTests, 24 focused tests and all four asset checks. The jar matched all eleven approved additions. Its four compiled screen and nested classes matched the native preview trial byte for byte. The experimental fixture and held artwork were absent. The proposed short hammer face separately passed 672 reach checks and 52 assisted routes in the earlier geometry harness.
 
-Next, verify a fitted icon before assembly in a separate native Reconstruction Table session. Run the standalone build with the field and equipment GameTests and verify the jar. Inspect the connector and any revised bridge together against quartz, wood and dark stone.
+Next, inspect the connector and revised bridge together against quartz, wood and dark stone. Test the short hammer poll with bronze and the heavier Jasper Chisel if the fitted silhouette still works.

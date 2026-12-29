@@ -14,6 +14,12 @@ public final class ReconstructionScreenView {
         return inside(x,y,BUILD_X,BUILD_Y,BUILD_W,BUILD_H)?1:-1;
     }
     public static void draw(ExcavationScreenView.Canvas c,State s){
+        // The layout recorder has no item stacks. Its completed fixture uses stock pieces.
+        var output = ReconstructionTableMenu.POSITIONS[5];
+        draw(c, s, () -> c.image(ExcavationScreenView.texture("item/" + ReconstructionPattern.PICKAXE.outputId),
+                output[0], output[1], 16, 16, 32, 32, -1));
+    }
+    static void draw(ExcavationScreenView.Canvas c, State s, Runnable previewIcon) {
         c.fill(0,0,320,242,0xff181a1d);c.fill(1,1,318,240,0xff55585c);c.fill(2,2,316,238,0xffc6c6c6);
         c.fill(2,2,315,1,0xffeeeeee);c.fill(2,2,1,237,0xffeeeeee);c.fill(317,3,1,237,0xff67676a);c.fill(3,239,314,1,0xff67676a);
         c.fill(7,7,306,19,0xff33383e);c.fill(7,25,306,1,0xff9c7350);c.text("Reconstruction",13,12,0xfff0e5d4);
@@ -44,10 +50,15 @@ public final class ReconstructionScreenView {
                 if(i<3)c.text(score,p[0]+(16-c.textWidth(score))/2,p[1]+18,0xffe3c894);else c.text(score,p[0]+22,p[1]+5,0xffe3c894);
             }
         }
-        c.text(">",253,78,0xffadc7ce);slot(c,277,73,true);
-        if(pattern!=null&&!s.output)c.image(ExcavationScreenView.texture("item/"+pattern.outputId),277,73,16,16,32,32,0x44ffffff);
-        c.text("Result",269,60,0xffb5cbd0);
         boolean ready=pattern!=null&&count==pattern.parts.size()&&!s.output&&!s.spare;
+        boolean preview = ready && pattern == ReconstructionPattern.PICKAXE;
+        var output = ReconstructionTableMenu.POSITIONS[5];
+        c.text(">",253,78,0xffadc7ce);
+        slot(c, output[0], output[1], !preview);
+        if (preview) previewIcon.run();
+        else if(pattern!=null&&!s.output)c.image(ExcavationScreenView.texture("item/"+pattern.outputId),output[0],output[1],16,16,32,32,0x44ffffff);
+        if (preview) c.text("Preview", output[0] + 8 - c.textWidth("Preview") / 2, 60, 0xffe3c894);
+        else c.text("Result",269,60,0xffb5cbd0);
         c.fill(BUILD_X,BUILD_Y,BUILD_W,BUILD_H,ready?0xff996d40:0xff484f55);c.fill(BUILD_X,BUILD_Y,BUILD_W,1,ready?0xffe4bc7b:0xff757c80);c.fill(BUILD_X,BUILD_Y+BUILD_H-1,BUILD_W,1,0xff151f28);
         c.text("Assemble",BUILD_X+3,BUILD_Y+5,ready?0xffffefcf:0xff8c989b);
         String status=s.output?"Ready to collect":s.spare?"Remove spare parts":pattern==null?"Choose a tool":count+"/"+pattern.parts.size()+" pieces";
