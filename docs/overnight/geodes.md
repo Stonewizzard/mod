@@ -16,7 +16,13 @@ Drill through ordinary rock and brush pale sand. Red previews warn of damage. Ch
 
 **Use the exposed tip with both hands empty to lift it.** Sneak and use the study with empty hands to pack it instead. If the tip is hard to see, widen the opening with the drill. On a Massive Reef or Moonstone, try lifting one find, packing the other and setting it down elsewhere. Each has its own orientation, condition and payment. A normal Creative middle click on any visible section gives a fresh template.
 
-**Fresh Massive Reefs** can hide both tips on the same side. Check the front and back edges as well as the thick ridges. Both tips need room for the sand, a layer of stone outside it and an independent brush stroke. If either tip runs out of placement attempts, the game retries the whole pair in separate halves with the same clearance checks. Previously placed or packed Reefs keep their saved positions.
+**Where to dig** depends on the shape of the rock. Try these with fresh Creative templates. A placed or packed study keeps its saved finds.
+
+- **Big Reef and Big Moonstone** can hold a tip out toward the rim or deeper in the bed.
+- **Massive Reef and Massive Moonstone** can hide both tips on the same side. Check the thick ridges and the raised crescent as well as the floor. Each tip needs its own sand, a layer of stone around that sand and room for an independent brush stroke. If either tip runs out of placement attempts, both retry in separate halves with the same checks.
+- **Tall Stormglass** can hold a tip higher or lower in the dune. Its glass fork breaks away. A tight fit falls back to a central pocket with protective sand, leaving the brushable surface intact.
+
+Ordinary Reef and Moonstone are too shallow for the wider search to give full-size tips a useful range of angles. They retain their original placements. Regular Stormglass and geodes still using the earlier models are unchanged.
 
 If a physical study reports a missing section, wait until the whole area loads. Sneak and use a surviving section with both hands empty. Place the packed study in clear space to continue. This requires the original owner at the lower northwest corner.
 
@@ -25,6 +31,7 @@ The prototype gives Massive studies a left and a right pickaxe tip. The smaller 
 ## Verification
 
 - The wider placement check used the same 256 Massive Reef seeds and component finishes before and after the change. The number of pairs on the same half went from 0 to 37. Of 512 tip centers, 188 landed in the front or back third, up from one. These are generated layouts with the combined playtest artwork. Native screenshots used assisted cutaways to show the positions.
+- Extending that check to Massive Moonstone put both centers in the same half in 61 of 256 layouts, previously zero. The two ordinary forms and the previously widened Massive Reef reproduced their original layouts on all 256 seeds each. The server tests cover a same-side pair in both claim orders on each Massive formation.
 
 - The Java 25 field server passed all 20 tests with the partial recovery fix. They include both claim orders, stale clicks, packing, block save and load, an earlier save format and a deliberately stale placement record alongside a paid find. An extra temporary test removed a section while the owner was unloaded and verified one exact recovery after all four chunks reloaded.
 - The offline reach checks use assisted aim and known sand positions. Across 624 simulated studies they produced 1,008 intact lifts. The camera checks sampled a small range of angles around each post-opening contact. All 370 legal states in the separate shell check retained a face-connected path down to the floor.

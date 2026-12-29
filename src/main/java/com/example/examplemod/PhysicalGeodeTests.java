@@ -86,7 +86,16 @@ final class PhysicalGeodeTests {
       check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4),
           "Continuous angles and depth variation");
     }
-    reefPositions(h);
+    for (var kind : LayeredGeode.values()) {
+      boolean sculpted = kind == LayeredGeode.REEF || kind == LayeredGeode.MOONSTONE;
+      check(h, GeodeShell.freshPhysical(kind.template()) == sculpted, "Fresh template eligibility " + kind);
+      if (!sculpted) continue;
+      var compact = PhysicalStudy.fresh(RegionalStudies.layered(17, kind.recipe));
+      check(h, !compact.physical.layout.bed.widePlacement(), "Keep the shallow one-block bed");
+      bigPositions(h, kind);
+      massivePositions(h, kind);
+    }
+    dunePositions(h);
     savedReef(h);
     // These casts had a diagonally detached endpoint with the bronze, molten and ice masks.
     for (int span = 2; span <= 3; span++)
@@ -109,14 +118,70 @@ final class PhysicalGeodeTests {
     recover(h, origin, 0, true);
   }
 
-  private static void reefPositions(GameTestHelper h) {
+  private static void bigPositions(GameTestHelper h, LayeredGeode kind) {
+    boolean outside = false;
+    for (int seed = 0; seed < 64; seed++) {
+      var item = GeodeItem.sized(RegionalStudies.layered(seed, kind.recipe), 2);
+      var v = PhysicalStudy.fresh(item);
+      check(h, v != null && v.findCount() == 1, "Big study keeps a single find");
+      buried(h, v, 0);
+      var p = v.physical.layout.transform(0);
+      if (!outside && (Math.abs(p.x() - SIZE) > 6.5 || Math.abs(p.z() - SIZE) > 6.5)) {
+        outside = true;
+        var opened = open(h, v, 0);
+        uncover(h, opened, 0, false);
+        SpecimenBlockEntity.write(item, v);
+        identical(h, v, SpecimenBlockEntity.read(item));
+      }
+    }
+    check(h, outside, "Reach beyond the previous central pocket in Big " + kind);
+  }
+
+  private static void dunePositions(GameTestHelper h) {
+    boolean outside = false;
+    for (int seed = 0; seed < 96; seed++) {
+      var item = GeodeShell.placed(RegionalStudies.tallStormglass(), net.minecraft.util.RandomSource.create(seed));
+      var v = PhysicalStudy.fresh(item);
+      check(h, v != null && v.height() == 2 * SIZE && v.findCount() == 1, "Tall keeps its dune and fork");
+      var layout = v.physical.layout;
+      for (int i = 0; i < v.limit(); i++)
+        if (layout.owner(i) >= 0)
+          check(h, layout.bed.material(i) == Material.ROCK, "Leave the windblown surface brushable");
+      var p = v.physical.layout.transform(0);
+      if (Math.abs(p.y() - 6.15) > .5) {
+        buried(h, v, 0);
+        independentAccess(h, v);
+        if (!outside) {
+          connected(h, v);
+          SpecimenBlockEntity.write(item, v);
+          identical(h, v, SpecimenBlockEntity.read(item));
+        }
+        outside = true;
+      }
+    }
+    check(h, outside, "Tall finds can sit above or below the old narrow band");
+  }
+
+  private static void buried(GameTestHelper h, SpecimenVolume v, int n) {
+    var bed = v.physical.layout.bed;
+    var sand = v.physical.sand(n);
+    check(h, !sand.isEmpty(), "Every find requires brushing");
+    for (int i = sand.nextSetBit(0); i >= 0; i = sand.nextSetBit(i + 1))
+      for (var d : Direction.values()) {
+        int j = v.adjacent(i, d);
+        check(h, j >= 0 && bed.rock.get(j) && bed.group(j) == 0 && bed.material(j) == Material.ROCK,
+            "Sand stays inside ordinary stone after the shell opens");
+      }
+  }
+
+  private static void massivePositions(GameTestHelper h, LayeredGeode kind) {
     var seeds = new java.util.SplittableRandom(0x747269616C39616EL);
     int regions = 0;
     Long sameHalf = null;
     for (int trial = 0; trial < 96; trial++) {
       // Also exercise a seed that exhausted the second search with the molten tip.
       long seed = trial == 0 ? 8374L : seeds.nextLong();
-      var v = PhysicalStudy.fresh(GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), 3));
+      var v = PhysicalStudy.fresh(GeodeItem.sized(RegionalStudies.layered(seed, kind.recipe), 3));
       check(h, v != null && v.findCount() == 2, "Always fit both tips, even on retry");
       var layout = v.physical.layout;
       var a = layout.transform(0);
@@ -125,20 +190,15 @@ final class PhysicalGeodeTests {
       for (int n = 0; n < 2; n++) {
         var p = layout.transform(n);
         regions |= 1 << ((int) p.x() / SIZE + 3 * ((int) p.z() / SIZE));
-        var sand = v.physical.sand(n);
-        check(h, !sand.isEmpty(), "Both finds require brushing");
-        for (int i = sand.nextSetBit(0); i >= 0; i = sand.nextSetBit(i + 1))
-          for (var d : Direction.values()) {
-            int j = v.adjacent(i, d);
-            check(h, j >= 0 && layout.bed.rock.get(j) && layout.bed.group(j) == 0,
-                "Sand stays inside ordinary stone after the shell opens");
-          }
+        buried(h, v, n);
       }
       independentAccess(h, v);
     }
-    check(h, (regions & 0b101010101) == 0b101010101 && sameHalf != null,
-        "Reach all four corners and the center without requiring opposite halves");
-    replay(h, sameHalf);
+    // Check corners on the Reef and all four directions around the Moonstone basin.
+    int expected = kind == LayeredGeode.REEF ? 0b101010101 : 0b010111010;
+    check(h, (regions & expected) == expected && sameHalf != null,
+        "Reach the edges and center without requiring opposite halves in " + kind);
+    replay(h, sameHalf, kind);
   }
 
   private static void savedReef(GameTestHelper h) {
@@ -259,7 +319,11 @@ final class PhysicalGeodeTests {
   }
 
   private static void replay(GameTestHelper h, long seed) {
-    var sample = GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), 3);
+    replay(h, seed, LayeredGeode.REEF);
+  }
+
+  private static void replay(GameTestHelper h, long seed, LayeredGeode kind) {
+    var sample = GeodeItem.sized(RegionalStudies.layered(seed, kind.recipe), 3);
     var old = SpecimenBlockEntity.read(sample);
     var cleared = new BitSet();
     cleared.set(0, old.limit());

@@ -87,35 +87,33 @@ final class BuriedTip {
       labels[i] = (byte) -(index + 1);
   }
 
-  /** Sample the entire Massive Reef, including the taller ridges. Only fresh studies run this
+  /** Sample the usable volume, including the taller ridges. Only fresh studies run this
    * search. The saved transform always goes straight to raster, even for older shallow finds. */
-  static BuriedTip acrossReef(PhysicalFormation bed, TipArtwork art, long seed, byte[] occupied,
+  static BuriedTip acrossBed(PhysicalFormation bed, TipArtwork art, long seed, byte[] occupied,
       BuriedTip previous) {
-    var random = new SplittableRandom(seed ^ 0x46d8e67ba7bd6f25L);
+    // Keep the Massive Reef sequence stable without repeating it in a same-seed crescent.
+    var random = new SplittableRandom(seed ^ 0x46d8e67ba7bd6f25L
+        ^ (bed instanceof MoonstoneFormation ? 0x51c18f97L : 0));
+    var interior = bed.interior(true);
     var clearance = previous == null ? null : previous.sandBounds().inflate(BRUSH_RADIUS);
     for (int attempt = 0; attempt < 512; attempt++) {
-      int i = random.nextInt(bed.grid.limit());
+      // The tall fork is hollow after opening. Search the thick part of its dune.
+      int i = bed instanceof StormglassFormation
+          ? bed.grid.at(random.nextInt(5, 11), random.nextInt(3, 10), random.nextInt(5, 11))
+          : random.nextInt(bed.grid.limit());
       if (!bed.rock.get(i) || bed.group(i) != 0) continue;
       var pose = new Transform(x(i) + random.nextDouble(), y(i) + random.nextDouble(),
           z(i) + random.nextDouble(), random.nextDouble(Math.TAU), random.nextDouble(Math.PI),
           random.nextDouble(Math.TAU));
-      var tip = raster(bed, art, pose, occupied);
+      var tip = raster(bed, art, pose, occupied, interior);
       if (tip != null && tip.fitsFresh(bed, clearance)) return tip;
     }
     return null;
   }
 
   private boolean fitsFresh(PhysicalFormation bed, AABB clearance) {
-    if (bed.span != 3 || !(bed instanceof ReefFormation)) return connected(bed.grid);
     // Even after both are exposed, sweeping one find must leave the other's sand intact.
     if (clearance != null && clearance.intersects(sandBounds())) return false;
-    // raster already protects every artifact face with sand. Keep ordinary stone outside
-    // that sand too, so removing a fan or opening a vent cannot reveal a free brush target.
-    for (int i = dust.nextSetBit(0); i >= 0; i = dust.nextSetBit(i + 1))
-      for (var d : SIDES) {
-        int j = bed.grid.at(x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
-        if (j < 0 || !bed.rock.get(j) || bed.group(j) != 0) return false;
-      }
     return connected(bed.grid);
   }
 
@@ -138,6 +136,8 @@ final class BuriedTip {
     var clearance = previous == null ? null : previous.sandBounds().inflate(BRUSH_RADIUS);
     int w = bed.grid.width();
     boolean tall = bed.grid.height() > w;
+    // Narrow beds can need the original, sand-only margin for dense silhouettes.
+    var interior = bed.interior(bed.span > 1);
     for (int attempt = 0; attempt < 96; attempt++) {
       // Bias toward a lower landing only when the preceding fits were rejected. Leave at
       // least one protective layer even on the underside. Never crop or shrink the piece.
@@ -150,7 +150,7 @@ final class BuriedTip {
           w / 2. + random.nextDouble(-spread, spread) * (w == 48 ? 2 : 1),
           random.nextDouble(Math.TAU), random.nextDouble(shallow ? .08 : w == 16 && !tall ? .62 : Math.PI),
           random.nextDouble(Math.TAU));
-      var tip = raster(bed, art, pose, occupied);
+      var tip = raster(bed, art, pose, occupied, interior);
       if (tip != null && tip.fitsFresh(bed, clearance)) return tip;
     }
     // Constructive fit for a dense 28px silhouette. Counter the yaw with a near-aligned roll
@@ -160,7 +160,7 @@ final class BuriedTip {
     var last = new Transform(x + random.nextDouble(-.02, .02), w == 16 ? 3.1 : w == 32 ? 6 : 9,
         w / 2. + random.nextDouble(-.02, .02), yaw, random.nextDouble(.01),
         Math.TAU - yaw + random.nextDouble(.095, .105));
-    var tip = raster(bed, art, last, occupied);
+    var tip = raster(bed, art, last, occupied, interior);
     return tip != null && tip.fitsFresh(bed, clearance) ? tip : null;
   }
 
@@ -185,6 +185,11 @@ final class BuriedTip {
   }
 
   static BuriedTip raster(PhysicalFormation bed, TipArtwork art, Transform p, byte[] occupied) {
+    return raster(bed, art, p, occupied, null);
+  }
+
+  private static BuriedTip raster(PhysicalFormation bed, TipArtwork art, Transform p, byte[] occupied,
+      BitSet interior) {
     var grid = bed.grid;
     if (!p.fits(grid.width())) return null;
     var tip = new BuriedTip(p, art);
@@ -201,6 +206,7 @@ final class BuriedTip {
               (int) Math.floor(p.y + z * tip.b + d * tip.a),
               (int) Math.floor(p.z + x * tip.s + back * tip.c));
           if (i < 0 || !bed.rock.get(i) || bed.group(i) != 0 || occupied[i] != 0) return null;
+          if (interior != null && !interior.get(i)) return null;
           tip.colors.put(i, color);
         }
       }

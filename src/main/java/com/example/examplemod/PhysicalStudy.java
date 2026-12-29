@@ -79,11 +79,11 @@ final class PhysicalStudy {
     int span = GeodeItem.span(original);
     var bed = PhysicalFormation.fromSeal(original.get(DataComponents.CUSTOM_DATA).copyTag(), span);
     if (bed == null) return null;
-    if (span == 3 && bed instanceof ReefFormation) {
+    if (bed.widePlacement()) {
       var spread = generate(original, bed, true);
       if (spread != null) return spread;
-      // If a dense silhouette exhausts the search, retry the whole pair in separate lobes.
-      // Never carry the first find's labels into the fallback.
+      // Retry with the fitted pockets on a clean layout. In particular, never carry
+      // the first find's labels into the second attempt at a Massive pair.
     }
     return generate(original, bed, false);
   }
@@ -103,7 +103,7 @@ final class PhysicalStudy {
       var art = TipArtwork.forSample(seal);
       var previous = n == 0 ? null : layout.sites[0].tip;
       var tip = spread
-          ? BuriedTip.acrossReef(bed, art, id, layout.labels, previous)
+          ? BuriedTip.acrossBed(bed, art, id, layout.labels, previous)
           : BuriedTip.place(bed, art, swap ? 1 - n : n, id, layout.labels, previous);
       if (tip == null) return null;
       layout.add(n, seal, tip);

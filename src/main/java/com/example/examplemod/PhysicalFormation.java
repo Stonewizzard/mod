@@ -20,6 +20,7 @@ abstract class PhysicalFormation {
   final BitSet[] parts;
   final BitSet keys = new BitSet();
   private BitSet boundary;
+  private BitSet lined, buried;
 
   PhysicalFormation(String kind, int span, int groups, Deposit deposit, List<GeodeShell> layers) {
     this(kind, span, span, groups, deposit, layers);
@@ -53,6 +54,39 @@ abstract class PhysicalFormation {
     if (LayeredGeode.MOONSTONE.recipe.equals(recipe)) return MoonstoneFormation.size(span);
     if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
     return null;
+  }
+
+  // Only the sculpted beds reach this point. The two ordinary, six-pixel-deep
+  // terraces need their original shallow fits to keep the full-sized blade tilted.
+  final boolean widePlacement() {
+    return span > 1 || this instanceof StormglassFormation;
+  }
+
+  /** Peel one layer for protective sand and a second for stone. A tight fit can
+   * use just the first layer, but must still leave the brushable dune intact. */
+  final synchronized BitSet interior(boolean requireStone) {
+    if (buried == null) {
+      var cells = (BitSet) rock.clone();
+      for (int i = cells.nextSetBit(0); i >= 0; i = cells.nextSetBit(i + 1))
+        if (group(i) != 0 || material(i) != Material.ROCK) cells.clear(i);
+      lined = peel(cells);
+      buried = peel(lined);
+    }
+    return (BitSet) (requireStone ? buried : lined).clone();
+  }
+
+  private BitSet peel(BitSet outer) {
+    var inner = (BitSet) outer.clone();
+    var sides = Direction.values();
+    for (int i = outer.nextSetBit(0); i >= 0; i = outer.nextSetBit(i + 1))
+      for (var d : sides) {
+        int j = grid.at(x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
+        if (j < 0 || !outer.get(j)) {
+          inner.clear(i);
+          break;
+        }
+      }
+    return inner;
   }
 
   // A sealed formation starts with the same outer surface on every specimen. Its color,
