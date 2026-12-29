@@ -113,8 +113,9 @@ public final class MicroscopeRenderer
           if (quality < 0) m.panel(color, x-1, 2.87F, .1F, x+1, 3.13F);
           else for (int k = 0; k < 12; k++) {
             float p = x+2.9F-k*.5F;
-            int tint = 10*k >= quality ? 0x233749 : k < 10 ? color : 0xfff7ca;
-            m.panel(tint, p-.35F, 2.55F, .1F, p, 3.45F);
+            float lit = .035F * Math.clamp(quality-10*k, 0, 10);
+            if (lit < .35F) m.panel(0x233749, p-.35F, 2.55F, .1F, p-lit, 3.45F);
+            if (lit > 0) m.panel(k < 10 ? color : 0xfff7ca, p-lit, 2.55F, .1F, p, 3.45F);
           }
         }
       });

@@ -38,13 +38,13 @@ class Instrument:
                 "elements": self.elements}
 
 
-def imager():
+def imager(preview=False):
     model = Instrument()
     box = model.box
     # Inset rubber runners, porcelain foot, copper bus.
     for x in (1, 12):
         box("optic", x, 0, 1, x+3, 1, 15)
-    box("ceramic", 1, 1, 1, 15, 2.5, 15, down="alloy", north="seam")
+    box("ceramic", 1, 1, 1, 15, 2.5, 15, down="alloy", north="seam", up="seam")
     box("coil", 1.5, 2.5, 1.5, 14.5, 3, 14.5)
     box("seam", 1, 3, 5, 15, 11, 15, up="optic")
     # Front panel, sealed CRT surround and five selector paddles. In the world the
@@ -53,7 +53,8 @@ def imager():
     for x in (0, 15):
         box("ceramic", x, 4, 0, x+1, 14, 1, north="rail")
     for y in (3, 14):
-        box("ceramic", 1, y, 0, 15, y+1, 1, north="alloy" if y == 3 else "ceramic")
+        box("ceramic", 1, y, 0, 15, y+1, 1, north="alloy" if y == 3 else "ceramic",
+            up="seam" if y == 3 else "ceramic")
     box("seam", 1, 4, .45, 1.5, 14, 1)
     box("seam", 11.5, 4, .45, 12, 14, 1)
     box("alloy", 12, 4, .5, 15, 14, 1)
@@ -91,10 +92,18 @@ def imager():
         box("coil", x, 3.5, 15, x+1, 9.5, 15.5)
     for i in range(5):
         box("cable", 3.5+2*i, 11, 6, 4.5+2*i, 11.125, 12.5)
+    if preview:
+        # The held model has no block entity. Rest the carriage on the left stop.
+        box("seam", 3.1, 12.75, 6.5, 5.9, 14.5, 12.5)
+        box("ceramic", 3.25, 14.5, 6.75, 5.75, 15.25, 12.25)
+        box("coil", 3.5, 15.25, 7.5, 5.5, 15.6, 11.5)
+        box("optic", 3.75, 15.6, 8, 5.25, 15.75, 11)
+        box("alloy", 3.5, 13, 12.5, 5.5, 15, 13.75)
+        box("optic", 3.75, 13.25, 13.75, 5.25, 14.75, 14.25)
     return model.model()
 
 
-def microscope():
+def microscope(preview=False):
     model = Instrument()
     box = model.box
     # Two instrument feet, base, matched glass slides and paired gauge windows.
@@ -129,17 +138,31 @@ def microscope():
         box("optic", x-1.25, 14, 2, x+1.25, 16, 5)
         box("cable", x-1, 14.25, 1.75, x+1, 15.75, 2)
         box("signal", x-.5, 14.5, 1.5, x+.5, 15.5, 1.75)
+    if preview:
+        # Both objectives retract until the first slide arrives.
+        for x in (4, 12):
+            box("rail", x-1.5, 9.9, 4.5, x+1.5, 11, 7.5)
+            box("optic", x-1.75, 9.25, 4.25, x+1.75, 9.9, 7.75)
     return model.model()
 
 
-def render(name, model):
+def render(name, design):
+    model = design()
     target = "examplemod:block/" + name
     path = Path("assets/examplemod")
     yield path / "models/block" / (name + ".json"), model
     yield path / "blockstates" / (name + ".json"), {"variants": {
         "facing=" + side: {"model": target, "y": i*90}
         for i, side in enumerate(("north", "east", "south", "west"))}}
-    yield path / "items" / (name + ".json"), {"model": {"type": "minecraft:model", "model": target}}
+    # Keep vanilla block scale. Face the controls towards the viewer and lift the
+    # instrument above the bottom edge of the first-person camera in either hand.
+    held = {"rotation": [-6, 175, 0], "translation": [.5, 4, -2.6], "scale": [.4, .4, .4]}
+    yield path / "models/block" / (name + "_parked.json"), {
+        "parent": target,
+        "display": {"firstperson_righthand": held, "firstperson_lefthand": held},
+        "elements": design(preview=True)["elements"]}
+    yield path / "items" / (name + ".json"), {
+        "model": {"type": "minecraft:model", "model": target + "_parked"}}
     yield Path("data/examplemod/loot_table/blocks") / (name + ".json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1,
         "entries": [{"type": "minecraft:item", "name": "examplemod:" + name}],
@@ -150,7 +173,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    for name, design in [("strata_imager", imager()), ("comparison_microscope", microscope())]:
+    for name, design in [("strata_imager", imager), ("comparison_microscope", microscope)]:
         for path, data in render(name, design):
             target = ROOT / path
             if args.check:
@@ -162,4 +185,5 @@ if __name__ == "__main__":
                 target.write_text(config[:-2] + ',\n  "elements": [\n' + elements + '\n  ]\n}\n')
             else:
                 target.write_text(json.dumps(data, indent=2) + "\n")
-        print(name, len(design["elements"]), "cuboids within one cell")
+        print(name, len(design()["elements"]), "placed and",
+              len(design(preview=True)["elements"]), "held cuboids within one cell")

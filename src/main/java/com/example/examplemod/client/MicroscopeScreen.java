@@ -2,11 +2,13 @@ package com.example.examplemod.client;
 
 import com.example.examplemod.LabPart;
 import com.example.examplemod.MicroscopeBlockEntity;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -81,7 +83,7 @@ public final class MicroscopeScreen extends Screen {
 
   @Override
   public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-    if (event.button() != 0) return false;
+    if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
     pan(panX + dx, panY + dy);
     return true;
   }
@@ -121,7 +123,9 @@ public final class MicroscopeScreen extends Screen {
       if (mouseX >= x && mouseX < x+135 && mouseY >= y+25 && mouseY < y+38)
         g.setTooltipForNextFrame(Component.literal(name), mouseX, mouseY);
       // Grade and custom prefixes can be long. Preserve the distinguishing end of the name.
-      name = font.plainSubstrByWidth(name, 36) + "…" + font.plainSubstrByWidth(name, 82, true);
+      var base = stack.getItem().components().getOrDefault(DataComponents.ITEM_NAME, Component.empty()).getString();
+      if (!base.isEmpty() && name.endsWith(base) && font.width(base) <= 126) name = base;
+      else name = font.plainSubstrByWidth(name, 36) + "…" + font.plainSubstrByWidth(name, 82, true);
     }
     g.text(font, name, x+7, y+28, tint, false);
     // Matched focal planes, sensor divisions and one shared zoom/pan transform.

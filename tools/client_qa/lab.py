@@ -42,19 +42,25 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         expect(screen="InGame")
 
     def beside_iron(slot, name):
+        held = {1: "imager", 5: "scope"}[slot]
         key(4)
         expect(labHeld="iron", labIron=False)
         key("f")
         expect(labHeld="empty", labIron=True)
         key(slot)
-        expect(labIron=True, labHeld="imager" if slot == 1 else "scope")
+        expect(labIron=True, labHeld=held)
         capture("lab-" + name)
+        key("f")
+        expect(labHeld="iron", labIron=False)
+        capture("lab-" + name + "-left")
+        key("f")
+        expect(labIron=True, labHeld=held)
         key(4)
         expect(labHeld="empty")
         key("f")
         expect(labHeld="iron", labIron=False)
         key(slot)
-        expect(labHeld="imager" if slot == 1 else "scope")
+        expect(labHeld=held)
 
     def inspect(camera, name):
         command("lab_" + camera)
