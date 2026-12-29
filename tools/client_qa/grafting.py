@@ -68,7 +68,9 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     if survival:
         capture('grafting-survival-formed', 1.75)
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
-    if not survival and os.environ.get('TEST_COMPONENT') == '1':
+    preview = not survival and os.environ.get('TEST_COMPONENT') == '1'
+    if preview:
+        capture('test-component-placed')
         chat('give @s examplemod:universal_test_component')
         key(2)
         process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
@@ -85,8 +87,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             mark('normal', shopFrozen=False, shopTps=20)
             expect(shopTicks=0, shopPhase=0, shopTarget=False, shopDonor=False, shopXP=25, shopHandCount=1)
         capture('test-component-cleared')
-        (qa / 'result.json').write_text(json.dumps({'pass': True, 'scope': 'test_component', 'cycles': 2}))
-        return
+        print('TEST_COMPONENT_PASS: Both Creative rails cleared. Testing real work on the same Engine.', flush=True)
 
     mark('setup', shopPhase=0, graftStance=True, shopTarget=False, shopDonor=False)
     results = []
@@ -177,4 +178,6 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                             tps=5 if view == 'operator' else 20, stepped=utility))
         print('GRAFTING_PASS', results[-1], flush=True)
     result = {'pass': True, 'scope': 'grafting', 'layout': layout, 'ticks': 50, 'runs': results}
+    if preview:
+        result['creativePreviews'] = ['target', 'donor']
     (qa / 'result.json').write_text(json.dumps(result, indent=2))

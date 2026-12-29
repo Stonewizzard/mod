@@ -109,7 +109,9 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 
 ## Grafting Engine
 
-Use the **Rune of Transfer** and the [same materials as Cinderstamp](#transfer-forge). Allow **8 × 4 blocks, five blocks tall**. Facing the front, place the rune in the second row, fifth block from the left. With both hands empty, sneak-use the rune to switch building hints between Forge and Engine. Tap for the next block. The complete frame determines which station forms.
+**Creative placement.** Search for **Grafting Engine** or use `/give @s examplemod:grafting_engine`. Stand outside an empty space eight blocks wide, four deep and five high. Right-click the ground at the front center to place the entire working machine facing you. Use the [Universal Test Component](workshop-controls.md#preview-a-cycle-in-creative) on either rail to see the motion, or load real components for an extraction.
+
+**Survival assembly.** Use the **Rune of Transfer** and the [same materials as Cinderstamp](#transfer-forge). Allow **8 × 4 blocks, five blocks tall**. Facing the front, place the rune in the second row, fifth block from the left. With both hands empty, sneak-use the rune to switch building hints between Forge and Engine. Tap for the next block. The complete frame determines which station forms.
 
 Keep the gap between the two pedestals clear. The dial goes on the left, the valve on the right and the intake directly behind the dial. Align the two sluices left to right. Build the small glass arch from the sides toward the middle.
 
