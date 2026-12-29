@@ -258,8 +258,76 @@ def exports(original, choices, *, preview=False):
     }}
 
 
+def socket_sheets(catalog, original, destination):
+    """Compare one design with three physical build choices before a native trial."""
+    versions = editions(catalog)
+    proposed = editions(catalog, preview=True)[-1]
+    iron = dict(layers(original))
+    tips = {}
+    for slot in ('left_tip', 'right_tip'):
+        ids = proposed[ITEMS[slot]]
+        tips[slot] = next(d for d in catalog[slot] if d.id == ids[min(1, len(ids) - 1)])
+    destination.mkdir(parents=True, exist_ok=True)
+
+    def assembled(changed, piece, mode):
+        result = Image.new('RGBA', (32, 32))
+        for slot, designs in catalog.items():
+            if slot == changed:
+                frame = piece.fitted[0]
+            elif mode == 'iron':
+                frame = iron[slot][1]
+            elif mode == 'mixed' and slot in tips:
+                frame = tips[slot].fitted[0]
+            else:
+                frame = designs[0].fitted[0]
+            result.alpha_composite(frame)
+        return result
+
+    def swatches(image, tile, x, y):
+        for r, background in enumerate(('#8b8b8b', '#36333e')):
+            top = y + r*76
+            ImageDraw.Draw(image).rectangle((x, top, x+131, top+71), fill=background)
+            for size, dx in ((16, 9), (32, 34), (48, 75)):
+                sample = tile.resize((size, size), Image.Resampling.NEAREST)
+                image.paste(sample, (x+dx, top+(72-size)//2), sample)
+        large = tile.resize((160, 160), Image.Resampling.NEAREST)
+        image.paste(large, (x+140, y-6), large)
+
+    # Keep a stock control on every page. Output stays bounded as more studies arrive.
+    for slot, designs in catalog.items():
+        for start in range(1, max(2, len(designs)), 5):
+            group = [designs[0], *designs[start:start+5]]
+            image = Image.new('RGB', (1280, 88+198*len(group)), '#1d2430')
+            text = ImageDraw.Draw(image)
+            text.text((16, 9), f'{slot.replace("_", " ").title()}   /   Source study   /   First frame only',
+                      fill='#f4ce83', font_size=20)
+            reference = ' + '.join(d.path.replace('_', ' ') for d in tips.values())
+            text.text((16, 37), f'16, 32, 48 and 160 px   /   Mixed tips use {reference} '
+                      'where the candidate leaves the socket free', fill='#b8c8d4', font_size=14)
+            for i, label in enumerate(('Loose component', 'Other parts in bronze', 'Mixed tips', 'Other parts in iron')):
+                text.text((16+i*316, 61), label, fill='#eff2f5', font_size=16)
+            for row, design in enumerate(group):
+                y = 88+198*row
+                status = 'held'
+                if design.id in versions[-1][ITEMS[slot]]:
+                    status = 'live'
+                elif any(design.id in row[ITEMS[slot]] for row in versions[:-1]):
+                    status = 'archive'
+                text.text((16, y), f'{design.id}   /   {status}', fill='#f4ce83', font_size=14)
+                tiles = [design.loose[0], *(assembled(slot, design, mode) for mode in ('bronze', 'mixed', 'iron'))]
+                for column, tile in enumerate(tiles):
+                    swatches(image, tile, 16+316*column, y+27)
+            image.save(destination / f'{slot}-{1+(start-1)//5:03}.png')
+
+
 def sheet(catalog, path):
     entries = json.loads((SOURCE / 'catalog.json').read_text())['entries']
+    for index in range(0, len(entries), 8):
+        part = path if not index else path.with_name(f'{path.stem}-{index//8+1:03}{path.suffix}')
+        sheet_page(catalog, part, entries[index:index+8])
+
+
+def sheet_page(catalog, path, entries):
     output = Image.new('RGB', (1272, 50 + len(entries)*205), '#19232f')
     text = ImageDraw.Draw(output)
     for x, slot in enumerate((*ITEMS, 'assembled')):
@@ -287,12 +355,18 @@ def sheet(catalog, path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sheet', type=Path, default=ROOT/'build/pickaxe-finishes.png')
+    parser.add_argument('--sockets-dir', type=Path,
+                        help='Write per-component sheets comparing bronze, mixed and forged joints at four sizes.')
     parser.add_argument('--preview-dir', type=Path,
                         help='Write a separate review overlay for a disposable client, including held studies.')
     args = parser.parse_args()
     base = Image.open(ASSETS / f'textures/item/{TOOL}.png').convert('RGBA')
     catalog = read_catalog(base)
     sheet(catalog, args.sheet)
+    if args.sockets_dir:
+        if args.sockets_dir.resolve().is_relative_to(ROOT / 'src'):
+            parser.error('write review sheets outside src')
+        socket_sheets(catalog, base, args.sockets_dir)
     if args.preview_dir:
         from fitting_assets import exports as fitting_exports
         output = args.preview_dir.resolve()

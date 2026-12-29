@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from pickaxe_appearances import (
-    ASSETS, ITEMS, SOCKETS, TOOL, check_tile, editions, read_art, read_catalog, released, verify,
+    ASSETS, ITEMS, SOCKETS, TOOL, check_tile, editions, read_art, read_catalog, released, socket_sheets, verify,
 )
 
 
@@ -51,6 +51,20 @@ class Appearances(unittest.TestCase):
             for design in self.parts[slot]:
                 data = b''.join(base64.b64decode(line) for line in rows[slot][design.id])
                 self.assertEqual(data, design.loose[0].tobytes())
+
+    def test_review_includes_stock_controls_and_bounds_page_size(self):
+        with TemporaryDirectory() as temp:
+            catalog = copy.deepcopy(self.candidates)
+            catalog['left_tip'].extend([catalog['left_tip'][1]] * 5)
+            socket_sheets(catalog, self.original, Path(temp))
+            for page in (1, 2):
+                with Image.open(Path(temp) / f'left_tip-{page:03}.png') as sheet:
+                    self.assertLessEqual(sheet.height, 88 + 6 * 198)
+                    # Bronze rebuilt from five original layers, shown at 1:1 in every control row.
+                    sample = sheet.crop((366, 135, 398, 167))
+                    expected = Image.new('RGB', (32, 32), '#8b8b8b')
+                    expected.paste(self.original, (0, 0), self.original)
+                    self.assertEqual(sample.tobytes(), expected.tobytes())
 
     def test_alpha_and_alignment(self):
         loose = self.candidates['left_tip'][1].loose[0].copy()

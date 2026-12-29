@@ -58,14 +58,14 @@ For the anvil run, compare `fitting-tool-before.png` and `fitting-tool-and-retur
 1. Append a namespaced ID and description to [catalog.json](../../tools/asset_sources/pickaxe-finishes/catalog.json). Reserve a distinct identity. The accepted ID belongs permanently to that role and design. Never recycle earlier IDs. Keep ordinary candidates out of `editions`.
 2. Add a file like [ice_shard.pixels](../../tools/asset_sources/pickaxe-finishes/ice_shard.pixels). Each character is one opaque RGB palette entry. A dot is transparent. For animation give the affected colors one RGB value per frame and provide a frame sequence starting at zero plus a frame duration in ticks. Keep every silhouette fixed.
 3. Draw the loose and fitted pieces independently, for example `[left_tip 2 2]` and `[left_tip.fitted 2 1]`. Coordinates give the top-left in a native 32×32 canvas. Other roles are `bridge`, `right_tip`, `connector` and `handle`. Keep a clear border and connected clusters. Cover every required [joint](../../tools/pickaxe_appearances.py) without crossing another socket. Both silhouettes must differ from other designs for the same role.
-4. Set `review` to the full proposed list for this review, keyed by role. Bronze is included automatically. Regenerate and inspect the source sheet. Use a fresh preview output directory. A normal finish run excludes every held design.
+4. Set `review` to the full proposed list for this review, keyed by role. Bronze is included automatically. Regenerate the source sheets. Start with the 16, 32 and 48 px samples in each component sheet. Compare the piece beside bronze hardware, the proposed mixed tips and forged iron, on both light and dark backgrounds. Check the large still last. Each page retains the original as a control. Use a fresh preview output directory. A normal finish run excludes every held design.
 5. In a disposable copy of the source tree only, copy the preview directory's contents into `src/main/resources/assets/examplemod/`. Run the client route below. Inspect the hotbar first, then both hands against light and dark materials, dropped extrusion, the stationary joins and the full animation cycle. The gallery is an inventory fixture. The fitting route uses real placement, hammer strokes and collection. Check a real embedded face in the combined geode build separately.
 6. Record the verdict and evidence for each role. For approved pieces only, append a new eligible set to `editions`, preserving every earlier edition. Keep `review` empty after acceptance. Rerun generation, balance checks and native verification. Previously issued art remains available for old seals if withdrawn from subsequent draws.
 
 ```sh
 python -m pip install -r tools/requirements-assets.txt
 python tools/finish_item_assets.py
-python tools/pickaxe_appearances.py --preview-dir build/finish-review
+python tools/pickaxe_appearances.py --preview-dir build/finish-review --sockets-dir build/socket-sheets
 python tools/test_pickaxe_appearances.py
 python tools/generate_workshop_materials.py --check
 python tools/finish_item_assets.py --check
