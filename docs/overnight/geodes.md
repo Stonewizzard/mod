@@ -205,3 +205,24 @@ A saved Massive Reef after packing and re-placement had 251 recorded strokes, wi
 On physical studies the placed block now discards the extra excavation and template fields from that map. Its live packed stack owns the cuts and claims. The vanilla explicit block-data copy path collects that current stack’s custom data and skips a second nested Specimen. Ordinary Creative middle click still gives a fresh template. Version 1 studies retain their original block data.
 
 The field checks use a real single-block placement for a version 1 Reef and a new physical Reef. Both carry a custom name and a separate catalog note through replacement and reload. They also exercise Tall after one hammer stroke. After each first Massive claim a test loads a copy of the block with the genuine *pre-claim* components deliberately restored alongside the current study. The paid tip must stay paid, and the surviving tip must retain its full original data.
+
+### 10:36 UTC • Aiming room on the two Massive formations
+
+A clear line in exact arithmetic can still catch the wrong corner when Minecraft rounds the view vector. In the first floor trial on a Massive Reef the player landed a real jump and delivered 80 paid tool hits from supported stances. The next approach met stone before the intended sand. A replay with the game's trigonometric lookup reproduced that miss. The geometry and tools were unchanged.
+
+An offline check then allowed a different standing position, a different grain on the same site, or an extra safe cut through the obstructing stone. The solver knows the sand and moves between legal stances. It provides reach evidence, with no timing or human discovery claim. It used the current shell shapes and art masks with stand-ins for Minecraft loading. Each post-opening hit had to land on the same cell and face at nine camera angles, testing the center and ±0.08° independently on yaw and pitch. The maximum allowed range was 4.35 blocks at a standing eye of 1.62.
+
+All 384 uncut studies yielded both finds at 100, with 139,171 post-opening contacts including 768 lifts. Each bed used four previous client seeds, all 24 pairs of six left and four right silhouettes, and both pickup orders. The separate 18-hit Reef and three-hit Moonstone openings are included in these costs.
+
+| Massive bed | Studies | Fewest paid hits | Median | Most |
+| --- | ---: | ---: | ---: | ---: |
+| Reef | 192 | 258 | 386.5 | 544 |
+| Moonstone | 192 | 233 | 348 | 532 |
+
+The stricter route made 6,892 alternate contacts and searched for another entrance on 76 more. The pilot with fixed ideal waypoints failed in eight of 96 runs. See `sight/angular.log`, `sight/adapt-all.log` and `sight/adapt-totals.log` in the geode scratch directory.
+
+### 10:39 UTC • Tested save checkpoint
+
+At `28ee0e25` the Java 25 offline field server passed all 20 required tests in 2m34. See `field-saved.log`. The earlier `field-grounded.log` failure was in the pick fixture. Minecraft's in-level mock reports Creative even after a mode switch updates its abilities. Separate Survival and Creative mock readers now assert their actual reported modes. The packed stack is checked independently. This also exercised the real collision ledge, the revised Moonstone shape and the new save cases.
+
+The read-only workshop, sprite, asset audit and two negative-control suites passed, along with Python compilation for `drive.py`, `reef.py` and `creative.py`. See `asset-28ee0e25.log`. The next native checks are ordinary template picking across a chunk corner, an explicit copy of a worked Moonstone after replacement, and a supported-floor replay of the earlier stopped Reef route.
