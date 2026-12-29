@@ -37,6 +37,10 @@
     {
       "id": "examplemod:wedged_iron",
       "description": "A sliding sleeve and square copper wedge in the center of a forged iron head."
+    },
+    {
+      "id": "examplemod:pinned_clevis",
+      "description": "A brass cross-pin seats in two iron jaws. One toe is upset to hold the shaft."
     }
   ],
   "editions": [
@@ -61,6 +65,23 @@
       ],
       "handle": [
         "examplemod:antler"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron"
+      ],
+      "handle": [
+        "examplemod:antler"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis"
       ]
     }
   ],

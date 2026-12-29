@@ -12,7 +12,8 @@
     "examplemod:ice_shard"
   ],
   "ancient_tool_connector": [
-    "examplemod:bronze"
+    "examplemod:bronze",
+    "examplemod:pinned_clevis"
   ],
   "ancient_tool_handle": [
     "examplemod:bronze",

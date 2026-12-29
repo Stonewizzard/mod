@@ -1,6 +1,6 @@
 # Pickaxe appearances
 
-Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4b469`. The current branch is a development build. The artist and an independent reviewer must both see a new design in game before it enters a playtest. A passing image test cannot make that judgment.
+Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4b469`. The current branch is a development build. The agent drawing the art and a second agent reviewing it independently must both inspect the actual game before a new design enters a private playtest. A passing image test cannot make that judgment. The player retains the final say on the art.
 
 ## What can be drawn
 
@@ -9,12 +9,12 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 | Ancient Pickaxe Left Tip | 2 | Nephrite Adze, Knapped Obsidian, Pry Hook and Amber Fern |
 | Ancient Pickaxe Head Bridge | 2 | None |
 | Ancient Pickaxe Right Tip | 2 | Chisel Tusk |
-| Ancient Tool Connector | 1 | Pinned Clevis |
+| Ancient Tool Connector | 2 | None |
 | Ancient Tool Handle | 2 | None |
 
-Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. These four new appearances allow 16 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. These five new appearances allow 32 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
-To try the new looks, pull fresh tips, bridges or handles from Creative Ingredients. Each of those four parts has two equally likely appearances. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each of the five parts has two equally likely appearances. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
 
 ## Review log
 
@@ -56,8 +56,13 @@ Two hardware revisions passed independent inspection at 07:59 UTC. The correspon
 | --- | --- | --- |
 | Antler, handle | R1 had a heavy palm stop and a fork that read like a slingshot. R3 established the curved grip and oxblood hide binding. | R8 shortens the sawn tine and uses one warm rivet on a blackened ferrule. The sawn face is small when fitted, but the pale spur, dark hide and palm stop remain distinct on both mounted tools. |
 | Wedged Iron, bridge | R1 doubled the copper key into an eye-like center. R6 removed the second bright mass but the body still looked like a helmet. | R10 has two open square sleeves, a shadow at the sliding shoulder and one copper wedge in the central mortise. The key survives between the warm and cold tips. Low light softens its color. |
+| Pinned Clevis, connector | R1 resembled a helmet. R7 read as a slipper and R8 as a horseshoe. | R13 squares one gripping toe and runs a brass cross-pin between the jaws. The open end can look like a magnet when loose. The pin singles out the seat on bronze and remains visible in a dark cave. At a distance the neck blends with the iron bridge. |
 
 Inspect `qa-left/build/client-qa/captures/` under the scratch directory above. The first two slots of `fixture-frames-wedged_iron.png` show stock and the two new tips. The third adds the new bridge. In `fixture-frames-antler.png`, the first frame has just the two tips, the middle one adds the handle, and the last shows all four changes. The frames hold actual assembled stacks. The script reads each frame's five appearance strings after the player's right click. The corrected drops are separated on the ground. The six-candidate review also includes two other left-tip studies that remain outside the edition.
+
+The coordinator admitted Pinned Clevis R13 at 08:51 UTC. Its resource hash starts with `f21a80f8`. Under `qa-hook/build/client-qa/`, compare `captures/fixture-frames-pinned_clevis.png` with `mounted-pinned_clevis.json`. The left frame shows stock plus the new collar. The middle adds both revised tips. The right includes the iron bridge and antler handle. Look at `fixture-light-complete-connector.png` and `fixture-cave-complete-connector.png` for the seating on this last combination. The first is a daylight view. The second had sky light 0 and block light 5.
+
+Five gallery stills caught an arm movement even after the camera waited for four raised frames. Keep the original stills for comparison. The unaltered footage in `session.mp4` shows the raised tool at 326.0 seconds for the dark control, 357.8 for the pale pry hook, 406.0 for dark amber, 514.0 for the fully fitted dark collar, and 521.7 for the pale collar with mixed tips. These frames are also in `hook-motion/` above the QA tree.
 
 ### Additional source studies
 
@@ -65,11 +70,10 @@ Only the named source revision is under review. Until both inspections pass, no 
 
 | Role and proposed ID | Revision history | Outstanding evidence |
 | --- | --- | --- |
-| Left tip, `examplemod:nephrite_adze` | R1 looked like a curved green pouch. R6 defined the ground blade, dark shoulder, peg and small nick in the cutting edge. R8 narrows the lower fitted bevel so the working point meets the edge. | R8 held its bevel against blackstone, in a frame and by a soul lantern. Inspect an exposed face. |
-| Left tip, `examplemod:knapped_obsidian` | R1 repeated parallel bright ridges. R5 introduced broader pressure scars and crossed hide lacing. R7 lost the point against deepslate at block light 5 and sky light 0. The independent reviewer agreed to hold it. R8 brightened too much of the blade. | Compare R9's single lower fracture against the same controls. The earlier `fixture-light-mixed-knapped_obsidian` still caught part of an equip motion. Repeat with a settled hand and inspect the buried contour. |
-| Left tip, `examplemod:pry_hook` | R10 gave the hooked jaw a conspicuous round rivet and it read as an eye. R12 replaces the brow with a flat sleeve and a muted copper key. | Check whether the return jaw stays separate from the long point at hotbar size and after excavation. |
-| Left tip, `examplemod:amber_fern` | R1 looked like another lava vein. R4 placed a sprig in honey-colored amber behind a gray cutting spine. R7 simplifies the smaller fitted inclusion. | Look for a recognizable irregular inclusion without shimmer in hand, fitted and embedded. |
-| Connector, `examplemod:pinned_clevis` | The flared R1 looked like a helmet. R7 resembled a slipper. R8 opened the jaw gap but looked like a horseshoe. R13 squares one gripping toe and runs a brass pin between iron jaws. | Check the break between collar and bridge on the stock handle and the new antler. Test against blackstone and in low light. |
+| Left tip, `examplemod:nephrite_adze` | R1 looked like a curved green pouch. R6 defined the ground blade, dark shoulder, peg and small nick in the cutting edge. R8 narrows the lower fitted bevel so the working point meets the edge. | R8 held its bevel against blackstone, in a frame and by a soul lantern. The overhead exposed face reads as jade. Check the doubled lower edge on the new rim trial. |
+| Left tip, `examplemod:knapped_obsidian` | R1 repeated parallel bright ridges. R5 introduced broader pressure scars and crossed hide lacing. R7 lost the point against deepslate at block light 5 and sky light 0. The independent reviewer agreed to hold it. R8 brightened too much of the blade. | R9 retained its interrupted fracture down to the point in the same cave and on the pale wall. The newer `qa-hook` stills show the hand raised. Check the buried rim. |
+| Left tip, `examplemod:pry_hook` | R10 gave the hooked jaw a conspicuous round rivet and it read as an eye. R12 replaces the brow with a flat sleeve and a muted copper key. | R12 reads on quartz and in an item frame. Only a tiny reflection distinguishes the inner jaw from the belly in the cave. Hold for further revision and inspect inside the Reef. |
+| Left tip, `examplemod:amber_fern` | R1 looked like another lava vein. R4 placed a sprig in honey-colored amber behind a gray cutting spine. R7 simplifies the smaller fitted inclusion. | The forked inclusion remains visible in hand and in the frame. The fitted iron lip is blunt at the smallest scale. Inspect the projected contour. |
 | Right tip, `examplemod:chisel_tusk` | R1 looked like a banana. R3 had a credible long tooth but lost its point at hotbar size. R5 curved the tip inward. R7 adds an iron lip around the copper key and a small chip on the return bevel. | Check the last few ivory pixels on a pale mount, the seat against the right shoulder and the curved edge in the Reef. |
 
 Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. The isolated tusk trial exercised it against all six current left silhouettes in 1,024 layouts and 24 assisted replays. These checks cover space and access. They cannot approve art.
@@ -148,5 +152,7 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 08:14 • The combined Reef gallery showed the jade bevel, glass lashing, return jaw and amber inclusion from above. Pale steps appeared beyond dark contours in close views. Hold these alternatives until the combined renderer comparison.
 - 08:23 • Sixteen tests and the four asset checks passed. The PNG importer reproduced every frame of both active animations and the two static fittings. A separate round trip through all three paired proposals for Pry Hook, Pinned Clevis and Chisel Tusk reproduced their six PNGs byte for byte in the review output. All six were absent from the default output.
 - 08:26 • The standalone edition 3 build passed all 38 field and equipment GameTests. Both tip recovery entry points rejected a copied version 2 study wrapper with valid root rolls. The completed version 1 control paid normally. The independent jar check matched all four reviewed additions, each socket and the complete geode pixel table.
+- 08:51 • The separate clevis and left-tip gallery passed real Creative draws, 12 frame insertions, Survival forging, a stone break and a refit. Five stills required inspection of adjacent frames from the actual recording. Pinned Clevis alone passed both reviews for the next private edition.
+- 08:54 • Edition 4 passed 16 focused tests and all four asset checks. The independent source resource check matched all five approved hashes. Both new models and both sprites matched the clevis preview byte for byte.
 
-Next, test the clevis, revised glass and two later left tips in the separate client. Inspect each buried blade in the combined build before any further decision. The isolated tusk gallery follows that review.
+Next, inspect the pale ivory point and dark shaft of the tusk in the next gallery. Review all new blades on the exposed study before allowing any further tip into fresh draws.

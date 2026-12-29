@@ -55,5 +55,27 @@
       "examplemod:bronze",
       "examplemod:antler"
     ]
+  },
+  {
+    "pickaxe_left_tip": [
+      "examplemod:bronze",
+      "examplemod:molten_fissure"
+    ],
+    "pickaxe_head_bridge": [
+      "examplemod:bronze",
+      "examplemod:wedged_iron"
+    ],
+    "pickaxe_right_tip": [
+      "examplemod:bronze",
+      "examplemod:ice_shard"
+    ],
+    "ancient_tool_connector": [
+      "examplemod:bronze",
+      "examplemod:pinned_clevis"
+    ],
+    "ancient_tool_handle": [
+      "examplemod:bronze",
+      "examplemod:antler"
+    ]
   }
 ]

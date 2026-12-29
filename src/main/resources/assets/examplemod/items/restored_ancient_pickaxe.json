@@ -96,8 +96,22 @@
             "model": "examplemod:item/fittings/forged_connector"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_connector"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 3,
+            "cases": [
+              {
+                "when": "examplemod:pinned_clevis",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/pinned_clevis_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_connector"
+            }
           }
         },
         {
