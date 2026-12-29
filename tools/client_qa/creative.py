@@ -36,7 +36,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
             assert not MOVED.intersection(entries), name
             assert not any(item.startswith(SAMPLES) for item in entries), name
         for name in (MOD, "Functional Blocks"):
-            assert {"Ascender", "Scaling Randomizer", "Archaeology Table"}.issubset(contents[name]), name
+            assert {"Ascender", "Scaling Randomizer", "Archaeology Table", "Strata Imager"}.issubset(contents[name]), name
         for name in (MOD, "Ingredients"):
             assert {"Energized Ancient Crystal", "Ancient Pickaxe Left Tip", "Ancient Pickaxe Head Bridge",
                     "Ancient Pickaxe Right Tip", "Ancient Tool Connector", "Ancient Tool Handle"}.issubset(contents[name])

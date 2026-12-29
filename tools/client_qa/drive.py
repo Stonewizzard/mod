@@ -447,6 +447,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='large_geodes':
         import large_geodes
         return large_geodes.run(QA, process, native_chat_command, command, expect, capture)
+    if os.environ.get('CLIENT_QA_SCOPE')=='lab':
+        import lab
+        return lab.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE')=='survey-stand':
         import survey
         return survey.run(QA, process, native_chat_command, command, expect, capture)
