@@ -330,6 +330,23 @@ public final class SpecimenVolume {
     return physical.grains(index, removed);
   }
 
+  /**
+   * Last-grain lens mode requires direct sight of a particular artifact and of each highlighted
+   * grain on that face. A null result means ordinary lens mode. An empty mask means change sides.
+   */
+  public BitSet finishingSand(int hit, Direction side) {
+    if (physical == null || layerActive()) return null;
+    int n = findAt(hit);
+    if (n < 0 || !visibleFrom(hit, side)) return null;
+    int count = grains(n);
+    if (count < 1 || count > 12) return null;
+    var visible = physical.sand(n);
+    visible.andNot(removed);
+    for (int i = visible.nextSetBit(0); i >= 0; i = visible.nextSetBit(i + 1))
+      if (!visibleFrom(i, side)) visible.clear(i);
+    return visible;
+  }
+
   SpecimenVolume claim(int index) {
     return ready(index) ? new SpecimenVolume(physical.claim(index), removed) : this;
   }
@@ -418,7 +435,7 @@ public final class SpecimenVolume {
   }
 
   public boolean finishing() {
-    return !complete() && percent() >= 95;
+    return physical == null && !complete() && percent() >= 95;
   }
 
   public boolean complete() {

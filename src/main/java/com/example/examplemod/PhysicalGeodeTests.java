@@ -70,6 +70,7 @@ final class PhysicalGeodeTests {
           }
           for (int size : sizes)
             check(h, size > 40 && size < 350, "Physical tip size is independent of geode span: " + size);
+          if (span == 3) finishingSand(h, v);
           var route = open(h, v, 0);
           check(h, route.volume.remaining() > previous, "Larger bed requires more excavation");
           previous = route.volume.remaining();
@@ -217,7 +218,7 @@ final class PhysicalGeodeTests {
       var last = uncover(h, new Route(restored, free.strokes), other, other == 0).volume;
       payout(h, last, other, partial, original[other]);
       check(h, last.ready(other) && last.claimed(first) && last.score(0) == 96 && last.score(1) == 100,
-          "Both native seeds remain payable in either order");
+          "The recorded native seeds remain payable in either order");
     }
   }
 
@@ -239,6 +240,71 @@ final class PhysicalGeodeTests {
         if ((art.argb(x, y) >>> 24) == 0) padding++;
       }
     check(h, padding > 0, "The invisible fringe must use a real edge material");
+  }
+
+  private static void finishingSand(GameTestHelper h, SpecimenVolume base) {
+    // Leave one genuine grain, then restore the ordinary stone directly over it. The lens may
+    // mark the grain only while it is on the same unobstructed face as its own visible find.
+    var study = base.physical;
+    var all = study.layout.cover;
+    for (int i = 0; i < base.limit(); i++) {
+      if (!all.get(i) || study.layout.owner(i) != 0) continue;
+      var cuts = (BitSet) all.clone();
+      cuts.clear(i);
+      var open = new SpecimenVolume(study, cuts);
+      for (var d : APPROACH) {
+        if (!open.visibleFrom(i, d)) continue;
+        int j = open.adjacent(i, d);
+        if (j < 0 || !all.get(j) || study.layout.owner(j) >= 0 || study.layout.reef.group(j) > 0) continue;
+        var hidden = (BitSet) cuts.clone();
+        hidden.clear(j);
+        var blocked = new SpecimenVolume(study, hidden);
+        for (int hit = 0; hit < open.limit(); hit++) {
+          if (open.findAt(hit) != 0 || !blocked.visibleFrom(hit, d)) continue;
+          check(h, !open.finishing(), "The generic all-grains overlay stays on older studies");
+          var hint = open.finishingSand(hit, d);
+          check(h, hint != null && hint.cardinality() == 1 && hint.get(i), "The final visible grain");
+          hint.clear();
+          check(h, open.finishingSand(hit, d).get(i), "Lens masks are read-only snapshots");
+          check(h, blocked.finishingSand(hit, d).isEmpty()
+              && blocked.finishingSand(j, d) == null && base.finishingSand(hit, d) == null,
+              "No hints behind rock, on unrelated surfaces or before opening");
+
+          var other = study.sand(1);
+          var pairCuts = (BitSet) cuts.clone();
+          for (int k = other.nextSetBit(0); k >= 0; k = other.nextSetBit(k + 1)) {
+            pairCuts.clear(k);
+            var pair = new SpecimenVolume(study, pairCuts);
+            if (pair.visibleFrom(k, d) && pair.visibleFrom(hit, d) && pair.visibleFrom(i, d)) {
+              check(h, pair.finishingSand(hit, d).equals(open.finishingSand(hit, d)),
+                  "A visible grain on the other blade stays unmarked");
+              break;
+            }
+            pairCuts.set(k);
+          }
+          if (pairCuts.equals(cuts)) continue;
+          // Restore nearby sand without hiding the selected face. At thirteen grains the
+          // ordinary lens should still be in use, even if a clear grain lies beside the tip.
+          var own = study.sand(0);
+          for (int k = own.nextSetBit(0); k >= 0; k = own.nextSetBit(k + 1)) {
+            if (k == i) continue;
+            pairCuts.clear(k);
+            var near = new SpecimenVolume(study, pairCuts);
+            if (!near.visibleFrom(hit, d) || !near.visibleFrom(i, d)) {
+              pairCuts.set(k);
+              continue;
+            }
+            if (near.grains(0) == 12)
+              check(h, near.finishingSand(hit, d).get(i), "The last twelve grains qualify");
+            if (near.grains(0) == 13) {
+              check(h, near.finishingSand(hit, d) == null, "No special hints above twelve grains");
+              return;
+            }
+          }
+        }
+      }
+    }
+    throw h.assertionException("Missing exposed lens test case");
   }
 
   private static void legacyProfiles(GameTestHelper h) {

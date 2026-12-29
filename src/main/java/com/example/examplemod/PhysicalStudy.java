@@ -193,6 +193,10 @@ final class PhysicalStudy {
     return lowest;
   }
 
+  BitSet sand(int n) {
+    return (BitSet) layout.sites[n].tip.dust.clone();
+  }
+
   int grains(int n, BitSet removed) {
     var dust = layout.sites[n].tip.dust;
     int count = 0;

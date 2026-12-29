@@ -22,6 +22,7 @@ final class SpecimenVisualQa {
   private static volatile Direction side;
   private static volatile int slot;
   private static volatile int turn;
+  private static int inspected;
   private static volatile boolean recovery;
   private static volatile boolean legacy;
   private static volatile boolean awarded;
@@ -167,7 +168,7 @@ final class SpecimenVisualQa {
         || action.equals("sizes_recover")) {
       legacy = legacySetup;
       recovery = action.equals("sizes_recover");
-      turn = 0;
+      turn = inspected = 0;
       aim = OUTSIDE;
       sizes = p.blockPosition().above(5);
       for (int x = -14; x <= 14; x++)
@@ -186,12 +187,12 @@ final class SpecimenVisualQa {
           inv.setItem(0, RegionalStudies.reef(3));
           inv.setItem(1, new ItemStack(Items.BRUSH));
         } else for (int n = 1; n <= 3; n++) inv.setItem(n - 1, RegionalStudies.reef(n));
-        inv.setItem(3, new ItemStack(recovery ? Items.BRUSH : Items.IRON_INGOT));
+        inv.setItem(3, recovery ? new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get())
+            : new ItemStack(Items.IRON_INGOT));
         inv.setItem(4, new ItemStack(Items.BRUSH));
         inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
         inv.setItem(6, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
-        if (recovery) inv.setItem(7, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
-        else inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
+        inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
       } else {
         inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
         inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
@@ -226,20 +227,22 @@ final class SpecimenVisualQa {
       var be = SpecimenBlock.study(p.level(), at);
       if (be == null) throw new IllegalStateException("Missing live recovery fixture");
       int index = action.endsWith("0") ? 0 : 1;
-      var step = PhysicalGeodeRoute.next(be.volume(), index, index == 0);
+      var step = (inspected & (1 << index)) == 0 ? PhysicalGeodeRoute.lens(be.volume(), index) : null;
+      if (step == null) step = PhysicalGeodeRoute.next(be.volume(), index, index == 0);
+      else inspected |= 1 << index;
       if (step == null) throw new IllegalStateException("No route to find " + index);
       int i = step.cell();
       side = step.side();
       slot = switch (step.tool()) {
-        case BRUSH -> !p.getInventory().getItem(4).isEmpty() ? 5
-            : !p.getInventory().getItem(1).isEmpty() ? 2 : 4;
-        case DRILL -> p.getInventory().getItem(5).isEmpty() ? 8 : 6;
+        case BRUSH -> p.getInventory().getItem(4).isEmpty() ? 2 : 5;
+        case DRILL -> p.getInventory().getItem(5).isEmpty() ? 4 : 6;
+        case LENS -> 8;
         case HAMMER -> 7;
         case NONE -> index == 0 ? 9 : 3;
         default -> throw new IllegalStateException("Unsupported recovery tool");
       };
       var target = Vec3.atLowerCornerOf(at).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
-      double stand = step.tool() == Tool.NONE ? 1.45 : 3.3;
+      double stand = step.tool() == Tool.NONE || step.tool() == Tool.LENS ? 1.45 : 3.3;
       RegionalVisualQa.look(p, target.add(stand * side.getStepX(), stand * side.getStepY(),
           stand * side.getStepZ()), target);
       aim = i;
@@ -382,6 +385,10 @@ final class SpecimenVisualQa {
           }
         }
         if (i != OUTSIDE && (recovery || be.volume().risingFan(i) > 0)) {
+          if (recovery && held.is(ExampleMod.MAGNIFYING_GLASS.get())) {
+            var sand = be.volume().finishingSand(i, hit.getDirection());
+            if (sand != null) state.addProperty("sampleGrains", sand.cardinality());
+          }
           state.addProperty("sampleFan", be.volume().risingFan(i));
           state.addProperty("sampleFace", hit.getDirection().name());
           state.addProperty("samplePreview", be.volume().preview(i, hit.getDirection(),

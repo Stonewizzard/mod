@@ -16,6 +16,24 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
   };
   private static final Tool[] OPENERS = {Tool.BRUSH, Tool.DRILL, Tool.HAMMER};
 
+  /** The native fixture may inspect one of the real lens targets before the final sweep. */
+  public static PhysicalGeodeRoute lens(SpecimenVolume v, int find) {
+    if (v.physical == null || v.claimed(find) || v.ready(find) || v.grains(find) > 12) return null;
+    PhysicalGeodeRoute result = null;
+    int most = 0;
+    for (int i = 0; i < v.limit(); i++) {
+      if (v.findAt(i) != find) continue;
+      for (var side : APPROACH) {
+        var visible = v.finishingSand(i, side);
+        if (visible != null && visible.cardinality() > most) {
+          most = visible.cardinality();
+          result = new PhysicalGeodeRoute(i, side, Tool.LENS);
+        }
+      }
+    }
+    return result;
+  }
+
   public static PhysicalGeodeRoute next(SpecimenVolume v, int find, boolean chip) {
     if (v.physical == null || v.claimed(find)) return null;
     if (v.layerActive()) {

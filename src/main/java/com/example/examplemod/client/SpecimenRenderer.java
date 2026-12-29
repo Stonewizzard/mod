@@ -207,6 +207,12 @@ public final class SpecimenRenderer
     var tool = heldTool(mc);
     if (tool == Tool.NONE) return;
     if (tool == Tool.LENS) {
+      var grains = volume.finishingSand(i, hit.getDirection());
+      if (grains != null) {
+        state.preview = grains;
+        state.tint = 0xff5379;
+        return;
+      }
       if (volume.finishing()) {
         // At the end, help the player locate the remaining grains on every visible side.
         state.preview = new BitSet(volume.limit());

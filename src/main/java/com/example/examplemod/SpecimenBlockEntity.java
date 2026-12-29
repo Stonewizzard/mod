@@ -394,12 +394,20 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return "Hammer broad areas • Drill near the find • Brush pale sand";
   }
 
-  private String inspect(int i, BlockHitResult hit) {
+  private String inspect(int i, BlockHitResult hit, boolean lens) {
     if (unreadable || volume.hardened() || volume.layerActive()) return hint();
     if (volume.physical != null) {
       int n = volume.findAt(i);
-      if (n >= 0) return "Find " + (n + 1) + " • " + volume.score(n) + "% condition • "
-          + (volume.ready(n) ? "Lift with empty hands" : volume.grains(n) + " grains to brush");
+      if (n >= 0) {
+        String find = "Find " + (n + 1) + " • " + volume.score(n) + "% condition • ";
+        if (volume.ready(n)) return find + "Lift with empty hands";
+        var sand = volume.finishingSand(i, hit.getDirection());
+        int count = volume.grains(n);
+        String left = count == 1 ? "1 grain" : count + " grains";
+        if (sand == null) return find + left + " to brush";
+        if (!lens) return find + left + " • Inspect the tip with a lens";
+        return find + left + (sand.isEmpty() ? " • Check another side" : " • Brush the pink sand");
+      }
       int depth = volume.depth(i, hit.getDirection());
       return (depth < 0 ? "No trace here" : "Find depth: " + depth + " px")
           + " • " + volume.physical.remaining() + " left in the reef";
@@ -453,7 +461,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (volume.physical != null && (first.getDirection() != hit.getDirection() || target(first) != i))
       return;
     if (tool == Tool.LENS) {
-      AnvilWork.message(p, inspect(i, hit));
+      AnvilWork.message(p, inspect(i, hit, true));
       return;
     }
     if (!player.getAbilities().mayBuild) return;
@@ -470,7 +478,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         && player.getMainHandItem().isEmpty() && volume.findAt(i) >= 0) {
       int n = volume.findAt(i);
       if (!volume.ready(n)) {
-        AnvilWork.message(p, inspect(i, hit));
+        AnvilWork.message(p, inspect(i, hit, false));
         return;
       }
       var tip = volume.physical.reward(n, sample);

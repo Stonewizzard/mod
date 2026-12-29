@@ -66,6 +66,7 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
 
     steps = []
     receipts = []
+    lenses = []
     if not in_game:
         key('Escape')
         expect(screen='InGame')
@@ -93,6 +94,14 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
             if pick['reefSelected'] != slot:
                 key(slot)
             aimed = expect(reefTurn=turn, reefSelected=slot, sampleSlot=slot, sampleReady=True)
+            if slot == 8:
+                visible = aimed['sampleGrains']
+                assert 1 <= visible <= 12 and aimed['sampleMaterial'] == 'BRONZE', aimed
+                use()
+                capture('recover-lens-' + str(index), .7)
+                expect(sampleCleared=count, sampleGrains=visible)
+                lenses.append(dict(index=index, visible=visible, side=aimed['sampleFace']))
+                continue
             if slot in (3, 9):
                 assert aimed['reefReady' + str(index)] and aimed['sampleMaterial'] == 'BRONZE', aimed
                 clean('exposed-' + str(index))
@@ -150,4 +159,4 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
     (qa / 'result.json').write_text(json.dumps({
         'scope': 'reef-recovery', 'pass': True, 'assisted_camera': True,
         'strokes': len(steps), 'cells': count, 'finds': receipts,
-        'packed_and_replaced': True}, indent=2))
+        'packed_and_replaced': True, 'lens_checks': lenses}, indent=2))
