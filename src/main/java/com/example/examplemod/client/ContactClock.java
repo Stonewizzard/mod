@@ -1,6 +1,6 @@
 package com.example.examplemod.client;
 
-/** Bounded interpolation for contact poses on Moonfall and the Wyrm. */
+/** Bounded interpolation for Moonfall, the Wyrm and wrapped Spindle repairs. */
 final class ContactClock {
   private long update;
   private int remaining = -1;

@@ -139,6 +139,10 @@ public interface WorkshopGeometry {
         if (layout == 1) UnveilingDesigns.build(this, time, active, revealAfterLock);
         else LegacyUnveiling.build(this, time, active);
       }
+      case GRAFTING -> {
+        GraftingModel.base(this);
+        GraftingModel.moving(this, active ? progress() : 0);
+      }
       case BELL -> BellModel.bounds(this, BellMotion.sample(active ? progress() : 0));
       case TRANSFER -> {
         if (layout == 1) TransferDesigns.build(this, time, active);

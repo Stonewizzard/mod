@@ -1,9 +1,12 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.ArchaeologyContent;
+import com.example.examplemod.ArtifactProfile;
 import com.example.examplemod.ComponentInfluences;
+import com.example.examplemod.ComponentWork;
 import com.example.examplemod.ModifierInfluence;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.ReconstructionContent;
 import com.example.examplemod.SpindleBinding;
 import com.example.examplemod.SpindlePose;
 import com.example.examplemod.UnveilingDesigns;
@@ -94,7 +97,9 @@ public final class WorkshopRenderer
     private Frame frame;
     private int turn;
     private boolean finished, corrupted, revealAfterLock;
-    private float drillSeat;
+    private boolean targetHandle, donorHandle;
+    private BellRenderer.Seat bellSeat;
+    private float drillSeat, offeringLift;
     private float bedEdge, cupEdge;
     private ItemStackRenderState target, donor;
     private SculkOffering.Skin skin;
@@ -105,7 +110,7 @@ public final class WorkshopRenderer
     private int ticks, phase = -1, heat, chill;
     private MoonfallMotion.Batch batch;
     private ContactClock contact;
-    private int stored, measures;
+    private int stored, measures, repeatWear = -1;
     private long update, left = -100, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
@@ -126,6 +131,12 @@ public final class WorkshopRenderer
         stored = p.fluid;
         measures = units;
       }
+      boolean wrappedRepair = visible == 2 && p.cocoon && p.duration == SpindlePose.DURATION
+          && SpindlePose.appliesTo(be.kind(), be.layout(), be.design());
+      // A second payment reduces wear even if we missed idle and see the same countdown.
+      int wear = wrappedRepair ? p.target.getDamageValue() : -1;
+      restart |= wear != repeatWear;
+      repeatWear = wear;
       if (restart || ticks != p.ticks) update = now;
       phase = visible;
       ticks = p.ticks;
@@ -134,7 +145,7 @@ public final class WorkshopRenderer
       int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
       ValveClock valve = forge ? WyrmValves.sample(be, now, partial) : null;
       float elapsed;
-      if (be.kind() == WorkshopKind.STILL || valve != null) {
+      if (be.kind() == WorkshopKind.STILL || valve != null || wrappedRepair) {
         if (contact == null) contact = new ContactClock();
         boolean frozen = be.getLevel() != null && be.getLevel().tickRateManager().isFrozen();
         elapsed = contact.sample(now, partial, frozen, restart, ticks, rate);
@@ -192,6 +203,7 @@ public final class WorkshopRenderer
     s.frame = motions.computeIfAbsent(be, ignored -> new Motion())
         .sample(be, p, level.getGameTime(), partial, s.lightCoords);
     s.finished = p.finished();
+    s.offeringLift = offeringLift(be);
     s.drillSeat = 0;
     if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()) && ArchaeologyContent.role(p.target) == 1)
       s.drillSeat = ArchaeologyContent.tier(p.target) == 0 ? .44F : -1.05F;
@@ -208,9 +220,22 @@ public final class WorkshopRenderer
     }
     s.target = item(be, target, 0);
     s.donor = item(be, p.donor, 1);
+    if (be.kind() == WorkshopKind.BELL) s.bellSeat = BellRenderer.Seat.of(target, s.target);
+    if (be.kind() == WorkshopKind.GRAFTING) {
+      s.targetHandle = ComponentWork.find(target) == ArtifactProfile.Find.TOOL_HANDLE;
+      s.donorHandle = ComponentWork.find(p.donor) == ArtifactProfile.Find.TOOL_HANDLE;
+    }
     boolean press = be.kind() == WorkshopKind.TRANSFER && be.layout() == 1 && be.design() == 0;
     s.bedEdge = press ? CinderstampSeat.edge(target, s.target) : Float.NaN;
     s.cupEdge = press ? CinderstampSeat.edge(p.donor, s.donor) : Float.NaN;
+  }
+
+  static float offeringLift(WorkshopBlockEntity be) {
+    if (be.kind() != WorkshopKind.INFLUENCE || be.layout() != 0 || be.design() != 0) return 0;
+    var part = be.process().target;
+    // Bring the bridge's lower edge from 14.408054 to the seal at 15. The longer tip stays inset.
+    return part.is(ReconstructionContent.LEFT.get()) || part.is(ReconstructionContent.BRIDGE.get())
+        ? .591946F : 0;
   }
 
   private ItemStackRenderState item(WorkshopBlockEntity be, ItemStack stack, int slot) {
@@ -228,8 +253,14 @@ public final class WorkshopRenderer
     poses.translate(.5, 0, .5);
     poses.rotateDegrees(Axis.YP, s.turn);
     poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
+    if (f.kind == WorkshopKind.GRAFTING) {
+      GraftingRenderer.draw(poses, collector, f.light, s.target, s.donor,
+          s.targetHandle, s.donorHandle, f.progress);
+      poses.popPose();
+      return;
+    }
     if (f.kind == WorkshopKind.BELL) {
-      BellRenderer.submit(poses, collector, f.progress, f.light, s.target);
+      BellRenderer.submit(poses, collector, f.progress, f.light, s.target, s.bellSeat);
       poses.popPose();
       return;
     }
@@ -300,7 +331,7 @@ public final class WorkshopRenderer
       poses.translate(0, 2 * contact, 5 * contact);
       boolean fitted = f.kind == WorkshopKind.TRANSFER && f.layout == 1;
       display(poses, collector, s.target, f.phase > 0 && f.phase != WorkshopProcess.DISTILL ? BRIGHT : f.light,
-          0, fitted ? CinderstampSeat.height(s.bedEdge, 20, 16, 30, 10) : 17, 10);
+          0, fitted ? CinderstampSeat.height(s.bedEdge, 20, 16, 30, 10) : 17 + s.offeringLift, 10);
       poses.popPose();
       float mass = f.phase == WorkshopProcess.DISTILL || f.phase == WorkshopProcess.TREAT
           ? 1 - smooth(f.progress / (fitted ? .35F : .55F)) : 1;

@@ -2226,5 +2226,54 @@
         ]
       }
     ]
+  },
+  {
+    "id": "grafting_engine",
+    "category": "STATIONS",
+    "title": "Grafting Engine",
+    "icon": "examplemod:transfer_rune",
+    "links": [
+      "anuller",
+      "unveiler",
+      "locker"
+    ],
+    "keywords": "extraction transfer rune donor modifier free slot Cinderstamp Forge rails",
+    "sections": [
+      {
+        "title": "Choose a station",
+        "paragraphs": [
+          "To add a modifier to a free slot, use the Grafting Engine. To improve a tier the two parts already share, use Cinderstamp. Both frames use the same materials."
+        ]
+      },
+      {
+        "title": "Materials",
+        "paragraphs": [
+          "Gather one Rune of Transfer, 58 Runestone, six clear Runeglass, two Runic Sluices, one Runic Intake, one Runic Dial and one Runic Valve."
+        ]
+      },
+      {
+        "title": "Build",
+        "paragraphs": [
+          "Clear an area eight blocks wide, four deep and five high. Facing the build from the front, place the rune in the second row, fifth from the left.",
+          "With both hands empty, sneak-use the rune for Grafting Engine hints. Tap it for the next block. Face the same way to place all fittings. Sneak when building against a fitting or the rune. The two sluices run from left to right. The finished frame forms automatically."
+        ]
+      },
+      {
+        "title": "Extract",
+        "paragraphs": [
+          "Place a revealed, unlocked donor on the left rails and the receiving part on the right. With both hands empty, tap the left key to choose a compatible modifier and the right key to preview it.",
+          "Sneak-use the right key within 15 seconds to confirm. The donor is consumed when the arm finishes. Take the result from the right rails. The transferred roll keeps its grade and uses the receiving part’s quality."
+        ]
+      },
+      {
+        "title": "Rebuild",
+        "paragraphs": [
+          "Use a stone pickaxe or better to mine a front base block and recover the materials. Repair the frame to resume a paused job. To switch stations, empty the rune first. Mining the rune returns the parts it holds."
+        ]
+      }
+    ],
+    "recipes": [
+      "transfer_rune"
+    ]
   }
 ]

@@ -23,6 +23,7 @@ public final class WorkshopProcessTests {
 
   public static void run(GameTestHelper h) {
     BellProcessTests.run(h);
+    selectionPrompts(h);
     var p = survival(h);
     var foundry = new WorkshopProcess(WorkshopKind.FOUNDRY);
     load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
@@ -119,10 +120,31 @@ public final class WorkshopProcessTests {
         "Forge annulment still removes one unlocked roll immediately and runs for 50 ticks");
     advance(h, transfer, 50);
     load(transfer, p, DONOR, StrengthViseTests.target());
-    check(h, transfer.choice >= 8, "A compatible vacancy allows extraction");
-    execute(h, transfer, p);
-    check(h, transfer.donor.isEmpty() && ArtifactModifiers.read(transfer.target).size() == 2,
-        "Extraction fills one vacancy and destroys one donor");
+    var survivor = transfer.target.copy();
+    tap(transfer, p, SELECT, false);
+    tap(transfer, p, PULL, false);
+    tap(transfer, p, PULL, true);
+    check(h, transfer.phase == WorkshopProcess.IDLE && ItemStack.matches(transfer.target, survivor)
+        && ItemStack.matches(transfer.donor, StrengthViseTests.target()),
+        "The Forge cannot fill an annulled slot or spend either piece");
+    var engine = new WorkshopProcess(WorkshopKind.GRAFTING);
+    tap(transfer, p, DONOR, false);
+    tap(engine, p, DONOR, false);
+    tap(transfer, p, TARGET, false);
+    tap(engine, p, TARGET, false);
+    check(h, engine.choice == 8 || engine.choice == 9, "The Engine can fill the same vacancy");
+    execute(h, engine, p);
+    check(h, engine.donor.isEmpty() && ArtifactModifiers.read(engine.target).size() == 2,
+        "Engine extraction fills one vacancy and destroys one donor");
+    // The same pair can support both strengthening Fortune and adding Mining Speed.
+    var single = StrengthViseTests.piece(ArtifactProfile.Find.PICKAXE_LEFT, 80,
+        ArtifactModifiers.read(StrengthViseTests.target()).get(1));
+    var source = StrengthViseTests.donor();
+    var upgrades = WorkshopTreatments.options(WorkshopKind.TRANSFER, single, source);
+    var extractions = WorkshopTreatments.options(WorkshopKind.GRAFTING, single, source);
+    check(h, upgrades.size() == 1 && upgrades.getFirst().code() == 0
+        && extractions.size() == 1 && extractions.getFirst().code() == 8,
+        "Only the Forge offers a shared upgrade and only the Engine offers extraction");
     cinderstamp(h, 0, 10.5F, 13.5F);
     cinderstamp(h, 8, 10.5F, 13.5F);
     cinderstamp(h, 16, 12);
@@ -289,6 +311,50 @@ public final class WorkshopProcessTests {
       touching = contact;
     }
     check(h, hits == strikeZ.length, "Cinderstamp choice " + choice + " needs " + strikeZ.length + " strikes");
+  }
+
+  private static void selectionPrompts(GameTestHelper h) {
+    var owner = survival(h);
+    var engine = new WorkshopProcess(WorkshopKind.GRAFTING);
+    load(engine, owner, TARGET, GraftingTests.target());
+    load(engine, owner, DONOR, StrengthViseTests.donor());
+    check(h, tap(engine, owner, PULL, false).startsWith("1/2  Destroy donor • Add Mining speed")
+        && engine.choice == 8, "First Engine choice keeps its cost and saved code");
+    var second = tap(engine, owner, SELECT, false);
+    var review = tap(engine, owner, PULL, false);
+    check(h, engine.choice == 9 && second.startsWith("2/2  Destroy donor • Add Fortune T2 [S]")
+        && second.endsWith("Left cycles, right reviews")
+        && review.startsWith("2/2  Destroy donor • Add Fortune T2 [S]")
+        && review.endsWith("Sneak + use to confirm"), "Review the selected extraction");
+    check(h, tap(engine, owner, PULL, true).equals("Fortune T2 [S]"),
+        "Keep the short modifier label while the Engine moves");
+
+    var single = new WorkshopProcess(WorkshopKind.GRAFTING);
+    load(single, owner, TARGET, GraftingTests.utility(ArtifactProfile.Find.TOOL_CONNECTOR, false));
+    load(single, owner, DONOR, GraftingTests.utility(ArtifactProfile.Find.TOOL_HANDLE, true));
+    var only = tap(single, owner, SELECT, false);
+    check(h, single.choice == 9 && only.startsWith("Destroy donor • Add Mending affinity")
+        && only.endsWith("Right key reviews") && !only.contains("cycles"), "No phantom first choice for a single eligible roll");
+
+    var archive = new WorkshopProcess(WorkshopKind.UNVEILER);
+    var piece = CreativeAncientParts.variants().getFirst();
+    owner.setItemInHand(MAIN_HAND, piece.copy());
+    var hint = archive.use(owner, MAIN_HAND, TARGET, true);
+    int[] codes = {0, 1, 2, 9, 10};
+    String[] labels = {"1/3  Reveal ", "2/3  Reveal ", "3/3  Reveal ",
+        "1/2  Permanently lock ", "2/2  Permanently lock "};
+    for (int i = 0; i < codes.length; i++) {
+      var preview = archive.use(owner, MAIN_HAND, PULL, true);
+      check(h, archive.choice == codes[i] && hint.startsWith(labels[i]) && hint.contains("stamp")
+          && preview.startsWith(labels[i]) && preview.endsWith("Sneak + use to confirm"),
+          "Count eligible Archive reveals and locks separately at code " + codes[i]);
+      hint = archive.use(owner, MAIN_HAND, SELECT, true);
+    }
+    tap(archive, owner, PULL, true);
+    check(h, archive.choice == 0 && archive.phase == WorkshopProcess.IDLE
+        && ItemStack.matches(piece, archive.target), "Cycling past the last lock invalidates its preview");
+    check(h, tap(archive, owner, PULL, false).startsWith("Reveal "),
+        "The old lever layout keeps its original wording");
   }
 
   private static void load(WorkshopProcess process, ServerPlayer player, WorkshopPort port, ItemStack item) {

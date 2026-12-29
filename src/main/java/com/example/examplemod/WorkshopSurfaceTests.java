@@ -169,6 +169,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         test.progress = 16F / 24;
         test.model(plan.kind, plan.layout, false, false, 16, true);
         if (plan.kind == WorkshopKind.TRANSFER && plan.layout == 1) {
+          if (style == 0) test.checkPour();
           test.boxes.clear();
           test.choice = 16;
           test.model(plan.kind, plan.layout, false, false, 16, true);
@@ -179,6 +180,28 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           test.kingdoms();
         if (plan.kind == WorkshopKind.ARRAY && plan.layout == 2 && style == 0)
           WillowMotionTests.check();
+      }
+    }
+  }
+
+  // Isolate the moving charge from the static melt and rails. Reuse
+  // the surface check for each fraction of the trip between the seats.
+  private void checkPour() {
+    for (int job : new int[]{0, 8}) {
+      for (float tick = 5; tick <= 24.25F; tick += .125F) {
+        boxes.clear();
+        CinderstampMotion.sample(tick/50, job).draw(this, job, 0);
+        if (tick < 11 && boxes.stream().anyMatch(b ->
+            b.x < -44 && b.X > -52 && b.z < -1.75F && b.Y > 31))
+          throw new IllegalStateException("Cinderstamp flecks crossed the front of the donor at " + tick);
+        if (tick == 8 && (boxes.stream().noneMatch(b -> b.X < -48)
+            || boxes.stream().noneMatch(b -> b.x > -48)))
+          throw new IllegalStateException("Cinderstamp lost one side of the spray");
+        // The crest must clear the near rail and still touch the liquid below.
+        if (tick == 12 && boxes.stream().noneMatch(b -> b.contains(-33.6F,33,0) && b.y <= 31)
+            || tick == 18 && boxes.stream().noneMatch(b -> b.contains(-18,18.5F,0) && b.y <= 16)
+            || tick == 21 && boxes.stream().noneMatch(b -> b.contains(0,17,0)))
+          throw new IllegalStateException("Cinderstamp lost the pour at " + tick);
       }
     }
   }
@@ -245,14 +268,12 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       }
       model(plan.kind, plan.layout, false, false, tick, true);
       if (!wrapped && tick <= 22) {
-        // Project the entire 10 x 10 item and its thickness onto the bed normal.
-        double tilt = Math.toRadians(pose.tilt()), roll = Math.toRadians(pose.roll());
-        double depth = 5*Math.abs(Math.cos(tilt)) + 10D/32*Math.abs(Math.sin(tilt));
-        double low = pose.toolY() - 5*Math.abs(Math.sin(roll)) - depth*Math.abs(Math.cos(roll));
-        if (tick <= 11 && (pose.tilt() != 90 || pose.roll() != 0 || Math.abs(low-15) > .001))
-          throw new IllegalStateException("Spindle tool must lie flat before lift at tick " + tick);
-        if (tick > 11 && low <= 15 || tick == 22 && pose.tilt() != 30)
-          throw new IllegalStateException("Spindle tool must tip clear of the bed at tick " + tick);
+        // The original angled pickup starts at Y=17. The hooks close before the first lift.
+        if (pose.tilt() != 30 || Math.abs(pose.toolY() - 17 - pose.lift()) > .001F)
+          throw new IllegalStateException("Spindle lost its angled pickup at tick " + tick);
+        if (tick <= 11 && (pose.roll() != 0 || pose.toolY() != 17)
+            || tick >= 10 && pose.grip() != 1 || tick > 11 && pose.toolY() <= 17)
+          throw new IllegalStateException("Spindle must grip before lifting the tool at tick " + tick);
         if (boxes.stream().anyMatch(b -> b.x < 8 && b.X > -8 && b.z < 8 && b.Z > -8 && b.y < 15 && b.Y > 15))
           throw new IllegalStateException("Spindle hooks crossed the bed at tick " + tick);
       }
@@ -391,13 +412,16 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
           || tick > 0 && tick <= 21 && !frame.wet(0,28.9F,27)
           || tick == 22 && frame.wet(0,30,25))
         throw new IllegalStateException("Bluefall crest disconnected from its pool at tick " + tick);
-      // The target is centered at y=17 and leans back 30 degrees. Probe just above its center.
+      // The part leans back 30 degrees. Wash its center without burying
+      // the upper handle three units above it on the same tilted plane.
       boolean contact = frame.wet(0,17.5F,.29F);
+      if (contact != (tick >= 20 && tick <= 40) || frame.wet(0,20,1.73F))
+        throw new IllegalStateException("Bluefall shifted contact or covered the upper handle at tick " + tick);
       boolean open = frame.wet(0,24,9);
       if (tick == 8 && (!frame.wet(0,28,23.5F) || open)
-          || tick == 15 && (!open || !frame.wet(0,24,7.5F) || contact)
-          || tick == 28 && (!contact || !frame.wet(-3.5F,15,0) || !frame.wet(3.5F,15,0))
-          || tick == 36 && (open || !contact))
+          || tick == 15 && (!open || !frame.wet(0,24,7.5F))
+          || tick == 28 && (!frame.wet(0,17.5F,1.5F) || !frame.wet(-3.5F,15,0) || !frame.wet(3.5F,15,0))
+          || tick == 36 && open)
         throw new IllegalStateException("Bluefall lost the wash from pool to component at tick " + tick);
       if (frame.surface < surface || frame.surface > 14 || frame.surface > previous && !contact
           || tick == 32 && frame.surface <= surface || tick == 46 && frame.surface >= previous)
@@ -421,6 +445,16 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
       choice = code;
       for (int tick = 0; tick <= 50; tick++) {
         archiveAt(tick, false);
+        int contact = choice < 8 ? 22 : 29;
+        if (tick <= contact) {
+          // The brass collar shares the footprint. Measure the bottom of the die.
+          double base = boxes.stream().filter(b -> b.x == 13 && b.X == 19 && b.z == -4 && b.Z == 4)
+              .mapToDouble(Box::y).min().orElseThrow();
+          boolean touching = boxes.stream().anyMatch(b -> b.y == 18 && b.x < 16 && b.X > 16
+              && b.z < 0 && b.Z > 0 && Math.abs(b.Y - base) < .0001);
+          if (touching != (tick == contact) || touching && Math.abs(base - 19.072) > .0001)
+            throw new IllegalStateException("Archive tap must coincide with first wax contact at tick " + contact);
+        }
         if (choice < 8 ? tick >= 23 && tick <= 28 : tick >= 30 && tick <= 39) {
           var die = boxes.stream().filter(b -> b.x == 13 && b.X == 19 && b.z == -4)
               .findFirst().orElseThrow();
@@ -453,6 +487,29 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         .findFirst().orElseThrow().Y;
   }
 
+  private void checkLava(int tick, String pose, boolean source, boolean target) {
+    // A sliver of contact can pass touchesFace while most of the fall overhangs the landing.
+    if (tick == 13) {
+      var fall = realmPath.stream().filter(b -> b.contains(-23.5F,20,0)).findFirst().orElseThrow();
+      if (realmPath.stream().noneMatch(b -> b.Y == fall.y && b.x <= fall.x && b.X >= fall.X
+          && b.z <= fall.z && b.Z >= fall.Z))
+        throw new IllegalStateException("Lava missed its landing on " + pose);
+    }
+    if (tick == 15 || tick == 18) {
+      boolean center = realmPath.stream().anyMatch(b -> b.contains(-20.5F,16.5F,0));
+      boolean edge = realmPath.stream().anyMatch(b -> b.contains(-20.5F,16.5F,1.5F));
+      if (!center || edge != (tick == 18))
+        throw new IllegalStateException("Lava failed to spread on " + pose);
+    }
+    if (tick == 22 || tick == 27 || tick == 32) {
+      boolean crest = realmPath.stream().anyMatch(b -> b.contains(-14.5F,17.75F,0));
+      if (crest != (tick != 27)) throw new IllegalStateException("Lost lava swell on " + pose);
+    }
+    boolean lifted = realmPath.stream().anyMatch(b -> b.contains(-.125F,17.25F,-.197F));
+    if (source != (tick <= 36) || target != (tick >= 28) || lifted != (tick >= 28))
+      throw new IllegalStateException("Nether transfer shifted contact on " + pose);
+  }
+
   // Both paths are drawn in order from their well towards the one displayed
   // component. They can detach from the well only after reaching the item.
   private void kingdoms() {
@@ -464,7 +521,7 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         realmPath.clear();
         progress = tick / 50F;
         model(WorkshopKind.INFLUENCE, 0, false, false, tick, true);
-        if (realmPath.isEmpty() && (tick < 5 || tick > 47)) continue;
+        if (realmPath.isEmpty() && (tick < (choice == 0 ? 5 : 2) || tick > 47)) continue;
         String pose = name + " choice " + choice + " tick " + tick;
         if (realmPath.isEmpty() || tick == 0 || tick == 50)
           throw new IllegalStateException("Incorrect path duration on " + pose);
@@ -474,9 +531,23 @@ final class WorkshopSurfaceTests implements WorkshopGeometry {
         var first = realmPath.getFirst();
         boolean source = choice == 0 ? first.contains(-27,22.5F,0) : first.contains(32,23,-2);
         boolean target = realmPath.stream().anyMatch(b -> b.contains(0,17,0));
+        if (choice == 1) {
+          // Sample under the bridge as each pulse passes and in the gap between them.
+          if (tick == 18 || tick == 23 || tick == 28) {
+            boolean thread = realmPath.stream().anyMatch(b -> b.contains(16.5F,26,-5.5F));
+            boolean pulse = realmPath.stream().anyMatch(b -> b.contains(16.5F,27,-5.5F));
+            if (!thread || pulse != (tick != 23))
+              throw new IllegalStateException("Lost End pulse spacing on " + pose);
+          }
+          // Probe through both the original center and the lifted offering's tilted plane.
+          boolean lifted = realmPath.stream().anyMatch(b -> b.contains(-.125F,17.25F,-.197F));
+          if (source != (tick <= 36) || target != (tick >= 30) || lifted != (tick >= 30))
+            throw new IllegalStateException("End transfer shifted contact on " + pose);
+        }
         if (!source && (!target || contact == 0))
           throw new IllegalStateException("Detached influence on " + pose);
         if (source && target) contact++;
+        if (choice == 0) checkLava(tick, pose, source, target);
       }
       if (contact < 5) throw new IllegalStateException("Brief or missing contact on " + name + " choice " + choice);
     }

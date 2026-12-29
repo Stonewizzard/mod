@@ -2,6 +2,12 @@
 
 Stand at the front. Tap the central rune for a missing block hint. When the frame is complete the rune becomes the loading surface, the controls sparkle and a chime sounds. Use the actual blocks with your main hand. Keep the space above the center clear.
 
+## Preview a cycle in Creative
+
+Find the **Universal Test Component** beside the Workshop Builder in the Ancient Discoveries tab, or use `/give @s examplemod:universal_test_component`. Hold it in your main hand and right-click an empty workshop’s usual input or control. The machine plays once and clears its display. You keep the item. No materials, XP or linked anvil are needed, and there is no result to collect.
+
+Use either rail on the Grafting Engine. At the Still, tap the far-right distiller to see distillation or the work surface to see infusion. At the Influence Altar, use the left button for Nether or the right for End. Stand on the temple summit as usual.
+
 ## Alloy Foundry
 
 ### Guardian layout
@@ -46,7 +52,8 @@ Place a recovered component on the central work surface. Use the [controls shown
 | --- | --- |
 | Restoration Bath | Place the piece in the lower bowl. Use the **copper button to the right of the bowl** to preview and confirm. Each cycle restores 10 quality points, up to 120%. |
 | Unveiling Table | Tap the reading lens beside the desk map to pick a saved ancient offer or permanently lock a revealed modifier. Each component can have one lock. Preview and confirm with the red wax stamp. The candle on the ledgers is decorative. |
-| Transfer Forge with donor | Put a revealed, unlocked donor in the intake. Tap the outer studs to choose a stronger shared tier or extract a compatible roll into a free slot. Use the lit center key to preview and confirm. A tier upgrade keeps the target’s grade. Extraction carries the donor roll and grade over at the target’s quality. Both destroy the donor. An empty hand on the intake retrieves it before confirmation. |
+| Transfer Forge with donor | Put a revealed, unlocked donor in the intake. Tap the outer studs to choose a stronger shared tier. Preview and confirm at the lit center key. The upgrade keeps the receiving roll’s grade and destroys the donor. Retrieve the donor with an empty hand before confirming to cancel. |
+| [Grafting Engine](workshop-plans.md#grafting-engine) | Put a revealed, unlocked donor on the left rails and a part with a compatible vacancy on the right. With both hands empty, tap the left key to cycle rolls. Tap the right key to preview, then sneak-use it within 15 seconds to confirm. The donor is consumed after 2.5 seconds. The selected modifier keeps its grade at the receiving part’s quality. Take the result from the right rails. |
 | Transfer Forge without donor | **Random annulment.** The center key turns red. Confirming will permanently remove one unlocked roll, potentially including a hidden ancient choice. |
 | Influence Altar | Tap the lower left button for Nether or the lower right for End. Sneak-use the same button to confirm. This permanently sets the influence and rerolls unlocked modifiers. |
 

@@ -49,21 +49,23 @@ final class WorkshopTreatments {
               + " • " + (1 + r.scaling().ordinal() / 2) + " measures", null));
         }
       }
-      case BELL, TRANSFER -> {
-        if (kind == WorkshopKind.BELL || donor.isEmpty()) {
-          add(out, target, ComponentStationKind.ANULLER, 16, "Permanently lose one random unlocked roll");
-        } else if (valid(donor, true)) {
-          for (int i = 0; i < rolls.size(); i++) {
-            var plan = upgrade(target, donor, rolls.get(i));
-            if (plan != null) out.add(new Action(i, "Destroy donor • " + name(plan.before())
-                + " T" + plan.before().tierRank() + " → T" + plan.after().tierRank(), null));
-          }
-          var sources = ArtifactModifiers.read(donor);
-          for (int i = 0; i < sources.size(); i++) {
-            var source = sources.get(i);
-            if (canExtract(target, donor, source)) out.add(new Action(i + 8,
-                "Destroy donor • Add " + name(source) + " T" + source.tierRank() + " [" + source.scaling() + "]", null));
-          }
+      case BELL -> annulment(out, target);
+      case TRANSFER -> {
+        if (donor.isEmpty()) annulment(out, target);
+        if (!valid(donor, true)) break;
+        for (int i = 0; i < rolls.size(); i++) {
+          var plan = upgrade(target, donor, rolls.get(i));
+          if (plan != null) out.add(new Action(i, "Destroy donor • " + name(plan.before())
+              + " T" + plan.before().tierRank() + " → T" + plan.after().tierRank(), null));
+        }
+      }
+      case GRAFTING -> {
+        if (!valid(donor, true)) break;
+        var sources = ArtifactModifiers.read(donor);
+        for (int i = 0; i < sources.size(); i++) {
+          var source = sources.get(i);
+          if (canExtract(target, donor, source)) out.add(new Action(i + 8,
+              "Destroy donor • Add " + label(source), null));
         }
       }
       case UNVEILER -> {
@@ -89,6 +91,14 @@ final class WorkshopTreatments {
       default -> {}
     }
     return out;
+  }
+
+  private static void annulment(List<Action> out, ItemStack target) {
+    add(out, target, ComponentStationKind.ANULLER, 16, "Permanently lose one random unlocked roll");
+  }
+
+  static String label(Roll roll) {
+    return name(roll) + " T" + roll.tierRank() + " [" + roll.scaling() + "]";
   }
 
   private static void add(List<Action> out, ItemStack part, ComponentStationKind station, int code, String hint) {

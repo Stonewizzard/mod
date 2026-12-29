@@ -49,6 +49,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
         assert all(n.endswith(" Ancient Geode") for n in geodes)
         assert not set(geodes).intersection(contents[MOD])
         assert set(geodes).issubset(contents["Search Items"])
+        assert "Universal Test Component" in contents[MOD]
         assert any(item.startswith("Workshop Builder") for item in contents[MOD])
         if enabled:
             assert MOVED.issubset(testing)

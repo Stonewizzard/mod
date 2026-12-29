@@ -2,6 +2,7 @@ package com.example.examplemod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /** A formed frame remembers exactly which construction block it covers. Its coordinate, material
  * and controller offset are encoded by the recipe. No inventory or duplicate item on dismantling. */
@@ -128,7 +130,7 @@ final class WorkshopFrameBlock extends Block {
 
   private static boolean customControl(Part part, BlockState state) {
     var plan = part.plan;
-    if (plan.spindle() || plan.kind == WorkshopKind.BELL) return true;
+    if (plan.spindle() || plan.kind.standalone()) return true;
     if (plan.kind == WorkshopKind.UNVEILER && plan.layout == 1) return state.getValue(DESIGN) == 1;
     if (state.getValue(DESIGN) != 0) return false;
     return plan.kind == WorkshopKind.INFLUENCE || plan.kind == WorkshopKind.BATH && plan.layout == 1
@@ -229,6 +231,32 @@ final class WorkshopFrameBlock extends Block {
     return PARTS.get(state.getValue(PIECE)).original(state).getDrops(params);
   }
 
+  static void beforeBreak(BreakBlockEvent event) {
+    if (!(event.getLevel() instanceof ServerLevel level)) return;
+    var block = event.getState().getBlock();
+    if (block instanceof WorkshopFrameBlock || block instanceof WorkshopBlock)
+      checkDismantle(event, level, at -> level.mayInteract(event.getPlayer(), at));
+  }
+
+  // Mining one standalone cell also removes its owner and the rest of its frame.
+  // Check the footprint before vanilla removes the first block or damages the tool.
+  static void checkDismantle(BreakBlockEvent event, ServerLevel level, Predicate<BlockPos> allowed) {
+    var state = event.getState();
+    var front = state.getValue(WorkshopBlock.FACING);
+    var part = state.getBlock() instanceof WorkshopFrameBlock ? PARTS.get(state.getValue(PIECE)) : null;
+    if (part != null && !part.plan.kind.standalone()) return;
+    var origin = part == null ? event.getPos() : part.cell.origin(event.getPos(), front);
+    if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
+        || !be.kind().standalone() || !be.formed() || be.front() != front) return;
+    if (part != null && (be.kind() != part.plan.kind || be.layout() != part.plan.layout)) return;
+    for (var cell : WorkshopPattern.of(be.kind(), be.layout()).cells) {
+      if (allowed.test(cell.at(origin, front))) continue;
+      event.setCanceled(true);
+      event.setNotifyClient(true);
+      return;
+    }
+  }
+
   @Override
   protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
     super.affectNeighborsAfterRemoval(state, level, pos, moving);
@@ -240,10 +268,10 @@ final class WorkshopFrameBlock extends Block {
     var origin = part.cell.origin(pos, front);
     if (!level.hasChunkAt(origin) || !(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind) return;
-    // The bell has no construction blocks to mine. Breaking any part to air
+    // Standalone stations have no construction blocks to mine. Breaking any part to air
     // removes its owner, which releases the inventory and clears the other cells
     // with UPDATE_CLIENTS. A solid obstruction instead pauses the workshop.
-    if (part.plan.kind == WorkshopKind.BELL && restored) {
+    if (part.plan.rune().standalone() && restored) {
       if (be.formed() && be.layout() == part.plan.layout && be.front() == front)
         level.removeBlock(origin, false);
       return;
@@ -256,6 +284,15 @@ final class WorkshopFrameBlock extends Block {
 
   @Override
   protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    cleanOrphan(state, level, pos);
+  }
+
+  @Override
+  protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    if (PARTS.get(state.getValue(PIECE)).plan.kind.standalone()) cleanOrphan(state, level, pos);
+  }
+
+  private static void cleanOrphan(BlockState state, ServerLevel level, BlockPos pos) {
     // If the core was removed with a distant edge unloaded, restore that edge once both are loaded.
     var part = PARTS.get(state.getValue(PIECE));
     var front = state.getValue(WorkshopBlock.FACING);
@@ -264,8 +301,8 @@ final class WorkshopFrameBlock extends Block {
     if (!(level.getBlockEntity(origin) instanceof WorkshopBlockEntity be)
         || be.kind() != part.plan.kind || be.layout() != part.plan.layout || !be.formed()
         || be.front() != front) {
-      // A single tick can reclaim the entire loaded edge of a dismantled bell.
-      if (part.plan.kind == WorkshopKind.BELL) part.plan.assemble(level, origin, front, false);
+      // A single tick can reclaim the entire loaded edge of a dismantled station.
+      if (part.plan.kind.standalone()) part.plan.assemble(level, origin, front, false);
       else level.setBlockAndUpdate(pos, part.original(state));
     }
   }

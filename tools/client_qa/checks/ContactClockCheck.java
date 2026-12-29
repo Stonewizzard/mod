@@ -1,6 +1,6 @@
 package com.example.examplemod.client;
 
-/** Replays recorded client timestamps without launching Minecraft. */
+/** Exercises recorded and synthetic client timestamps without launching Minecraft. */
 public final class ContactClockCheck {
   private static int checks;
 
@@ -39,6 +39,25 @@ public final class ContactClockCheck {
     expect(clock.sample(928, .06F, true, false, 53, 1), .38F);
     expect(clock.sample(928, 1, true, false, 51, 1), 0);
     expect(clock.sample(929, 1, true, false, 51, 1), 0);
+    // A native busy click on the first pass (5 TPS) produced a one-tick packet.
+    // Replay its timestamps through the wrapped clock. It should hold, then catch up.
+    expect(clock.sample(436, .9549462F, false, true, 156, 1), .9549462F);
+    expect(clock.sample(437, .45494628F, false, false, 156, 1), 1.4549463F);
+    expect(clock.sample(438, .084946275F, false, false, 155, 1), .45494628F);
+    expect(clock.sample(438, .6799463F, false, false, 155, 1), .6799463F);
+    // During a wrapped repair, losing .34 tick here reverses the spin by 10.34 degrees.
+    // Try a clock correction and an extra one-tick update at the same point.
+    for (boolean extraPacket : new boolean[] {false, true}) {
+      expect(clock.sample(100, .25F, false, true, 84, 1), .25F);
+      expect(clock.sample(101, .515F, false, false, 84, 1), 1.515F);
+      int remaining = extraPacket ? 83 : 84;
+      float held = clock.sample(extraPacket ? 102 : 101, .175F, false, false, remaining, 1);
+      expect(180 - remaining + held, 97.515F);
+      expect(clock.sample(103, .25F, false, false, 82, 1), .25F);
+      expect(clock.sample(110, .5F, false, false, 82, 1), 2);
+      // The next payment changed the tool's wear with no intervening idle frame.
+      expect(clock.sample(290, .125F, false, true, 82, 1), .125F);
+    }
     // The Wyrm can run faster than one recipe tick per server tick.
     for (int rate = 1; rate <= 3; rate++) {
       for (int left = 36; left <= 50; left++) {

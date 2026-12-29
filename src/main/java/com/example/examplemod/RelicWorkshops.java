@@ -273,14 +273,16 @@ final class RelicWorkshops {
     block(COPPER, -3,gate,8, 3,gate+3,11);
     if (gate > 23) flow(-3,23,8, 3,Math.min(gate,25),11);
 
-    // Narrow the falling sheet as it accelerates. The last step reaches the
-    // center of the actual tilted component at (0,17,0) from behind.
+    // Drop behind the tilted part over seven steps. The eighth carries
+    // a shallow sheet forward across the center before the water splits.
     mesh.material(FLOW);
     for (int i=0; i<8; i++) {
       float h = surge(tick-12-i);
       if (h <= 0) continue;
       float w = (2.75F-.2F*i)*h;
-      float hi = 25-6*i*i/64F, lo = 23-6*(i+1)*(i+1)/64F;
+      float rear = i/7F, front = Math.min(i+1,7)/7F;
+      float hi = 25 - rear*(3 + 4*rear);
+      float lo = 23 - front*(3 + 3*front);
       mesh.flowToFront(0x60b6ff, -w,lo,7-i, w,hi,8-i);
     }
 

@@ -64,7 +64,15 @@ def slot_click(x,y,shift=False):
 def capture(name,delay=.6):
     # Capture the X11 client window, after presentation. No drawing-plan reconstruction.
     time.sleep(delay);path=CAPTURES/(name+'.png')
-    process('import','-window',WINDOW or 'root','-depth','8',str(path))
+    if os.environ.get('QA_XVFB_CAPTURE') == '1':
+        # Opt in only on the disposable Xvfb display occupied by this one game.
+        # Avoid spawning an encoder for each short contact in a 50-tick stroke.
+        from PIL import ImageGrab
+        frame = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
+        assert frame.size == (1280, 720), frame.size
+        frame.save(path, compress_level=1)
+    else:
+        process('import','-window',WINDOW or 'root','-depth','8',str(path))
     (CAPTURES/(name+'.json')).write_text(json.dumps(observe(),indent=2));log('screenshot '+name)
 
 def native_chat_command(value):
@@ -393,7 +401,7 @@ def run():
         for _ in range(12):
             if any('World Type:' in w['label'] and 'Superflat' in w['label'] for w in observe().get('widgets',[])):break
             click_widget('World Type:',exact=False)
-        if os.environ.get('CLIENT_QA_SCOPE') in ('bank_trip', 'realms_willow', 'wyrm', 'spindle', 'moon_reentry', 'wash_archive', 'bell', 'cinderstamp', 'moonfall'):
+        if os.environ.get('CLIENT_QA_SCOPE') in ('bank_trip', 'realms_willow', 'wyrm', 'spindle', 'moon_reentry', 'wash_archive', 'bell', 'grafting', 'cinderstamp', 'moonfall'):
             clear_workshop_plot()
     capture('00-world-setup');click_widget('Create New World')
     wait_for(lambda s:s.get('screen')=='FieldGuideScreen' and s.get('inWorld') and s.get('frames',0)>12,'the in-world book',timeout=180)
@@ -410,6 +418,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='bell':
         import bell
         return bell.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'grafting':
+        import grafting
+        return grafting.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') == 'wash_archive':
         import wash_archive
         return wash_archive.run(QA, process, native_chat_command, command, expect, capture, wait_for)
