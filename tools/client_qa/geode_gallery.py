@@ -1,0 +1,138 @@
+"""CLIENT_QA_SCOPE=geode-gallery GEODE_ENTRIES=fairyring,48,55 bash tools/client_qa/run.sh
+
+Use a new disposable world. The fixture supplies Creative templates, a floor and assisted
+camera positions. A real Survival player places and strikes each size with native mouse input.
+"""
+import json
+import os
+
+from creative import GEODES
+
+
+def entries(names, requested):
+    assert len(set(names)) == len(names) == 65, names
+    catalog = [name.removesuffix(" Ancient Geode").lower() for name in names]
+    assert catalog[-1] == "tall stormglass" and catalog[59] == "fairyring", catalog
+    chosen = []
+    for part in requested.lower().split(","):
+        token = part.strip()
+        entry = int(token) if token.isdecimal() else catalog.index(token) + 1
+        if not 1 <= entry <= 64:
+            raise ValueError("Use the regular entries 1–64. Tall has its own stormglass-recovery scope.")
+        if entry not in chosen:
+            chosen.append(entry)
+    return [(entry, catalog[entry - 1]) for entry in chosen]
+
+
+def validate(entry, name, span, study):
+    assert study["physical"], "Legacy fallback. A version 2 study was required."
+    assert study["kind"] == ("stormglass_regular" if name == "stormglass" else name), study
+    assert study["span"] == span and study["width"] == study["height"] == span * 16, study
+    assert study["finds"] == (2 if span == 3 and entry > 2 else 1), study
+    assert study["cleared"] == 0 and study["condition"] == 100, study
+    if entry > 32:
+        assert study["source"] == "LAYERED" and study["recipe"], study
+        assert study["recipe"] == study["shells"] + "/" + study["deposit"], study
+        assert study["active"] == study["shells"].split("/")[0], study
+    elif entry == 32:
+        assert not study["recipe"] and study["source"] == "LAYERED", study
+        caps = study["shells"].split("/")
+        assert caps[0] and 1 <= len(caps) <= 3 and len(caps) == len(set(caps)), study
+        assert study["active"] == caps[0], study
+    elif entry > 2:
+        assert study["source"] == study["deposit"] and not study["shells"], study
+
+
+def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False):
+    def key(value):
+        process("xdotool", "key", str(value))
+
+    def wait(label, predicate):
+        def ready(state):
+            g = state.get("gallery")
+            return g and g["id"] == state["commandId"] and (g["error"] or predicate(g))
+        result = wait_for(ready, label, timeout=10)["gallery"]
+        assert not result["error"], result["error"]
+        return result
+
+    def camera(step):
+        command("geode_gallery", entry=entry, span=span, step=step)
+        return wait(step, lambda s: s["aligned"] and s["survival"] and
+                    (s["flight"] if step == "crown" or s.get("flightRequired") else
+                     s["ground"] and not s["flight"]))
+
+    def clean(angle, label):
+        camera(angle)
+        key("F1")
+        try:
+            capture(prefix + label, .55)
+        finally:
+            key("F1")
+
+    # Open the real Creative inventory once to build the world-bound tab contents.
+    if not in_game:
+        key("Escape")
+    expect(screen="InGame")
+    key("e")
+    inventory = wait_for(lambda s: "creativeContents" in s, "live Creative tab")
+    requested = os.getenv("GEODE_ENTRIES", "fairyring")
+    if in_game:
+        # The draft tracks the cases under review in its live queue.
+        ledger = (qa.parents[1] / "docs/overnight/geode-progress.md").read_text()
+        requested = ",".join(row.split("|")[1].strip() for row in ledger.splitlines()
+                             if row.startswith("| ") and "| working |" in row)
+        if not requested:
+            key("Escape")
+            return
+    queue = entries(inventory["creativeContents"][GEODES], requested)
+    key("Escape")
+    expect(screen="InGame")
+    rows = []
+    report = {"scope": "geode-gallery", "assisted_aim": True, "rows": rows, "pass": False}
+    for index, (entry, name) in enumerate(queue):
+        if index % 8 == 0:
+            chat("time set noon")
+            process("xdotool", "keydown", "F3", "key", "d", "keyup", "F3")
+        for span, size in enumerate(("ordinary", "big", "massive"), 1):
+            prefix = f"geode-{entry:02}-{name}-{size}-"
+            row = {"entry": entry, "name": name, "size": size, "prefix": prefix, "pass": False}
+            rows.append(row)
+            try:
+                key(1)
+                camera("floor")
+                wait("fresh template over clear floor", lambda s: s["template"] and s["floor"] and not s["live"])
+                process("xdotool", "click", "3")
+                study = wait("actual placement", lambda s: s["live"] and s["empty"])
+                row["study"] = study
+                validate(entry, name, span, study)
+                clean("eye", "eye")
+                clean("crown", "crown")
+                target = camera("aim")
+                assert 2 <= target["slot"] <= 4, target
+                key(target["slot"])
+                aim = wait("client preview", lambda s: s["correctTool"] and s["ready"] and "preview" in s)
+                row["aim"] = aim
+                assert aim["safe"] and aim["preview"] > 0 and 0 < aim["distance"] <= 4.5, aim
+                capture(prefix + "aim")
+                process("xdotool", "click", "3")
+                after = wait("paid stroke", lambda s: s.get("cleared", 0) and s["wear"] > aim["wear"])
+                row["after"] = after
+                assert after["wear"] == aim["wear"] + 1 and after["condition"] == 100, after
+                assert after["matches"] and after["cleared"] == aim["preview"], after
+                assert after["seed"] == study["seed"] and after["kind"] == study["kind"], after
+                row["worked_view"] = "crown" if aim["side"] == "UP" else "eye"
+                key(1)
+                clean(row["worked_view"], "worked")
+                row["pass"] = True
+                print("GEODE_GALLERY_PASS", prefix, aim["tool"], aim["side"], after["cleared"], flush=True)
+            except AssertionError as failure:
+                row["error"] = str(failure)
+                print("GEODE_GALLERY_FAILED", prefix, failure, flush=True)
+                capture(prefix + "failed")
+            (qa / "geode-gallery.json").write_text(json.dumps(report, indent=2))
+    key(1)
+    failures = [row["prefix"] for row in rows if not row["pass"]]
+    report["pass"] = not failures
+    (qa / "geode-gallery.json").write_text(json.dumps(report, indent=2))
+    assert not failures, f"Failed cases {failures}. Details in geode-gallery.json."
+    (qa / "result.json").write_text(json.dumps(report, indent=2))

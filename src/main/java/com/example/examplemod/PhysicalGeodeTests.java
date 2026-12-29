@@ -87,6 +87,11 @@ final class PhysicalGeodeTests {
           "Continuous angles and depth variation");
     }
     for (var kind : LayeredGeode.values()) {
+      if (kind == LayeredGeode.FAIRYRING) {
+        CatalogGeodeTests.checkFixed(h, kind);
+        CatalogGeodeTests.fairyring(h);
+        continue;
+      }
       boolean sculpted = kind == LayeredGeode.REEF || kind == LayeredGeode.MOONSTONE;
       check(h, GeodeShell.freshPhysical(kind.template()) == sculpted, "Fresh template eligibility " + kind);
       if (!sculpted) continue;

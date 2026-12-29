@@ -1,0 +1,326 @@
+package com.example.examplemod;
+
+import static com.example.examplemod.SpecimenVolume.*;
+import static net.minecraft.core.Direction.UP;
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
+
+import java.util.BitSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Server checks for new fixed sequences. The fixture assists the aim and knows the sand map.
+ * Opening contact, first excavation stroke, packing and claims use a Survival player's rays.
+ * Intervening strokes use the same volume code directly, without waiting for tool cooldowns.
+ */
+final class CatalogGeodeTests {
+  private final GameTestHelper h;
+  private final LayeredGeode kind;
+  private final ServerPlayer player;
+  private final BlockPos origin;
+  private int span;
+  private long seed;
+
+  static void checkFixed(GameTestHelper h, LayeredGeode kind) {
+    var test = new CatalogGeodeTests(h, kind);
+    for (int span = 1; span <= 3; span++) test.run(span);
+  }
+
+  static void fairyring(GameTestHelper h) {
+    var test = new CatalogGeodeTests(h, LayeredGeode.FAIRYRING);
+    test.seed = 42;
+    for (test.span = 1; test.span <= 3; test.span++) {
+      var item = GeodeItem.sized(RegionalStudies.layered(test.seed, test.kind.recipe), test.span);
+      var initial = PhysicalStudy.fresh(item);
+      test.check(initial != null, "missing fixed-seed Fairyring");
+      test.ring(initial, item, false);
+      test.ring(initial, item, true);
+    }
+  }
+
+  private CatalogGeodeTests(GameTestHelper h, LayeredGeode kind) {
+    this.h = h;
+    this.kind = kind;
+    origin = h.absolutePos(new BlockPos(2, 2, 2));
+    player = h.makeMockServerPlayerInLevel();
+    player.setGameMode(GameType.SURVIVAL);
+  }
+
+  private void run(int span) {
+    this.span = span;
+    var template = GeodeItem.sized(kind.template(), span);
+    check(GeodeShell.freshPhysical(template), "fresh template excluded");
+    var be = place(template);
+    var initial = be.volume();
+    seed = be.findSeed(0);
+    check(initial.physical != null && initial.width() == SIZE * span && initial.height() == SIZE * span
+        && initial.findCount() == (span == 3 ? 2 : 1) && initial.layerActive()
+        && !ArtifactProfile.sealed(template), "wrong study or mutated template");
+    var recipe = String.join("/", initial.shells().stream().map(Enum::name).toList())
+        + "/" + initial.deposit().name();
+    check(kind.recipe.equals(recipe), "changed recipe " + recipe);
+    PhysicalGeodeTests.creativePick(h, be, template);
+    PhysicalGeodeTests.connected(h, initial);
+    var packed = be.packed();
+    check(data(packed).getIntOr("Version", 0) == 2 && ArtifactModifiers.read(packed).isEmpty(),
+        "expected a v2 study with no payable wrapper");
+    var first = PhysicalGeodeRoute.next(initial, 0, false);
+    check(first != null, "no opening contact");
+    var v = strike(be, initial, first);
+    be = pack(be, v, 0);
+    v = be.volume();
+    for (int count = 1; v.layerActive(); count++) {
+      check(count < 128, "unbounded opening");
+      v = step(v, PhysicalGeodeRoute.next(v, 0, false));
+    }
+    var opened = save(be.packed(), v);
+    // Both orders use exactly the same seals, transforms, opened bed and initial condition.
+    for (int order = 0; order < initial.findCount(); order++) {
+      if (order == 1) be = place(opened);
+      else be.place(opened);
+      for (int turn = 0; turn < initial.findCount(); turn++) {
+        int n = turn ^ order;
+        var before = be.volume();
+        int untouched = turn == 0 && span == 3 ? before.grains(1 - n) : 0;
+        var free = dig(be, before, n, span == 3 && n == 0);
+        if (untouched > 0)
+          check(free.grains(1 - n) == untouched && free.score(1 - n) == 100,
+              "first excavation disturbed the second site");
+        be.place(save(be.packed(), free));
+        var action = PhysicalGeodeRoute.next(be.volume(), n, false);
+        check(action != null && action.tool() == Tool.NONE && be.volume().findAt(action.cell()) == n,
+            "no visible claim after reload");
+        var hit = aim(be, action);
+        player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+        be.interact(player, MAIN_HAND, hit);
+        var reward = player.getMainHandItem();
+        var record = ComponentWork.recovered(reward);
+        check(reward.getCount() == 1
+            && reward.is(n == 0 ? ReconstructionContent.LEFT.get() : ReconstructionContent.RIGHT.get())
+            && ArtifactQuality.score(reward) == free.score(n)
+            && record.getLongOr("Seed", 0) == initial.physical.seed(n)
+            && record.getIntOr("FindIndex", -1) == n && record.getIntOr("Span", 0) == span
+            && record.getStringOr("Geode", "").equals(initial.physical.layout.bed.kind)
+            && record.getCompoundOrEmpty("Transform").equals(initial.physical.layout.transform(n).save()),
+            "wrong or missing receipt for site " + n);
+        player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+        be.interact(player, MAIN_HAND, hit);
+        check(player.getMainHandItem().isEmpty(), "stale ray paid twice");
+        if (untouched > 0) {
+          be = pack(be, be.volume(), 1 - n);
+          var after = be.packed();
+          check(be.volume().claimed(n) && be.volume().physical.reward(n, after).isEmpty()
+              && !seal(after, n).contains(ArtifactModifiers.KEY)
+              && seal(packed, 1 - n).equals(seal(after, 1 - n)), "paid claim or second seal changed");
+        }
+      }
+      empty();
+    }
+    player.snapTo(Vec3.atLowerCornerOf(origin).add(-1, 0, -1));
+  }
+
+  private SpecimenBlockEntity place(ItemStack item) {
+    var level = h.getLevel();
+    empty();
+    level.setBlockAndUpdate(origin, ExampleMod.SPECIMEN.get().defaultBlockState()
+        .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(span)));
+    GeodeFootprint.fill(level, origin, span);
+    var be = SpecimenBlock.study(level, origin);
+    check(be != null && be.accessible(level, player), "incomplete footprint");
+    be.applyComponentsFromItemStack(item);
+    be.place(item);
+    return be;
+  }
+
+  private void empty() {
+    for (var pos : BlockPos.betweenClosed(origin, origin.offset(span - 1, span - 1, span - 1)))
+      check(h.getLevel().getBlockState(pos).isAir(), "occupied section " + pos);
+  }
+
+  private static CompoundTag data(ItemStack item) {
+    return item.get(DataComponents.CUSTOM_DATA).copyTag().getCompoundOrEmpty(SpecimenBlockEntity.KEY);
+  }
+
+  private static CompoundTag seal(ItemStack item, int n) {
+    return data(item).getListOrEmpty("Finds").getCompoundOrEmpty(n).getCompoundOrEmpty("Seal");
+  }
+
+  private ItemStack save(ItemStack source, SpecimenVolume v) {
+    var item = source.copy();
+    SpecimenBlockEntity.write(item, v);
+    var copy = SpecimenBlockEntity.read(item);
+    check(copy.physical != null && copy.physical.layout.bed.kind.equals(v.physical.layout.bed.kind)
+        && copy.activeShell() == v.activeShell() && copy.physical.layout.cover.equals(v.physical.layout.cover)
+        && copy.physical.save(copy.cuts()).equals(data(item)), "partial reload changed study");
+    return item;
+  }
+
+  private SpecimenBlockEntity pack(SpecimenBlockEntity be, SpecimenVolume v, int n) {
+    var access = h.getLevel().registryAccess();
+    var expected = save(be.packed(), v);
+    var copy = (SpecimenBlockEntity) BlockEntity.loadStatic(origin, be.getBlockState(),
+        be.saveWithFullMetadata(access), access);
+    check(copy != null && ItemStack.matches(expected, copy.packed()), "block reload");
+    var next = PhysicalGeodeRoute.next(v, n, false);
+    check(next != null, "no ray for packing");
+    player.setShiftKeyDown(true);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    be.interact(player, MAIN_HAND, aim(be, next));
+    player.setShiftKeyDown(false);
+    check(ItemStack.matches(player.getMainHandItem(), expected), "packed the wrong study");
+    var moved = place(player.getMainHandItem());
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    check(ItemStack.matches(expected, moved.packed()), "replacement changed the packed study");
+    return moved;
+  }
+
+  private BlockHitResult aim(SpecimenBlockEntity be, PhysicalGeodeRoute action) {
+    int i = action.cell();
+    var d = action.side();
+    var target = Vec3.atLowerCornerOf(origin).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+    var eye = target.add(3.1 * d.getStepX(), 3.1 * d.getStepY(), 3.1 * d.getStepZ());
+    player.snapTo(eye.x, eye.y - player.getEyeHeight(), eye.z);
+    var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), target,
+        ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    check(be.target(hit) == i && hit.getDirection() == d && player.getEyePosition()
+        .distanceTo(hit.getLocation()) <= player.blockInteractionRange(), "ray failed " + action);
+    return hit;
+  }
+
+  private SpecimenVolume strike(SpecimenBlockEntity be, SpecimenVolume v, PhysicalGeodeRoute action) {
+    var expected = step(v, action);
+    var held = switch (action.tool()) {
+      case BRUSH -> new ItemStack(Items.BRUSH);
+      case DRILL -> new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      case HAMMER -> new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get());
+      default -> throw h.assertionException(kind + " invalid tool " + action);
+    };
+    for (int tick = 0; tick < 20; tick++) player.getCooldowns().tick();
+    player.setItemInHand(MAIN_HAND, held);
+    var hit = aim(be, action);
+    int strokes = be.strokes();
+    be.interact(player, MAIN_HAND, hit);
+    be.interact(player, MAIN_HAND, hit);
+    check(be.strokes() == strokes + 1 && held.getDamageValue() == 1
+        && data(be.packed()).equals(expected.physical.save(expected.cuts())), "wear or cuts " + action);
+    player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    return be.volume();
+  }
+
+  private SpecimenVolume step(SpecimenVolume v, PhysicalGeodeRoute a) {
+    check(a != null && a.tool() != Tool.NONE, "no legal dig for " + v.activeShell());
+    var preview = v.preview(a.cell(), a.side(), a.tool());
+    var next = v.work(a.cell(), a.side(), a.tool());
+    var changed = BitSet.valueOf(next.cuts());
+    changed.andNot(BitSet.valueOf(v.cuts()));
+    check(v.visibleFrom(a.cell(), a.side()) && preview.changes() && changed.equals(preview.cells())
+        && next.cleared() == v.cleared() + changed.cardinality()
+        && (a.tool() != Tool.BRUSH || v.brushTarget(a.cell(), a.side())), "preview mismatch " + a);
+    for (int n = 0; n < v.findCount(); n++)
+      check(next.score(n) == v.score(n) - (((1 << n) & preview.riskMask()) != 0 ? preview.damage() : 0),
+          "risk mismatch " + a);
+    return next;
+  }
+
+  private SpecimenVolume dig(SpecimenBlockEntity be, SpecimenVolume v, int n, boolean chip) {
+    int half = v.grains(n) / 2;
+    boolean saved = false;
+    for (int count = 0; count < 800; count++) {
+      var a = PhysicalGeodeRoute.next(v, n, chip);
+      check(a != null, "inaccessible site " + n + " with " + v.grains(n) + " grains");
+      if (a.tool() == Tool.NONE) {
+        check(saved && v.ready(n) && v.score(n) == (chip ? 96 : 100), "wrong condition " + n);
+        return v;
+      }
+      v = count == 0 ? strike(be, v, a) : step(v, a);
+      if (!saved && v.grains(n) <= half) {
+        v = SpecimenBlockEntity.read(save(be.packed(), v));
+        saved = true;
+      }
+    }
+    throw h.assertionException(kind + " unbounded dig at " + span + " seed " + seed);
+  }
+
+  private void ring(SpecimenVolume v, ItemStack item, boolean pairs) {
+    // Brush the back pockets first on the reverse route. A later inlet must then release
+    // only its own front pocket, even across a save. The faster route joins three pairs.
+    int[] groups = pairs ? new int[]{1, 2, 3, 4, 5, 6, 7, 11, 12}
+        : new int[]{4, 3, 2, 1, 10, 9, 8, 7, 6, 5, 12, 11};
+    var bed = v.physical.layout.bed;
+    for (int k = 0; k < groups.length; k++) {
+      int g = groups[k];
+      check(v.activeShell() == (g <= 4 ? GeodeShell.MYCELIAL : g <= 10 ? GeodeShell.HONEYCOMB
+          : GeodeShell.AMBER), "wrong shell for group " + g);
+      var expected = (BitSet) bed.parts[g].clone();
+      if (pairs && g >= 5 && g <= 7) expected.or(bed.parts[g + 3]);
+      var keys = (BitSet) bed.parts[g].clone();
+      keys.and(bed.keys);
+      if (g >= 5 && g <= 7) keys.and(((StratifiedFormation) bed).junctions);
+      var contact = brush(v, keys);
+      check(contact != null, "unreachable group " + g);
+      int i = contact.cell();
+      var side = contact.side();
+      check(v.signalPhase(i) >= 0 && v.preview(i, side, Tool.BRUSH).cells().equals(expected)
+          && !v.preview(i, side, Tool.DRILL).changes() && !v.preview(i, side, Tool.HAMMER).changes(),
+          "wrong inlet, cap or crescent " + g);
+      v = step(v, contact);
+      if (k == 0 || k == 5) v = SpecimenBlockEntity.read(save(item, v));
+    }
+    check(!v.layerActive() && v.condition() == 100 && v.deposit() == Deposit.ORBIT,
+        "expected Orbit after " + groups.length + " brush strokes");
+    if (pairs) orbit(v);
+  }
+
+  private static PhysicalGeodeRoute brush(SpecimenVolume v, BitSet keys) {
+    for (int i = keys.nextSetBit(0); i >= 0; i = keys.nextSetBit(i + 1))
+      for (var side : Direction.values())
+        if (side != Direction.DOWN && v.visibleFrom(i, side) && v.brushTarget(i, side))
+          return new PhysicalGeodeRoute(i, side, Tool.BRUSH);
+    return null;
+  }
+
+  private void orbit(SpecimenVolume v) {
+    boolean local = false, repeated = false;
+    for (int i = 0; i < v.limit() && !(local && repeated); i++) {
+      if (v.material(i) != Material.ROCK) continue;
+      if (!local && v.visibleFrom(i, Direction.NORTH)) {
+        var cut = v.ordinary(i, Direction.NORTH, Tool.HAMMER);
+        check(cut.changes() && cut.equals(v.preview(i, Direction.NORTH, Tool.HAMMER)),
+            "side hammer must stay local");
+        local = true;
+      }
+      if (repeated || v.signalPhase(i) < 0 || !v.visibleFrom(i, UP)) continue;
+      var expected = new BitSet();
+      int risk = 0, near = i;
+      for (int q = 0; q < 4; q++) {
+        check(v.visibleFrom(near, UP) && v.material(near) == Material.ROCK,
+            "Orbit partner hidden");
+        var hit = v.ordinary(near, UP, Tool.HAMMER);
+        expected.or(hit.cells());
+        risk |= hit.riskMask();
+        near = v.at(v.width() - 1 - z(near), y(near), x(near));
+      }
+      if (expected.equals(v.ordinary(i, UP, Tool.HAMMER).cells())) continue;
+      var strike = v.preview(i, UP, Tool.HAMMER);
+      check(expected.equals(strike.cells()) && risk == strike.riskMask(), "incomplete orbit");
+      step(v, new PhysicalGeodeRoute(i, UP, Tool.HAMMER));
+      repeated = true;
+    }
+    check(local && repeated, "missing side or four-way hammer route");
+  }
+
+  private void check(boolean ok, String reason) {
+    if (!ok) throw h.assertionException(kind + " span " + span + " seed " + seed + ": " + reason);
+  }
+}

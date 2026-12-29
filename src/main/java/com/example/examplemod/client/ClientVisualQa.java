@@ -3,6 +3,7 @@ package com.example.examplemod.client;
 import com.example.examplemod.FieldGuideNavigation;
 import com.example.examplemod.GuideDesign;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.GeodeGalleryFixture;
 import com.google.gson.*;
 import java.nio.file.*;
 import java.nio.charset.StandardCharsets;
@@ -65,6 +66,15 @@ public final class ClientVisualQa {
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
                             server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
+                        case "geode_gallery" -> {
+                            var server = minecraft.getSingleplayerServer();
+                            var uuid = minecraft.player.getUUID();
+                            int entry = command.get("entry").getAsInt();
+                            var template = ExampleMod.GEODES_TAB.get().getDisplayItems().stream()
+                                .skip(entry - 1L).findFirst().orElseThrow().copy();
+                            server.execute(() -> GeodeGalleryFixture.command(
+                                server.getPlayerList().getPlayer(uuid), command, template));
                         }
                         case "sizes_stormglass", "sizes_moonstone", "sizes_moon_recover", "sizes_moon_contact",
                              "sizes_legacy","sizes_legacy_bronze","sizes_legacy_eye","sizes_legacy_rows",
@@ -550,6 +560,7 @@ public final class ClientVisualQa {
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
             FittingVisualQa.observe(minecraft,state);
             SpecimenVisualQa.observe(minecraft,state);
+            GeodeGalleryFixture.observe(minecraft.player, minecraft.hitResult, state);
             SurveyStandVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);

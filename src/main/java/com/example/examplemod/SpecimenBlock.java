@@ -49,6 +49,8 @@ public final class SpecimenBlock extends BaseEntityBlock {
       var owner = GeodeFootprint.study(level, pos, state);
       if (owner != null && owner.volume().physical != null) {
         var bed = owner.volume().physical.layout.bed;
+        if (bed instanceof FairyringFormation)
+          return GeodeItem.sized(LayeredGeode.FAIRYRING.template(), owner.span());
         if (bed instanceof ReefFormation) return RegionalStudies.reef(owner.span());
         if (bed instanceof MoonstoneFormation) return RegionalStudies.moonstone(owner.span());
         if (bed instanceof StormglassFormation) return RegionalStudies.tallStormglass();

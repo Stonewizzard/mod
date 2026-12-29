@@ -206,24 +206,10 @@ final class MoonstoneFormation extends PhysicalFormation {
     return tint[i];
   }
 
-  private int quarter(int i) {
-    return grid.at(grid.width() - 1 - z(i), y(i), x(i));
-  }
-
   @Override
   float phase(SpecimenVolume v, int i, int stage) {
     if (stage > 0) return keys.get(i) ? (group[i] - 1) / 3f : -1;
-    if (!track.get(i) || !v.visibleFrom(i, Direction.UP)) return -1;
-    // Stop announcing a full orbit as soon as any contact is covered or dug away.
-    int other = i;
-    for (int n = 0; n < 3; n++) {
-      other = quarter(other);
-      if (v.material(other) != Material.ROCK || !v.visibleFrom(other, Direction.UP)) return -1;
-    }
-    double center = .5 * (grid.width() - 1);
-    // Fold the four quadrants together. Every quarter-turn partner shines at once.
-    double angle = StrictMath.atan2(z(i) - center, x(i) - center);
-    return (float) ((2 + 4 * angle / Math.TAU) % 1);
+    return track.get(i) ? orbitPhase(v, i) : -1;
   }
 
   @Override
@@ -270,18 +256,7 @@ final class MoonstoneFormation extends PhysicalFormation {
 
   @Override
   Stroke excavate(SpecimenVolume v, int hit, Direction face, Tool tool) {
-    var cut = v.ordinary(hit, face, tool);
-    if (tool != Tool.HAMMER || face != Direction.UP || v.material(hit) != Material.ROCK) return cut;
-    int other = hit, risk = cut.riskMask(), damage = cut.damage();
-    for (int n = 0; n < 3; n++) {
-      other = quarter(other);
-      if (v.material(other) != Material.ROCK || !v.visibleFrom(other, face)) continue;
-      var echo = v.ordinary(other, face, tool);
-      cut.cells().or(echo.cells());
-      risk |= echo.riskMask();
-      damage = Math.max(damage, echo.damage());
-    }
-    return new Stroke(cut.cells(), damage, risk);
+    return orbitStrike(v, hit, face, tool);
   }
 
   private static final MoonstoneFormation[] MOONS = {

@@ -412,6 +412,9 @@ def run():
         expect(selected='corruption', section=0)
         capture('creative-manual')
         creative.run(QA, WINDOW, process, command, expect, capture, wait_for, physical, native_chat_command)
+        if os.getenv("GITHUB_HEAD_REF") == "codex/overnight-geodes":
+            import geode_gallery
+            geode_gallery.run(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=True)
         # The dropped-item check leaves the player in the world with no screen open.
         import regional
         return regional.run(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=True)
@@ -448,6 +451,9 @@ def run():
         import legacy_tips
         return legacy_tips.run(QA, process, command, expect, capture, wait_for,
                                controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
+    if os.environ.get('CLIENT_QA_SCOPE') == 'geode-gallery':
+        import geode_gallery
+        return geode_gallery.run(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') == 'geode-pick':
         import reef
         return reef.pick(QA, process, native_chat_command, command, expect, capture, wait_for)

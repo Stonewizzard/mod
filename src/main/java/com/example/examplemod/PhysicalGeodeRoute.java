@@ -92,6 +92,14 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
           for (var tool : OPENERS)
             if (v.preview(i, UP, tool).changes()) return new PhysicalGeodeRoute(i, UP, tool);
         }
+      // Some mineral releases (vents and the necks under rock lips) are side-only.
+      var keys = v.physical.layout.bed.keys;
+      for (int i = keys.nextSetBit(0); i >= 0; i = keys.nextSetBit(i + 1))
+        for (var side : Direction.Plane.HORIZONTAL) {
+          if (!v.visibleFrom(i, side)) continue;
+          for (var tool : OPENERS)
+            if (v.preview(i, side, tool).changes()) return new PhysicalGeodeRoute(i, side, tool);
+        }
       return null;
     }
     if (v.ready(find)) return lift(v, find);

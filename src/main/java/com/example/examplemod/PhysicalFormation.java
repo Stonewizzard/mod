@@ -40,6 +40,7 @@ abstract class PhysicalFormation {
 
   static PhysicalFormation of(String kind, int span) {
     return switch (kind) {
+      case "fairyring" -> FairyringFormation.size(span);
       case "reef" -> ReefFormation.size(span);
       case "moonstone" -> MoonstoneFormation.size(span);
       case "stormglass" -> span == 1 ? StormglassFormation.TALL : null;
@@ -50,6 +51,7 @@ abstract class PhysicalFormation {
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
     String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "");
+    if (LayeredGeode.FAIRYRING.recipe.equals(recipe)) return FairyringFormation.size(span);
     if (LayeredGeode.REEF.recipe.equals(recipe)) return ReefFormation.size(span);
     if (LayeredGeode.MOONSTONE.recipe.equals(recipe)) return MoonstoneFormation.size(span);
     if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
@@ -59,7 +61,7 @@ abstract class PhysicalFormation {
   // Only the sculpted beds reach this point. The two ordinary, six-pixel-deep
   // terraces need their original shallow fits to keep the full-sized blade tilted.
   final boolean widePlacement() {
-    return span > 1 || this instanceof StormglassFormation;
+    return span > 1 || this instanceof StormglassFormation || this instanceof StratifiedFormation;
   }
 
   /** Peel one layer for protective sand and a second for stone. A tight fit can
@@ -151,6 +153,39 @@ abstract class PhysicalFormation {
   abstract boolean brushTarget(int stage, int i);
 
   abstract Stroke preview(int stage, BitSet removed, int i, Direction face, Tool tool);
+
+  private int quarter(int i) {
+    return grid.at(grid.width() - 1 - z(i), y(i), x(i));
+  }
+
+  final float orbitPhase(SpecimenVolume v, int i) {
+    if (!v.visibleFrom(i, Direction.UP)) return -1;
+    // Stop announcing a full orbit as soon as any contact is covered or dug away.
+    int other = i;
+    for (int n = 0; n < 3; n++) {
+      other = quarter(other);
+      if (v.material(other) != Material.ROCK || !v.visibleFrom(other, Direction.UP)) return -1;
+    }
+    double center = .5 * (grid.width() - 1);
+    // Fold the four quadrants together. Every quarter-turn partner shines at once.
+    double angle = StrictMath.atan2(z(i) - center, x(i) - center);
+    return (float) ((2 + 4 * angle / Math.TAU) % 1);
+  }
+
+  final Stroke orbitStrike(SpecimenVolume v, int hit, Direction face, Tool tool) {
+    var cut = v.ordinary(hit, face, tool);
+    if (tool != Tool.HAMMER || face != Direction.UP || v.material(hit) != Material.ROCK) return cut;
+    int other = hit, risk = cut.riskMask(), damage = cut.damage();
+    for (int n = 0; n < 3; n++) {
+      other = quarter(other);
+      if (v.material(other) != Material.ROCK || !v.visibleFrom(other, face)) continue;
+      var echo = v.ordinary(other, face, tool);
+      cut.cells().or(echo.cells());
+      risk |= echo.riskMask();
+      damage = Math.max(damage, echo.damage());
+    }
+    return new Stroke(cut.cells(), damage, risk);
+  }
 
   Stroke excavate(SpecimenVolume v, int hit, Direction face, Tool tool) {
     return v.ordinary(hit, face, tool);
