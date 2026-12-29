@@ -485,6 +485,7 @@ final class PhysicalGeodeTests {
         .setValue(GeodeFootprint.SECTION, GeodeFootprint.start(3)));
     GeodeFootprint.fill(level, origin, 3);
     var be = (SpecimenBlockEntity) level.getBlockEntity(origin);
+    be.applyComponentsFromItemStack(stack);
     be.place(stack);
     return be;
   }
@@ -619,6 +620,7 @@ final class PhysicalGeodeTests {
     var q = h.makeMockServerPlayerInLevel();
     p.setGameMode(GameType.SURVIVAL);
     q.setGameMode(GameType.SURVIVAL);
+    if (!moon && first == 0) StudyComponentTests.single(h, origin, p);
     var template = moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3);
     var be = place(h, origin, template);
     check(h, be.volume().findCount() == 2 && !ArtifactProfile.sealed(template), "Fresh Massive study");
@@ -658,6 +660,7 @@ final class PhysicalGeodeTests {
     check(h, be.strokes() == 1 && opener.getDamageValue() == 1 && be.target(firstHit) == OUTSIDE
         && BitSet.valueOf(be.volume().cuts()).equals(release), "One remote use, one wear, one formation");
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    StudyComponentTests.live(h, be);
     be.place(be.packed());
     Route route = open(h, be.volume(), 1);
     for (int j = 0; j < 2; j++) {
@@ -665,7 +668,9 @@ final class PhysicalGeodeTests {
       route = uncover(h, route, n, n == 0);
       var stack = be.packed();
       SpecimenBlockEntity.write(stack, route.volume, route.strokes);
+      be.applyComponentsFromItemStack(stack);
       be.place(stack);
+      StudyComponentTests.live(h, be);
       var restored = (SpecimenBlockEntity) BlockEntity.loadStatic(origin, be.getBlockState(),
           be.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
       check(h, restored != null && ItemStack.matches(restored.packed(), stack)
@@ -687,6 +692,7 @@ final class PhysicalGeodeTests {
               .equals(route.volume.physical.layout.transform(n).save()), "One independent claim");
       p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
       if (j == 0) {
+        StudyComponentTests.afterClaim(h, be, stack, n);
         check(h, be.volume().claimed(n) && be.volume().score(1 - n) == 100
             && be.volume().findAt(be.target(click)) < 0, "No claimed geometry or cross-damage");
         reject(h, be, tag -> tag.getListOrEmpty("Finds").getCompoundOrEmpty(n)

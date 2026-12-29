@@ -82,6 +82,7 @@ final class TallGeodeTests {
     check(h, !level.getBlockCollisions(p, contact).iterator().hasNext(),
         "Released glass leaves no stale upper collision");
     PhysicalGeodeTests.surface(h, be.volume());
+    StudyComponentTests.live(h, be);
     var expected = be.packed();
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     p.setShiftKeyDown(true);
@@ -94,6 +95,7 @@ final class TallGeodeTests {
       be = SpecimenBlock.study(level, base.above());
       check(h, be != null && be.findSeed(0) == seed && ItemStack.matches(expected, be.packed()),
           "No reroll or shifted cuts on replacement");
+      StudyComponentTests.live(h, be);
       PhysicalGeodeTests.creativePick(h, be, stack);
       p.gameMode.destroyBlock(base.equals(from) ? base : base.above());
       var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base).inflate(3),

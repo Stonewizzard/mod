@@ -5,6 +5,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -353,6 +354,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
               ArtifactProfile.Find.RESONANT_CORE)
           .write(sample);
     readStudy();
+    discardPlacedStudy();
     update(volume);
   }
 
@@ -653,6 +655,47 @@ public final class SpecimenBlockEntity extends BlockEntity {
       String percent = next.percent() == 0 ? "<1" : Integer.toString(next.percent());
       AnvilWork.message(p, removed + " px removed • " + percent + "% cleared");
     }
+  }
+
+  // BlockItem copies custom data into the block entity before setPlacedBy. That snapshot
+  // predates every stroke and claim. Keep the study in the live Specimen stack only.
+  private void discardPlacedStudy() {
+    if (volume.physical == null) return;
+    var placed = components().get(DataComponents.CUSTOM_DATA);
+    if (placed == null || !placed.contains(KEY) && !placed.contains(GeodeShell.UNOPENED)) return;
+    var extra = placed.update(SpecimenBlockEntity::removeStudy);
+    setComponents(DataComponentMap.builder().addAll(components())
+        .set(DataComponents.CUSTOM_DATA, extra.isEmpty() ? null : extra).build());
+  }
+
+  private static void removeStudy(CompoundTag data) {
+    data.remove(KEY);
+    data.remove(ArtifactModifiers.KEY);
+    data.remove(GeodeShell.UNOPENED);
+    data.remove("examplemod:layers");
+  }
+
+  @Override
+  public void onLoad() {
+    super.onLoad();
+    // loadWithComponents installs the map after loadAdditional.
+    discardPlacedStudy();
+  }
+
+  @Override
+  protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+    super.collectImplicitComponents(builder);
+    if (volume.physical == null) return;
+    var data = components().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    removeStudy(data);
+    data.merge(packed().get(DataComponents.CUSTOM_DATA).copyTag());
+    builder.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+  }
+
+  @Override
+  public void removeComponentsFromTag(ValueOutput out) {
+    super.removeComponentsFromTag(out);
+    if (volume.physical != null) out.discard("Specimen");
   }
 
   @Override

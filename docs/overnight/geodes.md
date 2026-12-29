@@ -197,3 +197,11 @@ In a disposable Survival client with the revised sides, the three gold stars rel
 
 - The three gold hammer targets are easiest to see from the north. All 297 front stances at 0.75, 1.5 and 2 blocks from the footprint, with a 1.62 block eye and 4.35 block reach, had an unobstructed line to each of the three stars. Walking around from the back can reveal a star hidden behind the crescent. This is a geometric visibility check. Human recognition time is unmeasured.
 - Standalone checks with Minecraft loading stand-ins covered 4,608 layouts, 1,616,477 independent grain paths, 96 recoveries including both orders and 192 lens checks. A separate floor solver made 432 intact lifts in 240 fresh studies. Median paid uses are now 70, 108 and 332 for the three sizes. These are assisted routes. See `sight/stars.log`, `facets/verified.log` and `facets/standing.log`. The full field pass is pending.
+
+### 10:29 UTC • Keep one physical study on the block
+
+A saved Massive Reef after packing and re-placement had 251 recorded strokes, with the first find already recovered at 96 and the second intact at 100. The generic Minecraft block entity component map also retained the item as it looked at stroke 145. The two records agreed on the first payment. Each held a 13,671-byte removed-cell mask. The whole uncompressed block entity was 32,675 bytes. See `saved/twins-before.log` in the geode scratch directory.
+
+On physical studies the placed block now discards the extra excavation and template fields from that map. Its live packed stack owns the cuts and claims. The vanilla explicit block-data copy path collects that current stack’s custom data and skips a second nested Specimen. Ordinary Creative middle click still gives a fresh template. Version 1 studies retain their original block data.
+
+The field checks use a real single-block placement for a version 1 Reef and a new physical Reef. Both carry a custom name and a separate catalog note through replacement and reload. They also exercise Tall after one hammer stroke. After each first Massive claim a test loads a copy of the block with the genuine *pre-claim* components deliberately restored alongside the current study. The paid tip must stay paid, and the surviving tip must retain its full original data.

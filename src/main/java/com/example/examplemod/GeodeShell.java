@@ -45,7 +45,7 @@ public enum GeodeShell {
   MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode"),
   LAYERED("layered_geode", "item.examplemod.layered_geode");
 
-  private static final String UNOPENED = "examplemod:unopened_geode";
+  static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;
   private final String label;
 
