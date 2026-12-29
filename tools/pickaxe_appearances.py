@@ -204,6 +204,9 @@ def validate_entry(entry, seen):
     id = entry['id']
     if not isinstance(id, str) or not re.fullmatch('examplemod:[a-z][a-z0-9_]*', id) or id in seen:
         raise ValueError(f'invalid or repeated finish ID {id}')
+    # PickaxeRefit.summary writes these markers into old and forged fittings.
+    if id in ('examplemod:legacy', 'examplemod:forged_iron'):
+        raise ValueError(f'{id}: reserved for existing pickaxe records')
     # The paired loose and installed sprites share one directory per role.
     if id.endswith('_fitted'):
         raise ValueError(f'{id}: suffix _fitted is reserved for installed parts')

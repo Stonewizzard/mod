@@ -418,6 +418,25 @@ class Appearances(unittest.TestCase):
         root = ASSETS / 'textures/item/finishes'
         self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob('*.mcmeta')}, metadata)
 
+    def test_refit_markers_cannot_become_designs(self):
+        art = ASSETS / 'textures/item/finishes/handle'
+        for marker in ('examplemod:legacy', 'examplemod:forged_iron'):
+            entry = {'id': marker, 'description': 'Cut bone with a ferrule'}
+            with TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                with self.subTest(marker=marker, route='png'), self.assertRaisesRegex(ValueError, 'reserved'):
+                    propose('handle', marker, entry['description'], art/'antler.png',
+                            art/'antler_fitted.png', folder)
+                self.assertFalse(list(folder.iterdir()))
+                (folder/'entry.json').write_text(json.dumps(entry))
+                with self.subTest(marker=marker, route='proposal'), self.assertRaisesRegex(ValueError, 'reserved'):
+                    read_catalog(self.original, proposals=[folder])
+                data = manifest()
+                data['entries'].append(entry)
+                with patch('pickaxe_appearances.manifest', return_value=data):
+                    with self.subTest(marker=marker, route='catalog'), self.assertRaisesRegex(ValueError, 'reserved'):
+                        read_catalog(self.original)
+
     def test_reserved_paths_and_malformed_animations(self):
         for changes, error in [
             ({'id': 'examplemod:molten_fissure_fitted'}, 'reserved'),
