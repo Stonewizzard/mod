@@ -188,6 +188,10 @@ public final class SpecimenRenderer
       Vec3 camera,
       ModelFeatureRenderer.CrumblingOverlay breaking) {
     BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
+    if (!be.hasStudyData()) {
+      state.mesh = null;
+      return;
+    }
     state.span = be.span();
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, ignored -> build(be));
@@ -240,6 +244,7 @@ public final class SpecimenRenderer
   @Override
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    if (state.mesh == null) return;
     poses.pushPose();
     poses.scale((float) state.span / state.width, (float) state.blocksHigh / state.height,
         (float) state.span / state.width);
@@ -394,7 +399,7 @@ public final class SpecimenRenderer
     if (!event.getBlockState().is(ExampleMod.SPECIMEN.get())
         || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
     var be = com.example.examplemod.SpecimenBlock.study(event.getLevel(), event.getBlockPos());
-    if (be == null) return;
+    if (be == null || !be.hasStudyData()) return;
     var pos = be.getBlockPos();
     double dx = (double) be.span() / be.volume().width();
     double dy = (double) be.blocksHigh() / be.volume().height();

@@ -624,6 +624,8 @@ final class PhysicalGeodeTests {
     var template = moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3);
     var be = place(h, origin, template);
     check(h, be.volume().findCount() == 2 && !ArtifactProfile.sealed(template), "Fresh Massive study");
+    check(h, be.hasStudyData() && !new SpecimenBlockEntity(origin, be.getBlockState()).hasStudyData(),
+        "The temporary default must wait for a real placement or a study packet");
     creativePick(h, be, template);
     long[] seeds = {be.findSeed(0), be.findSeed(1)};
     check(h, seeds[0] != seeds[1], "Different reward seeds");
@@ -673,7 +675,7 @@ final class PhysicalGeodeTests {
       StudyComponentTests.live(h, be);
       var restored = (SpecimenBlockEntity) BlockEntity.loadStatic(origin, be.getBlockState(),
           be.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
-      check(h, restored != null && ItemStack.matches(restored.packed(), stack)
+      check(h, restored != null && restored.hasStudyData() && ItemStack.matches(restored.packed(), stack)
           && restored.volume().ready(n) && restored.findSeed(n) == seeds[n]
           && (j > 0 || !restored.volume().ready(1 - n)), "Save one exposed, one still buried");
       surface(h, be.volume());

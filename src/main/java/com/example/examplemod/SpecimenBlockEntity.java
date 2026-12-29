@@ -55,6 +55,12 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   private int strokes;
   private boolean unreadable;
+  private boolean initialized;
+
+  /** A newly predicted block has no study yet. Its temporary default is never a render model. */
+  public boolean hasStudyData() {
+    return initialized;
+  }
 
   public long findSeed(int index) {
     return volume.physical == null ? ArtifactProfile.read(sample).seed() : volume.physical.seed(index);
@@ -369,6 +375,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
             || volume.height() != blocksHigh() * SIZE);
     if (unreadable) volume = new SpecimenVolume();
     strokes = saved.getIntOr("Strokes", 0);
+    initialized = true;
   }
 
   private void update(SpecimenVolume next) {

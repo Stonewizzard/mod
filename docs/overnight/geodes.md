@@ -1,6 +1,33 @@
 # Physical geodes
 
-Based on the workshop integration at `96b4b46`. The archaeology table and its rewards stay independent.
+## Try the current playtest
+
+Open **Ancient Discoveries: Geodes** in Creative. Start with a fresh **Reef Ancient Geode** or **Moonstone Ancient Geode**. Sneak and use the item in open air to cycle through ordinary, Big and Massive. Search Stormglass and take the separate **Tall** entry for a 1×2×1 study.
+
+Make room east, south and above the block you place. Leave walking room around it. Take a Brush, Archaeology Drill, Archaeology Hammer and Magnifying Glass. Bring several brushes and a spare drill for a Massive dig. A standard brush lasts 64 successful uses.
+
+| Formation | First moves |
+| --- | --- |
+| Reef | Follow the moving light to the peach tips and brush each coral fan. Brush the white glint in the turquoise crystal. Hammer the four amber teeth. On Massive, jump onto the low front rim. Drill each orange cap from above and hammer the silver ring underneath. |
+| Moonstone | Face the opening of the crescent. Hammer its three gold stars in any order. Hitting the crown can send shocks to three more exposed points. Hit a side to keep the strike local. |
+| Tall Stormglass | Hammer the flashing fork near the top. Brush the rippled sand and drill through the ribs. |
+
+Drill through ordinary rock and brush pale sand. Red previews warn of damage. Check an exposed tip with the magnifying glass. When only a few grains remain, pink marks show which ones you can reach from that side. Walk around if the total is higher. Try a shallow angle across the blade. A grain tucked into a notch may be visible through a narrow gap.
+
+**Use the exposed tip with both hands empty to lift it.** Sneak and use the study with empty hands to pack it instead. On a Massive Reef or Moonstone, try lifting one find, packing the other and setting it down elsewhere. Each has its own orientation, condition and payment. A normal Creative middle click on any visible section gives a fresh template.
+
+The prototype gives Massive studies a left and a right pickaxe tip. The smaller shapes contain one left tip. This is a playtest selection. The standalone branch uses bronze artwork. Additional finishes come from the appearances branch. Existing single-find studies, regular Stormglass and other geodes keep their prior layouts. The archaeology table and its rewards stay independent.
+
+## Verification
+
+- The Java 25 field server passed all 20 tests at `28ee0e25`. They include both claim orders, stale clicks, packing, block save and load, the earlier save format, and a deliberately stale placement record alongside a paid find.
+- The offline reach checks use assisted aim and known sand positions. Across 624 simulated studies they produced 1,008 intact lifts. The camera checks sampled a small range of angles around each post-opening contact. All 370 legal states in the separate shell check retained a face-connected path down to the floor.
+- On the native client a real jump reached the low Massive Reef ledge after the first ten paid contacts. The final eight opening hits worked from that landing. Full assisted Survival recoveries, camera controls, seed notes and limitations are recorded below.
+
+<details>
+<summary>Earlier checkpoints and reproduction notes</summary>
+
+The branch starts at the workshop integration `96b4b469`, which has the same tree as `722c6eb5`. These dated entries describe intermediate prototypes and the problems found during testing.
 
 ## 06:10 UTC • Study coordinates
 
@@ -226,3 +253,33 @@ The stricter route made 6,892 alternate contacts and searched for another entran
 At `28ee0e25` the Java 25 offline field server passed all 20 required tests in 2m34. See `field-saved.log`. The earlier `field-grounded.log` failure was in the pick fixture. Minecraft's in-level mock reports Creative even after a mode switch updates its abilities. Separate Survival and Creative mock readers now assert their actual reported modes. The packed stack is checked independently. This also exercised the real collision ledge, the revised Moonstone shape and the new save cases.
 
 The read-only workshop, sprite, asset audit and two negative-control suites passed, along with Python compilation for `drive.py`, `reef.py` and `creative.py`. See `asset-28ee0e25.log`. The next native checks are ordinary template picking across a chunk corner, an explicit copy of a worked Moonstone after replacement, and a supported-floor replay of the earlier stopped Reef route.
+
+### 10:42 UTC • Smaller formations
+
+The same off-client camera checks covered the five single-find shapes with six left masks at eight seeds. All 240 studies reached an intact lift. These runs include nine view-angle samples on opening contacts as well. They assume exact positioning on the surrounding floor. The loaded shapes and tool rules come from the game code. The target chooser sees buried sand.
+
+| Shape | Fewest paid hits | Median | Most |
+| --- | ---: | ---: | ---: |
+| Reef | 61 | 78 | 92 |
+| Big Reef | 91 | 116.5 | 143 |
+| Moonstone | 44 | 69.5 | 90 |
+| Big Moonstone | 87 | 105.5 | 156 |
+| Tall Stormglass | 62 | 80 | 100 |
+
+See `sight/slim-production.log` and `sight/slim-totals.log`. The separate `sight/support/base.log` check visited 104, 112 and 128 successive opening states on the three Reefs, eight on each Moonstone and two on Tall. Every remaining solid cell connected to the floor through shared faces throughout those stages.
+
+### 10:56 UTC • Copy a live study at a chunk crossing
+
+A disposable native client placed a fresh Massive Reef and a Massive Moonstone each at local X and Z of 15. All 27 sections across four chunks resolved to one owner. With all four chunks loaded, a normal Creative middle click on a worked section gave a clean template of the right formation and size. Clearing that section removed its study. Replacement rolled different seeds. Tall Stormglass also passed from its upper section.
+
+Vanilla Ctrl+pick on a Moonstone owner returned 69 current cuts after the first real star, then 133 after placing that copy and hitting another star. Both copies kept the same first seed and neither had an extra nested stack. The final world held seven physical studies with no duplicate records. See `shard/candidate/build/client-qa/{result,copy}.json`, `saved/twins-after.log` and `saved/from-shard.log`. The component logic matches `28ee0e25`. This client also tried a revised Tall silhouette.
+
+For a separate multiplayer check, the coordinator’s two local clients passed all 15 stages of `pair-27` using geodes `68e62367`, appearances `20071909` and lab `f2fecb4c`. They shared 785 removed cells on a fresh Reef. A second, prepared study let two players try one claim together. One player received that find and the other took the second. Camera and player movement were automated.
+
+### 11:02 UTC • Initial render
+
+On one earlier placement, the client briefly drew the default sandstone study before it received the real Moonstone. Four 10 fps frames had about 30,000 orange pixels in the central 200×240 area and almost no violet. The renderer now waits for a placement or study packet. Gallery QA also waits for the requested geology. An otherwise matching native run showed the violet crescent from its first rendered frame. See `sync/before.log`, `sync/after.log` and `shard/candidate/build/client-qa/captures/moonstone-small-eye.png`.
+
+Each of three stationary native views sampled 18 raw frames over at least 4.9 seconds. The Moonstone stars brightened separately and the Tall lightning swept from the upper horn through the fork to its base. The Reef showed pulses along the coral at different times. The 7,000 pixels in the lower control area stayed unchanged in all three sequences. See `shard/cue-all.log` and the files beginning with `cue-` in the capture folder.
+
+</details>

@@ -33,7 +33,7 @@ def run(qa, process, native_chat_command, command, expect, capture, shell='reef'
         expect(sampleHeld=True, sampleFloor=True)
         use()
         placed = expect(sampleHeld=False, sampleSpan=n, sampleWidth=n * 16, sampleCleared=0,
-                        sampleFinds=2 if n == 3 else 1)
+                        sampleFinds=2 if n == 3 else 1, sampleDeposit='ORBIT' if moon else 'BASALT')
         widths.append(placed['sampleWidth'])
         for angle in ('eye', 'side', 'back', 'crown'):
             view(angle, name + '-' + angle)

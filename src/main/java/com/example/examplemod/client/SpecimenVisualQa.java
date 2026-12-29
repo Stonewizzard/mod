@@ -431,6 +431,7 @@ final class SpecimenVisualQa {
       state.addProperty("sampleFloor", hit.getBlockPos().equals(at.below()));
       if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
         state.addProperty("sampleSpan", be.span());
+        state.addProperty("sampleDeposit", be.volume().deposit().name());
         state.addProperty("sampleWidth", be.volume().width());
         state.addProperty("sampleHeight", be.volume().height());
         state.addProperty("sampleHigh", be.blocksHigh());
