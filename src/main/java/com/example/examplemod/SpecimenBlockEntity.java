@@ -293,6 +293,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
   static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
     var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     if (volume.physical != null) {
+      // The wrapper identifies the study, but only unclaimed nested seals carry payable rolls.
+      root.remove(ArtifactModifiers.KEY);
       root.put(KEY, volume.physical.save(volume.cuts()));
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
       LayeredGeode.display(stack, volume);

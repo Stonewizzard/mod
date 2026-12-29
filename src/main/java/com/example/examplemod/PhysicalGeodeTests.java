@@ -76,6 +76,7 @@ final class PhysicalGeodeTests {
       check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4 && lobes.size() == 2),
           "Continuous angles, depth variation and both lobe assignments");
     }
+    replay(h, 0L); // A flat seal also matches the fallback pose used by the numeric reward overload.
     replay(h, -7357878469717541867L);
     replay(h, -8986734073740359717L);
     for (int first = 0; first < 2; first++) recover(h, origin, first);
@@ -115,13 +116,48 @@ final class PhysicalGeodeTests {
           "Every address retains its original material and owner");
   }
 
+  private static void wrapper(GameTestHelper h, ItemStack packed, SpecimenVolume legacy) {
+    // A completed legacy volume must not be usable to collect the packed study's outer profile.
+    check(h, ArtifactModifiers.read(packed).isEmpty()
+        && SpecimenTip.reward(packed, legacy, 1).isEmpty()
+        && SpecimenTip.reward(packed, 100, 1).isEmpty(), "No alternate payout through the wrapper");
+  }
+
+  private static CompoundTag payment(ItemStack packed, int n) {
+    return packed.get(DataComponents.CUSTOM_DATA).copyTag()
+        .getCompoundOrEmpty(SpecimenBlockEntity.KEY).getListOrEmpty("Finds")
+        .getCompoundOrEmpty(n).getCompoundOrEmpty("Seal").getCompoundOrEmpty(ArtifactModifiers.KEY);
+  }
+
+  private static void payout(GameTestHelper h, SpecimenVolume v, int n, ItemStack packed,
+      CompoundTag original) {
+    var reward = v.physical.reward(n, packed);
+    var rolls = ArtifactModifiers.read(original);
+    var expected = rolls.stream().map(roll -> roll.withQuality(v.score(n) / 100.0)).toList();
+    check(h, v.ready(n) && !reward.isEmpty() && !rolls.isEmpty()
+        && expected.equals(ArtifactModifiers.read(reward)), "Only quality follows the independent score");
+  }
+
   private static void replay(GameTestHelper h, long seed) {
     var sample = GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), 3);
+    var old = SpecimenBlockEntity.read(sample);
+    var cleared = new BitSet();
+    cleared.set(0, old.limit());
+    var legacy = new SpecimenVolume(cleared.toByteArray(), 0, false, old.crust(), old.pose(),
+        old.deposit(), false, old.shells());
+    var single = SpecimenTip.reward(sample, legacy, 1);
+    check(h, legacy.complete() && !single.isEmpty()
+        && ArtifactModifiers.read(single).equals(ArtifactModifiers.read(sample)),
+        "A legitimate single-find version 1 study still pays its original rolls");
     var v = PhysicalStudy.fresh(sample);
     independentAccess(h, v);
     identical(h, v, PhysicalStudy.fresh(sample.copy()));
     var packed = sample.copy();
     SpecimenBlockEntity.write(packed, v);
+    wrapper(h, packed, legacy);
+    CompoundTag[] original = {payment(packed, 0), payment(packed, 1)};
+    check(h, original[0].equals(sample.get(DataComponents.CUSTOM_DATA).copyTag()
+        .getCompoundOrEmpty(ArtifactModifiers.KEY)), "The first seal retains exactly the original rolls");
     identical(h, v, SpecimenBlockEntity.read(packed));
     var opened = open(h, v, 0);
     for (int first = 0; first < 2; first++) {
@@ -129,11 +165,17 @@ final class PhysicalGeodeTests {
       int other = 1 - first;
       check(h, free.volume.grains(other) == opened.volume.grains(other),
           "The first piece can be freed without brushing the other");
+      payout(h, free.volume, first, packed, original[first]);
       var claimed = free.volume.claim(first);
-      SpecimenBlockEntity.write(packed, claimed, free.strokes);
-      var restored = SpecimenBlockEntity.read(packed);
+      var partial = packed.copy();
+      SpecimenBlockEntity.write(partial, claimed, free.strokes);
+      wrapper(h, partial, legacy);
+      check(h, payment(partial, first).isEmpty() && original[other].equals(payment(partial, other)),
+          "Only the remaining site keeps a payable seal and its full record is unchanged");
+      var restored = SpecimenBlockEntity.read(partial);
       identical(h, claimed, restored);
       var last = uncover(h, new Route(restored, free.strokes), other, other == 0).volume;
+      payout(h, last, other, partial, original[other]);
       check(h, last.ready(other) && last.claimed(first) && last.score(0) == 96 && last.score(1) == 100,
           "Both native seeds remain payable in either order");
     }

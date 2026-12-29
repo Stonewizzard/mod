@@ -134,7 +134,7 @@ final class PhysicalStudy {
       if ((100 - score) % 4 != 0 || 100 - score > count * 4) return null;
       attributed += count;
       boolean claimed = site.getBooleanOr("Claimed", true);
-      if (!claimed && !origin.contains(ArtifactModifiers.KEY)) return null;
+      if (claimed == origin.contains(ArtifactModifiers.KEY)) return null;
       if (!claimed) unclaimed++;
       progress[n] = new Progress(score, count, claimed);
     }
