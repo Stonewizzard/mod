@@ -460,6 +460,8 @@ if __name__ == '__main__':
     parser.add_argument('--sheet', type=Path, default=ROOT/'build/pickaxe-finishes.png')
     parser.add_argument('--sockets-dir', type=Path,
                         help='Write per-component sheets comparing bronze, mixed and forged joints at four sizes.')
+    parser.add_argument('--compare-dir', type=Path,
+                        help='Compare each proposal or non-stock design with its closest existing outlines.')
     parser.add_argument('--preview-dir', type=Path,
                         help='Write a separate review overlay for a disposable client, including held studies.')
     parser.add_argument('--proposal', type=Path, action='append', default=[],
@@ -467,7 +469,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.proposal and not args.preview_dir:
         parser.error('--proposal requires --preview-dir outside src')
-    for path in (args.sheet, args.sockets_dir):
+    for path in (args.sheet, args.sockets_dir, args.compare_dir):
         if path and (path.resolve().is_relative_to(ROOT / 'src') or path.resolve().is_relative_to(SOURCE)):
             parser.error('write review sheets outside src and the approved source folder')
     if args.preview_dir:
@@ -482,6 +484,9 @@ if __name__ == '__main__':
     sheet(catalog, args.sheet)
     if args.sockets_dir:
         socket_sheets(catalog, base, args.sockets_dir)
+    if args.compare_dir:
+        from review_pickaxe_shapes import shape_sheets
+        shape_sheets(catalog, args.compare_dir)
     if args.preview_dir:
         from fitting_assets import exports as fitting_exports
         for name, asset in fitting_exports(base, preview=True, review_catalog=catalog):

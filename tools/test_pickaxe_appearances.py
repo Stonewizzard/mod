@@ -106,6 +106,48 @@ class Appearances(unittest.TestCase):
                     expected.paste(self.original, (0, 0), self.original)
                     self.assertEqual(sample.tobytes(), expected.tobytes())
 
+    def test_nearest_shape_ignores_loose_orientation_but_preserves_socket_positions(self):
+        from review_pickaxe_shapes import Study, mask, nearest, outlines
+        # A different palette, horizontal mirror and shifted outline should be compared.
+        original = self.candidates['left_tip'][1]
+        shape = original.loose[0].getchannel('A')
+        mirrored = Image.new('RGBA', (32, 32), '#ba7930')
+        mirrored.putalpha(shape.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+        shifted = Image.new('RGBA', (32, 32))
+        shifted.paste(mirrored, (1, 0))
+        source = Study('left_tip', original, list(outlines(original.loose[0])), mask(original.fitted[0]))
+        turned = Study('left_tip', original, list(outlines(shifted)), mask(original.fitted[0]) << 1)
+        same_joint = Study('left_tip', original, list(outlines(original.fitted[0])), source.installed)
+        choices = [source, same_joint, turned]
+        study, view, own, other = nearest(source, choices)
+        self.assertIs(study, turned)
+        self.assertEqual(view, 'Horizontal flip')
+        self.assertEqual(own, other)
+        self.assertIs(nearest(source, choices, installed=True)[0], same_joint)
+        self.assertIsNone(nearest(source, [source]))
+
+    def test_shape_sheet_comparison_keeps_color_and_does_not_release_proposals(self):
+        from review_pickaxe_shapes import overlay, shape_sheets
+        delta = overlay(0b110, 0b011)
+        self.assertEqual(delta.getpixel((29, 31)), (239, 177, 93))
+        self.assertEqual(delta.getpixel((30, 31)), (217, 221, 216))
+        self.assertEqual(delta.getpixel((31, 31)), (88, 191, 203))
+        catalog = copy.deepcopy(self.candidates)
+        target = catalog['left_tip'][1]
+        target.proposal = True
+        prior = editions(catalog)
+        with TemporaryDirectory() as temp:
+            path = Path(temp)
+            shape_sheets(catalog, path)
+            files = list(path.iterdir())
+            self.assertEqual(files, [path / f'left_tip-{target.path}.png'])
+            expected = Image.new('RGB', (32, 32), '#555c65')
+            expected.paste(target.loose[0], (0, 0), target.loose[0])
+            with Image.open(files[0]) as page:
+                self.assertEqual(page.crop((336, 168, 368, 200)).tobytes(), expected.tobytes())
+        self.assertTrue(target.proposal)
+        self.assertEqual(editions(catalog), prior)
+
     def test_alpha_and_alignment(self):
         loose = self.candidates['left_tip'][1].loose[0].copy()
         loose.putpixel((1, 1), (42, 32, 50, 150))

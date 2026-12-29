@@ -90,7 +90,7 @@ Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and A
 | Slot and ID | Source verdict and next check |
 | --- | --- |
 | Handle, `examplemod:linen_ash` | Held. R1 had a bulky heel. A loose fabric end on R6 read as another antler tine. R8 folds it back under the upper turn. R10 cut too straight across the grip. R12 retains the diagonal tuck and shows the lower edge when fitted. Compare both grips with iron and bronze shoulders in a native trial. |
-| Bridge, `examplemod:bound_saddle` | Held. R1 looked like a hat with a slash. R3 looked like a parcel. Both overlapped the right tip. R5 has two open jaws and an oxidized bearing. R6 put a bright, distracting spot at the lower fastening. R10 tucks the leather tail under the socket lip. Inspect whether the ivory crosshead still has convincing weight when mounted. |
+| Bridge, `examplemod:bound_saddle` | Held. R1 looked like a hat with a slash. R3 looked like a parcel. Both overlapped the right tip. R5 has two open jaws and an oxidized bearing. R6 put a bright, distracting spot at the lower fastening. R10 tucks the leather tail under the socket lip. Its installed outline shares 51 of 54 combined pixels with Wedged Iron. R16 lowers the crown into a flat binding seat. Inspect whether the ivory crosshead still has convincing weight when mounted. |
 
 These two studies are scratch previews and have no entries in the live catalog. Before another trial, check them at hotbar size with the pale ivory and fiery blade controls.
 
@@ -126,10 +126,13 @@ For a candidate worth testing, prepare a separate preview from the importer fold
 python tools/pickaxe_appearances.py \
   --proposal build/pickaxe-imports/river_stone \
   --preview-dir build/river-stone-trial \
-  --sockets-dir build/river-stone-review
+  --sockets-dir build/river-stone-review \
+  --compare-dir build/river-stone-comparisons
 ```
 
 This stages the current live choices plus the named proposals. It leaves the catalog, published editions and stock artwork untouched. A separate text-grid `review` list has no effect on a named trial. The combined check catches conflicting IDs, copied silhouettes and collisions between proposals for adjacent sockets.
+
+Open `build/river-stone-comparisons/` first. Each optional comparison page shows the nearest loose shape and fitted shape in that slot and the nearest loose shape in another slot. Only the overlap map centers, mirrors or turns a loose outline. The assembled views use the original positions and colors. The fraction counts shared pixels out of the area occupied by either shape. A fixed contact can account for much of a small connector. Check whether the construction is really different, including the tiny fitted region. Reject a recolor, reflected copy or token trim change even if every technical check passed. Without proposals, `--compare-dir` writes one page per non-stock component.
 
 Inspect the small comparisons in `build/river-stone-review/`. Then use `build/river-stone-trial/` as the preview directory in step 5 below. Only after both in-game inspections pass, copy the approved `.pixels` file into the source folder, append the object from `entry.json` to `entries` and continue at step 6. Every change to the artwork calls for a new review.
 
@@ -187,5 +190,6 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 09:35 • The separate Pry Hook R16 and Jasper Chisel R17 gallery passed Ingredients grabs, a hotbar shortcut, all six real frame insertions and a Survival forge and refit. All 33 posed hand captures had at least five settled rendered frames. Nine cave captures had block light 5 and no skylight. The creator held Pry Hook. Neither blade is live. Twenty focused tests passed including bounded gallery selection and handling IDs shared across item types.
 - 09:41 • Reviewed both exposed orientations of all three held blades and the native rotation recordings. The revised Pry Hook R30 separately passed 52 assisted excavation replays using its provisional mask. These are geometry checks only.
 - 09:51 • The edition 5 build passed all 38 equipment and field GameTests, 20 focused tests and all four asset checks. Seed 1 paid bronze in edition 1, Molten Fissure in editions 2–4 and Amber Fern in edition 5 after save and reload. Replacing the edition 4 selection with the newer draw failed recovery. The coordinator's jar check matched all eight approved hashes and all native tip pixels.
+- 09:52 • The optional shape comparison passed 22 focused tests and the four asset checks. It caught a deliberately mirrored, offset and recolored outline in a test. Reviewing the three pending proposals produced three comparison pages and left all 57 disposable preview resources byte-identical. These pages give reviewers visual references only.
 
 Next, obtain independent verdicts for both right tips. Keep the hook out of the draw until the fitted jaw is distinct in a dark cave.
