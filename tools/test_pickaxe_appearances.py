@@ -6,12 +6,13 @@ import unittest
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from PIL import Image
 
 from finish_item_assets import holes, regions
 from pickaxe_appearances import (
-    ASSETS, ITEMS, SOCKETS, TOOL, assembly_gap_count, check_tile, editions, read_art, read_catalog,
+    ASSETS, ITEMS, SOCKETS, TOOL, assembly_gap_count, check_tile, editions, manifest, read_art, read_catalog,
     released, socket_sheets, verify,
 )
 
@@ -143,6 +144,48 @@ class Appearances(unittest.TestCase):
             root = ASSETS / folder
             self.assertEqual({p.relative_to(root).with_suffix('').as_posix()
                               for p in root.glob('*/*.' + ext)}, expected)
+        metadata = {f'{slot}/{design.path}{suffix}.png.mcmeta' for slot, rows in self.parts.items()
+                    for design in rows[1:] if design.animation for suffix in ('', '_fitted')}
+        root = ASSETS / 'textures/item/finishes'
+        self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob('*.mcmeta')}, metadata)
+
+    def test_reserved_paths_and_malformed_animations(self):
+        for changes, error in [
+            ({'id': 'examplemod:molten_fissure_fitted'}, 'reserved'),
+            ({'id': 'examplemod:bronze'}, 'repeated finish ID'),
+            ({'frame_time': 4}, 'unknown finish properties'),
+            ({'frames': [0, True]}, 'animation'),
+            ({'frames': [0, 1, 10**12]}, 'animation'),
+            ({'frametime': .5}, 'animation'),
+        ]:
+            data = manifest()
+            data['entries'][1].update(changes)
+            with self.subTest(changes=changes), patch('pickaxe_appearances.manifest', return_value=data):
+                with self.assertRaisesRegex(ValueError, error):
+                    read_catalog(self.original)
+
+    def test_published_editions_and_retired_art(self):
+        data = manifest()
+        data['editions'][1]['left_tip'] = []
+        with patch('pickaxe_appearances.manifest', return_value=data):
+            with self.assertRaisesRegex(ValueError, 'append-only'):
+                editions(self.candidates)
+        data = manifest()
+        data['editions'].append({})  # A later release withdraws all variants.
+        with patch('pickaxe_appearances.manifest', return_value=data):
+            withdrawn = editions(self.candidates)
+        self.assertEqual(withdrawn[-1], self.versions[0])
+        self.assertEqual(released(self.candidates, withdrawn), self.parts)
+
+    def test_duplicate_or_unordered_release_keys(self):
+        with TemporaryDirectory() as temp, patch('pickaxe_appearances.SOURCE', Path(temp)):
+            path = Path(temp) / 'catalog.json'
+            path.write_text('{"editions":[{}, {"left_tip":[],"left_tip":[]}]}')
+            with self.assertRaisesRegex(ValueError, 'repeated manifest key left_tip'):
+                editions(self.candidates)
+            path.write_text('{"editions":[{}, {"left_tip":{}}]}')
+            with self.assertRaisesRegex(ValueError, 'ordered list'):
+                editions(self.candidates)
 
     def test_half_authored_pair_and_bad_palette(self):
         with TemporaryDirectory() as temp:

@@ -30,6 +30,19 @@ SOCKETS = {
 ORIGINAL = 'examplemod:bronze'
 
 
+def manifest():
+    """Repeated JSON keys would silently replace an entire approved slot."""
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'repeated manifest key {key}')
+            result[key] = value
+        return result
+
+    return json.loads((SOURCE / 'catalog.json').read_text(), object_pairs_hook=unique)
+
+
 @dataclass
 class Design:
     id: str
@@ -181,8 +194,8 @@ def assemble(finish, catalog):
 
 
 def read_catalog(original):
-    entries = json.loads((SOURCE / 'catalog.json').read_text())['entries']
-    if entries[0]['id'] != ORIGINAL:
+    entries = manifest()['entries']
+    if not entries or entries[0]['id'] != ORIGINAL:
         raise ValueError('bronze must remain the first finish')
     base = dict(layers(original))
     catalog = {}
@@ -192,13 +205,21 @@ def read_catalog(original):
     seen = {ORIGINAL}
     for entry in entries[1:]:
         id = entry['id']
-        if not re.fullmatch('examplemod:[a-z][a-z0-9_]*', id) or id in seen:
+        if not isinstance(id, str) or not re.fullmatch('examplemod:[a-z][a-z0-9_]*', id) or id in seen:
             raise ValueError(f'invalid or repeated finish ID {id}')
+        # The paired loose and installed sprites share one directory per role.
+        if id.endswith('_fitted'):
+            raise ValueError(f'{id}: suffix _fitted is reserved for installed parts')
+        if unknown := set(entry) - {'id', 'description', 'frames', 'frametime'}:
+            raise ValueError(f'{id}: unknown finish properties {sorted(unknown)}')
         seen.add(id)
         animation = {k: entry[k] for k in ('frames', 'frametime') if k in entry}
         frames = animation.get('frames', [0])
-        if (not frames or frames[0] or sorted(set(frames)) != list(range(max(frames)+1))
-                or animation.get('frametime', 1) < 1):
+        duration = animation.get('frametime', 1)
+        if (not isinstance(frames, list) or not frames or frames[0] != 0
+                or any(type(n) is not int or n < 0 for n in frames)
+                or max(frames) + 1 != len(set(frames))
+                or type(duration) is not int or duration < 1):
             raise ValueError(f'{id}: invalid animation sequence')
         data = read_art(SOURCE / (id.split(':')[1] + '.pixels'), max(frames)+1)
         for slot in ITEMS.keys() & data.keys():
@@ -230,16 +251,19 @@ def select(index, fallback, cases):
 
 def editions(catalog, *, preview=False):
     """The ordered eligible set is part of the seal. Older editions remain immutable."""
-    data = json.loads((SOURCE / 'catalog.json').read_text())
+    data = manifest()
     result = []
     if preview and data.get('review'):
         data['editions'].append(data['review'])
     for release in data['editions']:
-        if set(release) - ITEMS.keys():
+        if not isinstance(release, dict) or set(release) - ITEMS.keys():
             raise ValueError('unknown slot in release')
         row = {}
         for slot, item in ITEMS.items():
-            ids = [ORIGINAL, *release.get(slot, [])]
+            choices = release.get(slot, [])
+            if not isinstance(choices, list) or not all(isinstance(name, str) for name in choices):
+                raise ValueError(f'{slot}: expected an ordered list of eligible IDs')
+            ids = [ORIGINAL, *choices]
             if len(ids) != len(set(ids)) or set(ids) - {d.id for d in catalog[slot]}:
                 raise ValueError(f'{slot}: repeated or missing eligible design')
             row[item] = ids
@@ -359,7 +383,7 @@ def socket_sheets(catalog, original, destination):
 
 
 def sheet(catalog, path):
-    entries = json.loads((SOURCE / 'catalog.json').read_text())['entries']
+    entries = manifest()['entries']
     for index in range(0, len(entries), 8):
         part = path if not index else path.with_name(f'{path.stem}-{index//8+1:03}{path.suffix}')
         sheet_page(catalog, part, entries[index:index+8])
