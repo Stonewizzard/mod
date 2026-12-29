@@ -542,12 +542,18 @@ final class PhysicalGeodeTests {
               && hammer.getDamageValue() == 4 && brush.getDamageValue() == 6,
               "Six sweeps and four teeth before drilling");
           var base = player.getBoundingBox();
-          double rise = 15. / SIZE, forward = .875 + 2.5 / SIZE;
-          var approach = base.move(0, rise, 0).expandTowards(0, 1.25 - rise, forward);
+          // A shorter hop reaches the first lip. The native jump landed a pixel higher
+          // with the front of the player's bounding box against the ninth depth plane.
+          var lip = base.move(0, 15. / SIZE, .875 + 2.5 / SIZE);
+          check(h, !level.getBlockCollisions(player, lip).iterator().hasNext()
+              && level.getBlockCollisions(player, lip.move(0, -.005, 0)).iterator().hasNext(),
+              "The first lip supports a shorter jump");
+          double landing = 9. / SIZE - player.getBbWidth() / 2;
+          var approach = base.move(0, 1, 0).expandTowards(0, .25, .875 + landing);
           check(h, !level.getBlockCollisions(player, base.expandTowards(0, 1.25, 0)).iterator().hasNext()
               && !level.getBlockCollisions(player, approach).iterator().hasNext(),
               "No overhang in the jump path");
-          player.snapTo(x, origin.y + rise, origin.z + 2.5 / SIZE);
+          player.snapTo(x, origin.y + 1, origin.z + landing);
         }
         var stance = player.getBoundingBox();
         check(h, !level.getBlockCollisions(player, stance).iterator().hasNext()

@@ -346,7 +346,8 @@ final class ReefFormation extends PhysicalFormation {
       case 1 -> "Brush the peach tips • Follow the current up each coral fan";
       case SALT -> "Brush the white glint on the turquoise salt crystal";
       case TOOTH -> "Hammer the four amber teeth above the vents";
-      case CAP -> "Drill each orange vent from above • Hammer the silver ring beneath it";
+      case CAP -> span == 3 ? "Hop onto the low rim • Drill orange tops • Hammer silver rings"
+          : "Drill each orange vent from above • Hammer the silver ring beneath it";
       default -> "Drill into the reef • Brush the sand around each find";
     };
   }
