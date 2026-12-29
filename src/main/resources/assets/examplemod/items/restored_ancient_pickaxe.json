@@ -100,6 +100,20 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/right_tip/ice_shard_fitted"
                 }
+              },
+              {
+                "when": "examplemod:chisel_tusk",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/chisel_tusk_fitted"
+                }
+              },
+              {
+                "when": "examplemod:jasper_chisel",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/jasper_chisel_fitted"
+                }
               }
             ],
             "fallback": {

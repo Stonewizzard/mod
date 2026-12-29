@@ -53,6 +53,14 @@
     {
       "id": "examplemod:amber_fern",
       "description": "An old sprig in a golden amber inlay. A sharpened iron spine takes the blow."
+    },
+    {
+      "id": "examplemod:chisel_tusk",
+      "description": "An ivory hook with a chipped return bevel, seated in a copper-keyed iron shoe."
+    },
+    {
+      "id": "examplemod:jasper_chisel",
+      "description": "A pinned back of dark iron over a banded red stone cutter."
     }
   ],
   "editions": [
@@ -105,6 +113,28 @@
       ],
       "right_tip": [
         "examplemod:ice_shard"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron"
+      ],
+      "handle": [
+        "examplemod:antler"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure",
+        "examplemod:nephrite_adze",
+        "examplemod:knapped_obsidian",
+        "examplemod:amber_fern"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard",
+        "examplemod:chisel_tusk",
+        "examplemod:jasper_chisel"
       ],
       "bridge": [
         "examplemod:wedged_iron"
