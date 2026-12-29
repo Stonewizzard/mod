@@ -397,6 +397,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     return "Hammer broad areas • Drill near the find • Brush pale sand";
   }
 
+  static String grainHint(int count, int marked) {
+    String brush = "Brush " + marked + (marked == 1 ? " pink grain" : " pink grains");
+    return marked == count ? brush : count + " left • " + brush;
+  }
+
   private String inspect(int i, BlockHitResult hit, boolean lens) {
     if (unreadable || volume.hardened() || volume.layerActive()) return hint();
     if (volume.physical != null) {
@@ -409,7 +414,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
         String left = count == 1 ? "1 grain" : count + " grains";
         if (sand == null) return find + left + " to brush";
         if (!lens) return find + left + " • Inspect the tip with a lens";
-        return find + left + (sand.isEmpty() ? " • Check another side" : " • Brush the pink sand");
+        if (sand.isEmpty()) return find + left + " • Check another side";
+        return find + grainHint(count, sand.cardinality());
       }
       int depth = volume.depth(i, hit.getDirection());
       return (depth < 0 ? "No trace here" : "Find depth: " + depth + " px")

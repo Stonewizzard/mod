@@ -184,3 +184,7 @@ Evidence under `native-c84c6b7c` includes 23 unedited native frames, the session
 In Creative, normal middle click on any section of a physical Reef, Moonstone or Tall Stormglass requests a fresh template of the same formation and size. A second placement makes new finds. The block callback keeps vanilla Ctrl+pick and Survival behavior, as well as the existing path for version 1 studies. This does not change mining or empty-hand packing.
 
 Direct Java 25 compile and Python syntax checks passed. The field case checks the full footprint of fresh formations and partly paid, replaced studies. The native `CLIENT_QA_SCOPE=geode-pick` route cuts each form in Survival, switches to Creative and middle clicks a worked satellite. It compares the hotbar item with the exact unseeded Creative template and checks a new placement at full condition with a new seed and zero cuts. Minecraft checks pending.
+
+### 09:55 UTC • Count visible marks separately
+
+In the Tall lens capture, the tip had ten grains left and only four visible from the north. The lens now says “10 left • Brush 4 pink grains”. When all remaining grains are visible it gives just the brush count. The existing face visibility test, twelve-grain limit, brush size and scoring are unchanged. Direct Java 25 compile passed. The field assertions cover both singular and partial counts.

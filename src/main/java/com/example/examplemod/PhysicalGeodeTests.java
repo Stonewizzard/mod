@@ -297,6 +297,10 @@ final class PhysicalGeodeTests {
           check(h, !open.finishing(), "The generic all-grains overlay stays on older studies");
           var hint = open.finishingSand(hit, d);
           check(h, hint != null && hint.cardinality() == 1 && hint.get(i), "The final visible grain");
+          check(h, SpecimenBlockEntity.grainHint(open.grains(0), hint.cardinality())
+                  .equals("Brush 1 pink grain")
+              && SpecimenBlockEntity.grainHint(10, 4).equals("10 left • Brush 4 pink grains"),
+              "Distinguish the visible marks from all remaining grains");
           hint.clear();
           check(h, open.finishingSand(hit, d).get(i), "Lens masks are read-only snapshots");
           check(h, blocked.finishingSand(hit, d).isEmpty()
