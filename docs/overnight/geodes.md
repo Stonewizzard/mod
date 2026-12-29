@@ -144,3 +144,29 @@ The native `CLIENT_QA_SCOPE=moonstone-review` session at `6079eca2` placed all t
 All 272 positive previews matched 8,475 removed cells. The drill took 216 uses, the brush 52 and the hammer four. The camera and target selection had access to the hidden sand. The script used real mouse and keyboard control in Survival. Sources in `native-6079eca2/` include 33 captures, the recording and the complete ledger.
 
 The Creative test now expects 65 distinct names, with only the two Stormglass sizes sharing an icon. The final row has seven empty slots. The script picks the Tall entry into hotbar slot eight. A local check against the enum names, translated labels and model files verified the grid index and rejected four malformed lists. See `creative-proof.log`. Actual Creative client check pending.
+
+### 09:27 UTC • Field pass with both Stormglass sections
+
+Java 25 `ANCIENT_GAME_TESTS=field bash ./gradlew --offline runGameTestServer` passed all 20 required tests at `e16a53fb` in 2m39s. This includes Tall placement, both upper and lower interactions, collision, movement, one-drop checks, the two physical Massive forms, render visibility, contour color checks and previous single-tip controls. All four asset checks passed again on 126 sprites. See `field-tall.log` and `asset-e16a53fb.log`. The Moonstone replay matched every tool, surface, cost, cumulative score, lens check and pickup face in `ledger/moonstone-verified.log`.
+
+### Standing reach
+
+A player at normal eye height can reach the first ten Massive Reef contacts from the floor just north of the center of the split. A level floor alone leaves three vents too high to drill from above. The test looks for real footing on the rock. A single position 15/16 of a block above the floor gives a line to all four tops and all four rings. The six neighboring faces of every occupied shell cell were checked for attachment to the floor in all 370 possible layer states across the seven formations. This checks intact and opening shells. Free excavation can of course leave isolated chips of ordinary stone.
+
+The separate ray script in `walk/column.log` started from untouched formations. It uses known sand positions and exact hammer previews, with a normal 1.62-block standing eye and a stricter 4.35-block range. After opening the layers it can change position anywhere on the unobstructed flat floor outside the footprint. Every strike stops at the first solid cell. This probes reach, with no estimate of human search time or travel between positions.
+
+All 504 scripted routes, including both claim orders, produced 888 intact finds. They use four earlier client seeds, six left masks and four right masks. One pry-hook grain at (8,7,28) needed rock cleared above it before a brush on the visible tip reached it. A naive first pass gave up there. Clearing the upper column from the side solved it with the existing brush.
+
+| Formation | Routes | Minimum / median / maximum paid tool uses |
+| --- | ---: | ---: |
+| Reef | 24 | 61 / 73 / 94 |
+| Big Reef | 24 | 92 / 110 / 144 |
+| Massive Reef | 192 | 242 / 358 / 515 |
+| Moonstone | 24 | 44 / 70 / 90 |
+| Big Moonstone | 24 | 92 / 118 / 186 |
+| Massive Moonstone | 192 | 307 / 438 / 609 |
+| Tall Stormglass | 24 | 65 / 75 / 93 |
+
+The highest individual tool costs for one Massive study in this sample were 408 drills, 94 brushes and 119 hammer strikes. Bring a spare drill and brush. The tests use physical gameplay code with stand-ins for loading art, Minecraft ray casting and save tags. See `anchor/support.log` for the shell checks and `walk/column.log` for the complete routes.
+
+The follow-up client fixture runs as `CLIENT_QA_SCOPE=reef-grounded` alone or `CLIENT_QA_SCOPE=stormglass-rim` after Tall recovery. It starts with feet on level ground. After placing a Massive Reef the camera may turn to aim but cannot move the player. One real forward jump must reach the last eight contacts. The new field case checks the space for that jump, support under the feet and all 18 paid strikes. Both new checks pending.

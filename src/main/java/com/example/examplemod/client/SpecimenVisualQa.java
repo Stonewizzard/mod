@@ -5,6 +5,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 import com.example.examplemod.*;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -169,11 +170,12 @@ final class SpecimenVisualQa {
     boolean moonSetup = action.equals("sizes_moonstone") || action.equals("sizes_moon_recover");
     boolean tallSetup = action.equals("sizes_stormglass");
     if (legacySetup || moonSetup || tallSetup || action.equals("sizes_setup") || action.equals("sizes_reef")
-        || action.equals("sizes_recover")) {
+        || action.equals("sizes_grounded") || action.equals("sizes_recover")) {
       legacy = legacySetup;
       moon = moonSetup;
       tall = tallSetup;
-      recovery = tall || action.equals("sizes_recover") || action.equals("sizes_moon_recover");
+      recovery = tall || action.equals("sizes_recover") || action.equals("sizes_moon_recover")
+          || action.equals("sizes_grounded");
       turn = inspected = 0;
       aim = OUTSIDE;
       sizes = p.blockPosition().above(5);
@@ -231,6 +233,31 @@ final class SpecimenVisualQa {
         var floor = Vec3.atBottomCenterOf(at);
         RegionalVisualQa.look(p, floor.add(0, 2.5, -.8), floor);
       }
+    } else if (action.equals("sizes_grounded")) {
+      // Set up once. Further camera commands turn the player without moving their feet.
+      at = sizes.offset(2, 0, 0);
+      p.getAbilities().flying = p.getAbilities().mayfly = false;
+      p.onUpdateAbilities();
+      view(p, 23.5 / SIZE, p.getEyeHeight(), -.875, .5, 0, .5);
+    } else if (action.equals("sizes_jump")) {
+      aim = OUTSIDE;
+      p.lookAt(Anchor.EYES, p.getEyePosition().add(0, -.5, 1));
+    } else if (action.equals("sizes_contact")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null || !p.onGround() || p.getAbilities().mayfly)
+        throw new IllegalStateException("Expected player on floor or rim");
+      var hit = PhysicalGeodeRoute.reefContact(p, be);
+      if (hit == null) throw new IllegalStateException("No reachable contact at " + p.position());
+      aim = be.target(hit);
+      side = hit.getDirection();
+      slot = switch (PhysicalGeodeRoute.reefTool(be.volume(), aim, side)) {
+        case BRUSH -> 5;
+        case DRILL -> 6;
+        case HAMMER -> 7;
+        default -> throw new IllegalStateException("Missing contact");
+      };
+      p.lookAt(Anchor.EYES, hit.getLocation());
+      turn++;
     } else if (action.equals("sizes_moon_contact")) {
       var be = SpecimenBlock.study(p.level(), at);
       if (!moon || be == null) throw new IllegalStateException("Missing live Moonstone");
@@ -369,6 +396,14 @@ final class SpecimenVisualQa {
       state.addProperty("sampleStance", mob.position().subtract(Vec3.atCenterOf(at)).toString());
     }
     if (recovery) {
+      state.addProperty("rimGround", mc.player.onGround());
+      state.addProperty("rimFlight", mc.player.getAbilities().mayfly || mc.player.getAbilities().flying);
+      state.addProperty("rimYaw", mc.player.getYRot());
+      state.addProperty("rimX", mc.player.getX() - at.getX());
+      state.addProperty("rimY", mc.player.getY() - at.getY());
+      state.addProperty("rimZ", mc.player.getZ() - at.getZ());
+      if (mc.hitResult instanceof BlockHitResult blockHit)
+        state.addProperty("rimDistance", mc.player.getEyePosition().distanceTo(blockHit.getLocation()));
       state.addProperty("reefTurn", turn);
       state.addProperty("reefLive", mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity);
       state.addProperty("reefSelected", mc.player.getInventory().getSelectedSlot() + 1);

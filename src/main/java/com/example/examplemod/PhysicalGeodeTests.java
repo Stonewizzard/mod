@@ -18,6 +18,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -518,6 +519,67 @@ final class PhysicalGeodeTests {
         "An intact study still opens after an invalid one");
   }
 
+  /** Ten hits from the floor and the last eight from one low ledge. The native client also
+   * tests the jump. This synchronous fixture checks collision space and each real ray. */
+  private static void ledge(GameTestHelper h, SpecimenBlockEntity study, ServerPlayer player) {
+    var original = study.packed();
+    var origin = Vec3.atLowerCornerOf(study.getBlockPos());
+    var brush = new ItemStack(Items.BRUSH);
+    var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+    var hammer = new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get());
+    var level = h.getLevel();
+    var floor = study.getBlockPos().offset(1, -1, -1);
+    var old = level.getBlockState(floor);
+    level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+    try {
+      double x = origin.x + 23.5 / SIZE;
+      player.snapTo(x, origin.y, origin.z - .875);
+      check(h, !player.getAbilities().mayfly && player.blockInteractionRange() == 4.5,
+          "Use the normal Survival reach");
+      for (int k = 0; k <= 18; k++) {
+        if (k == 10) {
+          check(h, study.volume().activeShell() == GeodeShell.BASALT && drill.getDamageValue() == 0
+              && hammer.getDamageValue() == 4 && brush.getDamageValue() == 6,
+              "Six sweeps and four teeth before drilling");
+          var base = player.getBoundingBox();
+          double rise = 15. / SIZE, forward = .875 + 2.5 / SIZE;
+          var approach = base.move(0, rise, 0).expandTowards(0, 1.25 - rise, forward);
+          check(h, !level.getBlockCollisions(player, base.expandTowards(0, 1.25, 0)).iterator().hasNext()
+              && !level.getBlockCollisions(player, approach).iterator().hasNext(),
+              "No overhang in the jump path");
+          player.snapTo(x, origin.y + rise, origin.z + 2.5 / SIZE);
+        }
+        var stance = player.getBoundingBox();
+        check(h, !level.getBlockCollisions(player, stance).iterator().hasNext()
+            && level.getBlockCollisions(player, stance.move(0, -.005, 0)).iterator().hasNext(),
+            "Support and headroom after " + k + " contacts");
+        if (k == 18) break;
+        var hit = PhysicalGeodeRoute.reefContact(player, study);
+        check(h, hit != null && hit.getDirection() == (k < 10 ? Direction.NORTH : UP),
+            "Missing grounded contact " + k);
+        var tool = switch (PhysicalGeodeRoute.reefTool(study.volume(), study.target(hit), hit.getDirection())) {
+          case BRUSH -> brush;
+          case DRILL -> drill;
+          case HAMMER -> hammer;
+          default -> throw h.assertionException("Missing opening tool");
+        };
+        player.setItemInHand(MAIN_HAND, tool);
+        for (int tick = 0; tick < 20; tick++) player.getCooldowns().tick();
+        study.interact(player, MAIN_HAND, hit);
+        check(h, study.strokes() == k + 1 && study.target(hit) == OUTSIDE,
+            "One contact releases one layer");
+      }
+      check(h, !study.volume().layerActive() && drill.getDamageValue() == 4 && hammer.getDamageValue() == 8,
+          "All four orange caps and four silver rings open from one ledge");
+    } finally {
+      level.setBlockAndUpdate(floor, old);
+      for (int tick = 0; tick < 20; tick++) player.getCooldowns().tick();
+      player.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+      player.snapTo(origin.add(-1, 0, -1));
+      study.place(original);
+    }
+  }
+
   private static void recover(GameTestHelper h, BlockPos origin, int first, boolean moon) {
     var level = h.getLevel();
     var p = h.makeMockServerPlayerInLevel();
@@ -545,6 +607,7 @@ final class PhysicalGeodeTests {
           .getCompoundOrEmpty(SpecimenBlockEntity.KEY).putInt("Version", 2));
     }
     surface(h, be.volume());
+    if (!moon && first == 0) ledge(h, be, p);
     var firstHit = aim(h, be, p, moon ? -3 : -2);
     int pixel = be.target(firstHit);
     var release = be.volume().preview(pixel, firstHit.getDirection(), moon ? Tool.HAMMER : Tool.BRUSH).cells();

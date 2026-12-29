@@ -4,6 +4,11 @@ import static com.example.examplemod.SpecimenVolume.*;
 import static net.minecraft.core.Direction.UP;
 
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Reproducible camera route for GameTests and the native client fixture. This helper only reads
@@ -15,6 +20,34 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
     UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
   };
   private static final Tool[] OPENERS = {Tool.BRUSH, Tool.DRILL, Tool.HAMMER};
+
+  /** A genuine first hit from the player's current eye. The native fixture can turn in place. */
+  public static BlockHitResult reefContact(ServerPlayer player, SpecimenBlockEntity study) {
+    var v = study.volume();
+    if (v.physical == null || !v.layerActive() || !(v.physical.layout.bed instanceof ReefFormation))
+      return null;
+    var keys = v.physical.layout.bed.keys;
+    var face = v.activeShell() == GeodeShell.BASALT ? UP : Direction.NORTH;
+    var eye = player.getEyePosition();
+    var origin = Vec3.atLowerCornerOf(study.getBlockPos());
+    for (int i = keys.nextSetBit(0); i >= 0; i = keys.nextSetBit(i + 1)) {
+      if (!v.exposed(i, face) || reefTool(v, i, face) == Tool.NONE) continue;
+      var target = origin.add((x(i) + .5) / SIZE, (y(i) + .5 + .5 * face.getStepY()) / SIZE,
+          (z(i) + .5 + .5 * face.getStepZ()) / SIZE);
+      if (eye.distanceTo(target) > player.blockInteractionRange()) continue;
+      var hit = player.level().clip(new ClipContext(eye, target.lerp(eye, -.001),
+          ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+      if (hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == face && study.target(hit) == i)
+        return hit;
+    }
+    return null;
+  }
+
+  public static Tool reefTool(SpecimenVolume v, int i, Direction face) {
+    for (var tool : OPENERS)
+      if (v.preview(i, face, tool).changes()) return tool;
+    return Tool.NONE;
+  }
 
   /** A visible, safe four-contact preview for the native Moonstone gallery. */
   public static PhysicalGeodeRoute moonstone(SpecimenVolume v) {

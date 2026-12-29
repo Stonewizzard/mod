@@ -200,3 +200,75 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
         'scope': shell + '-recovery', 'pass': True, 'assisted_camera': True,
         'strokes': len(steps), 'cells': count, 'finds': receipts,
         'packed_and_replaced': True, 'lens_checks': lenses}, indent=2))
+
+
+def grounded(qa, process, native_chat_command, command, expect, capture, wait_for, in_game=False):
+    """Place, open from the floor, jump once and finish from the low rim. Only aim is assisted."""
+    def feet(s):
+        assert s['rimGround'] and not s['rimFlight'], s
+        return [s['rimX'], s['rimY'], s['rimZ']]
+
+    def use():
+        process('xdotool', 'click', '3')
+
+    def hop():
+        command('sizes_jump')
+        wait_for(lambda s: s.get('rimGround') and abs((s.get('rimYaw', 180) + 180) % 360 - 180) < .1, 'face low rim')
+        capture('rim-jump', .4)
+        try:
+            process('xdotool', 'keydown', 'w', 'keydown', 'space')
+            time.sleep(.38)
+        finally:
+            process('xdotool', 'keyup', 'space', 'keyup', 'w')
+        wait_for(lambda s: s.get('rimGround') and s.get('rimY', 0) > .5, 'stand on rim')
+        time.sleep(.85)
+        landed = expect(rimFlight=False, rimGround=True)
+        assert .5 < landed['rimY'] <= 1.25 and landed['rimZ'] > start[2], landed
+        capture('rim-landed')
+        return feet(expect(rimGround=True, rimFlight=False))
+
+    if not in_game:
+        process('xdotool', 'key', 'Escape')
+        expect(screen='InGame')
+        native_chat_command('time set noon')
+        process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    command('sizes_grounded')
+    process('xdotool', 'key', '1')
+    floor = expect(sampleHeld=True, sampleFloor=True, rimGround=True, rimFlight=False)
+    start = stance = feet(floor)
+    assert start == [23.5 / 16, 0, -.875], start
+    capture('rim-floor', 4)
+    use()
+    expect(sampleWidth=48, sampleCleared=0, sampleHeld=False, sampleFinds=2)
+    count = 0
+    steps = []
+    for turn in range(1, 19):
+        if turn == 11:
+            stance = hop()
+        command('sizes_contact')
+        pick = wait_for(lambda s: s.get('reefTurn') == turn and 'sampleSlot' in s, 'turn in place')
+        slot = pick['sampleSlot']
+        if pick['reefSelected'] != slot:
+            process('xdotool', 'key', str(slot))
+        aimed = expect(reefTurn=turn, reefSelected=slot, sampleSlot=slot, sampleReady=True,
+                       rimFlight=False, rimGround=True, sampleFace='NORTH' if turn <= 10 else 'UP')
+        distance = aimed['rimDistance']
+        assert 0 < distance <= 4.5 and feet(aimed) == stance, aimed
+        removed = aimed['samplePreview']
+        assert removed > 0 and aimed['sampleCleared'] == count, aimed
+        if turn in (1, 7, 11, 12, 17):
+            capture('rim-contact-' + str(turn))
+        use()
+        count += removed
+        expect(sampleCleared=count, reefScore0=100, reefScore1=100)
+        steps.append(dict(tool_slot=slot, cell=aimed['sampleHit'], side=aimed['sampleFace'],
+                          distance=distance, preview=removed, total=count, feet=stance))
+        if turn == 10:
+            capture('rim-before-jump', .4)
+    assert [d['tool_slot'] for d in steps[:10]] == [5] * 6 + [7] * 4
+    assert sorted(d['tool_slot'] for d in steps[10:]) == [6] * 4 + [7] * 4
+    capture('rim-open')
+    assert feet(expect(rimFlight=False, rimGround=True)) == stance
+    (qa / 'result.json').write_text(json.dumps({
+        'scope': 'reef-grounded', 'pass': True, 'assisted_aim': True, 'flight': False,
+        'floor': start, 'landing': stance, 'steps': steps}, indent=2))

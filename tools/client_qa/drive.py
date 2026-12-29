@@ -448,6 +448,13 @@ def run():
         import legacy_tips
         return legacy_tips.run(QA, process, command, expect, capture, wait_for,
                                controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
+    if os.environ.get('CLIENT_QA_SCOPE') in ('reef-grounded', 'stormglass-rim'):
+        import reef
+        both = os.environ['CLIENT_QA_SCOPE'] == 'stormglass-rim'
+        if both:
+            reef.recover(QA, process, native_chat_command, command, expect, capture, wait_for, shell='stormglass')
+            (QA/'result.json').replace(QA/'stormglass-recovery.json')
+        return reef.grounded(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=both)
     if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review','reef-controls',
                                           'moonstone','moonstone-recovery','moonstone-review','stormglass-recovery'):
         import reef
