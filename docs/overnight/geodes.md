@@ -4,17 +4,17 @@
 
 Open **Ancient Discoveries: Geodes** in Creative. Start with a fresh **Reef Ancient Geode** or **Moonstone Ancient Geode**. Sneak and use the item in open air to cycle through ordinary, Big and Massive. Search Stormglass and take the separate **Tall** entry for a 1×2×1 study.
 
-Make room east, south and above the block you place. Leave walking room around it. Take a Brush, Archaeology Drill, Archaeology Hammer and Magnifying Glass. Bring several brushes and a spare drill for a Massive dig. A standard brush lasts 64 successful uses.
+Make room east, south and above the block you place. Leave walking room around it. Take a Brush, Archaeology Drill, Archaeology Hammer and Magnifying Glass. Bring four brushes, a spare drill and a torch for a Massive dig. A standard brush lasts 64 successful uses.
 
 | Formation | First moves |
 | --- | --- |
-| Reef | Follow the moving light to the peach tips and brush each coral fan. Brush the white glint in the turquoise crystal. Hammer the four amber teeth. On Massive, jump onto the low front rim. Drill each orange cap from above and hammer the silver ring underneath. |
+| Reef | Follow the moving light to the peach tips and brush each coral fan. Brush the white glint in the turquoise crystal. Hammer the four amber teeth. On Massive, face south toward the center of the low rim. Start about one block away and jump forward. Drill each orange cap from above and hammer the silver ring underneath. |
 | Moonstone | Face the opening of the crescent. Hammer its three gold stars in any order. Hitting the crown can send shocks to three more exposed points. Hit a side to keep the strike local. |
 | Tall Stormglass | Hammer the flashing fork near the top. Brush the rippled sand and drill through the ribs. |
 
 Drill through ordinary rock and brush pale sand. Red previews warn of damage. Check an exposed tip with the magnifying glass. When only a few grains remain, pink marks show which ones you can reach from that side. Walk around if the total is higher. Try a shallow angle across the blade. A grain tucked into a notch may be visible through a narrow gap.
 
-**Use the exposed tip with both hands empty to lift it.** Sneak and use the study with empty hands to pack it instead. On a Massive Reef or Moonstone, try lifting one find, packing the other and setting it down elsewhere. Each has its own orientation, condition and payment. A normal Creative middle click on any visible section gives a fresh template.
+**Use the exposed tip with both hands empty to lift it.** Sneak and use the study with empty hands to pack it instead. If the tip is hard to see, widen the opening with the drill. On a Massive Reef or Moonstone, try lifting one find, packing the other and setting it down elsewhere. Each has its own orientation, condition and payment. A normal Creative middle click on any visible section gives a fresh template.
 
 The prototype gives Massive studies a left and a right pickaxe tip. The smaller shapes contain one left tip. This is a playtest selection. The standalone branch uses bronze artwork. Additional finishes come from the appearances branch. Existing single-find studies, regular Stormglass and other geodes keep their prior layouts. The archaeology table and its rewards stay independent.
 
@@ -22,7 +22,19 @@ The prototype gives Massive studies a left and a right pickaxe tip. The smaller 
 
 - The Java 25 field server passed all 20 tests at `28ee0e25`. They include both claim orders, stale clicks, packing, block save and load, the earlier save format, and a deliberately stale placement record alongside a paid find.
 - The offline reach checks use assisted aim and known sand positions. Across 624 simulated studies they produced 1,008 intact lifts. The camera checks sampled a small range of angles around each post-opening contact. All 370 legal states in the separate shell check retained a face-connected path down to the floor.
-- On the native client a real jump reached the low Massive Reef ledge after the first ten paid contacts. The final eight opening hits worked from that landing. Full assisted Survival recoveries, camera controls, seed notes and limitations are recorded below.
+- On the native client a real jump reached the low Massive Reef ledge after the first ten paid contacts. The final eight opening hits worked from that landing. In a full replay from a previous natural seed, assisted aiming and movement between supported positions led to two intact pickups in 323 paid hits. The player never flew.
+
+<details>
+<summary>Adding and testing another physical formation</summary>
+
+1. Begin with one existing icon and draw its silhouette at eye level and from the side. Give every protrusion a job. Inspect it again with the HUD visible and place another example nearby to catch repeated motifs. Watch one full signal cycle from a fixed camera.
+2. Choose a supported footprint. The lower northwest block owns the study. Every other section resolves that owner using `GeodeFootprint`. A big specimen has 32 pixels on each axis. Massive has 48. Tall has 16×32×16. Keep 16 cells per world block. Use `volume.at(x,y,z)`, `width()` and `height()`. Cell indices in `StudyGrid` preserve the existing section order for saves.
+3. Build the bed once in a `PhysicalFormation` subclass. Group zero is diggable material. Give each removable unit a positive group and flag the exact cells where tools work. Make stage, hint, animation phase, brush targets and stroke previews agree. Validate whole groups and stage order when restoring a saved mask. Check for unsupported geometry after every legal opening choice.
+4. Enroll a fresh template in `GeodeShell.freshPhysical` and map the matching original recipe and saved kind in `PhysicalFormation.fromSeal` and `of`. Existing sealed studies keep their format. Leave enough stone around a normal-sized blade and its own sand for a player to reach each find independently. A buried blade, its hit cells and its surface colors share one saved transform. Changes to the layout or the alpha mask of an existing edition need a save compatibility check.
+5. Use `ANCIENT_GAME_TESTS=field bash ./gradlew runGameTestServer` on Java 25. Check both claim orders, a chipped find beside an untouched one, packing and reload, and a stale second click. Verify obstructions and a break from an upper or far section. Check that a normal Creative pick returns just a template.
+6. On a disposable 1280×720 X11 display run `CLIENT_QA_SCOPE=reef-review bash tools/client_qa/run.sh`. Other repeatable scopes are `moonstone-review`, `stormglass-recovery`, `geode-pick` and `reef-grounded`. Save `build/client-qa` between runs. Review the raw views with the item alongside, every preview, the two receipts and the restored study. The standard recovery scripts supply target positions and use camera assistance. The grounded scope uses an actual jump for the opening.
+
+</details>
 
 <details>
 <summary>Earlier checkpoints and reproduction notes</summary>
@@ -281,5 +293,34 @@ For a separate multiplayer check, the coordinator’s two local clients passed a
 On one earlier placement, the client briefly drew the default sandstone study before it received the real Moonstone. Four 10 fps frames had about 30,000 orange pixels in the central 200×240 area and almost no violet. The renderer now waits for a placement or study packet. Gallery QA also waits for the requested geology. An otherwise matching native run showed the violet crescent from its first rendered frame. See `sync/before.log`, `sync/after.log` and `shard/candidate/build/client-qa/captures/moonstone-small-eye.png`.
 
 Each of three stationary native views sampled 18 raw frames over at least 4.9 seconds. The Moonstone stars brightened separately and the Tall lightning swept from the upper horn through the fork to its base. The Reef showed pulses along the coral at different times. The 7,000 pixels in the lower control area stayed unchanged in all three sequences. See `shard/cue-all.log` and the files beginning with `cue-` in the capture folder.
+
+### 11:08 UTC • Looking for a find without the hidden grain map
+
+The first simulated search reached 111 of 112 studies. On seed `-8986734073740359717` one grain beside a Jasper Chisel escaped the five straight views on a Massive Moonstone. Repeating that search with angled views found it through a notch in the blade. A ray from standing height to the west reached the grain at 1.63 blocks. Both pieces came out intact after 426 paid hits.
+
+The revised simulation finished 112 studies for 144 intact lifts. It used four seeds with four art pairs on each shape. After the opening, it selected contacts from first-hit surface maps, lens readings, exact preview counts and additional angled first-hit rays. It could test many clicks and positions without paying for misses. This gives us a supply estimate for a careful player. It does not measure human play time or guarantee every angle is easy.
+
+| Shape | Lowest cost | Median | Highest cost | Most brush uses |
+| --- | ---: | ---: | ---: | ---: |
+| Reef | 79 | 112 | 134 | 90 |
+| Big Reef | 116 | 176.5 | 213 | 102 |
+| Massive Reef | 318 | 421.5 | 528 | 215 |
+| Moonstone | 65 | 110.5 | 158 | 94 |
+| Big Moonstone | 138 | 163 | 196 | 107 |
+| Massive Moonstone | 242 | 415.5 | 501 | 214 |
+| Tall Stormglass at `28ee0e25` | 106 | 129.5 | 153 | 109 |
+
+Cost includes paid hammer, drill and brush strokes. The forms and tools came from the game code with lightweight loading substitutes. See `discover/full.log`, `discover/oblique-one.log`, `discover/oblique.log` and `discover/results.log`. Four brushes cover 256 uses. An unenchanted drill also lasts 256 uses and an archaeology hammer lasts 192.
+
+### 11:16 UTC • Complete Survival recovery from the floor and the low rim
+
+An isolated 26.3 client replayed the original natural Reef seed `-8374639832027982815` with the geometry and tool code from `28ee0e25`. The harness set up a flat floor and chose targets. All strokes, both lifts and the jump went through normal player input.
+
+- After six brush strokes and four hammer blows from the north, the player held forward and jump together for 0.38 seconds. Feet rose from the floor at `(1.46875, 0, -0.875)` to `(1.46875, 1.0625, 0.26267)` relative to the owner. The server sent one block correction at the landing. Four drills and four hammer swings opened the vents from that spot.
+- For the rest of the dig the harness selected targets using the grain map and repositioned the player between 77 standing locations outside the study, at floor height. Each click waited for ground contact. There was no flight or extra supporting block. Ranges were 1.039 to 4.2603 blocks.
+- The first lift scored 100 after 159 paid hits with 10,825 cells removed. All 185 grains at the second site were intact. The second lift scored 100 after 323 total paid hits with 15,634 cells removed. This was left first. The separate field tests cover both orders.
+- Costs were 176 drills, 79 hammer blows and 68 brush uses. The first brush broke at 64. The two pickup frames show narrow openings. By the second lift it was dusk and the bronze was hard to distinguish from dark stone. The 344 seconds between the first approach capture and the second receipt include automated targeting and pauses for screenshots.
+
+The earlier run stopped at contact 81 because the sight line calculated by the fixture crossed a different cell after Minecraft rounded the view angles. This replay kept the same seed and checked the quantized view before choosing a stance. A separate replay of the saved clicks verified all 325 rays, previews, grain counts, totals and rewards. See `sight/server/build/client-qa/{rim-opening,walk-steps,result}.json`, `sight/native-report.log` and `sight/floor.log`.
 
 </details>
