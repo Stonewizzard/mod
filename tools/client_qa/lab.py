@@ -16,7 +16,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         key("e")
         ui = wait_for(lambda s: "creativeContents" in s, "public Creative inventory")
         tab = "Ancient Discoveries"
-        gear = {1: "Strata Imager", 5: "Comparison Microscope"}
+        gear = {1: "Strata Imager", 5: "Comparison Microscope", 8: "Surface Locator"}
         for group in (tab, "Functional Blocks", "Search Items"):
             assert set(gear.values()).issubset(ui["creativeContents"][group]), group
 
@@ -42,7 +42,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
         expect(screen="InGame")
 
     def beside_iron(slot, name):
-        held = {1: "imager", 5: "scope"}[slot]
+        held = {1: "imager", 5: "scope", 8: "locator"}[slot]
         key(4)
         expect(labHeld="iron", labIron=False)
         key("f")
@@ -243,7 +243,49 @@ def run(qa, process, chat, command, expect, capture, wait_for, window, physical)
     expect(screen="InGame", labOccupied=3)
     key(6)
     expect(labPart="empty")
-    result = {"pass": True, "microscope": True, "scope": "lab", "before": targets, "after": cut["labTargets"],
+
+    # Select the top view, then use the same Reef for a line-of-sight marker and another real cut.
+    command("lab_key")
+    expect(labAim="panel", labHeld="empty")
+    use()
+    expect(labView=1, labTargets=cut["labTargets"])
+    command("lab_locator")
+    key(8)
+    expect(labHeld="locator", labPointerAim="base")
+    beside_iron(8, "locator-held")
+    use()
+    expect(labHeld="empty", labLocatorFront="EAST", labSeeking=False, labMarked=False)
+    inspect("sight", "locator-parked")
+    command("lab_switch")
+    expect(labPointerAim="switch", labHeld="empty")
+    use()
+    expect(labSeeking=True)
+    command("lab_brush")
+    expect(labMarked=True, labVisible=True, labAim="sample", labBrushable=True, labCleared=cut["labCleared"])
+    capture("lab-locator-mark")
+    key("F1")
+    expect(labHud=False, labVisible=True)
+    capture("lab-locator-reticle")
+    key("F1")
+    expect(labHud=True)
+    inspect("sight", "locator-tracking")
+    inspect("bench", "instruments")
+    command("lab_brush")
+    expect(labVisible=True, labAim="sample", labBrushable=True)
+    command("lab_cover")
+    expect(labMarked=True, labVisible=False)
+    capture("lab-locator-cover")
+    command("lab_uncover")
+    command("lab_brush")
+    key(3)
+    expect(labHeld="brush", labMarked=True, labVisible=True, labBrushable=True)
+    capture("lab-locator-tool")
+    use()
+    fresh = wait_for(lambda s: s.get("labCleared", 0) > cut["labCleared"]
+                     and s.get("labMarked") is False, "release a marker after a real stroke")
+    assert fresh["labCondition"] == 100
+    inspect("sight", "locator-cleared")
+    result = {"pass": True, "locator": True, "secondCut": fresh["labCleared"], "microscope": True, "scope": "lab", "before": targets, "after": cut["labTargets"],
               "cleared": cut["labCleared"], "north": side["labTargets"], "rows": side["labRows"]}
     (qa / "result.json").write_text(json.dumps(result, indent=2))
     print("LAB_NATIVE_PASS", result, flush=True)

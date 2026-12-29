@@ -69,6 +69,7 @@ public class ExampleModClient {
         event.registerBlockEntityRenderer(ExampleMod.SURVEY_ENTITY.get(),com.example.examplemod.client.SurveyStandRenderer::new);
         event.registerBlockEntityRenderer(LabContent.IMAGER_ENTITY.get(),com.example.examplemod.client.StrataImagerRenderer::new);
         event.registerBlockEntityRenderer(LabContent.SCOPE_ENTITY.get(),com.example.examplemod.client.MicroscopeRenderer::new);
+        event.registerBlockEntityRenderer(LabContent.LOCATOR_ENTITY.get(),com.example.examplemod.client.SurfaceLocatorRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.SPECIMEN_ENTITY.get(),com.example.examplemod.client.SpecimenRenderer::new);
         event.registerBlockEntityRenderer(SculkCollarContent.ENTITY.get(), com.example.examplemod.client.SculkCollarRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.ARCHAEOLOGY_TABLE_ENTITY.get(),com.example.examplemod.client.ArchaeologyTableRenderer::new);

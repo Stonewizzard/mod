@@ -12,6 +12,7 @@ public final class LabLabels {
     String instrument;
     if (item.is(LabContent.IMAGER_ITEM.get())) instrument = "imager";
     else if (item.is(LabContent.SCOPE_ITEM.get())) instrument = "scope";
+    else if (item.is(LabContent.LOCATOR_ITEM.get())) instrument = "locator";
     else return;
     var text = event.getToolTip();
     String prefix = "lab.examplemod." + instrument + ".";

@@ -24,6 +24,14 @@ public final class LabContent {
       SCOPE_ENTITY = ExampleMod.BLOCK_ENTITIES.register("comparison_microscope",
           () -> new BlockEntityType<>(MicroscopeBlockEntity::new, SCOPE.get()));
 
+  public static final DeferredBlock<SurfaceLocatorBlock> LOCATOR = ExampleMod.BLOCKS.registerBlock(
+      "surface_locator", SurfaceLocatorBlock::new, p -> p.strength(2.5F).sound(SoundType.METAL).noOcclusion());
+  public static final DeferredItem<BlockItem> LOCATOR_ITEM =
+      ExampleMod.ITEMS.registerSimpleBlockItem("surface_locator", LOCATOR);
+  public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SurfaceLocatorBlockEntity>>
+      LOCATOR_ENTITY = ExampleMod.BLOCK_ENTITIES.register("surface_locator",
+          () -> new BlockEntityType<>(SurfaceLocatorBlockEntity::new, LOCATOR.get()));
+
   static void register() {}
 
   private LabContent() {}

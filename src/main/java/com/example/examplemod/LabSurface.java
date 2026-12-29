@@ -14,6 +14,12 @@ final class LabSurface {
   private int lastView;
   private StrataImagerBlockEntity.Map cached;
 
+  static double pitch(SpecimenBlockEntity study, Direction.Axis axis) {
+    var volume = study.volume();
+    if (axis == Direction.Axis.Y) return (double) study.span() / volume.height();
+    return (double) study.span() / width(volume);
+  }
+
   enum Status { MISSING, SEALED, CLEAR, READY }
 
   private static SpecimenBlockEntity sample(Level level, BlockPos pos) {

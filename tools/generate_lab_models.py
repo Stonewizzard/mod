@@ -146,6 +146,49 @@ def microscope(preview=False):
     return model.model()
 
 
+def locator(preview=False):
+    model = Instrument()
+    box = model.box
+    # Levelling pads, four registration marks and a dark rotating bearing.
+    for x in (1, 11):
+        for z in (1, 11):
+            box("optic", x, 0, z, x+4, 1, z+4)
+            box("rail", x+.5, 1, z+.5, x+3.5, 1.5, z+3.5)
+    box("ceramic", 1, 1.5, 1, 15, 3, 15, down="alloy")
+    box("seam", 2, 3, 2, 14, 3.5, 14)
+    box("alloy", 3, 3.5, 3, 13, 4, 13)
+    for x in (2, 10):
+        box("coil", x, 2, .75, x+4, 2.5, 1)
+    box("optic", 6.5, 1.75, .75, 9.5, 2.75, 1)
+    box("signal", 7, 2, .5, 9, 2.5, .75)
+    for x in (2, 13):
+        for z in (3, 11):
+            box("rail", x, 3.5, z, x+1, 3.75, z+2)
+    box("orange", 7, 3.5, 13, 9, 3.75, 14)
+    if preview:
+        # Parked version for the inventory only. The in-world yoke and sight turn independently.
+        box("seam", 4, 4, 5, 12, 5, 11)
+        for x in (3.5, 11):
+            box("ceramic", x, 5, 6.25, x+1.5, 11.75, 9.75)
+        for x in (3, 12.5):
+            box("coil", x, 8.5, 6.5, x+.5, 11.5, 9.5)
+        for x in (2.65, 13):
+            box("alloy", x, 9.25, 7.25, x+.35, 10.75, 8.75)
+        for x in (5, 10.5):
+            box("rail", x, 9.25, 7.25, x+.5, 10.75, 8.75)
+        box("seam", 5.5, 8, 5.5, 10.5, 12, 10.5)
+        for y in (7.5, 12):
+            box("ceramic", 5.5, y, 5.5, 10.5, y+.5, 10.5)
+        box("coil", 6, 8, 5, 10, 12, 5.5)
+        box("alloy", 6.25, 8.25, 4, 9.75, 11.75, 5)
+        box("optic", 6.5, 8.5, 3.75, 9.5, 11.5, 4)
+        box("signal", 7, 9, 3.5, 9, 11, 3.75)
+        box("cable", 7.25, 9.25, 3.4, 8.75, 10.75, 3.5)
+        box("rail", 6.25, 8.25, 10.5, 9.75, 11.75, 11)
+        box("seam", 6.5, 9.25, 11, 9.5, 10.75, 11.25)
+    return model.model()
+
+
 def render(name, design):
     model = design()
     target = "examplemod:block/" + name
@@ -173,7 +216,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    for name, design in [("strata_imager", imager), ("comparison_microscope", microscope)]:
+    for name, design in [("strata_imager", imager), ("comparison_microscope", microscope),
+                         ("surface_locator", locator)]:
         for path, data in render(name, design):
             target = ROOT / path
             if args.check:

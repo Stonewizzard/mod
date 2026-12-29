@@ -39,12 +39,14 @@ final class LabVisualQa {
       level.setBlockAndUpdate(pos.offset(0, -1, z), Blocks.POLISHED_TUFF.defaultBlockState());
     player.setGameMode(GameType.SURVIVAL);
     var inv = player.getInventory();
-    // Preserve the two real items the tester took from the public Creative tab.
+    // Preserve the real items the tester took from the public Creative tab.
     var imager = inv.getItem(0).copyWithCount(1);
     var microscope = inv.getItem(4).copyWithCount(1);
+    var locator = inv.getItem(7).copyWithCount(1);
     inv.clearContent();
     inv.setItem(0, imager);
     inv.setItem(4, microscope);
+    inv.setItem(7, locator);
     inv.setItem(1, RegionalStudies.layered(1234, SpecimenVolume.Deposit.BASALT,
         GeodeShell.CORAL, GeodeShell.SALT, GeodeShell.DRIPSTONE));
     inv.setItem(2, new ItemStack(Items.BRUSH));
@@ -59,6 +61,7 @@ final class LabVisualQa {
     if (at == null) return;
     if (action.equals("lab_scope")) MicroscopeVisualQa.prepare(player, at);
     else MicroscopeVisualQa.command(player, action);
+    LocatorVisualQa.command(player, at, action);
     switch (action) {
       case "lab_fixture" -> look(player, .5, 1.75, -1.6, .5, 0, .5);
       case "lab_panel" -> look(player, .5, .65, -1.05, .5, .55, .1);
@@ -100,11 +103,13 @@ final class LabVisualQa {
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null) return;
     MicroscopeVisualQa.observe(mc, state);
+    LocatorVisualQa.observe(mc, state);
     var held = mc.player.getMainHandItem();
     state.addProperty("labHeld", held.isEmpty() ? "empty" : held.is(LabContent.IMAGER_ITEM.get())
         ? "imager" : held.is(ExampleMod.SPECIMEN_ITEM.get()) ? "sample"
         : held.is(Items.BRUSH) ? "brush" : held.is(Items.IRON_INGOT) ? "iron"
-        : held.is(LabContent.SCOPE_ITEM.get()) ? "scope" : "other");
+        : held.is(LabContent.SCOPE_ITEM.get()) ? "scope"
+        : held.is(LabContent.LOCATOR_ITEM.get()) ? "locator" : "other");
     state.addProperty("labIron", mc.player.getOffhandItem().is(Items.IRON_INGOT));
     state.addProperty("labHud", !mc.gui.hud.isHidden());
     state.addProperty("labSneaking", mc.player.isShiftKeyDown());

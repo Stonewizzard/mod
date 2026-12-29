@@ -176,6 +176,7 @@ public class ExampleMod {
                 output.accept(SURVEY_ITEM.get());
                 output.accept(LabContent.IMAGER_ITEM.get());
                 output.accept(LabContent.SCOPE_ITEM.get());
+                output.accept(LabContent.LOCATOR_ITEM.get());
                 for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
@@ -381,6 +382,7 @@ public class ExampleMod {
             event.accept(ARCHAEOLOGY_TABLE_ITEM);
             event.accept(LabContent.IMAGER_ITEM);
             event.accept(LabContent.SCOPE_ITEM);
+            event.accept(LabContent.LOCATOR_ITEM);
             event.accept(AncientForgeContent.CORE_ITEM);
             event.accept(AncientAnvilContent.ANVIL_ITEM);
             event.accept(AncientAnvilContent.RUNESTONE_ITEM);
