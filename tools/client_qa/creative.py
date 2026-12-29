@@ -42,9 +42,12 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
                     "Ancient Pickaxe Right Tip", "Ancient Tool Connector", "Ancient Tool Handle"}.issubset(contents[name])
         assert "Forgemaster Seal" in contents[MOD]
         geodes = contents[GEODES]
-        assert len(geodes) == len(set(geodes)) == 64
+        assert len(geodes) == len(set(geodes)) == 65, geodes
+        assert geodes[-1] == "Tall Stormglass Ancient Geode", geodes[-1]
         models = state["creativeGeodeModels"]
-        assert len(models) == len(set(models)) == 64 and "null" not in models, models
+        assert len(models) == len(geodes) and len(set(models)) == 64 and "null" not in models, models
+        assert [name for name, model in zip(geodes, models) if model == "examplemod:stormglass_geode"] == [
+            "Stormglass Ancient Geode", "Tall Stormglass Ancient Geode"], models
         assert models[31] == "examplemod:layered_geode", models
         assert all(n.endswith(" Ancient Geode") for n in geodes)
         assert not set(geodes).intersection(contents[MOD])
@@ -78,8 +81,16 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
     capture("creative-geodes")
     point(normal, 90, 54, "click", "--repeat", "3", "--delay", "120", "5")
     process("xdotool", "mousemove", "--window", window, "5", "5")
-    expect(creativeGrid=normal["creativeContents"][GEODES][27:] + [""] * 8)
+    last = normal["creativeContents"][GEODES][27:]
+    expect(creativeGrid=last + [""] * 7)
     capture("creative-geodes-bottom")
+    # Select the actual Tall entry in the second column of the final row.
+    point(normal, 35, 98)
+    time.sleep(.25)
+    key("8")
+    wait_for(lambda s: "creativeHotbar" in s and s["creativeHotbar"][7] == last[-1],
+             "Tall Stormglass Ancient Geode in hotbar")
+    capture("creative-geodes-tall")
     testing = inventory(True)
     select(testing, TEST)
     capture("creative-testing")
