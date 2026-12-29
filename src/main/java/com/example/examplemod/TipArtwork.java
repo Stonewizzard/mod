@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 public final class TipArtwork {
   public static final int SIZE = 32;
   private static final TipArtwork BRONZE = load("pickaxe_left_tip");
+  private static final TipArtwork RIGHT = load("pickaxe_right_tip");
   private final int[] pixels;
 
   private TipArtwork(int[] pixels) {
@@ -18,7 +19,7 @@ public final class TipArtwork {
   }
 
   public static TipArtwork forSample(ItemStack sample) {
-    return BRONZE;
+    return ArtifactProfile.read(sample).find() == ArtifactProfile.Find.PICKAXE_RIGHT ? RIGHT : BRONZE;
   }
 
   /** Top-left origin, x rightwards and y downwards. Transparent and out-of-range samples are zero. */
