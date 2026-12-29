@@ -202,6 +202,50 @@ def recover(qa, process, native_chat_command, command, expect, capture, wait_for
         'packed_and_replaced': True, 'lens_checks': lenses}, indent=2))
 
 
+def pick(qa, process, native_chat_command, command, expect, capture, wait_for):
+    """Place and cut in Survival. Pick a satellite in Creative and place the fresh template."""
+    process('xdotool', 'key', 'Escape')
+    expect(screen='InGame')
+    native_chat_command('time set noon')
+    rows = []
+    for shell, setup in (('stormglass', 'stormglass'), ('reef', 'recover'), ('moonstone', 'moon_recover')):
+        tall = shell == 'stormglass'
+        command('sizes_' + setup)
+        process('xdotool', 'key', '1')
+        command('sizes_small' if tall else 'sizes_massive')
+        expect(geodeCreative=False, sampleHeld=True, sampleFloor=True, geodeTemplate=True)
+        process('xdotool', 'click', '3')
+        span = 1 if tall else 3
+        height = 32 if tall else 48
+        first = expect(sampleHeld=False, sampleCleared=0, sampleSpan=span, sampleHeight=height)
+        command('sizes_next0')
+        shot = wait_for(lambda s: s.get('reefTurn') == 1 and 'sampleSlot' in s, 'first contact')
+        process('xdotool', 'key', str(shot['sampleSlot']))
+        aimed = expect(reefTurn=1, reefSelected=shot['sampleSlot'], sampleReady=True)
+        count = aimed['samplePreview']
+        assert count > 0
+        process('xdotool', 'click', '3')
+        expect(sampleCleared=count)
+        command('sizes_rest')
+        process('xdotool', 'key', '1')
+        expect(reefSelected=1, sampleRemote=True, sampleHeld=False, rimGround=True)
+        native_chat_command('gamemode creative')
+        expect(geodeCreative=True, sampleRemote=True, sampleHeld=False, sampleCleared=count)
+        process('xdotool', 'click', '2')
+        picked = expect(sampleRemote=True, sampleHeld=True, geodeTemplate=True, sampleCleared=count)
+        assert picked['reefSeed0'] == first['reefSeed0']
+        capture('pick-' + shell, .6)
+        command('sizes_big' if tall else 'sizes_small')
+        expect(sampleFloor=True, geodeTemplate=True, reefLive=False)
+        process('xdotool', 'click', '3')
+        placed = expect(sampleCleared=0, sampleSpan=span, sampleHeight=height, reefScore0=100)
+        assert placed['reefSeed0'] != first['reefSeed0']
+        rows.append(dict(form=shell, before=first['reefSeed0'], after=placed['reefSeed0'], cuts=count))
+        command('sizes_eye')
+        capture('pick-new-' + shell)
+    (qa / 'result.json').write_text(json.dumps({'scope': 'geode-pick', 'pass': True, 'rows': rows}, indent=2))
+
+
 def grounded(qa, process, native_chat_command, command, expect, capture, wait_for, in_game=False):
     """Place, open from the floor, jump once and finish from the low rim. Only aim is assisted."""
     def feet(s):

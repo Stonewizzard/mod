@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -37,6 +38,23 @@ public final class SpecimenBlock extends BaseEntityBlock {
   @Override
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
     builder.add(GeodeFootprint.SECTION);
+  }
+
+  @Override
+  public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state,
+      boolean includeData, Player player) {
+    // A normal Creative pick repeats the formation from any section. Only its fresh
+    // template travels to the hotbar. Never copy a sealed study or the player's cuts.
+    if (!includeData && player != null && player.isCreative()) {
+      var owner = GeodeFootprint.study(level, pos, state);
+      if (owner != null && owner.volume().physical != null) {
+        var bed = owner.volume().physical.layout.bed;
+        if (bed instanceof ReefFormation) return RegionalStudies.reef(owner.span());
+        if (bed instanceof MoonstoneFormation) return RegionalStudies.moonstone(owner.span());
+        if (bed instanceof StormglassFormation) return RegionalStudies.tallStormglass();
+      }
+    }
+    return super.getCloneItemStack(level, pos, state, includeData, player);
   }
 
   @Override

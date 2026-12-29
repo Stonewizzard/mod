@@ -405,6 +405,12 @@ final class SpecimenVisualQa {
       if (mc.hitResult instanceof BlockHitResult blockHit)
         state.addProperty("rimDistance", mc.player.getEyePosition().distanceTo(blockHit.getLocation()));
       state.addProperty("reefTurn", turn);
+      state.addProperty("geodeCreative", mc.player.isCreative());
+      if (held.is(ExampleMod.SPECIMEN_ITEM.get())) {
+        var template = tall ? RegionalStudies.tallStormglass() :
+            moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3);
+        state.addProperty("geodeTemplate", ItemStack.matches(held, template));
+      }
       state.addProperty("reefLive", mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity);
       state.addProperty("reefSelected", mc.player.getInventory().getSelectedSlot() + 1);
       if (ComponentWork.component(held)) {

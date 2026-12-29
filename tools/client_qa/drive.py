@@ -448,6 +448,9 @@ def run():
         import legacy_tips
         return legacy_tips.run(QA, process, command, expect, capture, wait_for,
                                controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
+    if os.environ.get('CLIENT_QA_SCOPE') == 'geode-pick':
+        import reef
+        return reef.pick(QA, process, native_chat_command, command, expect, capture, wait_for)
     if os.environ.get('CLIENT_QA_SCOPE') in ('reef-grounded', 'stormglass-rim'):
         import reef
         both = os.environ['CLIENT_QA_SCOPE'] == 'stormglass-rim'
