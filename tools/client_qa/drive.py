@@ -444,9 +444,15 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)
-    if os.environ.get('CLIENT_QA_SCOPE')=='reef':
+    if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review'):
         import reef
-        return reef.run(QA, process, native_chat_command, command, expect, capture)
+        scope=os.environ['CLIENT_QA_SCOPE']
+        if scope!='reef-recovery':
+            reef.run(QA, process, native_chat_command, command, expect, capture)
+            if scope=='reef':return
+            (QA/'result.json').replace(QA/'reef-gallery.json')
+        return reef.recover(QA, process, native_chat_command, command, expect, capture, wait_for,
+                            in_game=scope=='reef-review')
     if os.environ.get('CLIENT_QA_SCOPE')=='large_geodes':
         import large_geodes
         return large_geodes.run(QA, process, native_chat_command, command, expect, capture)

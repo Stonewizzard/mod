@@ -66,7 +66,8 @@ public final class ClientVisualQa {
                             var uuid=minecraft.player.getUUID();
                             server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
-                        case "sizes_reef","sizes_eye","sizes_side","sizes_back","sizes_crown","sizes_fan",
+                        case "sizes_recover","sizes_next0","sizes_next1","sizes_rest",
+                             "sizes_reef","sizes_eye","sizes_side","sizes_back","sizes_crown","sizes_fan",
                              "sizes_setup","sizes_small","sizes_big","sizes_massive","sizes_face","sizes_gallery",
                              "specimen_flat","specimen_upright","specimen_diagonal","tip_detail","tip_oblique","tip_pickup","specimen_rim" ->
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());

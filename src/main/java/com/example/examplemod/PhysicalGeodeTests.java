@@ -135,35 +135,11 @@ final class PhysicalGeodeTests {
     var v = route.volume;
     int count = route.strokes;
     while (!v.ready(n) && count < 500) {
-      int target = OUTSIDE;
-      Direction side = null;
-      // Pick an unbrushed grain and follow the shortest unblocked approach to the surface.
-      for (int i = 0; i < v.limit() && target < 0; i++) {
-        if (v.material(i) != Material.DUST || v.physical.layout.owner(i) != n) continue;
-        int shortest = Integer.MAX_VALUE;
-        for (var d : APPROACH) {
-          int distance = 0, surface = i;
-          boolean blocked = false;
-          for (int j = i; j >= 0; j = v.adjacent(j, d)) {
-            if (v.material(j).relic() || v.material(j) == Material.DUST && v.physical.layout.owner(j) != n) {
-              blocked = true;
-              break;
-            }
-            if (v.material(j) != Material.AIR) {
-              surface = j;
-              distance++;
-            }
-          }
-          if (!blocked && distance < shortest) {
-            shortest = distance;
-            target = surface;
-            side = d;
-          }
-        }
-      }
-      check(h, target >= 0, "Find " + n + " still has an accessible dust route");
-      Tool tool = v.material(target) == Material.ROCK ? Tool.DRILL
-          : chip && v.score(n) == 100 ? Tool.HAMMER : Tool.BRUSH;
+      var action = PhysicalGeodeRoute.next(v, n, chip);
+      check(h, action != null && action.tool() != Tool.NONE, "An accessible dust route to find " + n);
+      int target = action.cell();
+      var side = action.side();
+      var tool = action.tool();
       if (tool == Tool.HAMMER)
         check(h, v.preview(target, side, tool).riskMask() == 1 << n, "Warn for just this find");
       v = stroke(h, v, target, side, tool);

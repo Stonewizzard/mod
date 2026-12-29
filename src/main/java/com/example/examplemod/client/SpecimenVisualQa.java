@@ -21,6 +21,8 @@ final class SpecimenVisualQa {
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
+  private static volatile int turn;
+  private static volatile boolean recovery;
   private static volatile boolean awarded;
   private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
@@ -159,7 +161,10 @@ final class SpecimenVisualQa {
   }
 
   private static void sizes(ServerPlayer p, String action) {
-    if (action.equals("sizes_setup") || action.equals("sizes_reef")) {
+    if (action.equals("sizes_setup") || action.equals("sizes_reef") || action.equals("sizes_recover")) {
+      recovery = action.equals("sizes_recover");
+      turn = 0;
+      aim = OUTSIDE;
       sizes = p.blockPosition().above(5);
       for (int x = -14; x <= 14; x++)
         for (int z = -14; z <= 9; z++)
@@ -168,8 +173,11 @@ final class SpecimenVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
-      if (action.equals("sizes_reef")) {
-        for (int n = 1; n <= 3; n++) inv.setItem(n - 1, RegionalStudies.reef(n));
+      if (action.equals("sizes_reef") || recovery) {
+        if (recovery) {
+          inv.setItem(0, RegionalStudies.reef(3));
+          inv.setItem(1, new ItemStack(Items.BRUSH));
+        } else for (int n = 1; n <= 3; n++) inv.setItem(n - 1, RegionalStudies.reef(n));
         inv.setItem(3, new ItemStack(Items.IRON_INGOT));
         inv.setItem(4, new ItemStack(Items.BRUSH));
         inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
@@ -184,7 +192,42 @@ final class SpecimenVisualQa {
       p.inventoryMenu.broadcastChanges();
     }
     var base = Vec3.atLowerCornerOf(sizes);
-    if (action.equals("sizes_eye") || action.equals("sizes_side") || action.equals("sizes_back")
+    if (action.startsWith("sizes_next")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null) throw new IllegalStateException("Missing live recovery fixture");
+      int index = action.endsWith("0") ? 0 : 1;
+      var step = PhysicalGeodeRoute.next(be.volume(), index, index == 0);
+      if (step == null) throw new IllegalStateException("No route to find " + index);
+      int i = step.cell();
+      side = step.side();
+      slot = switch (step.tool()) {
+        case BRUSH -> p.getInventory().getItem(4).isEmpty() ? 2 : 5;
+        case DRILL -> 6;
+        case HAMMER -> 7;
+        case NONE -> index == 0 ? 9 : 3;
+        default -> throw new IllegalStateException("Unsupported recovery tool");
+      };
+      var target = Vec3.atLowerCornerOf(at).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+      double stand = step.tool() == Tool.NONE ? 1.45 : 3.3;
+      RegionalVisualQa.look(p, target.add(stand * side.getStepX(), stand * side.getStepY(),
+          stand * side.getStepZ()), target);
+      aim = i;
+      turn++;
+    } else if (action.equals("sizes_rest")) {
+      // Ground the player before the native sneak input. Flying would move the camera down.
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null) throw new IllegalStateException("Missing live study to pack");
+      var v = be.volume();
+      int peak = OUTSIDE;
+      for (int i = 0; i < v.limit(); i++)
+        if (v.material(i) == Material.ROCK && (peak == OUTSIDE || y(i) > y(peak))) peak = i;
+      if (peak == OUTSIDE) throw new IllegalStateException("No intact bed left");
+      aim = OUTSIDE;
+      p.getAbilities().flying = false;
+      p.onUpdateAbilities();
+      double x = (x(peak) + .5) / SIZE, z = (z(peak) + .5) / SIZE;
+      view(p, x, (y(peak) + 1.0) / SIZE + p.getEyeHeight(), z, x, 0, z);
+    } else if (action.equals("sizes_eye") || action.equals("sizes_side") || action.equals("sizes_back")
         || action.equals("sizes_crown") || action.equals("sizes_fan")) {
       var be = SpecimenBlock.study(p.level(), at);
       if (be == null) return;
@@ -261,6 +304,17 @@ final class SpecimenVisualQa {
       state.addProperty("sampleBiteTick", mob.biteTime(0));
       state.addProperty("sampleStance", mob.position().subtract(Vec3.atCenterOf(at)).toString());
     }
+    if (recovery) {
+      state.addProperty("reefTurn", turn);
+      state.addProperty("reefLive", mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity);
+      state.addProperty("reefSelected", mc.player.getInventory().getSelectedSlot() + 1);
+      if (ComponentWork.component(held)) {
+        var receipt = ComponentWork.recovered(held);
+        state.addProperty("reefReceipt", receipt.getIntOr("FindIndex", -1));
+        state.addProperty("reefRecoveredSeed", Long.toString(receipt.getLongOr("Seed", 0)));
+        state.addProperty("reefQuality", ArtifactQuality.score(held));
+      }
+    }
     state.addProperty("sampleHeld", held.is(ExampleMod.SPECIMEN_ITEM.get()));
     state.addProperty("sampleRole", ArchaeologyContent.role(held));
     state.addProperty("sampleReady", !mc.player.getCooldowns().isOnCooldown(held));
@@ -271,6 +325,14 @@ final class SpecimenVisualQa {
         state.addProperty("sampleSpan", be.span());
         state.addProperty("sampleWidth", be.volume().width());
         state.addProperty("sampleFinds", be.volume().findCount());
+        if (recovery && be.volume().findCount() == 2) {
+          for (int n = 0; n < 2; n++) {
+            state.addProperty("reefScore" + n, be.volume().score(n));
+            state.addProperty("reefClaim" + n, be.volume().claimed(n));
+            state.addProperty("reefReady" + n, be.volume().ready(n));
+            state.addProperty("reefSeed" + n, Long.toString(be.findSeed(n)));
+          }
+        }
         state.addProperty("sampleRemote", !hit.getBlockPos().equals(at)
             && SpecimenBlock.study(mc.level, hit.getBlockPos()) == be);
         state.addProperty("sampleCleared", be.volume().cleared());
@@ -278,7 +340,7 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
-        if (i != OUTSIDE && be.volume().risingFan(i) > 0) {
+        if (i != OUTSIDE && (recovery || be.volume().risingFan(i) > 0)) {
           state.addProperty("sampleFan", be.volume().risingFan(i));
           state.addProperty("sampleFace", hit.getDirection().name());
           state.addProperty("samplePreview", be.volume().preview(i, hit.getDirection(),
