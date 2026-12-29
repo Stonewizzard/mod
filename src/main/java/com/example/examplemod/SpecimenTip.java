@@ -81,9 +81,12 @@ public final class SpecimenTip {
         || volume.pose() == Pose.CORE
         || score < 0 || score > 100 || strokes < 0) return ItemStack.EMPTY;
 
+    var root = sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    // Only individual v1 volumes carry payable seals. A study wrapper can retain a
+    // copy of the original seal even after an inner find has been collected.
+    if (root.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getIntOr("Version", 0) != 1) return ItemStack.EMPTY;
     var profile = ArtifactProfile.read(sample);
     if (profile.find() != PICKAXE_LEFT && profile.find() != PICKAXE_RIGHT) return ItemStack.EMPTY;
-    var root = sample.get(DataComponents.CUSTOM_DATA).copyTag();
     var recovered = root.getCompoundOrEmpty(SEAL);
     int edition = recovered.getIntOr(EDITION, 0);
     if (edition < 0 || edition > PickaxeFinishes.edition()

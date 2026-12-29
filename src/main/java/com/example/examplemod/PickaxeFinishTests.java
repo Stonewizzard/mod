@@ -7,6 +7,7 @@ import com.example.examplemod.ArtifactProfile.Find;
 import com.example.examplemod.SpecimenVolume.Crust;
 import com.example.examplemod.SpecimenVolume.Pose;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -40,9 +41,10 @@ final class PickaxeFinishTests {
         ? field(h, PICKAXE_RIGHT, ICE, 0xff3d779a, 13, 11)
         : field(h, PICKAXE_RIGHT, BRONZE, 0xff353b34, 14, 13);
     mixed(h, left, right);
+    rejectStudyWrapper(h);
     legacy(h);
     System.out.println("PICKAXE_FINISH_CHECK: PASS: Creative cursor, hotbar packets, direct drops, "
-        + "old and tampered seals, exact embedded texels, mixed assembly, codec and refit");
+        + "old and tampered seals, copied study wrapper, exact embedded texels, mixed assembly, codec and refit");
   }
 
   private static void creative(GameTestHelper h, ServerPlayer player) {
@@ -126,6 +128,24 @@ final class PickaxeFinishTests {
         root -> root.getCompoundOrEmpty(SEAL).putString(PickaxeFinishes.FIELD, "examplemod:unknown"));
     check(h, SpecimenTip.reward(sample, 92, 11).isEmpty(), "Reject a damaged seal");
     return piece;
+  }
+
+  private static void rejectStudyWrapper(GameTestHelper h) {
+    var sample = SpecimenTip.sample(63, 2, Crust.BADLANDS, Pose.FLAT);
+    var cuts = new BitSet();
+    cuts.set(0, SpecimenVolume.CELLS);
+    var cleared = new SpecimenVolume(cuts.toByteArray(), 4, false, Crust.BADLANDS, Pose.FLAT);
+    SpecimenBlockEntity.write(sample, cleared, 11);
+    check(h, !SpecimenTip.reward(sample, cleared, 11).isEmpty(), "A completed single find is payable");
+
+    // Keep every payable field, including the valid v2 art seal. Change only the excavation format.
+    var wrapper = sample.copy();
+    CustomData.update(DataComponents.CUSTOM_DATA, wrapper,
+        root -> root.getCompoundOrEmpty(SpecimenBlockEntity.KEY).putInt("Version", 2));
+    check(h, !ArtifactModifiers.read(wrapper).isEmpty()
+            && SpecimenTip.reward(wrapper, cleared, 11).isEmpty()
+            && SpecimenTip.reward(wrapper, 96, 11).isEmpty(),
+        "Neither recovery path may pay a v2 study wrapper even with an intact root seal and rolls");
   }
 
   private static void legacy(GameTestHelper h) {
