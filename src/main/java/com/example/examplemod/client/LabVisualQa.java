@@ -29,12 +29,22 @@ final class LabVisualQa {
         level.setBlockAndUpdate(pos.offset(x, y, 5), block.defaultBlockState());
       }
     }
+    for (int z = -6; z < 5; z++) for (int y = -1; y <= 5; y++) {
+      var block = z == 2 ? (y == 1 ? Blocks.SEA_LANTERN : Blocks.DEEPSLATE_TILES)
+          : y == 0 ? Blocks.POLISHED_TUFF : Blocks.SMOOTH_STONE;
+      level.setBlockAndUpdate(pos.offset(-7, y, z), block.defaultBlockState());
+      level.setBlockAndUpdate(pos.offset(7, y, z), block.defaultBlockState());
+    }
     for (int z = 0; z <= 1; z++)
       level.setBlockAndUpdate(pos.offset(0, -1, z), Blocks.POLISHED_TUFF.defaultBlockState());
     player.setGameMode(GameType.SURVIVAL);
     var inv = player.getInventory();
+    // Preserve the two real items the tester took from the public Creative tab.
+    var imager = inv.getItem(0).copyWithCount(1);
+    var microscope = inv.getItem(4).copyWithCount(1);
     inv.clearContent();
-    inv.setItem(0, new ItemStack(LabContent.IMAGER_ITEM.get()));
+    inv.setItem(0, imager);
+    inv.setItem(4, microscope);
     inv.setItem(1, RegionalStudies.layered(1234, SpecimenVolume.Deposit.BASALT,
         GeodeShell.CORAL, GeodeShell.SALT, GeodeShell.DRIPSTONE));
     inv.setItem(2, new ItemStack(Items.BRUSH));
@@ -47,6 +57,8 @@ final class LabVisualQa {
     if (player == null) return;
     if (action.equals("lab_fixture")) prepare(player);
     if (at == null) return;
+    if (action.equals("lab_scope")) MicroscopeVisualQa.prepare(player, at);
+    else MicroscopeVisualQa.command(player, action);
     switch (action) {
       case "lab_fixture" -> look(player, .5, 1.75, -1.6, .5, 0, .5);
       case "lab_panel" -> look(player, .5, .65, -1.05, .5, .55, .1);
@@ -87,10 +99,14 @@ final class LabVisualQa {
 
   static void observe(Minecraft mc, JsonObject state) {
     if (at == null || mc.level == null || mc.player == null) return;
+    MicroscopeVisualQa.observe(mc, state);
     var held = mc.player.getMainHandItem();
     state.addProperty("labHeld", held.isEmpty() ? "empty" : held.is(LabContent.IMAGER_ITEM.get())
         ? "imager" : held.is(ExampleMod.SPECIMEN_ITEM.get()) ? "sample"
-        : held.is(Items.BRUSH) ? "brush" : "other");
+        : held.is(Items.BRUSH) ? "brush" : held.is(Items.IRON_INGOT) ? "iron"
+        : held.is(LabContent.SCOPE_ITEM.get()) ? "scope" : "other");
+    state.addProperty("labIron", mc.player.getOffhandItem().is(Items.IRON_INGOT));
+    state.addProperty("labHud", !mc.gui.hud.isHidden());
     state.addProperty("labSneaking", mc.player.isShiftKeyDown());
     if (mc.level.getBlockEntity(at) instanceof StrataImagerBlockEntity console) {
       var reading = console.reading();

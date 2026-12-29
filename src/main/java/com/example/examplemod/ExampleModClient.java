@@ -34,6 +34,7 @@ public class ExampleModClient {
         }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.InfluenceNameAnimation::tooltip);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.FieldGuideClient::open);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.MicroscopeScreen::open);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.ForgePreview::click);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.ForgePreview::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.example.examplemod.client.WyrmValves::tick);
@@ -66,6 +67,7 @@ public class ExampleModClient {
         event.registerBlockEntityRenderer(RootsnoutContent.BED_ENTITY.get(),com.example.examplemod.client.RootsnoutBedRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.SURVEY_ENTITY.get(),com.example.examplemod.client.SurveyStandRenderer::new);
         event.registerBlockEntityRenderer(LabContent.IMAGER_ENTITY.get(),com.example.examplemod.client.StrataImagerRenderer::new);
+        event.registerBlockEntityRenderer(LabContent.SCOPE_ENTITY.get(),com.example.examplemod.client.MicroscopeRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.SPECIMEN_ENTITY.get(),com.example.examplemod.client.SpecimenRenderer::new);
         event.registerBlockEntityRenderer(SculkCollarContent.ENTITY.get(), com.example.examplemod.client.SculkCollarRenderer::new);
         event.registerBlockEntityRenderer(ExampleMod.ARCHAEOLOGY_TABLE_ENTITY.get(),com.example.examplemod.client.ArchaeologyTableRenderer::new);

@@ -36,6 +36,7 @@ enum GameTestGroups {
       bus.addListener(SpecimenTests::register);
       bus.addListener(SurveyStandTests::register);
       bus.addListener(StrataImagerTests::register);
+      bus.addListener(MicroscopeTests::register);
     }
     if (groups.contains(WORKSHOP)) {
       bus.addListener(AncientForgeTests::register);

@@ -2,6 +2,7 @@ package com.example.examplemod;
 
 import static com.example.examplemod.SpecimenVolume.*;
 import static com.example.examplemod.StrataImagerBlock.*;
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
 import static net.minecraft.world.InteractionHand.OFF_HAND;
 
 import com.mojang.serialization.MapCodec;
@@ -166,6 +167,7 @@ public final class StrataImagerTests extends GameTestInstance {
         && ItemStack.matches(cut, specimen.packed()), "Breaking the reader drops only one instrument");
     level.removeBlock(at, false);
     large(h, player);
+    freshReef(h, player);
     h.succeed();
   }
 
@@ -201,6 +203,63 @@ public final class StrataImagerTests extends GameTestInstance {
       check(h, !screen.reading().active(), "Drop the map when the remote owner disappears");
       level.removeBlock(console, false);
     }
+  }
+
+  // Unopened Creative template through the real Survival placement path. This exercises
+  // either a legacy layered study or a true 48-wide Reef, depending on the study provider.
+  private static void freshReef(GameTestHelper h, ServerPlayer player) {
+    var level = h.getLevel();
+    var owner = h.absolutePos(new BlockPos(2, 2, 2));
+    var middle = owner.offset(1, 1, 1);
+    level.setBlockAndUpdate(owner.below(), Blocks.STONE.defaultBlockState());
+    var floor = new BlockHitResult(Vec3.atBottomCenterOf(owner), Direction.UP, owner.below(), false);
+    player.snapTo(owner.getX()+.5, owner.getY(), owner.getZ()-1.5);
+    player.setItemInHand(MAIN_HAND, GeodeItem.sized(LayeredGeode.REEF.template(), 3));
+    player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, floor);
+    var study = SpecimenBlock.study(level, owner);
+    check(h, player.getMainHandItem().isEmpty() && study != null && study.span() == 3,
+        "Place a fresh Massive Reef without preselecting its contents");
+    var saved = study.packed();
+    var readers = new java.util.ArrayList<StrataImagerBlockEntity>();
+    StrataImagerBlockEntity.Map previous = null;
+    var front = Direction.NORTH;
+    for (int turn = 0; turn < 4; turn++, front = front.getClockWise()) {
+      var contact = middle.relative(front);
+      var pos = contact.relative(front);
+      check(h, !contact.equals(owner) && SpecimenBlock.study(level, contact) == study,
+          "Every reader must address a non-owner section");
+      level.setBlockAndUpdate(pos, LabContent.IMAGER.get().defaultBlockState().setValue(FACING, front));
+      var reader = (StrataImagerBlockEntity) level.getBlockEntity(pos);
+      readers.add(reader);
+      var eye = Vec3.atCenterOf(pos).relative(front, 1.5);
+      player.snapTo(eye.x, eye.y - player.getEyeHeight(), eye.z);
+      tap(player, pos);
+      var top = reader.reading();
+      check(h, top.active() && top.targets > 0 && top.columns == top.rows
+          && (study.volume().height() != 3*SIZE || top.columns == 3*SIZE),
+          "All four instruments see the full top surface of the Massive Reef");
+      if (previous != null) {
+        for (int r = 0; r < top.rows; r++) for (int c = 0; c < top.columns; c++)
+          check(h, previous.pixel(top.columns-1-r, c) == top.pixel(c, r),
+              "Top map must rotate with its operator on " + front);
+      }
+      previous = top;
+      tap(player, pos);
+      var near = reader.reading();
+      check(h, near.rows == study.volume().height() && near.columns == top.columns
+          && ItemStack.matches(saved, study.packed()), "Keep the complete near face at " + front);
+    }
+    player.gameMode.destroyBlock(middle.west());
+    var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(owner).inflate(3),
+        item -> ItemStack.matches(item.getItem(), saved));
+    check(h, drops.size() == 1 && SpecimenBlock.study(level, owner) == null,
+        "Mining one contact must release exactly one unchanged study");
+    for (var reader : readers) {
+      check(h, !reader.isRemoved() && reader.getBlockState().getValue(VIEW) == 2
+          && !reader.reading().active(), "All remote maps park together and keep their selectors");
+      level.removeBlock(reader.getBlockPos(), false);
+    }
+    drops.getFirst().discard();
   }
 
   private static void tap(ServerPlayer player, BlockPos pos) {

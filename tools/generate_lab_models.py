@@ -44,7 +44,7 @@ def imager():
     # Inset rubber runners, porcelain foot, copper bus.
     for x in (1, 12):
         box("optic", x, 0, 1, x+3, 1, 15)
-    box("ceramic", 1, 1, 1, 15, 2.5, 15, down="alloy")
+    box("ceramic", 1, 1, 1, 15, 2.5, 15, down="alloy", north="seam")
     box("coil", 1.5, 2.5, 1.5, 14.5, 3, 14.5)
     box("seam", 1, 3, 5, 15, 11, 15, up="optic")
     # Front panel, sealed CRT surround and five selector paddles. In the world the
@@ -53,7 +53,7 @@ def imager():
     for x in (0, 15):
         box("ceramic", x, 4, 0, x+1, 14, 1, north="rail")
     for y in (3, 14):
-        box("ceramic", 1, y, 0, 15, y+1, 1)
+        box("ceramic", 1, y, 0, 15, y+1, 1, north="alloy" if y == 3 else "ceramic")
     box("seam", 1, 4, .45, 1.5, 14, 1)
     box("seam", 11.5, 4, .45, 12, 14, 1)
     box("alloy", 12, 4, .5, 15, 14, 1)
@@ -94,6 +94,44 @@ def imager():
     return model.model()
 
 
+def microscope():
+    model = Instrument()
+    box = model.box
+    # Two instrument feet, base, matched glass slides and paired gauge windows.
+    for x in (1, 12):
+        box("optic", x, 0, 1, x+3, 1, 15)
+    box("alloy", 1, 1, 1, 15, 2, 15)
+    box("ceramic", 0, 2, .5, 16, 4, 16, down="seam")
+    for x, channel in ((4, "orange"), (12, "signal")):
+        box("optic", x-3.25, 2.25, .2, x+3.25, 3.75, .5)
+        box("seam", x-3.5, 4, 1, x+3.5, 4.5, 9)
+        box("alloy", x-3, 4.5, 2, x+3, 4.75, 8)
+        box(channel, x-1.5, 4.5, 1, x+1.5, 4.75, 2)
+        for side in (x-3.5, x+3):
+            box("rail", side, 4.5, 3, side+.5, 5, 7)
+    # Cast spine and rack, with opposed copper focus wheels.
+    box("seam", 5, 4, 10, 11, 5, 15)
+    box("ceramic", 6, 5, 10, 10, 11, 15, north="alloy")
+    box("rail", 7, 5, 9.5, 9, 11, 10)
+    for x in (4.5, 10):
+        box("coil", x, 6, 10.5, x+1.5, 10, 14.5)
+    for x in (4, 11.5):
+        box("seam", x, 7, 11.5, x+.5, 9, 13.5)
+    # Fixed optical bridge and two illuminated identification rings.
+    box("ceramic", 6, 11, 9.5, 10, 14, 15)
+    box("ceramic", 1.5, 11.5, 4, 14.5, 14, 9.5, down="alloy")
+    for x, channel in ((4, "orange"), (12, "signal")):
+        box("seam", x-2, 11, 4, x+2, 11.5, 8)
+        box(channel, x-1.5, 12, 3.75, x+1.5, 13, 4)
+    # Binocular head. Both eyecups face the person operating the instrument.
+    box("alloy", 4.5, 14, 5, 11.5, 15.5, 10)
+    for x in (6.5, 9.5):
+        box("optic", x-1.25, 14, 2, x+1.25, 16, 5)
+        box("cable", x-1, 14.25, 1.75, x+1, 15.75, 2)
+        box("signal", x-.5, 14.5, 1.5, x+.5, 15.5, 1.75)
+    return model.model()
+
+
 def render(name, model):
     target = "examplemod:block/" + name
     path = Path("assets/examplemod")
@@ -112,7 +150,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    for name, design in [("strata_imager", imager())]:
+    for name, design in [("strata_imager", imager()), ("comparison_microscope", microscope())]:
         for path, data in render(name, design):
             target = ROOT / path
             if args.check:

@@ -88,7 +88,8 @@ public final class StrataImagerRenderer
     collector.submitCustomGeometry(poses, RenderTypes.entitySolid(LabOptics.WHITE), (pose, vertices) -> {
       var optics = new LabOptics(pose, vertices, light);
       carriage(optics, map.active(), 4.5F + 7 * sweep);
-      if (map.active()) display(optics, map, sweep, view);
+      selectors(optics, map.active() ? view : 0);
+      if (map.active()) display(optics, map, sweep);
     });
     poses.popPose();
   }
@@ -107,7 +108,32 @@ public final class StrataImagerRenderer
     m.glow(0x3bc9e8, x-.18F, 11.14F, 5.25F, x+.18F, 11.26F, 12.75F);
   }
 
-  private static void display(LabOptics m, StrataImagerBlockEntity.Map map, float sweep, int view) {
+  // Overhead reticle and the four edges of the map, as seen by the operator.
+  private static final int[][] KEYS = {
+      {31, 17, 21, 17, 31}, // top
+      {4, 4, 21, 14, 4},    // near
+      {4, 2, 31, 2, 4},     // right
+      {4, 14, 21, 4, 4},    // far
+      {4, 8, 31, 8, 4}      // left
+  };
+
+  private static void selectors(LabOptics m, int view) {
+    for (int i = 0; i < KEYS.length; i++) {
+      float y = 13 - 2*i;
+      boolean active = i+1 == view;
+      m.panel(active ? 0x7fffee : 0x18283c, 12.65F, y-.625F, .06F, 14.35F, y+.625F);
+      for (int row = 0; row < 5; row++) {
+        float top = y + .525F - row*.21F;
+        for (int bit = 0; bit < 5; bit++) {
+          if ((KEYS[i][row] & (1 << bit)) == 0) continue;
+          float x = 12.9F + bit*.24F;
+          m.panel(active ? 0x0c1627 : 0xc5dbed, x, top-.21F, .025F, x+.24F, top);
+        }
+      }
+    }
+  }
+
+  private static void display(LabOptics m, StrataImagerBlockEntity.Map map, float sweep) {
     m.panel(TONES[0], 1.5F, 4, .8F, 11.5F, 14);
     float step = 9.5F / Math.max(map.columns, map.rows);
     float right = 6.5F + map.columns * step * .5F;
@@ -133,8 +159,5 @@ public final class StrataImagerRenderer
     m.panel(0x8cffed, bar-.06F, 4.125F, .65F, bar+.06F, 13.875F);
     m.panel(0xe6fffb, bar-.25F, 4.1F, .6F, bar+.25F, 4.35F);
     m.panel(0xe6fffb, bar-.25F, 13.65F, .6F, bar+.25F, 13.9F);
-    float indicator = 14.5F - 2 * view;
-    m.panel(0x7fffee, 12.75F, indicator, .06F, 14.25F, indicator+1);
-    m.panel(0xffffff, 13, indicator+.25F, .04F, 14, indicator+.75F);
   }
 }
