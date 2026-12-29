@@ -1,0 +1,107 @@
+# Geode progress · 65 Creative entries
+
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **3 of 65 entries complete, 7 of 193 size cases complete**.
+
+**Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
+
+Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
+
+**Next ID** — 60. **Current work** — Fairyring. The native client and field checks are pending.
+
+## Fixed sequences
+
+The last word in the layer sequence is the deposit. See `LayeredGeode.java` for the registered order. Regular Stormglass needs all three sizes. Keep its separate Tall variant intact.
+
+| ID | Geode | Identity | Ordinary | Big | Massive |
+|---|---|---|---|---|---|
+| 33 | Brine | SALT/RIVERBED | open | open | open |
+| 34 | Halite | SALT/SHALE | open | open | open |
+| 35 | Saltmarsh | SALT/REEDED/BOG | open | open | open |
+| 36 | Evaporite | SALT/RIPPLED/TUFA/DESERT | open | open | open |
+| 37 | Rime | FROSTBOUND/DRIPSTONE | open | open | open |
+| 38 | Iceberg | FROSTBOUND/CORAL | open | open | open |
+| 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | open | open | open |
+| 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | open | open | open |
+| 41 | Sunstone | AMBER/MICA | open | open | open |
+| 42 | Copal | AMBER/HONEYCOMB | open | open | open |
+| 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | open | open | open |
+| 44 | Sundew | AMBER/CORAL/REEDED/BOG | open | open | open |
+| 45 | Obsidian | CINDER/MIRROR | open | open | open |
+| 46 | Scoria | CINDER/TUFA | open | open | open |
+| 47 | Kiln | CINDER/HARDENED/BASALT | open | open | open |
+| 48 | Caldera | CINDER/BASALT/FAULTED/ERODED | open | open | open |
+| 49 | Thunderhead | FULGURITE/LODESTONE | open | open | open |
+| 50 | Stormglass | FULGURITE/DESERT | open | open | open |
+| 51 | Aftershock | FULGURITE/SPIRED/FAULTED | open | open | open |
+| 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | open | open | open |
+| 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
+| 54 | Eclipse | STARFALL/VOID | open | open | open |
+| 55 | Meteorite | STARFALL/FAULTED/CINDER | open | open | open |
+| 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | open | open | open |
+| 57 | Morel | MYCELIAL/REEDED | open | open | open |
+| 58 | Truffle | MYCELIAL/BOG | open | open | open |
+| 59 | Lichen | MYCELIAL/MOSSY/SHALE | open | open | open |
+| 60 | Fairyring | MYCELIAL/HONEYCOMB/AMBER/ORBIT | working | working | working |
+| 61 | Atoll | CORAL/SALT | open | open | open |
+| 62 | Lagoon | CORAL/RIVERBED | open | open | open |
+| 63 | Nacre | CORAL/MICA/MIRROR | open | open | open |
+| 64 | Reef | CORAL/SALT/DRIPSTONE/BASALT | verified | verified | verified |
+
+## Regional deposits
+
+The first four have different display and deposit names. Keep the original puzzle, side effects and helper interactions in view when making the new shape. See `GeodeShell.regional` and `RegionalChallenge`.
+
+| ID | Geode | Identity | Ordinary | Big | Massive |
+|---|---|---|---|---|---|
+| 03 | Banded | PLAIN | open | open | open |
+| 04 | Spired | ERODED | open | open | open |
+| 05 | Rippled | DESERT | open | open | open |
+| 06 | Mossy | WOODED | open | open | open |
+| 07 | Salt | SALT | open | open | open |
+| 08 | Shale | SHALE | open | open | open |
+| 09 | Mica | MICA | open | open | open |
+| 10 | Faulted | FAULTED | open | open | open |
+| 11 | Frostbound | FROSTBOUND | open | open | open |
+| 12 | Riverbed | RIVERBED | open | open | open |
+| 13 | Amber | AMBER | open | open | open |
+| 14 | Basalt | BASALT | open | open | open |
+| 15 | Cinder | CINDER | open | open | open |
+| 16 | Whispering | WHISPERING | open | open | open |
+| 17 | Brood | BROOD | open | open | open |
+| 18 | Mirror | MIRROR | open | open | open |
+| 19 | Orbit | ORBIT | open | open | open |
+| 20 | Void | VOID | open | open | open |
+| 21 | Starfall | STARFALL | open | open | open |
+| 22 | Reeded | REEDED | open | open | open |
+| 23 | Coral | CORAL | open | open | open |
+| 24 | Honeycomb | HONEYCOMB | open | open | open |
+| 25 | Tufa | TUFA | open | open | open |
+| 26 | Dripstone | DRIPSTONE | open | open | open |
+| 27 | Bog | BOG | open | open | open |
+| 28 | Petrified | PETRIFIED | open | open | open |
+| 29 | Fulgurite | FULGURITE | open | open | open |
+| 30 | Lodestone | LODESTONE | open | open | open |
+| 31 | Mycelial | MYCELIAL | open | open | open |
+
+## Special cases
+
+These need explicit handling for their rewards or generator. Preserve their existing behavior until that is tested. Only count Layered as verified when several different generated and explicit combinations work at each size.
+
+| ID | Geode | Identity | Ordinary | Big | Massive |
+|---|---|---|---|---|---|
+| 01 | Sandstone | Resonant Core | open | open | open |
+| 02 | Hardened | Cruncher gate, Resonant Core | open | open | open |
+| 32 | Layered | 1–3 random caps + base | open | open | open |
+
+## Fixed-height reference
+
+| ID | Geode | Identity | 1×2×1 |
+|---|---|---|---|
+| 65 | Tall Stormglass | FULGURITE/DESERT + Tall flag | verified |
+
+## Progress and decisions
+
+- 29 Dec 2026 · 53 Moonstone, 64 Reef, 65 Tall Stormglass. The player liked the new placements and asked for a geodes-only pass. Preserve these seven forms. Draft #215 at `6fcb6d17`. References are in the geodes handoff branch under `docs/overnight/geodes-next/reference/`.
+- The two one-block terraces remain shallow. The other five forms support wider placement. Keep previously generated finds where they are. No other entry has been marked complete.
+
+- 29 Dec 2026 · 60 Fairyring started from draft `6fcb6d17`. The existing sheet takes four spore pulls, six pockets and two resin bands. Try a nine-stroke route with three linked inlets and keep all twelve singles. No new player verdict. The new computer has no Minecraft cache and the NeoForge and Mojang downloads returned HTTP 403. Use the repository's real client and gameplay checks for native evidence. Preserve the references above.
