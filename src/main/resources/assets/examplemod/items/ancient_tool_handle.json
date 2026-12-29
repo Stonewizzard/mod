@@ -10,6 +10,13 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/handle/antler"
         }
+      },
+      {
+        "when": "examplemod:linen_ash",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/linen_ash"
+        }
       }
     ],
     "fallback": {

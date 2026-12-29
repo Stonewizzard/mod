@@ -168,6 +168,13 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/handle/antler_fitted"
                 }
+              },
+              {
+                "when": "examplemod:linen_ash",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/linen_ash_fitted"
+                }
               }
             ],
             "fallback": {

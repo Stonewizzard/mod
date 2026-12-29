@@ -61,6 +61,10 @@
     {
       "id": "examplemod:jasper_chisel",
       "description": "A pinned back of dark iron over a banded red stone cutter."
+    },
+    {
+      "id": "examplemod:linen_ash",
+      "description": "The linen grip turns under itself on a bent ash shaft with a steel heel."
     }
   ],
   "editions": [
@@ -141,6 +145,29 @@
       ],
       "handle": [
         "examplemod:antler"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure",
+        "examplemod:nephrite_adze",
+        "examplemod:knapped_obsidian",
+        "examplemod:amber_fern"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard",
+        "examplemod:chisel_tusk",
+        "examplemod:jasper_chisel"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron"
+      ],
+      "handle": [
+        "examplemod:antler",
+        "examplemod:linen_ash"
       ],
       "connector": [
         "examplemod:pinned_clevis"
