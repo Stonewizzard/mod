@@ -6,15 +6,15 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
-| Ancient Pickaxe Left Tip | 2 | Nephrite Adze and Knapped Obsidian |
-| Ancient Pickaxe Head Bridge | 1 | Wedged Iron |
+| Ancient Pickaxe Left Tip | 2 | Nephrite Adze, Knapped Obsidian, Pry Hook and Amber Fern |
+| Ancient Pickaxe Head Bridge | 2 | None |
 | Ancient Pickaxe Right Tip | 2 | None |
-| Ancient Tool Connector | 1 | None |
-| Ancient Tool Handle | 1 | Antler |
+| Ancient Tool Connector | 1 | Pinned Clevis |
+| Ancient Tool Handle | 2 | None |
 
-Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds exactly **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. These four new appearances allow 16 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
-To try the two new looks, pull fresh **Ancient Pickaxe Left Tip** and **Ancient Pickaxe Right Tip** copies from Creative Ingredients. Each side has two equally likely appearances. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+To try the new looks, pull fresh tips, bridges or handles from Creative Ingredients. Each of those four parts has two equally likely appearances. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
 
 ## Review log
 
@@ -48,23 +48,36 @@ Under `/workspace/scratch/discoveries-night/appearances/qa-r3/build/client-qa/`,
 
 For the anvil run, compare `fitting-tool-before.png` and `fitting-tool-and-return.png` with the matching state JSON, then `appearance-refit-inventory.png`. Eight forge strikes, four assembly strikes, one mined stone and two refit strikes left one tool with its earned XP, level and wear. The rejected replacement consumed nothing. The original field tip survived, the table tip replaced the forged right and the old right returned once. The initial gallery wall obscured the third-person view. The raised stage in `qa-antler/build/client-qa/captures/fitting-front-before.png` and `fitting-front-after.png` shows the whole tool clearly.
 
+### Hardware review
+
+Two hardware revisions passed independent inspection at 07:59 UTC. The corresponding loose and fitted resource hashes start with `635df8d5` for the handle and `e4020e18` for the bridge. The full ledger is with the coordinator. The four admitted designs in edition 3 match the actual preview sprites and animation metadata byte for byte.
+
+| Piece | Rejected studies | What changed and what survived in game |
+| --- | --- | --- |
+| Antler, handle | R1 had a heavy palm stop and a fork that read like a slingshot. R3 established the curved grip and oxblood hide binding. | R8 shortens the sawn tine and uses one warm rivet on a blackened ferrule. The sawn face is small when fitted, but the pale spur, dark hide and palm stop remain distinct on both mounted tools. |
+| Wedged Iron, bridge | R1 doubled the copper key into an eye-like center. R6 removed the second bright mass but the body still looked like a helmet. | R10 has two open square sleeves, a shadow at the sliding shoulder and one copper wedge in the central mortise. The key survives between the warm and cold tips. Low light softens its color. |
+
+Inspect `qa-left/build/client-qa/captures/` under the scratch directory above. The first two slots of `fixture-frames-wedged_iron.png` show stock and the two new tips. The third adds the new bridge. In `fixture-frames-antler.png`, the first frame has just the two tips, the middle one adds the handle, and the last shows all four changes. The frames hold actual assembled stacks. The script reads each frame's five appearance strings after the player's right click. The corrected drops are separated on the ground. The six-candidate review also includes two other left-tip studies that remain outside the edition.
+
 ### Additional source studies
 
 Only the named source revision is under review. Until both inspections pass, no work in this table enters a new study or Creative draw. The originals, drafts and game proofs are kept apart under `/workspace/scratch/discoveries-night/appearances/`.
 
 | Role and proposed ID | Revision history | Outstanding evidence |
 | --- | --- | --- |
-| Handle, `examplemod:antler` | R1 had a heavy palm stop and a fork that read like a slingshot. R3 established the curved grip and oxblood hide binding. R8 shortens the sawn tine and uses one warm rivet on a blackened ferrule. Compare `antler-r1.png` with `antler-r8.png`. | Check that the pale cut surface remains distinct from the wrapping against both walls and that the grip sits naturally on a complete pickaxe. |
-| Bridge, `examplemod:wedged_iron` | R1 doubled the copper key into an eye-like center. R6 removed the second bright mass but the body still looked like a helmet. R10 has two open square sleeves, a shadow at the sliding shoulder and one copper wedge in the central mortise. See `wedge-r10.png`. | Check the key still reads at the socket, especially between the two revised tips. |
-| Left tip, `examplemod:nephrite_adze` | R1 looked like a curved green pouch. R6 defined the ground blade, dark shoulder, peg and small nick in the cutting edge. R8 narrows the lower fitted bevel so the working point meets the edge. | Check the low-resolution edge against the stock pick and inspect a real exposed face. |
-| Left tip, `examplemod:knapped_obsidian` | R1 repeated parallel bright ridges. R5 established larger pressure scars on volcanic glass with a rawhide binding. R6 had too many evenly spaced highlights. R7 keeps one short reflection and clarifies the crossed tie. | Check the glass outline against blackstone and in a dark cave, then embedded. Hold the study if the edge disappears. |
+| Left tip, `examplemod:nephrite_adze` | R1 looked like a curved green pouch. R6 defined the ground blade, dark shoulder, peg and small nick in the cutting edge. R8 narrows the lower fitted bevel so the working point meets the edge. | R8 held its bevel against blackstone, in a frame and by a soul lantern. Inspect an exposed face. |
+| Left tip, `examplemod:knapped_obsidian` | R1 repeated parallel bright ridges. R5 introduced broader pressure scars and crossed hide lacing. R7 lost the point against deepslate at block light 5 and sky light 0. The independent reviewer agreed to hold it. R8 brightened too much of the blade. | Compare R9's single lower fracture against the same controls. The earlier `fixture-light-mixed-knapped_obsidian` still caught part of an equip motion. Repeat with a settled hand and inspect the buried contour. |
+| Left tip, `examplemod:pry_hook` | R10 gave the hooked jaw a conspicuous round rivet and it read as an eye. R12 replaces the brow with a flat sleeve and a muted copper key. | Check whether the return jaw stays separate from the long point at hotbar size and after excavation. |
+| Left tip, `examplemod:amber_fern` | R1 looked like another lava vein. R4 placed a sprig in honey-colored amber behind a gray cutting spine. R7 simplifies the smaller fitted inclusion. | Look for a recognizable irregular inclusion without shimmer in hand, fitted and embedded. |
+| Connector, `examplemod:pinned_clevis` | The flared R1 looked like a helmet. R7 resembled a slipper. R8 opened the jaw gap but looked like a horseshoe. R13 squares one gripping toe and runs a brass pin between iron jaws. | Check the break between collar and bridge on the stock handle and the new antler. Test against blackstone and in low light. |
 
-The two later left-tip candidates are isolated in `preview-left-review/left_tip-001.png`. Both passed a geometry-only sweep of 6,144 combined cases. Neither the sweep nor the sheet is a Minecraft visual review.
+Nephrite and the earlier glass mask passed 6,144 geometry checks. Pry Hook and Amber Fern passed 1,024 layouts and 16 assisted replays. These checks cover space and access. They cannot approve art.
 
 ## How it works
 
 - Each regular part has one item identity. The public tab and Ingredients offer the same unrolled template. Mouse grabs select the cursor copy. Number keys and direct catalog drops are covered by the server. The existing Random Test templates still roll modifiers server-side. The plain entry receives neither quality nor modifiers.
 - The saved finish is `NativeFinish`. New physical-study seals also include `FinishEdition`. The seed chooses from the exact list in that edition without touching gameplay randomness. A prior bronze seal remains valid and invalid seals fail closed. An interrupted archaeology-table study keeps its first choice on each save.
+- An individual sample has excavation volume version 1. Its appearance seal has its own version. Both recovery paths reject a version 2 outer study record even if a copied seal and modifier rolls remain at its root.
 - `TipArtwork.forSample(sample).argb(x, y)` exposes the original 32×32 first-frame pixels for physical study geometry on both sides. The separate geode work uses those pixels for the new physical study. Existing fixed-pose fields have their original geometry. The independent archaeology-table illustration remains unchanged.
 - Native item selectors read one string on a loose piece and one string per socket on the tool. A fitted iron component retains its original flag. Unknown visual IDs fall back to the original art without deleting provenance. Removal returns the exact original stack. A pickaxe uses five independently selected models, so adding a finish requires no combination textures.
 
@@ -89,7 +102,7 @@ python tools/test_asset_guardrails.py
 ANCIENT_GAME_TESTS=field,equipment bash ./gradlew --offline build runGameTestServer
 ```
 
-For the live pair, or with a separate review overlay installed in a disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. Keep the overlay out of the distributable build.
+For the live set, or with a separate review overlay installed in a disposable tree, run `CLIENT_QA_SCOPE=appearances bash tools/client_qa/run.sh` on a 1280×720 display. Inspect the real window captures and session video under `build/client-qa/`. With more than four additional designs, set `QA_FINISHES` to a comma-separated list of at most four IDs per trial. Use the item path as a prefix to distinguish a shared ID, such as `ancient_tool_handle/examplemod:antler`. Keep the overlay out of the distributable build.
 
 ### What the joint check proves
 
@@ -108,5 +121,7 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 07:36 • The independent reviewer admitted only the revised molten left and ice right to the private playtest. The other eight original studies and the later candidates are held separately.
 - 07:38 • All 18 generated resources matched the tested two-tip preview byte for byte. Seven focused tests, all four asset checks and the independent ledger check on the source resource archive passed for exactly two additions.
 - 07:43 • The joint check matched direct inspection of all 40 source assemblies in a scratch study. Ten appearance tests and all asset guardrails passed, including an intentional gap at a bridge. A timing check reused masks to simulate a large catalog. Repeated masks do not count as designs.
+- 07:59 • The six-candidate client passed Creative, 12 verified frame insertions, low-light fixtures and real Survival assembly and refit. Two hardware designs passed independent inspection. Nephrite awaits an embedded view and the first obsidian test needs revision.
+- 08:00 • Edition 3 passed ten focused tests, all four asset checks and the independent source archive check. The active set contains only the four individually reviewed revisions and stock parts.
 
-Next, check the corrected frame placement with actual mounted item data, compare both hardware pieces separately and together, and inspect the two other left-tip candidates under low light. Wait for a separate visual decision on each.
+Next, verify the standalone server with the wrapper rejection case and the complete edition. Test the clevis, revised glass and two later left tips in the separate client. Inspect each buried blade in the combined build before any further decision.

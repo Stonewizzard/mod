@@ -4,7 +4,8 @@
     "examplemod:molten_fissure"
   ],
   "pickaxe_head_bridge": [
-    "examplemod:bronze"
+    "examplemod:bronze",
+    "examplemod:wedged_iron"
   ],
   "pickaxe_right_tip": [
     "examplemod:bronze",
@@ -14,6 +15,7 @@
     "examplemod:bronze"
   ],
   "ancient_tool_handle": [
-    "examplemod:bronze"
+    "examplemod:bronze",
+    "examplemod:antler"
   ]
 }

@@ -42,8 +42,22 @@
             "model": "examplemod:item/fittings/forged_bridge"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_bridge"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 1,
+            "cases": [
+              {
+                "when": "examplemod:wedged_iron",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/wedged_iron_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_bridge"
+            }
           }
         },
         {
@@ -95,8 +109,22 @@
             "model": "examplemod:item/fittings/forged_handle"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_handle"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 4,
+            "cases": [
+              {
+                "when": "examplemod:antler",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/antler_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_handle"
+            }
           }
         }
       ]

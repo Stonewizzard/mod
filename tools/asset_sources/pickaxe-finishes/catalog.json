@@ -29,6 +29,14 @@
         2,
         0
       ]
+    },
+    {
+      "id": "examplemod:antler",
+      "description": "A cut tine, a tough hide grip and a blackened ferrule."
+    },
+    {
+      "id": "examplemod:wedged_iron",
+      "description": "A sliding sleeve and square copper wedge in the center of a forged iron head."
     }
   ],
   "editions": [
@@ -39,6 +47,20 @@
       ],
       "right_tip": [
         "examplemod:ice_shard"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron"
+      ],
+      "handle": [
+        "examplemod:antler"
       ]
     }
   ],
