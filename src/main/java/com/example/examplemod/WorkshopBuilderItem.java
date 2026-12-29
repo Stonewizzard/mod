@@ -81,13 +81,13 @@ final class WorkshopBuilderItem extends BlockItem {
     super(block, properties);
   }
 
-  // The temporary Creative item places its own controller, outside the Builder's saved cycle.
-  static final class Bell extends BlockItem {
-    private final Footprint footprint = new Footprint(WorkshopPattern.of(WorkshopKind.BELL, 0),
-        WorkshopKind.BELL.title);
+  // Temporary Creative items outside the Builder's saved cycle.
+  static final class Standalone extends BlockItem {
+    private final Footprint footprint;
 
-    Bell(WorkshopBlock block, Properties properties) {
+    Standalone(WorkshopBlock block, Properties properties) {
       super(block, properties);
+      footprint = new Footprint(WorkshopPattern.of(block.kind, 0), block.kind.title);
     }
 
     @Override

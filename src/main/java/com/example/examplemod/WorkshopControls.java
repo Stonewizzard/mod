@@ -10,6 +10,8 @@ final class WorkshopControls {
   private WorkshopControls() {}
 
   static boolean hasControl(WorkshopPattern plan, WorkshopPattern.Cell cell) {
+    if (plan.kind == WorkshopKind.GRAFTING)
+      return cell.z() <= 0 && cell.y() <= 1 && cell.x() >= -3 && cell.x() <= 2;
     if (plan.kind == WorkshopKind.BELL) {
       // Both the sawn stump and the Witness Stone cross frame boundaries.
       return cell.y() == 0 && Math.abs(cell.x()) <= 1 && cell.z() <= 0
@@ -29,7 +31,8 @@ final class WorkshopControls {
   static WorkshopPort pick(WorkshopPattern plan, BlockPos origin, Direction front, Vec3 hit) {
     var delta = hit.subtract(Vec3.atBottomCenterOf(origin)).scale(16);
     var right = front.getCounterClockWise();
-    var point = new Point(delta.x * right.getStepX() + delta.z * right.getStepZ(), delta.y,
+    int center = plan.kind == WorkshopKind.GRAFTING ? GraftingModel.CENTER_X : 0;
+    var point = new Point(delta.x * right.getStepX() + delta.z * right.getStepZ() - center, delta.y,
         -delta.x * front.getStepX() - delta.z * front.getStepZ());
     return switch (plan.kind) {
       case BATH -> point.inside(27,16,-2, 32,19,0) ? WorkshopPort.PULL : WorkshopPort.FRAME;
@@ -42,6 +45,11 @@ final class WorkshopControls {
           : point.inside(11,17,-4, 21,32,5) ? WorkshopPort.PULL : WorkshopPort.FRAME;
       case TRANSFER -> point.inside(13,20,-7, 19,28,-5) ? WorkshopPort.PULL
           : point.inside(9,17,-6, 23,31,-3) ? WorkshopPort.SELECT : WorkshopPort.FRAME;
+      // The two inclined work surfaces load and release. Only the lit keys operate the arm.
+      case GRAFTING -> point.inside(-47,15,-17, -15,24,4) ? WorkshopPort.DONOR
+          : point.inside(15,15,-17, 47,24,4) ? WorkshopPort.TARGET
+          : point.inside(-35,5,-22, -27,13,-20) ? WorkshopPort.SELECT
+          : point.inside(27,5,-22, 35,13,-20) ? WorkshopPort.PULL : WorkshopPort.FRAME;
       // Include the low stone plinth and stump fixtures, rounded out like WorkshopBounds.
       case BELL -> point.inside(33,0,-10, 57,57,11) ? WorkshopPort.PULL
           : point.inside(-17,0,-27, 17,14,7) ? WorkshopPort.TARGET : WorkshopPort.FRAME;

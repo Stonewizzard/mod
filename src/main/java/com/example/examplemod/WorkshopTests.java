@@ -1,8 +1,10 @@
 package com.example.examplemod;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -62,6 +65,7 @@ public final class WorkshopTests extends GameTestInstance {
       case "workshop_controls" -> {
         WorkshopProcessTests.run(h);
         PausedWorkshopTests.run(h, builderSpace(h));
+        GraftingTests.run(h, builderSpace(h));
       }
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
@@ -156,7 +160,7 @@ public final class WorkshopTests extends GameTestInstance {
     var player = h.makeMockServerPlayerInLevel();
     var stack = new ItemStack(WorkshopContent.BUILDER_ITEM.get());
     var middle = builderSpace(h);
-    BellBuilderTests.run(h, middle);
+    StandaloneBuilderTests.run(h, middle);
     var hand = InteractionHand.MAIN_HAND;
     player.setGameMode(GameType.CREATIVE);
     player.setItemInHand(hand, stack);
@@ -304,6 +308,64 @@ public final class WorkshopTests extends GameTestInstance {
       throw h.assertionException("Builder must wrap to the guardian");
   }
 
+  private static void testComponent(GameTestHelper h, WorkshopBlockEntity be, WorkshopPort port) {
+    var level = h.getLevel();
+    var pos = be.getBlockPos();
+    var registry = level.registryAccess();
+    var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "WorkshopTester"));
+    player.snapTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+    var hand = InteractionHand.MAIN_HAND;
+    var item = new ItemStack(WorkshopContent.TEST_COMPONENT.get());
+    player.setItemInHand(hand, item);
+    player.setGameMode(GameType.SURVIVAL);
+    player.setOnGround(true);
+    be.use(level, player, hand, port);
+    if (be.motion() != be.process()) throw h.assertionException("Survival started a demonstration");
+
+    player.setGameMode(GameType.CREATIVE);
+    player.setOnGround(true);
+    var real = be.process();
+    real.target = new ItemStack(Items.DIAMOND);
+    be.use(level, player, hand, port);
+    if (be.motion() != real || !real.target.is(Items.DIAMOND))
+      throw h.assertionException("Demonstration took over a loaded workshop");
+    real.target = ItemStack.EMPTY;
+    if (be.kind() == WorkshopKind.STILL) real.fluid = 4;
+    var saved = be.saveCustomOnly(registry);
+    be.use(level, player, hand, port);
+    if (player.getItemInHand(hand) != item || item.getCount() != 1)
+      throw h.assertionException("Test component consumed or replaced");
+    var view = be.getUpdateTag(registry);
+    String label = be.kind() + " " + be.layout() + " " + port;
+    if (view.getIntOr("Ticks", 0) <= 0 || be.motion() == real || !saved.equals(be.saveCustomOnly(registry)))
+      throw h.assertionException("Expected a client-only sample for " + label);
+    if (be.plan().spindle() && be.motion().cocoon != (port == WorkshopPort.PULL))
+      throw h.assertionException("Wrong wrapped repeat preview");
+    if (be.kind() == WorkshopKind.UNVEILER && be.motion().choice != (port == WorkshopPort.SELECT ? 9 : 0))
+      throw h.assertionException("Wrong Archive stroke");
+    if ((be.kind() == WorkshopKind.INFLUENCE || be.kind() == WorkshopKind.BELL)
+        && be.motion().target.is(ReconstructionContent.BRIDGE.get()) != (port != WorkshopPort.TARGET))
+      throw h.assertionException("Wrong offering preview");
+    if (be.kind() == WorkshopKind.SCULK && !ComponentWork.corrupted(be.motion().target))
+      throw h.assertionException("Missing temple stain");
+    if (be.kind() == WorkshopKind.STILL && (port == WorkshopPort.DONOR
+        ? be.motion().phase != WorkshopProcess.DISTILL || be.motion().yieldUnits() < 1
+        : be.motion().phase != WorkshopProcess.INFUSE || be.motion().infusionCost() < 1))
+      throw h.assertionException("Missing Still motion for " + label);
+    player.setItemInHand(hand, ItemStack.EMPTY);
+    be.use(level, player, hand, WorkshopPort.TARGET);
+    if (!player.getItemInHand(hand).isEmpty()) throw h.assertionException("Collected a display item");
+    player.setItemInHand(hand, item);
+    int ticks = be.kind() == WorkshopKind.FOUNDRY ? 180 : view.getIntOr("Ticks", 0);
+    WorkshopBankTests.tick(level, be, ticks - 1);
+    if (be.motion().ticks != 1) throw h.assertionException("Wrong cycle length for " + label);
+    WorkshopBankTests.tick(level, be, 1);
+    if (be.motion() != real || !saved.equals(be.getUpdateTag(registry)) || be.shell() != null
+        || !player.getItemInHand(hand).is(WorkshopContent.TEST_COMPONENT.get()) || player.totalExperience != 0)
+      throw h.assertionException("Demonstration left a result or charged the player for " + label);
+    real.fluid = 0;
+  }
+
   private void shapes(GameTestHelper h) {
     var level = h.getLevel();
     for (var pattern : WorkshopPattern.ALL) {
@@ -352,6 +414,17 @@ public final class WorkshopTests extends GameTestInstance {
         String label = pattern.kind + " " + pattern.layout + " " + front;
         if (!be.formed() || be.layout() != pattern.layout) throw h.assertionException("Form " + label);
         if (be.design() != pattern.buildDesign()) throw h.assertionException("Wrong hand-built style " + label);
+        if (front == Direction.SOUTH) {
+          testComponent(h, be, WorkshopPort.TARGET);
+          if (be.kind() == WorkshopKind.STILL) testComponent(h, be, WorkshopPort.DONOR);
+          if (be.kind() == WorkshopKind.INFLUENCE) testComponent(h, be, WorkshopPort.RIGHT);
+          if (be.kind() == WorkshopKind.UNVEILER) testComponent(h, be, WorkshopPort.SELECT);
+          if (be.plan().spindle() || be.kind() == WorkshopKind.BELL) testComponent(h, be, WorkshopPort.PULL);
+        }
+        if (pattern.kind == WorkshopKind.GRAFTING) {
+          GraftingTests.controls(h, be, pattern);
+          if (pattern.rune().standalone()) continue;
+        }
         if (pattern.kind == WorkshopKind.BELL) {
           var stump = pos.relative(front);
           var stone = pos.relative(front.getCounterClockWise(), 3).above(2);

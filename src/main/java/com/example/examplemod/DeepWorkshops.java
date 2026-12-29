@@ -423,7 +423,7 @@ final class DeepWorkshops {
     lit(VOID, 15, 37, -19, 17, 39, -18);
     if (t > 0) {
       if (chosen(-1)) netherSpill(t);
-      else endArc(t);
+      else endPulse(t);
     }
   }
 
@@ -432,54 +432,82 @@ final class DeepWorkshops {
     return f*f*(3-2*f);
   }
 
-  // The feed and the draining tail follow the same route. Five pixels from
-  // the pool to the lip, 4.5 down the fall, then 25 across the shelf and seal.
+  // Keep the existing release and contact clock. The stream clears the
+  // lowered rim, falls into the recess and spreads along the shelf.
   private void netherSpill(float t) {
-    // Drain the last two pixels inwards so the tip never overshoots the item.
     float tail = 33.5F*ease(t,.72F,.96F);
     float head = Math.min(34.5F*ease(t,.08F,.60F), 67-tail);
     m.material("lava_flow");
     if (head > 0 && tail < 5)
-      m.luminousEffect(0xffffff, -27+tail,22,-2, -27+Math.min(5,head),23,2);
+      m.luminousEffect(0xffffff, spillEdge(tail),22,-2, spillEdge(Math.min(5,head)),23,2);
     if (head > 5 && tail < 9.5F)
-      m.luminousEffect(0xffffff, -24,27-Math.min(head,9.5F),-2, -22,27-Math.max(tail,5),2);
-    // Follow the red paving down one step onto the inlaid socket. The flow
-    // reaches through the centre of the real component at (0,17,0).
+      m.luminousEffect(0xffffff, -24,fallHeight(head),-1.5F, -23,fallHeight(tail),1.5F);
+
+    // Carry the full footprint down to the paving before fanning out.
     float left = tail-33.5F, right = head-33.5F;
-    lavaBed(left,right, -24,-23,15);
-    lavaBed(left,right, -23,-10,16);
-    lavaBed(left,right, -10,1,15);
+    if (right > -24 && left < -23) {
+      float floor = 17.5F - 2.5F*Math.min(1,right+24);
+      m.luminousEffect(0xffffff, Math.max(left,-24),floor,-1.5F, -23,17.5F,1.5F);
+    }
+    // A narrow tongue arrives first. Follow it with two swells along
+    // the paving. Flatten both before the lava touches the offering.
+    float front = -23 + 65*(t-.30F);
+    for (int i=-23; i<1; i++) {
+      float x = Math.max(left,i), X = Math.min(right,i+1);
+      if (X <= x) continue;
+      float d = (x+X)*.5F;
+      float fill = ease(right-d,0,5)*ease(d-left,0,5);
+      float distance = Math.min(Math.abs(front-d),Math.abs(front-13-d));
+      float swell = 1-ease(distance,0,6);
+      float width = .75F + (1 + .25F*swell)*fill;
+      float top = 17.5F + ease(-d,1,5)*((.5F + .95F*swell)*fill - .85F);
+      m.luminousEffect(0xffffff, x,i < -10 ? 16 : 15,-width, X,top,width);
+    }
   }
 
-  private void lavaBed(float tail, float head, int start, int end, int y) {
-    float x = Math.max(tail,start), X = Math.min(head,end);
-    if (X > x) m.luminousEffect(0xffffff, x,y,-2, X,17.5F,2);
+  private static float spillEdge(float distance) {
+    // Keep the original speed through the gate, then gather at the lip.
+    return -27 + distance - .5F*Math.max(0,distance-3);
   }
 
-  // The bright knot rises from the obsidian well and bends around the front
-  // of the bridge pier. Neighbouring slices share a face all the way down
-  // to the offering. This light and the lava never catch a player's cursor.
-  private void endArc(float t) {
+  private static float fallHeight(float distance) {
+    float f = Math.clamp((distance-5)/4.5F,0F,1F);
+    return 22 - f*(1.5F + 3*f);
+  }
+
+  // Draw a fine level thread under the city bridge. Two bright pulses
+  // travel along it from the well to the seal, twelve model pixels apart.
+  private void endPulse(float t) {
     float tail = 32*ease(t,.73F,.96F);
     float head = Math.min(32.5F*ease(t,.03F,.63F), 64-tail);
+    float lead = 60*t - 6;
     m.material("white_concrete");
     for (int i=0; i<33; i++) {
       float start = Math.max(tail,i), end = Math.min(head,i+1);
       if (end <= start) continue;
       float d = (start+end)*.5F;
-      float u = Math.min(1,d/32);
-      float y = 23 + 6*(float)Math.sin(Math.PI*u) - 6*u*u*u;
-      // Curl behind the tilted component once clear of the pier. The last
-      // three steps taper down its back to the centre, leaving its face clear.
-      float bend = -2 - 3.5F*ease(u,.10F,.32F) + 9.5F*ease(u,.60F,.90F);
-      float z = Math.min(bend, 1.3F*Math.max(0,32-d));
-      float knot = Math.max(0, 1-Math.abs(head-d-1.75F)/2.5F);
-      float radius = .875F - .2F*ease(u,.83F,.95F) + 1.125F*knot*(1-ease(u,.63F,.83F));
+      float distance = Math.min(Math.abs(lead-d),Math.abs(lead-12-d));
+      float pulse = 1-ease(distance, .8F, 2);
+      // Pull the light in as it enters the back of the offering.
+      float radius = .25F + 1.25F*pulse*(1-ease(d,25,31)) + .425F*ease(d,29,32);
       float r = radius*Math.min(1,32-tail);
-      int color = knot > .65F ? 0xffefff : knot > .15F ? 0xedbaff : 0xad53ff;
-      float bottom = i < 5 ? Math.max(23,y-r) : y-r;
-      m.luminousEffect(color, 32-end,bottom,z-r, 32-start,y+r,z+r);
+      int color = pulse > .66F ? 0xffefff : pulse > .1F ? VOID : 0x9749da;
+      // Cover both ends of each step so even the thin sections meet
+      // while rounding the pier and descending to the tilted component.
+      float a = endHeight(start), b = endHeight(end);
+      float z = endDepth(start), Z = endDepth(end);
+      float bottom = Math.min(a,b)-r;
+      m.luminousEffect(color, 32-end, i < 5 ? Math.max(23,bottom) : bottom, Math.min(z,Z)-r,
+          32-start, Math.max(a,b)+r, Math.max(z,Z)+r);
     }
+  }
+
+  private static float endHeight(float d) {
+    return 23 + 3*ease(d,0,4) - 9*ease(d,22,32);
+  }
+
+  private static float endDepth(float d) {
+    return -2 - 3.5F*ease(d,0,6) + 7.5F*ease(d,22,28) - 2*ease(d,28,32);
   }
 
   private void molten(String material, int x,int y,int z,int X,int Y,int Z) {

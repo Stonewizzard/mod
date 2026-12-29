@@ -3,6 +3,8 @@ package com.example.examplemod.client;
 import com.example.examplemod.*;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -39,13 +42,15 @@ final class WorkshopVisualQa {
     var level = player.level();
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
-      case "realms", "willow" -> {
-        boolean altar = mark.equals("realms");
+      case "realms", "realm-seat", "willow" -> {
+        boolean altar = !mark.equals("willow");
         gallery(player, altar ? 15 : 21, false);
         var inv = player.getInventory();
         inv.clearContent();
         if (altar) {
-          for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.target());
+          boolean paired = mark.equals("realm-seat");
+          for (int i = 0; i < (paired ? 8 : 4); i++)
+            inv.setItem(i, paired && i % 2 == 1 ? StrengthViseTests.donor() : StrengthViseTests.target());
         } else {
           bank = at.south(10);
           level.setBlockAndUpdate(bank, AncientAnvilContent.ANVIL.get().defaultBlockState()
@@ -78,12 +83,13 @@ final class WorkshopVisualQa {
         level.tickRateManager().setFrozen(true);
         level.addFreshEntity(new ExperienceOrb(level, base.x, base.y + 1.2, base.z, 3));
       }
-      case "front", "detail" -> {
+      case "front", "detail", "reach", "level" -> {
         player.setGameMode(GameType.SPECTATOR);
-        boolean front = mark.equals("front");
         var altar = (WorkshopBlockEntity) level.getBlockEntity(at);
         int side = altar.process().choice == 0 ? -1 : 1;
-        if (front) RegionalVisualQa.look(player, base.add(0,2.60,3.89), base.add(0,1.86,-.3));
+        if (mark.equals("reach")) RegionalVisualQa.look(player, base.add(0,1.62,2.45), base.add(0,1.32,0));
+        else if (mark.equals("level")) RegionalVisualQa.look(player, base.add(-side*.75,1.20,1.08), base.add(0,1.09,0));
+        else if (mark.equals("front")) RegionalVisualQa.look(player, base.add(0,2.60,3.89), base.add(0,1.86,-.3));
         else if (side < 0) RegionalVisualQa.look(player, base.add(-1.55,2.45,2.35), base.add(-.55,1.54,0));
         // Stay just below the bridge deck to see the entire arc past the pier.
         else RegionalVisualQa.look(player, base.add(.42,1.60,2.10), base.add(.96,1.4,0));
@@ -125,10 +131,13 @@ final class WorkshopVisualQa {
       case "parts" -> {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
-        for (int slot = 0; slot < 2; slot++)
+        for (int slot = 0; slot < 3; slot++)
           player.getInventory().setItem(slot, StrengthViseTests.target());
+        player.getInventory().setItem(3, StrengthViseTests.donor());
         player.inventoryMenu.broadcastChanges();
       }
+      case "start", "rise", "clear" ->
+          player.level().getServer().tickRateManager().stepGameIfPaused(mark.equals("start") ? 33 : 3);
       case "stump", "stone" -> {
         player.setGameMode(GameType.SURVIVAL);
         player.setDeltaMovement(Vec3.ZERO);
@@ -147,6 +156,9 @@ final class WorkshopVisualQa {
           case "side" -> RegionalVisualQa.look(player, base.add(-4.4,3.8,5.9), base.add(0,3,0));
           case "back" -> RegionalVisualQa.look(player, base.add(3.5,4.9,-6.6), base.add(0,3,0));
           case "ground" -> RegionalVisualQa.look(player, base.add(.4,1.62,6.4), base.add(0,2.9,0));
+          case "trim" -> RegionalVisualQa.look(player, base.add(0,.56,2.75), base.add(0,.70,.98));
+          case "rail" -> RegionalVisualQa.look(player, base.add(1.50,.91,.70), base.add(0,.70,.98));
+          case "origin" -> RegionalVisualQa.look(player, base.add(-1.50,.80,.98), base.add(0,.80,.98));
           default -> throw new IllegalArgumentException(mark);
         }
       }
@@ -154,9 +166,86 @@ final class WorkshopVisualQa {
     scene = "bell_" + mark;
   }
 
+  /** Live Engine. Aim the Survival player at the actual controls without dispatching clicks. */
+  private static void grafting(ServerPlayer player, String mark) {
+    var level = player.level();
+    var clock = level.tickRateManager();
+    var base = Vec3.atBottomCenterOf(at).add(GraftingModel.CENTER_X/16., 0, 0);
+    switch (mark) {
+      case "place" -> {
+        for (var floor : BlockPos.betweenClosed(at.offset(-8,-1,-6), at.offset(8,-1,6)))
+          level.setBlock(floor.immutable(), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+        player.connection.teleport(at.getX() + .5, base.y, base.z + 4, 180, 28);
+      }
+      case "setup" -> {
+        var inv = player.getInventory();
+        inv.clearContent();
+        for (int i = 0; i < 4; i += 2) {
+          inv.setItem(i, GraftingTests.target());
+          inv.setItem(i + 1, StrengthViseTests.donor());
+        }
+        inv.setItem(4, GraftingTests.utility(ArtifactProfile.Find.TOOL_CONNECTOR, false));
+        inv.setItem(5, GraftingTests.utility(ArtifactProfile.Find.TOOL_HANDLE, true));
+        inv.setItem(6, GraftingTests.utility(ArtifactProfile.Find.TOOL_HANDLE, false));
+        inv.setItem(7, GraftingTests.utility(ArtifactProfile.Find.TOOL_CONNECTOR, true));
+        player.inventoryMenu.broadcastChanges();
+        player.setGameMode(GameType.SURVIVAL);
+        player.connection.teleport(base.x, base.y, base.z + 60./16, 180, -8);
+      }
+      case "hold" -> clock.setFrozen(true);
+      case "grip", "lens", "seat", "return" -> {
+        // Vanilla /tick step keeps both handle close-ups reproducible on slow capture hosts.
+        int ticks = switch (mark) {
+          case "grip" -> 7;
+          case "lens" -> 13;
+          case "seat" -> 12;
+          default -> 10;
+        };
+        level.getServer().tickRateManager().stepGameIfPaused(ticks);
+      }
+      case "run", "normal" -> {
+        clock.setTickRate(mark.equals("run") ? 5 : 20);
+        clock.setFrozen(false);
+      }
+      case "give", "take" -> {
+        player.setGameMode(GameType.SPECTATOR);
+        int side = mark.equals("give") ? -1 : 1;
+        RegionalVisualQa.look(player, base.add(side * 2.85, 2.49, 3.21), base.add(side * 1.94, 1.87, .65));
+      }
+      case "wide", "angle" -> {
+        player.setGameMode(GameType.SPECTATOR);
+        if (mark.equals("wide")) RegionalVisualQa.look(player, base.add(0, 1.62, 4.85), base.add(0, 2.40, .33));
+        else RegionalVisualQa.look(player, base.add(3.45, 2.78, 3.55), base.add(.72, 1.95, .38));
+      }
+      case "back" -> {
+        clock.setTickRate(20);
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.connection.teleport(base.x, base.y, base.z + 60./16, 180, -8);
+      }
+      default -> {
+        // Facing south puts +X to the player's right and the near edge at +Z.
+        var point = switch (mark) {
+          case "target", "collect" -> base.add(31./16, 18./16, 13./16);
+          case "donor" -> base.add(-31./16, 18./16, 13./16);
+          case "select" -> base.add(-31./16, 9./16, 22./16);
+          case "review", "confirm" -> base.add(31./16, 9./16, 22./16);
+          case "operator" -> base.add(0, 2.24, 0);
+          default -> throw new IllegalArgumentException(mark);
+        };
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, point);
+      }
+    }
+    scene = "graft_" + mark;
+  }
+
   /** Set up the two exhibits and aim the real player. Never write to a process or its clock. */
   static void treatment(ServerPlayer player, String mark) {
     if (at == null) at = player.blockPosition().north(5);
+    if (mark.startsWith("graft-")) {
+      grafting(player, mark.substring(6));
+      return;
+    }
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
       case "bath", "archive" -> {
@@ -575,7 +664,7 @@ final class WorkshopVisualQa {
       var inv = p.getInventory();
       inv.clearContent();
       if (action.equals("shop_cinder")) {
-        // Three independent upgrades, then a matching donor to fill the annulled slot.
+        // Three upgrades and a donor the Forge must refuse after annulment.
         for (int i = 0; i < 7; i++) inv.setItem(i, i % 2 == 0 ? StrengthViseTests.target() : StrengthViseTests.donor());
       } else if (action.equals("shop_press")) {
         for (int i = 0; i < 4; i++) inv.setItem(i, StrengthViseTests.donor());
@@ -687,6 +776,11 @@ final class WorkshopVisualQa {
   }
 
   static void observe(Minecraft mc, JsonObject state) {
+    if ("graft_place".equals(scene) && mc.player != null) {
+      state.addProperty("graftPlacement", mc.hitResult instanceof BlockHitResult hit
+          && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.south().below())
+          && hit.getDirection() == Direction.UP);
+    }
     if ("bell_place".equals(scene) && mc.player != null) {
       state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit
           && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at.south(2).below())
@@ -695,7 +789,33 @@ final class WorkshopVisualQa {
     if (at == null || mc.level == null || mc.player == null
         || !(mc.level.getBlockEntity(galleryTemple ? at.above(5) : at) instanceof WorkshopBlockEntity be)) return;
     var p = be.process();
+    if (be.kind() == WorkshopKind.GRAFTING) {
+      var hand = mc.player.getMainHandItem();
+      state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
+      state.addProperty("graftStance", mc.player.onGround() && !mc.player.isSpectator() && !mc.player.isCreative()
+          && mc.player.position().distanceToSqr(Vec3.atBottomCenterOf(at).add(GraftingModel.CENTER_X/16.,0,60./16)) < .000001);
+      if (mc.hitResult != null)
+        state.addProperty("graftDistance", mc.hitResult.getLocation().distanceTo(mc.player.getEyePosition()));
+      state.add("graftHand", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(hand)));
+      state.add("graftTarget", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(p.target)));
+      state.add("graftDonor", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(p.donor)));
+      state.addProperty("graftItem", String.valueOf(ComponentWork.find(hand)));
+      state.addProperty("graftSeed", ComponentWork.recovered(hand).getLongOr("Seed", -1L));
+      state.addProperty("graftActions", ComponentWork.state(hand).getIntOr("Actions", 0));
+      state.addProperty("graftQuality", ArtifactQuality.score(hand));
+    }
     if (be.kind() == WorkshopKind.BELL) {
+      if (!p.target.isEmpty()) {
+        var model = new ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(model, p.target, ItemDisplayContext.FIXED, mc.level, null, 0);
+        var seat = BellRenderer.Seat.of(p.target, model);
+        state.addProperty("bellSeat", seat.name());
+        if (seat != BellRenderer.Seat.ORIGINAL) {
+          double angle = Math.toRadians(40);
+          state.addProperty("bellBottom", seat.y + 16 * CinderstampSeat.generatedEdge(model) * Math.cos(angle)
+              - .5 * Math.sin(angle));
+        }
+      }
       state.addProperty("bellFrozen", mc.level.tickRateManager().isFrozen());
       state.addProperty("bellFacing", be.front().name());
       state.addProperty("bellDuration", p.duration);
@@ -725,6 +845,12 @@ final class WorkshopVisualQa {
       state.addProperty("shopSwings", swings);
       state.addProperty("shopFrozen", mc.level.tickRateManager().isFrozen());
       var part = p.target.isEmpty() ? hand : p.target;
+      if (be.kind() == WorkshopKind.INFLUENCE) {
+        state.addProperty("realmItem", BuiltInRegistries.ITEM.getKey(part.getItem()).getPath());
+        state.addProperty("realmCount", part.getCount());
+        state.addProperty("realmLift", WorkshopRenderer.offeringLift(be));
+        state.add("realmRolls", ARCHIVE_JSON.toJsonTree(ArtifactModifiers.read(part)));
+      }
       state.addProperty("shopInfluence", ComponentInfluences.current(part).name());
       state.addProperty("shopActions", ComponentWork.state(part).getIntOr("Actions", 0));
       if (bank != null && mc.level.getBlockEntity(bank) instanceof AncientAnvilBlockEntity anvil) {
@@ -784,11 +910,11 @@ final class WorkshopVisualQa {
       state.addProperty("shopPick", block.getType() + " " + block.getBlockPos().subtract(at).toShortString());
     boolean aimed = false;
     if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-        && (hit.getBlockPos().equals(aim) || be.kind() == WorkshopKind.BELL)) {
-      // The bell controls span several cells, including two eye heights at the Witness Stone.
+        && (hit.getBlockPos().equals(aim) || be.kind() == WorkshopKind.BELL || be.kind() == WorkshopKind.GRAFTING)) {
+      // Standalone controls span several cells. Check the block the crosshair actually hit.
       var control = WorkshopTests.aimedControl(be, hit);
       state.addProperty("shopControl", control.name());
-      aimed = be.kind() != WorkshopKind.BELL || control != WorkshopPort.FRAME;
+      aimed = (be.kind() != WorkshopKind.BELL && be.kind() != WorkshopKind.GRAFTING) || control != WorkshopPort.FRAME;
     }
     state.addProperty("shopClear", mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS);
     state.addProperty("shopHit", aimed);
@@ -820,7 +946,7 @@ final class WorkshopVisualQa {
     if (!held.isEmpty()) state.addProperty("shopHandGrade", held.getFirst().scaling().name());
     state.addProperty("shopConnector", mc.player.getMainHandItem().is(ForgedFittings.item(3)));
     var rolls = ArtifactModifiers.read(p.target);
-    if (be.kind() == WorkshopKind.TRANSFER) {
+    if (be.kind() == WorkshopKind.TRANSFER || be.kind() == WorkshopKind.GRAFTING) {
       var hand = mc.player.getMainHandItem();
       state.addProperty("shopTargetCount", p.target.getCount());
       state.addProperty("shopDonorCount", p.donor.getCount());

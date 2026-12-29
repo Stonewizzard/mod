@@ -1,5 +1,6 @@
 """Opt-in Creaking Heart Bell route. Use native clicks for placement and each Survival operation."""
 import json
+import os
 import subprocess
 import time
 
@@ -58,21 +59,25 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     key('F1')
     mark('parts')
     clips = {}
-    for slot, angle in enumerate(('front', 'side'), 1):
+    contact = os.environ.get('BELL_CONTACT') == '1'
+    angles = ['front', 'side'] + (['tip', 'bridge'] if contact else [])
+    for slot, angle in enumerate(angles, 1):
         key(slot)
         mark('stump', shopControl='TARGET', bellHandRolls=2, shopTarget=False)
         if slot == 1:
             capture('bell-stump-hud')
         use()
-        expect(shopHandEmpty=True, bellTargetRolls=2, shopPhase=0)
+        seat = 'BRIDGE' if angle == 'bridge' else 'TIP'
+        loaded = expect(shopHandEmpty=True, bellTargetRolls=2, shopPhase=0, bellSeat=seat)
+        surface = 6.54 if seat == 'BRIDGE' else 6.1
+        assert abs(loaded['bellBottom'] - surface) < .0001, loaded
         if slot == 1:
             capture('bell-loaded-hud')
         mark('stone', shopControl='PULL', shopSneak=False)
         use()
         if slot == 1:
             capture('bell-preview-hud', .5)
-        # Pause world simulation just for the camera move. Confirm with the actual
-        # crouched player, then run continuously from tick 168 until idle.
+        # Confirm with the crouched player, then frame the shot before the clock starts.
         mark('hold', bellFrozen=True, shopPhase=0, bellTargetRolls=2)
         process('xdotool', 'keydown', 'Shift_L')
         try:
@@ -83,25 +88,39 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             process('xdotool', 'keyup', 'Shift_L')
         expect(shopSneak=False)
         key('F1')
-        mark(angle, bellFrozen=True, shopTicks=168)
-        capture('bell-' + angle + '-loaded', .8)
-        name = 'bell-live-' + angle
-        with record_clip(qa, name, fps=24):
-            wave = qa / 'bell.wav'
-            offset = wave.stat().st_size if wave.is_file() else 0
-            time.sleep(.5)
-            mark('resume', bellFrozen=False, shopPhase=5)
-            for ticks, label in ((140, 'lift'), (108, 'strike'), (90, 'return')):
-                wait_for(lambda s: s.get('shopPhase') == 5 and s.get('shopTicks', 168) <= ticks, label)
-                capture('bell-' + angle + '-' + label, 0)
-            expect(shopPhase=0, shopTicks=0, shopTarget=True, bellTargetRolls=1)
-            capture('bell-' + angle + '-settled', .8)
+        if angle in ('tip', 'bridge'):
+            prefix = 'bell-' + angle + '-'
+            for view in ('trim', 'rail', 'origin'):
+                mark(view, bellFrozen=True, shopTicks=168, bellSeat=seat)
+                capture(prefix + view, .75)
+            # Use vanilla /tick step for the rise. Both full-length clips run at normal speed.
+            for ticks, label in ((135, 'start'), (132, 'rise'), (129, 'clear')):
+                mark(label, bellFrozen=True, shopPhase=5, bellSeat=seat)
+                # Running stations sync on even game ticks, so the client can trail by one.
+                wait_for(lambda s: s.get('shopTicks') in (ticks, ticks + 1), prefix + label)
+                capture(prefix + label, .35)
+            mark('resume', bellFrozen=False, shopPhase=5, shopTps=20)
+            expect(shopPhase=0, shopTicks=0, bellTargetRolls=1, bellSeat=seat)
+        else:
+            mark(angle, bellFrozen=True, shopTicks=168)
+            capture('bell-' + angle + '-loaded', .8)
+            name = 'bell-live-' + angle
+            with record_clip(qa, name, fps=24):
+                wave = qa / 'bell.wav'
+                offset = wave.stat().st_size if wave.is_file() else 0
+                time.sleep(.5)
+                mark('resume', bellFrozen=False, shopPhase=5)
+                for ticks, label in ((140, 'lift'), (108, 'strike'), (90, 'return')):
+                    wait_for(lambda s: s.get('shopPhase') == 5 and s.get('shopTicks', 168) <= ticks, label)
+                    capture('bell-' + angle + '-' + label, 0)
+                expect(shopPhase=0, shopTicks=0, shopTarget=True, bellTargetRolls=1, bellSeat=seat)
+                capture('bell-' + angle + '-settled', .8)
+            clips[name] = finish_clip(qa, name, offset)
         key('F1')
         mark('stump', shopControl='TARGET', shopHandEmpty=True)
         use()
         expect(shopTarget=False, bellHandRolls=1)
         capture('bell-retrieved-' + angle, .35)
-        clips[name] = finish_clip(qa, name, offset)
-    result = {'pass': True, 'scope': 'bell', 'ticks': 168, 'clips': clips}
+    result = {'pass': True, 'scope': 'bell', 'ticks': 168, 'clips': clips, 'angles': angles}
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('BELL_NATIVE_PASS', result, flush=True)

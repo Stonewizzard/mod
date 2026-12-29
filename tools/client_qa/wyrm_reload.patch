@@ -19,5 +19,5 @@
 +          && mc.level.getBlockEntity(at) == null);
 +      state.addProperty("wyrmFrozen", mc.level.tickRateManager().isFrozen());
 +    }
-     if ("bell_place".equals(scene) && mc.player != null) {
-       state.addProperty("bellPlacement", mc.hitResult instanceof BlockHitResult hit
+     if ("graft_place".equals(scene) && mc.player != null) {
+       state.addProperty("graftPlacement", mc.hitResult instanceof BlockHitResult hit

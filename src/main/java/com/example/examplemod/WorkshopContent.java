@@ -8,11 +8,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -29,6 +31,12 @@ public final class WorkshopContent {
           Component.literal("Creative only • Sneak + use to cycle layouts"),
           Component.literal("Use in air to check the design and size"),
           Component.literal("Place at the front center on clear ground")))));
+  static final DeferredItem<Item> TEST_COMPONENT = ExampleMod.ITEMS.registerSimpleItem(
+      "universal_test_component", p -> p.stacksTo(1)
+          .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+          .component(DataComponents.LORE, new ItemLore(List.of(
+              Component.literal("Creative only • Use on an empty workshop"),
+              Component.literal("Plays one cycle without using materials or XP")))));
   static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
       "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).dynamicShape().randomTicks());
   static final DeferredBlock<WorkshopFitting> INTAKE = fitting("runic_intake");
@@ -47,13 +55,14 @@ public final class WorkshopContent {
     return block;
   }
 
-  private static ItemLore bellLore() {
+  private static ItemLore standaloneLore(WorkshopKind kind) {
+    String prefix = "tooltip.examplemod." + kind.id + ".";
     return new ItemLore(List.of(
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.size"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.place"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.load"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.preview"),
-        Component.translatable("tooltip.examplemod.creaking_heart_bell.confirm")));
+        Component.translatable(prefix + "size"),
+        Component.translatable(prefix + "place"),
+        Component.translatable(prefix + "load"),
+        Component.translatable(prefix + "preview"),
+        Component.translatable(prefix + "confirm")));
   }
 
   static {
@@ -61,13 +70,13 @@ public final class WorkshopContent {
     ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem("runic_sluice", SLUICE));
     for (var kind : WorkshopKind.values()) {
       var rune = ExampleMod.BLOCKS.registerBlock(kind.id, p -> new WorkshopBlock(kind, p), p -> {
-        if (kind == WorkshopKind.BELL) p.noLootTable();
+        if (kind.standalone()) p.noLootTable();
         return material(p).dynamicShape().lightLevel(s -> s.getValue(WorkshopBlock.FORMED) ? 8 : 0);
       });
       RUNES.put(kind, rune);
-      if (kind == WorkshopKind.BELL) {
-        ITEMS.add(ExampleMod.ITEMS.registerItem(kind.id, p -> new WorkshopBuilderItem.Bell(rune.get(), p),
-            p -> p.useBlockDescriptionPrefix().stacksTo(1).component(DataComponents.LORE, bellLore())));
+      if (kind.standalone()) {
+        ITEMS.add(ExampleMod.ITEMS.registerItem(kind.id, p -> new WorkshopBuilderItem.Standalone(rune.get(), p),
+            p -> p.useBlockDescriptionPrefix().stacksTo(1).component(DataComponents.LORE, standaloneLore(kind))));
       } else {
         ITEMS.add(ExampleMod.ITEMS.registerSimpleBlockItem(kind.id, rune));
       }
@@ -84,7 +93,9 @@ public final class WorkshopContent {
       ExampleMod.ENTITIES.registerEntityType("spindle_cocoon", SpindleCocoon::new, MobCategory.MISC,
           b -> b.sized(.88F, .47F).noSave().noSummon().noLootTable().fireImmune().noUpdateInterval());
 
-  static void register() {}
+  static void register() {
+    NeoForge.EVENT_BUS.addListener(WorkshopFrameBlock::beforeBreak);
+  }
 
   private WorkshopContent() {}
 }

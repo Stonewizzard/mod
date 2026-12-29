@@ -151,6 +151,11 @@ public class ExampleMod {
             .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
 
     // Keep the public tab ID stable for existing worlds and modpack integrations.
+    private static ItemStack reviewPart(ItemStack part, String name) {
+        part.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.literal("Review - " + name));
+        return part;
+    }
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.examplemod")) //The language key for the title of your CreativeModeTab
             .withTabsBefore(CreativeModeTabs.COMBAT)
@@ -193,6 +198,11 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
+                output.accept(WorkshopContent.TEST_COMPONENT.get());
+                // Private playtest samples. The anonymous temporary preview still grants no items.
+                output.accept(reviewPart(GraftingTests.target(), "Engine Recipient (Right)"));
+                output.accept(reviewPart(StrengthViseTests.donor(), "Engine Donor (Left)"));
+                output.accept(reviewPart(CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_LEFT), "Archive Choices"));
                 WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.addPublicStations(output);

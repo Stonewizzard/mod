@@ -106,7 +106,7 @@ public final class WorkshopArray {
       return "Need " + price + " XP • " + link.status(player);
     p.target = result;
     if (p.cocoon) be.clearShell();
-    pulse(be, player.level());
+    pulse(be, player.level(), p);
     String status = "Restored " + wear + " durability • Spent " + price + " XP";
     if (result.getDamageValue() == 0) status += " • Fully repaired";
     if (SpindlePose.appliesTo(be.kind(), be.layout(), be.design()))
@@ -151,7 +151,7 @@ public final class WorkshopArray {
       var point = from.lerp(center.add(0, .7, 0), i / 8.0);
       level.sendParticles(ParticleTypes.HAPPY_VILLAGER, point.x, point.y, point.z, 1, .03, .03, .03, 0);
     }
-    pulse(be, level);
+    pulse(be, level, be.process());
     return "Banked " + amount + " XP • " + link.status(player);
   }
 
@@ -167,14 +167,13 @@ public final class WorkshopArray {
   /** A paid loom repair can migrate with only its original 24 ticks left.
    * Play the matching tail of the Hollow's motion without changing the saved deadline. */
   public static int motionDuration(WorkshopBlockEntity be) {
-    var p = be.process();
+    var p = be.motion();
     if (p.duration == PULSE && p.phase == 2 && SpindlePose.appliesTo(be.kind(), be.layout(), be.design()))
       return SpindlePose.DURATION;
     return p.duration;
   }
 
-  private static void pulse(WorkshopBlockEntity be, ServerLevel level) {
-    var p = be.process();
+  static void pulse(WorkshopBlockEntity be, ServerLevel level, WorkshopProcess p) {
     p.phase = action(be.layout());
     p.duration = p.ticks = SpindlePose.appliesTo(be.kind(), be.layout(), be.design())
         ? SpindlePose.DURATION : PULSE;
@@ -184,10 +183,12 @@ public final class WorkshopArray {
 
   /** Payment and effect already settled at activation. Only the pulse and cooldown remain. */
   public static boolean tick(WorkshopBlockEntity be, ServerLevel level) {
-    var p = be.process();
+    var p = be.motion();
     if (p.ticks <= 0) return false;
     if (--p.ticks == 0) {
-      if (p.phase == 2 && !p.target.isEmpty() && SpindlePose.appliesTo(be.kind(), be.layout(), be.design())) {
+      // Only a real repair leaves a collectible cocoon.
+      if (p == be.process() && p.phase == 2 && !p.target.isEmpty()
+          && SpindlePose.appliesTo(be.kind(), be.layout(), be.design())) {
         p.cocoon = true;
         be.restoreShell(level);
       }

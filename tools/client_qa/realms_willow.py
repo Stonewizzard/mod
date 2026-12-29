@@ -39,8 +39,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             mark('resume', shopFrozen=False, shopPhase=phase)
             # Allow for the polling interval and the time to present the native frame.
             for tick in ((2, 10, 17) if willow else (14, 30, 39)):
-                wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', duration) <= duration - tick,
-                         shot + ' tick ' + str(tick))
+                frame = wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', duration) <= duration - tick,
+                                 shot + ' tick ' + str(tick))
+                if not willow:
+                    assert all(frame.get(k) == v for k, v in result.items()), (shot, tick, frame)
                 capture(f'{shot}-t{tick}', 0)
             expect(shopPhase=0, shopTicks=0, **result)
             capture(shot + '-settled', .75)
@@ -102,44 +104,57 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         (qa / 'result.json').write_text(json.dumps({'pass': True, **result}, indent=2))
         print('ARRAY_SWAP_PASS', result, flush=True)
         return
-    mark('realms', shopKind='INFLUENCE', shopLayout=0, shopDesign=0)
+    seat = os.environ.get('REALM_SEAT') == '1'
+    mark('realm-seat' if seat else 'realms', shopKind='INFLUENCE', shopLayout=0, shopDesign=0)
+    angles = ('level', 'level', 'reach', 'reach') if seat else ('front', 'detail')
     realms = [('nether', 'LEFT'), ('end', 'RIGHT')]
     for choice, (realm, button) in enumerate(realms):
-        for slot, angle in enumerate(('front', 'detail'), 1 + 2 * choice):
+        for slot, angle in enumerate(angles, 1 + len(angles) * choice):
+            bridge = seat and slot % 2 == 0
+            shot = f'{realm}-{angle}'
+            if seat:
+                shot += '-bridge' if bridge else '-tip'
+            check_button = angle in ('front', 'level')
+            part = dict(realmItem='pickaxe_head_bridge' if bridge else 'pickaxe_left_tip', realmCount=1, shopXP=0)
             mark('target', shopHit=True, shopTarget=False)
             key(slot)
-            expect(shopInfluence='NONE', shopActions=0, shopHandEmpty=False)
+            start = expect(shopInfluence='NONE', shopActions=0, shopHandEmpty=False, realmLift=0, **part)
             if slot == 1:
                 capture('realms-placement-hud', 1.25)
             use()
-            expect(shopTarget=True, shopHandEmpty=True, shopChoice=0)
+            loaded = dict(shopTarget=True, shopHandEmpty=True, realmLift=.591946, **part)
+            fresh = dict(shopInfluence='NONE', shopActions=0, realmRolls=start['realmRolls'], **loaded)
+            expect(shopChoice=0, **fresh)
             mark(realm, shopControl=button, shopSneak=False)
             use()
-            expect(shopChoice=choice, shopPhase=0, shopInfluence='NONE')
-            if angle == 'front':
-                capture(realm + '-preview-hud', .5)
+            expect(shopChoice=choice, shopPhase=0, **fresh)
+            label = shot if seat else realm
+            if check_button:
+                capture(label + '-preview-hud', .5)
             process('xdotool', 'keydown', 'Shift_L')
             try:
                 expect(shopSneak=True)
                 time.sleep(.2)
-                if angle == 'front':
+                if check_button:
                     opposite, other = realms[1 - choice]
                     mark(opposite, shopControl=other, shopSneak=True)
-                    rejected(realm + '-wrong-button', shopChoice=choice, shopInfluence='NONE', shopActions=0)
+                    rejected(label + '-wrong-button', shopChoice=choice, **fresh)
                 # Re-aim at crouching eye height before confirming the original preview.
                 mark(realm, shopControl=button, shopSneak=True)
                 mark('hold', shopFrozen=True, shopPhase=0, shopControl=button)
                 use()
-                expect(shopPhase=5, shopTicks=50, shopChoice=choice, shopInfluence=realm.upper(), shopActions=1)
+                committed = expect(shopPhase=5, shopTicks=50, shopChoice=choice,
+                                   shopInfluence=realm.upper(), shopActions=1, **loaded)
             finally:
                 process('xdotool', 'keyup', 'Shift_L')
             expect(shopSneak=False)
             key('F1')
             mark(angle, shopFrozen=True, shopTicks=50)
-            record(realm + '-' + angle, shopTarget=True, shopInfluence=realm.upper(), shopActions=1)
+            result = dict(shopInfluence=realm.upper(), shopActions=1, realmRolls=committed['realmRolls'])
+            record(shot, **loaded, **result)
             mark('target', shopHit=True, shopHandEmpty=True)
             use()
-            expect(shopTarget=False, shopHandEmpty=False, shopInfluence=realm.upper(), shopActions=1)
+            expect(shopTarget=False, shopHandEmpty=False, realmLift=0, **part, **result)
 
     mark('willow', shopKind='ARRAY', shopLayout=2, shopDesign=0, shopBank=0)
     mark('lantern-front', shopHit=True)

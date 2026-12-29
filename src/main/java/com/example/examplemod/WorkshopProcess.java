@@ -1,10 +1,12 @@
 package com.example.examplemod;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,6 +32,51 @@ public final class WorkshopProcess {
 
   public WorkshopProcess(WorkshopKind kind) {
     this.kind = kind;
+  }
+
+  // Display stacks live only in the temporary cycle sent to renderers.
+  static WorkshopProcess demonstration(WorkshopBlockEntity be, ServerLevel level, WorkshopPort port) {
+    var p = new WorkshopProcess(be.kind());
+    if (be.kind() == WorkshopKind.ARRAY) {
+      if (be.layout() % 2 == 1) p.target = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      p.cocoon = be.plan().spindle() && port == WorkshopPort.PULL;
+      WorkshopArray.pulse(be, level, p);
+    } else if (be.kind() == WorkshopKind.FOUNDRY) {
+      p.target = new ItemStack(AncientAnvilContent.INGOT.get());
+      p.donor = new ItemStack(Items.COPPER_INGOT);
+      p.hot = new ItemStack(Items.LAVA_BUCKET);
+      p.cold = new ItemStack(Items.WATER_BUCKET);
+      p.heat = p.chill = 1;
+      p.beginMelt();
+    } else if (be.kind() == WorkshopKind.STILL && port == WorkshopPort.DONOR) {
+      p.donor = CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_BRIDGE);
+      p.start(DISTILL, 80);
+    } else {
+      boolean bridge = be.kind() == WorkshopKind.BELL && port == WorkshopPort.PULL
+          || be.kind() == WorkshopKind.INFLUENCE && port == WorkshopPort.RIGHT;
+      p.target = CreativeAncientParts.sample(bridge ? ArtifactProfile.Find.PICKAXE_BRIDGE
+          : ArtifactProfile.Find.PICKAXE_LEFT);
+      if (be.kind() == WorkshopKind.STILL) {
+        p.resetSelection();
+        p.fluid = CAPACITY;
+        p.start(INFUSE, 60);
+      } else {
+        if (be.kind() == WorkshopKind.GRAFTING || be.kind() == WorkshopKind.TRANSFER)
+          p.donor = CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_BRIDGE);
+        // The temple paints the moving stain only on an already corrupted offering.
+        if (be.kind() == WorkshopKind.SCULK)
+          ComponentWork.apply(ComponentStationKind.CORRUPTOR, p.target, 0, RandomSource.create(0L));
+        p.choice = switch (be.kind()) {
+          case GRAFTING -> 8;
+          case BELL -> 16;
+          case UNVEILER -> port == WorkshopPort.SELECT ? 9 : 0;
+          case INFLUENCE -> port == WorkshopPort.RIGHT ? 1 : 0;
+          default -> 0;
+        };
+        p.start(TREAT, be.kind() == WorkshopKind.BELL ? BELL_TICKS : 50);
+      }
+    }
+    return p;
   }
 
   public static String offeringHint(boolean creative) {
@@ -80,7 +127,8 @@ public final class WorkshopProcess {
         ? "Wait for the bell to settle" : "Working • Wait for the chime";
     var held = player.getItemInHand(hand);
     if (port == WorkshopPort.TARGET) return seat(player, hand, false, builderControls);
-    if (port == WorkshopPort.DONOR && (kind == WorkshopKind.STILL || kind == WorkshopKind.TRANSFER)) {
+    if (port == WorkshopPort.DONOR && (kind == WorkshopKind.STILL || kind == WorkshopKind.TRANSFER
+        || kind == WorkshopKind.GRAFTING)) {
       if (kind == WorkshopKind.STILL && !donor.isEmpty() && held.isEmpty())
         return distill(player, hand);
       return seat(player, hand, true, builderControls);
@@ -91,7 +139,7 @@ public final class WorkshopProcess {
       if (target.isEmpty()) return "Place a recovered component on the stump";
       if (port != WorkshopPort.PULL) return describe(builderControls);
     }
-    if (target.isEmpty()) return "Place a recovered component on the work surface";
+    if (target.isEmpty()) return describe(builderControls);
     boolean realm = kind == WorkshopKind.INFLUENCE && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT);
     if (!realm && port != WorkshopPort.SELECT && port != WorkshopPort.PULL) return describe(builderControls);
     if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())
@@ -124,12 +172,13 @@ public final class WorkshopProcess {
     if (!player.isShiftKeyDown()) {
       arm(player, port);
       if (realm) return action.hint() + " • Sneak + tap this button to confirm";
-      return action.hint() + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind == WorkshopKind.BELL
+      return selection(options, action, builderControls) + (kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH || kind.standalone()
           || builderControls && (kind == WorkshopKind.TRANSFER || kind == WorkshopKind.UNVEILER)
           ? " • Sneak + use to confirm" : " • Sneak + pull to confirm");
     }
     if (!approved(player, port)) {
       if (kind == WorkshopKind.BELL) return "Stand and tap the Witness Stone to review first";
+      if (kind == WorkshopKind.GRAFTING) return "Stand and tap the right key to review first";
       if (realm || builderControls && (kind == WorkshopKind.UNVEILER || kind == WorkshopKind.TRANSFER))
         return "Use this control standing to review before confirming";
       return kind == WorkshopKind.SCULK || kind == WorkshopKind.BATH
@@ -148,6 +197,8 @@ public final class WorkshopProcess {
       ComponentWork.apply(action.station(), target, action.code() % 8, player.getRandom());
     }
     start(TREAT, kind == WorkshopKind.BELL ? BELL_TICKS : 50);
+    if (kind == WorkshopKind.GRAFTING)
+      return WorkshopTreatments.label(ArtifactModifiers.read(donor).get(choice - 8));
     return action.hint();
   }
 
@@ -181,24 +232,50 @@ public final class WorkshopProcess {
     choice = options.isEmpty() ? 0 : options.getFirst().code();
   }
 
+  void restoreChoice(int saved) {
+    // A 6.2.1 Forge can finish a confirmed extraction, but cannot offer one again.
+    if (kind == WorkshopKind.TRANSFER && phase == IDLE && saved >= 8 && saved < 16) resetSelection();
+    else choice = saved;
+  }
+
+  // Saved codes identify source slots, including ineligible gaps. Count only
+  // available choices, keeping the Archive's reveals and locks separate.
+  private String selection(List<WorkshopTreatments.Action> options, WorkshopTreatments.Action selected,
+                           boolean builderControls) {
+    if (kind != WorkshopKind.GRAFTING && !(kind == WorkshopKind.UNVEILER && builderControls))
+      return selected.hint();
+    int position = 0, count = 0;
+    for (var option : options) {
+      if (option.station() != selected.station()) continue;
+      count++;
+      if (option.code() == selected.code()) position = count;
+    }
+    return count > 1 ? position + "/" + count + "  " + selected.hint() : selected.hint();
+  }
+
   private String describe(boolean builderControls) {
-    var option = WorkshopTreatments.selected(WorkshopTreatments.options(kind, target, donor), choice);
-    if (option != null) return option.hint() + switch (kind) {
+    var options = WorkshopTreatments.options(kind, target, donor);
+    var option = WorkshopTreatments.selected(options, choice);
+    if (option != null) return selection(options, option, builderControls) + switch (kind) {
+      case GRAFTING -> options.size() > 1 ? " • Left cycles, right reviews" : " • Right key reviews";
       case BELL -> " • Review at the Witness Stone";
       case BATH -> builderControls ? " • Tap the right copper button to review" : " • Tap the right bank to review";
       case INFLUENCE -> builderControls ? " • Choose Nether or End below" : " • Pull to review";
       case TRANSFER -> builderControls ? " • Tap the center key to review" : " • Pull to review";
-      case UNVEILER -> builderControls ? " • Tap the stamp to review" : " • Pull to review";
+      case UNVEILER -> builderControls ? " • Tap stamp to review" : " • Pull to review";
       case SCULK -> " • Use right control to review";
       default -> " • Pull to review";
     };
-    if (target.isEmpty()) return "Place a recovered component on the work surface";
+    if (target.isEmpty()) return kind == WorkshopKind.GRAFTING
+        ? "Place the recipient on the right rails" : "Place a recovered component on the work surface";
     return switch (kind) {
+      case GRAFTING -> donor.isEmpty() ? "Place a revealed, unlocked donor on the left rails"
+          : "No compatible modifier or free slot";
       case BELL -> "No unlocked roll to annul";
       case BATH -> "Already at maximum quality";
       case UNVEILER -> "No eligible ancient choice or unlocked modifier";
-      case TRANSFER -> donor.isEmpty() ? "Add a donor to transfer a modifier"
-          : "Need a stronger shared roll or a compatible free slot";
+      case TRANSFER -> donor.isEmpty() ? "Add a donor to upgrade a shared roll"
+          : "Need a stronger shared roll • Use the Grafting Engine for extraction";
       case STILL -> "Need a revealed, unlocked modifier below S";
       case INFLUENCE -> "Cannot apply a new influence to this piece";
       default -> "No eligible operation";
@@ -364,7 +441,9 @@ public final class WorkshopProcess {
     } else if (kind == WorkshopKind.STILL && phase == INFUSE) {
       int cost = infusionCost();
       if (cost <= fluid && WorkshopTreatments.infuse(target, choice)) fluid -= cost;
-    } else if (kind == WorkshopKind.TRANSFER && phase == TREAT && !donor.isEmpty()) {
+    } else if (phase == TREAT && !donor.isEmpty() && (kind == WorkshopKind.TRANSFER
+        || kind == WorkshopKind.GRAFTING && choice >= 8 && choice < 16)) {
+      // Saved Forge jobs still own their original 8–15 extraction codes.
       if (WorkshopTreatments.transfer(target, donor, choice)) donor = ItemStack.EMPTY;
     }
     start(IDLE, 0);

@@ -18,7 +18,7 @@ The hanging map shows a river crossing and a trail to a red X. The smaller islan
 
 ## 05A · Cinderstamp
 
-The hanging grip and its projecting arm are gone. Use the two rows of studs to cycle the available transfers. Tap the illuminated center key to preview. With an empty donor intake, the key turns red for **random annulment**. Confirming removes one unlocked modifier permanently.
+The hanging grip and its projecting arm are gone. Use the two rows of studs to choose a shared modifier to upgrade. Use the [Grafting Engine](workshop-plans.md#grafting-engine) to add a new modifier. Tap the illuminated center key to preview. With an empty donor intake, the key turns red for **random annulment**. Confirming removes one unlocked modifier permanently.
 
 | Open work area | Center key under the cursor |
 | --- | --- |

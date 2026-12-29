@@ -61,9 +61,9 @@ public final class BellModel {
   }
 
   public static void build(BellMotion pose, WorkshopGeometry grove, WorkshopGeometry pivot,
-      WorkshopGeometry casting, WorkshopGeometry tongue) {
+      WorkshopGeometry casting, WorkshopGeometry tongue, boolean propped) {
     BellGrove.build(grove, pose.time());
-    BellRune.draw(grove, pose.time() - IMPACT);
+    BellRune.draw(grove, pose.time() - IMPACT, propped);
     new BellModel(pivot, false, 0, 0, 0, 0).axle();
     moving(pose, casting, tongue, false);
   }
