@@ -427,7 +427,9 @@ public final class ClientVisualQa {
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
                             var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;
-                            server.execute(()->FittingVisualQa.command(server.getPlayerList().getPlayer(uuid),action,slot));
+                            var finish=command.has("finish")?command.get("finish").getAsString():"";
+                            boolean cave=command.has("cave")&&command.get("cave").getAsBoolean();
+                            server.execute(()->FittingVisualQa.command(server.getPlayerList().getPlayer(uuid),action,slot,finish,cave));
                         }
                         case "smithing_fixture","smithing_aim","smithing_overview","smithing_storage_aim"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;

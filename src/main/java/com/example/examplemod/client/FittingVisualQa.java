@@ -9,28 +9,30 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Disposable test inventory and camera positions. OS clicks place, strike and collect every piece. */
 final class FittingVisualQa {
   // Select known cosmetics for this disposable visual fixture only.
-  private static final long LEFT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_LEFT, "molten_fissure", 64071L);
-  private static final long RIGHT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_RIGHT, "ice_shard", 82133L);
+  private static final long LEFT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_LEFT, "examplemod:molten_fissure", 64071L);
+  private static final long RIGHT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_RIGHT, "examplemod:ice_shard", 82133L);
 
-  private static long findSeed(ArtifactProfile.Find find, String finish, long start) {
-    String id = "examplemod:" + finish;
+  private static long findSeed(ArtifactProfile.Find find, String id, long start) {
     if (!PickaxeFinishes.designs(find).contains(id)) id = "examplemod:bronze";
     for (long seed = start; seed < start + 100000; seed++)
       if (PickaxeFinishes.choose(find, seed).equals(id)) return seed;
     throw new IllegalStateException("Missing fixture art " + id);
   }
   private static volatile BlockPos core;
+  private static volatile BlockPos galleryOrigin;
 
   private static ItemStack leftTip() {
     var crust = SpecimenVolume.Crust.BADLANDS;
@@ -63,8 +65,8 @@ final class FittingVisualQa {
   }
 
   /** A separate, labelled inspection fixture. No forced art in the Survival fitting route. */
-  private static void gallery(ServerPlayer player) {
-    var origin = player.blockPosition().above(7);
+  private static void gallery(ServerPlayer player, AnvilSlot socket, String target, boolean cave) {
+    var origin = player.blockPosition().above(10);
     var world = player.level();
     for (int x = -6; x <= 6; x++) {
       for (int y = -3; y <= 5; y++) {
@@ -72,12 +74,22 @@ final class FittingVisualQa {
         world.setBlock(origin.offset(x, y, -4), Blocks.QUARTZ_BLOCK.defaultBlockState(), 3);
       }
     }
-    world.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
+    for (int z = -3; z <= 3; z++)
+      world.setBlock(origin.offset(0, -1, z), Blocks.STONE.defaultBlockState(), 3);
+    if (cave) {
+      // A closed deepslate chamber under one soul lantern. Let ordinary block light do the work.
+      for (int x = -5; x <= 5; x++)
+        for (int y = -1; y <= 4; y++)
+          for (int z = -4; z <= 4; z++)
+            if (Math.abs(x) == 5 || Math.abs(z) == 4 || y == -1 || y == 4)
+              world.setBlock(origin.offset(x, y, z), Blocks.COBBLED_DEEPSLATE.defaultBlockState(), 3);
+      world.setBlock(origin.offset(-2, 0, -2), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+    }
     var left = leftTip();
     var right = rightTip();
     var pieces = new java.util.ArrayList<ItemStack>();
     for (var find : CreativePickaxeParts.FINDS) {
-      var seed = findSeed(find, "bronze", 87L);
+      var seed = findSeed(find, "examplemod:bronze", 87L);
       pieces.add(ArchaeologyContent.reward(new ExcavationStudy(
           new ArtifactProfile(seed, 1, ArtifactProfile.Matrix.SHALE, find))));
     }
@@ -92,20 +104,49 @@ final class FittingVisualQa {
     inventory.setItem(5, ArtifactQuality.assemble(pieces));
     pieces.set(2, right);
     inventory.setItem(6, PickaxeRefit.assemble(world.registryAccess(), pieces));
+    // One candidate at a time beside the same stock and two-tip controls.
+    int extra = switch (socket) {
+      case WEST_INNER -> 0;
+      case EAST_INNER -> 2;
+      case SOUTH_OUTER -> 4;
+      case SOUTH_INNER -> 3;
+      default -> 1;
+    };
+    var find = CreativePickaxeParts.FINDS.get(extra);
+    var id = target.isEmpty() ? PickaxeFinishes.designs(find).getLast() : target;
+    if (!id.equals("examplemod:bronze")) {
+      var seed = findSeed(find, id, 87L);
+      var part = ArchaeologyContent.reward(new ExcavationStudy(
+          new ArtifactProfile(seed, 1, ArtifactProfile.Matrix.SHALE, find)));
+      pieces.set(extra, part);
+      inventory.setItem(7, part);
+      inventory.setItem(8, PickaxeRefit.assemble(world.registryAccess(), pieces));
+      // A final adjacent frame applies both hardware changes to the same pair of tips.
+      var bridge = ArtifactProfile.Find.PICKAXE_BRIDGE;
+      if (extra == 4 && PickaxeFinishes.designs(bridge).size() > 1) {
+        var bridgeSeed = findSeed(bridge, PickaxeFinishes.designs(bridge).getLast(), 121L);
+        pieces.set(1, ArchaeologyContent.reward(new ExcavationStudy(
+            new ArtifactProfile(bridgeSeed, 1, ArtifactProfile.Matrix.SHALE, bridge))));
+        inventory.setItem(5, PickaxeRefit.assemble(world.registryAccess(), pieces));
+      }
+    }
     player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_INGOT));
     player.setGameMode(GameType.SURVIVAL);
     player.inventoryMenu.broadcastChanges();
+    galleryOrigin = origin.immutable();
     player.connection.teleport(origin.getX() + .5, origin.getY(), origin.getZ() + .5, 0, 0);
   }
 
-  static void command(ServerPlayer player, String action, AnvilSlot slot) {
+  static void command(ServerPlayer player, String action, AnvilSlot slot, String finish, boolean cave) {
     if (action.equals("fitting_gallery")) {
-      gallery(player);
+      gallery(player, slot, finish, cave);
       return;
     }
     if (action.equals("fitting_fixture")) {
+      galleryOrigin = null;
       var level = player.level();
-      core = player.blockPosition().above(5);
+      // The previous gallery walls must clear the third-person camera path.
+      core = player.blockPosition().above(9);
       for (int x = -7; x <= 7; x++)
         for (int z = -7; z <= 7; z++)
           level.setBlock(core.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
@@ -165,6 +206,25 @@ final class FittingVisualQa {
   }
 
   static void observe(Minecraft mc, JsonObject state) {
+    if (galleryOrigin != null && mc.player != null && mc.level != null) {
+      var hand = mc.player.getMainHandItem();
+      var model = hand.getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
+          net.minecraft.world.item.component.CustomModelData.EMPTY);
+      var art = new com.google.gson.JsonArray();
+      for (var id : model.strings()) art.add(id);
+      state.add("galleryArt", art);
+      if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof ItemFrame frame) {
+        var mounted = new com.google.gson.JsonArray();
+        var display = frame.getItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA,
+            net.minecraft.world.item.component.CustomModelData.EMPTY);
+        for (var id : display.strings()) mounted.add(id);
+        state.add("frameArt", mounted);
+      }
+      var eyes = mc.player.blockPosition().above();
+      state.addProperty("gallerySky", mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, eyes));
+      state.addProperty("galleryLight", mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, eyes));
+      return;
+    }
     if (core == null || mc.player == null || mc.level == null
         || !(mc.level.getBlockEntity(core) instanceof AncientAnvilBlockEntity be)) return;
     var held = mc.player.getMainHandItem();
