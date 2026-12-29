@@ -448,15 +448,20 @@ def run():
         import legacy_tips
         return legacy_tips.run(QA, process, command, expect, capture, wait_for,
                                controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
-    if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review'):
+    if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review','reef-controls'):
         import reef
         scope=os.environ['CLIENT_QA_SCOPE']
         if scope!='reef-recovery':
             reef.run(QA, process, native_chat_command, command, expect, capture)
             if scope=='reef':return
             (QA/'result.json').replace(QA/'reef-gallery.json')
-        return reef.recover(QA, process, native_chat_command, command, expect, capture, wait_for,
-                            in_game=scope=='reef-review')
+        reef.recover(QA, process, native_chat_command, command, expect, capture, wait_for,
+                     in_game=scope!='reef-recovery')
+        if scope=='reef-controls':
+            import legacy_tips
+            (QA/'result.json').replace(QA/'reef-recovery.json')
+            legacy_tips.run(QA, process, command, expect, capture, wait_for, controls=True, in_game=True)
+        return
     if os.environ.get('CLIENT_QA_SCOPE')=='large_geodes':
         import large_geodes
         return large_geodes.run(QA, process, native_chat_command, command, expect, capture)

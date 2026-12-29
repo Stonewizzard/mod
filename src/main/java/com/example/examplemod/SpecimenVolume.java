@@ -431,7 +431,7 @@ public final class SpecimenVolume {
 
   public Material material(int i) {
     if (i < 0 || i >= limit() || removed.get(i)) return Material.AIR;
-    if (physical != null) return physical.material(i);
+    if (physical != null) return physical.material(i, layerActive());
     if (layerActive() && i < limit() && layers.index(i) >= 0) return Material.ROCK;
     if (i >= CELLS) return Material.AIR;
     var material = layout.cells()[i];

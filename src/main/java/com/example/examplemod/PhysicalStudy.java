@@ -46,7 +46,8 @@ final class PhysicalStudy {
 
     int color(int i, int stage, BitSet removed) {
       int n = labels[i];
-      return n < 0 ? -1 : n == 0 ? reef.color(i, stage, removed) : sites[n - 1].tip.color(i);
+      if (n < 0 && stage < 0) return -1;
+      return n <= 0 ? reef.color(i, stage, removed) : sites[n - 1].tip.color(i);
     }
 
     int surface(int i, double x, double y, double z) {
@@ -200,10 +201,11 @@ final class PhysicalStudy {
     return count;
   }
 
-  Material material(int i) {
+  Material material(int i, boolean locked) {
     int label = layout.labels[i];
     if (label > 0) return claimed(label - 1) ? Material.AIR : Material.BRONZE;
-    if (label < 0) return Material.DUST;
+    // The outer crust seals the sand. A shallow tip must not leak an unusable brush target.
+    if (label < 0) return locked ? Material.ROCK : Material.DUST;
     return layout.cover.get(i) ? Material.ROCK : Material.AIR;
   }
 

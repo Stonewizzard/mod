@@ -186,11 +186,12 @@ final class SpecimenVisualQa {
           inv.setItem(0, RegionalStudies.reef(3));
           inv.setItem(1, new ItemStack(Items.BRUSH));
         } else for (int n = 1; n <= 3; n++) inv.setItem(n - 1, RegionalStudies.reef(n));
-        inv.setItem(3, new ItemStack(Items.IRON_INGOT));
+        inv.setItem(3, new ItemStack(recovery ? Items.BRUSH : Items.IRON_INGOT));
         inv.setItem(4, new ItemStack(Items.BRUSH));
         inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
         inv.setItem(6, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
-        inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
+        if (recovery) inv.setItem(7, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+        else inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
       } else {
         inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
         inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
@@ -230,8 +231,9 @@ final class SpecimenVisualQa {
       int i = step.cell();
       side = step.side();
       slot = switch (step.tool()) {
-        case BRUSH -> p.getInventory().getItem(4).isEmpty() ? 2 : 5;
-        case DRILL -> 6;
+        case BRUSH -> !p.getInventory().getItem(4).isEmpty() ? 5
+            : !p.getInventory().getItem(1).isEmpty() ? 2 : 4;
+        case DRILL -> p.getInventory().getItem(5).isEmpty() ? 8 : 6;
         case HAMMER -> 7;
         case NONE -> index == 0 ? 9 : 3;
         default -> throw new IllegalStateException("Unsupported recovery tool");

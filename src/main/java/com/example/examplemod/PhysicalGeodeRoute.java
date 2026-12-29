@@ -31,7 +31,10 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
       return null;
     }
     if (v.ready(find)) return lift(v, find);
-    // Find the shortest straight, unobstructed approach to an unbrushed grain.
+    // Bore first, then sweep the broadest patch. Alternating between a drill and a brush at
+    // each newly visible ray would waste most of each brush's normal four-pixel radius.
+    PhysicalGeodeRoute sweep = null;
+    int largest = 0;
     for (int i = 0; i < v.limit(); i++) {
       if (v.material(i) != Material.DUST || v.physical.layout.owner(i) != find) continue;
       int shortest = Integer.MAX_VALUE;
@@ -56,7 +59,29 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
           best = new PhysicalGeodeRoute(surface, direction, tool);
         }
       }
-      if (best != null) return best;
+      if (best == null) continue;
+      if (best.tool != Tool.BRUSH) return best;
+      int grains = v.preview(best.cell, best.side, Tool.BRUSH).cells().cardinality();
+      if (grains > largest) {
+        sweep = best;
+        largest = grains;
+      }
+    }
+    return sweep;
+  }
+
+  /** Give the broad face a real sight line. A narrow shaft can reach a tip yet hide its edges. */
+  private static PhysicalGeodeRoute clearView(SpecimenVolume v, int find, Direction d) {
+    for (int i = 0; i < v.limit(); i++) {
+      if (v.findAt(i) != find || v.material(v.adjacent(i, d)).relic()) continue;
+      for (var offset : Direction.values()) {
+        if (offset == d) continue;
+        int start = offset == d.getOpposite() ? i : v.adjacent(i, offset);
+        int outer = OUTSIDE;
+        for (int j = v.adjacent(start, d); j >= 0; j = v.adjacent(j, d))
+          if (v.material(j) != Material.AIR) outer = j;
+        if (v.material(outer) == Material.ROCK) return new PhysicalGeodeRoute(outer, d, Tool.DRILL);
+      }
     }
     return null;
   }
@@ -64,6 +89,14 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
   private static PhysicalGeodeRoute lift(SpecimenVolume v, int find) {
     int maximum = 0;
     var center = v.physical.layout.transform(find);
+    double nx = Math.abs(Math.sin(center.yaw()) * Math.sin(center.tilt()));
+    double ny = Math.abs(Math.cos(center.tilt()));
+    double nz = Math.abs(Math.cos(center.yaw()) * Math.sin(center.tilt()));
+    var broad = ny >= Math.max(nx, nz) ? UP : nx > nz
+        ? center.x() < v.width() * .5 ? Direction.WEST : Direction.EAST
+        : center.z() < v.width() * .5 ? Direction.NORTH : Direction.SOUTH;
+    var clear = clearView(v, find, broad);
+    if (clear != null) return clear;
     PhysicalGeodeRoute result = null;
     for (var d : APPROACH) {
       int count = 0, chosen = OUTSIDE;
@@ -78,6 +111,7 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
           chosen = i;
         }
       }
+      if (d == broad && count > 0) return new PhysicalGeodeRoute(chosen, d, Tool.NONE);
       if (count > maximum) {
         maximum = count;
         result = new PhysicalGeodeRoute(chosen, d, Tool.NONE);

@@ -3,7 +3,7 @@ import json
 import time
 
 
-def run(qa, process, command, expect, capture, wait_for, controls):
+def run(qa, process, command, expect, capture, wait_for, controls, in_game=False):
     def key(k):
         process('xdotool', 'key', str(k))
 
@@ -12,8 +12,9 @@ def run(qa, process, command, expect, capture, wait_for, controls):
         capture('legacy-' + name, 1.5)
         key('F1')
 
-    key('Escape')
-    expect(screen='InGame')
+    if not in_game:
+        key('Escape')
+        expect(screen='InGame')
     command('sizes_legacy_bronze' if controls else 'sizes_legacy')
     rows = []
     for slot in range(1, 7):

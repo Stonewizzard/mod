@@ -53,13 +53,14 @@ final class PhysicalGeodeTests {
           var sizes = new int[v.findCount()];
           for (int i = 0; i < v.limit(); i++) {
             check(h, v.material(i) == restored.material(i), "Stable world geometry on reload");
+            check(h, v.material(i) != Material.DUST, "Locked deposits keep their outer crust");
             int n = v.findAt(i);
             if (n < 0) continue;
             sizes[n]++;
             for (var side : Direction.values()) {
               int j = v.adjacent(i, side);
-              check(h, v.material(j) == Material.DUST || v.material(j) == Material.AIR
-                  || v.findAt(j) == n, "No contact with foreign finds");
+              check(h, v.material(j) == Material.AIR || v.physical.layout.owner(j) == n,
+                  "No contact with foreign finds");
             }
           }
           for (int size : sizes)
@@ -177,7 +178,21 @@ final class PhysicalGeodeTests {
       count++;
     }
     check(h, v.ready(n) && v.score(n) == (chip ? 96 : 100), "Independent condition for find " + n);
-    return new Route(v, count);
+    // The native camera route may uncover a wider view before the pickup. That must never
+    // change a find's score or require another contact with the sand.
+    while (count < 600) {
+      var pick = PhysicalGeodeRoute.next(v, n, false);
+      check(h, pick != null, "A visible face for the free tip");
+      if (pick.tool() == Tool.NONE) {
+        check(h, v.findAt(pick.cell()) == n && v.visibleFrom(pick.cell(), pick.side())
+            && v.score(n) == (chip ? 96 : 100), "The claim ray reaches only the intended tip");
+        return new Route(v, count);
+      }
+      check(h, pick.tool() == Tool.DRILL, "Only drill ordinary stone to widen the sight line");
+      v = stroke(h, v, pick.cell(), pick.side(), pick.tool());
+      count++;
+    }
+    throw h.assertionException("Unbounded recovery camera route");
   }
 
   private static SpecimenBlockEntity place(GameTestHelper h, BlockPos origin, ItemStack stack) {
