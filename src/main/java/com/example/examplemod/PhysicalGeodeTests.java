@@ -40,7 +40,6 @@ final class PhysicalGeodeTests {
     for (int span = 1; span <= 3; span++) {
       var orientations = new HashSet<Double>();
       var depths = new HashSet<Integer>();
-      var lobes = new HashSet<Integer>();
       for (int seed = -17; seed <= 17; seed++) {
         var original = GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), span);
         var v = PhysicalStudy.fresh(original);
@@ -51,7 +50,6 @@ final class PhysicalGeodeTests {
         var pose = v.physical.layout.transform(0);
         orientations.add(pose.yaw());
         depths.add((int) pose.y());
-        lobes.add(pose.x() < 24 ? 0 : 1);
         var copy = original.copy();
         SpecimenBlockEntity.write(copy, v);
         var restored = SpecimenBlockEntity.read(copy);
@@ -85,9 +83,11 @@ final class PhysicalGeodeTests {
           check(h, ready.volume.ready(0) && ready.volume.score(0) == 100, "Safe top-and-side route");
         }
       }
-      check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4 && lobes.size() == 2),
-          "Continuous angles, depth variation and both lobe assignments");
+      check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4),
+          "Continuous angles and depth variation");
     }
+    reefPositions(h);
+    savedReef(h);
     // These casts had a diagonally detached endpoint with the bronze, molten and ice masks.
     for (int span = 2; span <= 3; span++)
       for (long seed : new long[] {2412337373564146681L, 4258656665907226133L,
@@ -107,6 +107,60 @@ final class PhysicalGeodeTests {
     for (int first = 0; first < 2; first++) recover(h, origin, first, false);
     MoonstoneTests.run(h);
     recover(h, origin, 0, true);
+  }
+
+  private static void reefPositions(GameTestHelper h) {
+    var seeds = new java.util.SplittableRandom(0x747269616C39616EL);
+    int regions = 0;
+    Long sameHalf = null;
+    for (int trial = 0; trial < 96; trial++) {
+      // Also exercise a seed that exhausted the second search with the molten tip.
+      long seed = trial == 0 ? 8374L : seeds.nextLong();
+      var v = PhysicalStudy.fresh(GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), 3));
+      check(h, v != null && v.findCount() == 2, "Always fit both tips, even on retry");
+      var layout = v.physical.layout;
+      var a = layout.transform(0);
+      var b = layout.transform(1);
+      if ((a.x() < 24) == (b.x() < 24)) sameHalf = seed;
+      for (int n = 0; n < 2; n++) {
+        var p = layout.transform(n);
+        regions |= 1 << ((int) p.x() / SIZE + 3 * ((int) p.z() / SIZE));
+        var sand = v.physical.sand(n);
+        check(h, !sand.isEmpty(), "Both finds require brushing");
+        for (int i = sand.nextSetBit(0); i >= 0; i = sand.nextSetBit(i + 1))
+          for (var d : Direction.values()) {
+            int j = v.adjacent(i, d);
+            check(h, j >= 0 && layout.bed.rock.get(j) && layout.bed.group(j) == 0,
+                "Sand stays inside ordinary stone after the shell opens");
+          }
+      }
+      independentAccess(h, v);
+    }
+    check(h, (regions & 0b101010101) == 0b101010101 && sameHalf != null,
+        "Reach all four corners and the center without requiring opposite halves");
+    replay(h, sameHalf);
+  }
+
+  private static void savedReef(GameTestHelper h) {
+    // Bronze pair from the previous playtest. Recomputing from the seed would move both tips.
+    var item = GeodeItem.sized(RegionalStudies.layered(7325782519364972894L, LayeredGeode.REEF.recipe), 3);
+    var old = new BuriedTip.Transform[] {
+        new BuriedTip.Transform(35.68973047496649, 10.639113514554227, 17.27893728156418,
+            .6723650673442213, 2.602817939993204, 6.039142804212196),
+        new BuriedTip.Transform(14.456442657501174, 13.724720879035116, 22.960930529064882,
+            5.3788851481222, .031584076634878736, 5.407136143833125)
+    };
+    SpecimenBlockEntity.write(item, PhysicalStudy.fresh(item));
+    var root = item.get(DataComponents.CUSTOM_DATA).copyTag();
+    var finds = root.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getListOrEmpty("Finds");
+    for (int n = 0; n < 2; n++) finds.getCompoundOrEmpty(n).put("Transform", old[n].save());
+    item.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+    var restored = SpecimenBlockEntity.read(item);
+    for (int n = 0; n < 2; n++)
+      check(h, restored.physical != null && restored.physical.layout.transform(n).equals(old[n]),
+          "Saved placement takes precedence over the new search");
+    SpecimenBlockEntity.write(item, restored);
+    identical(h, restored, SpecimenBlockEntity.read(item));
   }
 
   /** Count a blade through the faces in the final world grid, independently of pose fitting. */

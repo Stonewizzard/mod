@@ -76,10 +76,20 @@ final class PhysicalStudy {
   }
 
   static SpecimenVolume fresh(ItemStack original) {
-    var profile = ArtifactProfile.read(original);
     int span = GeodeItem.span(original);
     var bed = PhysicalFormation.fromSeal(original.get(DataComponents.CUSTOM_DATA).copyTag(), span);
     if (bed == null) return null;
+    if (span == 3 && bed instanceof ReefFormation) {
+      var spread = generate(original, bed, true);
+      if (spread != null) return spread;
+      // If a dense silhouette exhausts the search, retry the whole pair in separate lobes.
+      // Never carry the first find's labels into the fallback.
+    }
+    return generate(original, bed, false);
+  }
+
+  private static SpecimenVolume generate(ItemStack original, PhysicalFormation bed, boolean spread) {
+    var profile = ArtifactProfile.read(original);
     var layout = new Layout(bed);
     var progress = new Progress[layout.sites.length];
     boolean swap = new java.util.Random(profile.seed() ^ 0x516796024b777fa5L).nextBoolean();
@@ -90,7 +100,11 @@ final class PhysicalStudy {
       // the sole source of the spatial pose in a physical study.
       var seal = n == 0 ? original.copyWithCount(1)
           : SpecimenTip.sample(id, profile.rarity(), Crust.BADLANDS, Pose.FLAT, find);
-      var tip = BuriedTip.place(layout.bed, TipArtwork.forSample(seal), swap ? 1 - n : n, id, layout.labels);
+      var art = TipArtwork.forSample(seal);
+      var previous = n == 0 ? null : layout.sites[0].tip;
+      var tip = spread
+          ? BuriedTip.acrossReef(bed, art, id, layout.labels, previous)
+          : BuriedTip.place(bed, art, swap ? 1 - n : n, id, layout.labels, previous);
       if (tip == null) return null;
       layout.add(n, seal, tip);
       progress[n] = new Progress(100, 0, false);

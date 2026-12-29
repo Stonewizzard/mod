@@ -10,6 +10,8 @@ import net.minecraft.core.Direction;
  * cell() and step() address the fixed-scale mineral patterns used by regional challenges.
  */
 public final class SpecimenVolume {
+  static final int BRUSH_RADIUS = 4;
+
   public enum Crust {
     STANDARD,
     BADLANDS
@@ -671,7 +673,7 @@ public final class SpecimenVolume {
       }
       // Follow exposed grains around a curved edge. Never sweep through solid stone.
       boolean hammer = tool == Tool.HAMMER;
-      int radius = tool == Tool.BRUSH ? 4 : 1;
+      int radius = tool == Tool.BRUSH ? BRUSH_RADIUS : 1;
       for (int dx = -radius; dx <= radius; dx++)
         for (int dy = -radius; dy <= radius; dy++)
           for (int dz = -radius; dz <= radius; dz++) {
