@@ -3,6 +3,7 @@ package com.example.examplemod;
 import static com.example.examplemod.SpecimenVolume.Pose;
 
 import java.util.Arrays;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -15,9 +16,28 @@ final class LegacyTipProjection {
   private static final String BRONZE = "examplemod:bronze";
   static final LegacyTipProjection NONE = new LegacyTipProjection(new int[0][]);
   private final int[][] bands;
+  private final int[] rim;
 
   private LegacyTipProjection(int[][] bands) {
     this.bands = bands;
+    rim = new int[bands.length];
+    // A broad face has the artist's outline. Extruding individual outline
+    // texels across the side produces bright and dark ribs on the spine.
+    // Sample the local body instead, with one cached material tint per slice.
+    var samples = new long[3 * TipArtwork.SIZE];
+    for (int col = 0; col < bands.length; col++) {
+      int n = 0;
+      for (int c = Math.max(0, col - 1); c <= Math.min(bands.length - 1, col + 1); c++) {
+        var band = bands[c];
+        for (int i = 1; i < band.length - 1; i++) {
+          int rgb = band[i];
+          int luma = 3 * (rgb >> 16) + 6 * ((rgb >> 8) & 255) + (rgb & 255);
+          samples[n++] = ((long) luma << 24) | rgb;
+        }
+      }
+      Arrays.sort(samples, 0, n);
+      rim[col] = n == 0 ? bands[col][0] : (int) samples[(n - 1) / 2] & 0xffffff;
+    }
   }
 
   static String finish(ItemStack sample) {
@@ -54,18 +74,25 @@ final class LegacyTipProjection {
   }
 
   int color(Pose pose, double x, double y, double z) {
+    return color(pose, null, x, y, z);
+  }
+
+  int color(Pose pose, Direction face, double x, double y, double z) {
     if (this == NONE || pose == Pose.CORE) return -1;
+    var normal = pose == Pose.FLAT ? Direction.Axis.Y : Direction.Axis.Z;
+    boolean side = face != null && face.getAxis() != normal;
     return switch (pose) {
-      case FLAT -> sample(false, x - 3, z - 2);
-      case UPRIGHT -> sample(false, 11 - y, 14 - x);
-      case DIAGONAL -> sample(true, x - 2, 6 - y);
+      case FLAT -> sample(false, side, x - 3, z - 2);
+      case UPRIGHT -> sample(false, side, 11 - y, 14 - x);
+      case DIAGONAL -> sample(true, side, x - 2, 6 - y);
       default -> -1;
     };
   }
 
-  private int sample(boolean arch, double u, double v) {
+  private int sample(boolean arch, boolean side, double u, double v) {
     int width = arch ? 12 : 11;
     int col = Math.clamp((int) Math.floor(u * bands.length / width), 0, bands.length - 1);
+    if (side) return rim[col];
     double fraction = SpecimenTipShape.profileDepth(arch, u, v);
     int[] band = bands[col];
     return band[Math.clamp((int) Math.floor(fraction * band.length), 0, band.length - 1)];

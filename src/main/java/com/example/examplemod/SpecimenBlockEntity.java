@@ -49,7 +49,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (!volume.material(cell).relic() || !volume.exposed(cell, face)) return -1;
     if (volume.physical != null) return volume.embeddedColor(cell, x, y, z);
     if (legacyArt == null) legacyArt = LegacyTipProjection.forSample(sample, volume.pose());
-    return legacyArt.color(volume.pose(), x, y, z);
+    return legacyArt.color(volume.pose(), face, x, y, z);
   }
 
   private int strokes;

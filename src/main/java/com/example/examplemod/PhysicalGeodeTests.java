@@ -224,6 +224,10 @@ final class PhysicalGeodeTests {
     }
   }
 
+  private static int luminance(int rgb) {
+    return 54 * (rgb >> 16 & 255) + 183 * (rgb >> 8 & 255) + 19 * (rgb & 255);
+  }
+
   private static void rim(GameTestHelper h, TipArtwork art) {
     var palette = new HashSet<Integer>();
     for (int y = 0; y < TipArtwork.SIZE; y++)
@@ -239,7 +243,13 @@ final class PhysicalGeodeTests {
         int c = TipRim.sample(art, x, y);
         if (c < 0) continue;
         check(h, palette.contains(c), "No invented color at the edge of the cast");
-        if ((art.argb(x, y) >>> 24) == 0) padding++;
+        if ((art.argb(x, y) >>> 24) != 0) continue;
+        padding++;
+        // A directly adjacent dark contour must not sit inside a brighter projected ledge.
+        for (int neighbor : new int[] {art.argb(x + 1, y), art.argb(x - 1, y),
+            art.argb(x, y + 1), art.argb(x, y - 1)})
+          if ((neighbor >>> 24) != 0)
+            check(h, luminance(c) <= luminance(neighbor), "False highlight beyond the blade contour");
       }
     check(h, padding > 0, "The invisible fringe must use a real edge material");
   }
@@ -327,14 +337,30 @@ final class PhysicalGeodeTests {
         }
       var original = SpecimenBlockEntity.read(sample);
       var seen = new HashSet<Integer>();
+      boolean edgeDiffers = false;
       for (int i = 0; i < CELLS; i++) {
         if (!saved.material(i).relic()) continue;
         check(h, saved.material(i) == original.material(i), "Sealed art does not move legacy cells");
         int color = projection.color(pose, x(i) + .5, y(i) + .5, z(i) + .5);
         check(h, palette.contains(color), "Every cast cell maps to an opaque native texel");
+        var normal = pose == Pose.FLAT ? Direction.Axis.Y : Direction.Axis.Z;
+        for (var face : Direction.values()) {
+          int projected = projection.color(pose, face, x(i) + .5, y(i) + .5, z(i) + .5);
+          if (face.getAxis() == normal)
+            check(h, color == projected, "Preserve the exact broad face of the saved blade");
+          else {
+            edgeDiffers |= projected != color;
+            check(h, palette.contains(projected), "Use an authored side color");
+            double u = pose == Pose.UPRIGHT ? x(i) + 1 : x(i) + .5;
+            double v = pose == Pose.DIAGONAL ? y(i) + 1 : y(i) + .5;
+            double w = pose == Pose.FLAT ? z(i) + 1 : z(i) + .5;
+            check(h, projection.color(pose, face, u, v, w) == projected,
+                "No alternating outline ribs across one edge slice");
+          }
+        }
         seen.add(color);
       }
-      check(h, seen.size() >= 4 && projection.color(Pose.CORE, 8, 8, 8) == -1,
+      check(h, edgeDiffers && seen.size() >= 4 && projection.color(Pose.CORE, 8, 8, 8) == -1,
           "All poses retain blade contrast without touching cores");
     }
   }
