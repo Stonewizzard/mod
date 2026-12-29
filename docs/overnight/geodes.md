@@ -73,3 +73,24 @@ All 20 required Minecraft field tests passed at `888c6255` in 3m17 using the Jav
 The inverse transform still projects each exposed face onto the same 3×3 samples. Where a sample falls outside the native cutout, it now borrows an existing color from the nearest supported edge. A five-texel cross just inside that edge selects the middle brightness. This prevents a one-pixel glint or dark keyline from filling a whole stepped face. Thin teeth keep a local source pixel. Direct art, occupancy, angles, contacts, masks and strokes are unchanged.
 
 The stand-alone probe used the provisional molten and ice RGBA masks from Appearances across 96 paired orientations. All 228,750 direct samples in 485,874 projected points retained their source RGB. On transparent fallback samples, the count of dark ice outlines went from 107,829 to 19,044. Isolated tan molten highlights went from 8,858 to 1,408. See `rim/first.log` in scratch. A new GameTest checks that the rim colors come from each actual source palette. Native mixed art review and this field rerun are pending.
+
+### 08:24 UTC • Both actual pickups
+
+The Java 25 Xvfb run at `c0602ecf` passed `CLIENT_QA_SCOPE=reef-controls`. The native Survival gallery placed three fresh Reefs at widths 16, 32 and 48. The Massive brush hit 36690 and removed all 867 previewed cells. A separate fresh Massive study went through the complete camera-assisted recovery route.
+
+| Stage | Brush | Drill | Hammer | Result |
+| --- | ---: | ---: | ---: | --- |
+| Open and recover the left tip | 30 | 59 | 9 | 6,334 cells removed. Seed `8985310925719123310` paid 96 after one deliberate chip. |
+| Pack, replace and recover the right tip | 21 | 73 | 0 | 8,609 cells removed in total. Seed `1939281671332770179` paid 100 and the bed disappeared. |
+
+The player used vanilla mouse input. The test chose targets with knowledge of the layout and moved the camera. All 192 strokes matched a separate Java replay on tool, find, cell, side, preview size, cumulative cuts and both scores. The left claim survived sneak packing and replacement. The two held-item frames show both rewards in the hotbar after the second claim. Six pre-exposed bronze v1 controls also passed. Archive `native-c0602ecf` has the unedited video, 35 PNGs, associated states and ledgers. The four asset checks passed on all 126 sprites.
+
+The renderer is still under review. On the separate combined client, projecting a bright interior midtone beyond a dark outline produced a second apparent edge on ice and jade. A darker contour trial is isolated in scratch for comparison at the same angle. No original sprite has been changed.
+
+### A single connected blade
+
+With a continuous rotation a pixel at the point of a tip can occasionally land touching the cast at only a corner or an edge. A check of 2,048 bronze, molten and ice tips found 11 examples, each involving one detached cell. Freshly sealed studies now try another rigid pose if a flood fill cannot reach every artifact cell across shared faces. This is a placement check only. No source pixel is erased, no saved transform is repositioned, and each stored mask still loads with its original hit addresses.
+
+The same 2,048-tip sweep found zero detached cells after the change. The five representative seeds in the field tests cover both sizes where it occurred. New tests verify that the retry stays deterministic across a second placement and a save/load. See `route/examples.log` and `solid/retest.log` in scratch.
+
+An independent Java probe also used nine exact 32×32 masks from the artist's provisional `preview-tusk-r7` set. These checks do not add or approve any new item art. It tested all 18 left/right combinations on Massive and all six lefts on each smaller size. The 3,840 layouts held 6,144 connected tips. The check found 1,266,119 independent sand paths. Both earlier native seeds ran in each order for each pairing, for 72 simulated routes. The first claim left the other site's sand untouched in every route and scores were always 96 and 100. The 195–260 strokes per route included 39–63 brush strokes, 141–195 drill strokes and nine hammer strikes. The planner knows the layout. These are assisted counts with tag and loading stand-ins. See `solid/fits.log`.

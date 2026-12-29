@@ -101,7 +101,7 @@ final class BuriedTip {
           random.nextDouble(Math.TAU), random.nextDouble(shallow ? .08 : w == 16 ? .62 : Math.PI),
           random.nextDouble(Math.TAU));
       var tip = raster(reef, art, pose, occupied);
-      if (tip != null) return tip;
+      if (tip != null && tip.connected(reef.grid)) return tip;
     }
     // Constructive fit for a dense 28px silhouette. Counter the yaw with a near-aligned roll
     // while retaining a continuous tilt and offset. The same margin test still applies.
@@ -110,7 +110,28 @@ final class BuriedTip {
     var last = new Transform(x + random.nextDouble(-.02, .02), w == 16 ? 3.1 : w == 32 ? 6 : 9,
         w / 2. + random.nextDouble(-.02, .02), yaw, random.nextDouble(.01),
         Math.TAU - yaw + random.nextDouble(.095, .105));
-    return raster(reef, art, last, occupied);
+    var tip = raster(reef, art, last, occupied);
+    return tip != null && tip.connected(reef.grid) ? tip : null;
+  }
+
+  /** A free tip must be one solid piece. A rotated pixel can occasionally touch the rest
+   * only by an edge or corner. Retry only when sealing, never reposition a saved cast. */
+  private boolean connected(StudyGrid grid) {
+    var reached = new BitSet();
+    var queue = new int[colors.size()];
+    queue[0] = colors.keySet().iterator().nextInt();
+    reached.set(queue[0]);
+    int size = 1;
+    for (int head = 0; head < size; head++) {
+      int i = queue[head];
+      for (var side : SIDES) {
+        int j = grid.at(x(i) + side.getStepX(), y(i) + side.getStepY(), z(i) + side.getStepZ());
+        if (j < 0 || reached.get(j) || !colors.containsKey(j)) continue;
+        reached.set(j);
+        queue[size++] = j;
+      }
+    }
+    return size == queue.length;
   }
 
   static BuriedTip raster(ReefFormation reef, TipArtwork art, Transform p, byte[] occupied) {

@@ -43,6 +43,7 @@ final class PhysicalGeodeTests {
         var v = PhysicalStudy.fresh(original);
         check(h, v != null && v.width() == span * SIZE && v.height() == v.width()
             && v.findCount() == (span == 3 ? 2 : 1), "No missing or shrunken finds at " + span + "/" + seed);
+        connected(h, v);
         if (span == 3) independentAccess(h, v);
         var pose = v.physical.layout.transform(0);
         orientations.add(pose.yaw());
@@ -79,10 +80,46 @@ final class PhysicalGeodeTests {
       check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4 && lobes.size() == 2),
           "Continuous angles, depth variation and both lobe assignments");
     }
+    // These casts had a diagonally detached endpoint with the bronze, molten and ice masks.
+    for (int span = 2; span <= 3; span++)
+      for (long seed : new long[] {2412337373564146681L, 4258656665907226133L,
+          7545870382208281652L, -5125534125854083176L, 952527197923686429L}) {
+        var original = GeodeItem.sized(RegionalStudies.layered(seed, LayeredGeode.REEF.recipe), span);
+        var study = PhysicalStudy.fresh(original);
+        check(h, study != null, "A connected pose must fit at the original scale");
+        connected(h, study);
+        identical(h, study, PhysicalStudy.fresh(original.copy()));
+        SpecimenBlockEntity.write(original, study);
+        identical(h, study, SpecimenBlockEntity.read(original));
+      }
     replay(h, 0L); // A flat seal also matches the fallback pose used by the numeric reward overload.
     replay(h, -7357878469717541867L);
     replay(h, -8986734073740359717L);
+    replay(h, 8985310925719123310L);
     for (int first = 0; first < 2; first++) recover(h, origin, first);
+  }
+
+  /** Count a blade through the faces in the final world grid, independently of pose fitting. */
+  static void connected(GameTestHelper h, SpecimenVolume v) {
+    var cells = new BitSet();
+    for (int n = 0; n < v.findCount(); n++) {
+      for (int i = 0; i < v.limit(); i++)
+        if (v.findAt(i) == n) cells.set(i);
+      check(h, !cells.isEmpty(), "Missing artifact");
+      var queue = new java.util.ArrayDeque<Integer>();
+      queue.add(cells.nextSetBit(0));
+      cells.clear(queue.getFirst());
+      while (!queue.isEmpty()) {
+        int i = queue.remove();
+        for (var side : Direction.values()) {
+          int j = v.adjacent(i, side);
+          if (j < 0 || !cells.get(j)) continue;
+          cells.clear(j);
+          queue.add(j);
+        }
+      }
+      check(h, cells.isEmpty(), "Diagonal chip detached from the rest of the tip");
+    }
   }
 
   /** A ray may cross stone and this site's own sand. Another site's sand counts as a wall. */
