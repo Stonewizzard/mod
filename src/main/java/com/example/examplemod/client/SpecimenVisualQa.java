@@ -23,6 +23,7 @@ final class SpecimenVisualQa {
   private static volatile int slot;
   private static volatile int turn;
   private static volatile boolean recovery;
+  private static volatile boolean legacy;
   private static volatile boolean awarded;
   private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
@@ -161,7 +162,10 @@ final class SpecimenVisualQa {
   }
 
   private static void sizes(ServerPlayer p, String action) {
-    if (action.equals("sizes_setup") || action.equals("sizes_reef") || action.equals("sizes_recover")) {
+    boolean legacySetup = action.equals("sizes_legacy") || action.equals("sizes_legacy_bronze");
+    if (legacySetup || action.equals("sizes_setup") || action.equals("sizes_reef")
+        || action.equals("sizes_recover")) {
+      legacy = legacySetup;
       recovery = action.equals("sizes_recover");
       turn = 0;
       aim = OUTSIDE;
@@ -173,7 +177,11 @@ final class SpecimenVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
-      if (action.equals("sizes_reef") || recovery) {
+      if (legacy) {
+        Pose[] poses = {Pose.FLAT, Pose.UPRIGHT, Pose.DIAGONAL};
+        for (int i = 0; i < 6; i++)
+          inv.setItem(i, LegacyTipFixture.exposed(poses[i % 3], i < 3 && action.equals("sizes_legacy")));
+      } else if (action.equals("sizes_reef") || recovery) {
         if (recovery) {
           inv.setItem(0, RegionalStudies.reef(3));
           inv.setItem(1, new ItemStack(Items.BRUSH));
@@ -192,7 +200,28 @@ final class SpecimenVisualQa {
       p.inventoryMenu.broadcastChanges();
     }
     var base = Vec3.atLowerCornerOf(sizes);
-    if (action.startsWith("sizes_next")) {
+    if (legacy && action.startsWith("sizes_legacy_") && !legacySetup) {
+      if (action.equals("sizes_legacy_rows")) {
+        RegionalVisualQa.look(p, base.add(1.1, 3.6, -2.8), base.add(.5, .15, 1.4));
+      } else if (action.equals("sizes_legacy_eye")) {
+        var origin = Vec3.atLowerCornerOf(at);
+        var pose = SpecimenBlock.study(p.level(), at).volume().pose();
+        switch (pose) {
+          case FLAT -> RegionalVisualQa.look(p, origin.add(.58, 1.42, -.25),
+              origin.add(.53, .18, .35));
+          case UPRIGHT -> RegionalVisualQa.look(p, origin.add(.31, .76, -.43),
+              origin.add(.53, .47, .47));
+          case DIAGONAL -> RegionalVisualQa.look(p, origin.add(.94, .68, -.41),
+              origin.add(.47, .22, .53));
+          default -> throw new IllegalStateException("Expected exposed tip");
+        }
+      } else {
+        int n = action.charAt(action.length() - 1) - '1';
+        at = sizes.offset(2 * (n % 3 - 1), 0, 2 * (n / 3));
+        var floor = Vec3.atBottomCenterOf(at);
+        RegionalVisualQa.look(p, floor.add(0, 2.5, -.8), floor);
+      }
+    } else if (action.startsWith("sizes_next")) {
       var be = SpecimenBlock.study(p.level(), at);
       if (be == null) throw new IllegalStateException("Missing live recovery fixture");
       int index = action.endsWith("0") ? 0 : 1;
@@ -315,6 +344,8 @@ final class SpecimenVisualQa {
         state.addProperty("reefQuality", ArtifactQuality.score(held));
       }
     }
+    if (legacy && held.is(ExampleMod.SPECIMEN_ITEM.get()))
+      state.addProperty("legacyFinish", LegacyTipFixture.finish(held));
     state.addProperty("sampleHeld", held.is(ExampleMod.SPECIMEN_ITEM.get()));
     state.addProperty("sampleRole", ArchaeologyContent.role(held));
     state.addProperty("sampleReady", !mc.player.getCooldowns().isOnCooldown(held));
@@ -340,6 +371,14 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        if (legacy) {
+          state.addProperty("legacyPose", be.volume().pose().name());
+          state.addProperty("legacyComplete", be.volume().complete());
+          if (i != OUTSIDE && be.volume().material(i).relic()) {
+            var point = hit.getLocation().subtract(Vec3.atLowerCornerOf(at)).scale(SIZE);
+            state.addProperty("legacyArt", be.exposedArt(i, hit.getDirection(), point.x, point.y, point.z));
+          }
+        }
         if (i != OUTSIDE && (recovery || be.volume().risingFan(i) > 0)) {
           state.addProperty("sampleFan", be.volume().risingFan(i));
           state.addProperty("sampleFace", hit.getDirection().name());

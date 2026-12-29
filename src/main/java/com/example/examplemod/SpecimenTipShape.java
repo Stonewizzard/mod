@@ -34,6 +34,16 @@ final class SpecimenTipShape {
 
   private SpecimenTipShape() {}
 
+  /** Fraction of the visible cast from the convex cutting edge to the concave inner edge. */
+  static double profileDepth(boolean arch, double u, double v) {
+    var rows = arch ? ARCH : LEFT;
+    int col = Math.clamp((int) Math.floor(u), 0, rows[0].length() - 1);
+    int top = 0, bottom = rows.length;
+    while (top < bottom && rows[top].charAt(col) == '.') top++;
+    while (bottom > top && rows[bottom - 1].charAt(col) == '.') bottom--;
+    return (v - top) / Math.max(1, bottom - top);
+  }
+
   static Material sample(int x, int y, int z, Crust crust, Pose pose) {
     var inclusion = switch (pose) {
       case FLAT -> profile(LEFT, x - 3, z - 2, y / 2);

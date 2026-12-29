@@ -29,6 +29,7 @@ final class PhysicalGeodeTests {
   };
 
   static void run(GameTestHelper h, BlockPos origin) {
+    legacyProfiles(h);
     int previous = 0;
     for (int span = 1; span <= 3; span++) {
       var orientations = new HashSet<Double>();
@@ -74,6 +75,36 @@ final class PhysicalGeodeTests {
           "Continuous angles, depth variation and both lobe assignments");
     }
     for (int first = 0; first < 2; first++) recover(h, origin, first);
+  }
+
+  private static void legacyProfiles(GameTestHelper h) {
+    for (var pose : new Pose[] {Pose.FLAT, Pose.UPRIGHT, Pose.DIAGONAL}) {
+      var stock = LegacyTipFixture.exposed(pose, false);
+      var saved = SpecimenBlockEntity.read(stock);
+      check(h, saved.complete() && saved.physical == null && saved.pose() == pose
+          && LegacyTipProjection.forSample(stock, pose) == LegacyTipProjection.NONE,
+          "The original bronze profile must retain its original colors");
+      var sample = SpecimenTip.sample(12, 2, Crust.BADLANDS, pose);
+      var art = TipArtwork.forSample(sample);
+      var projection = LegacyTipProjection.project(art, pose == Pose.DIAGONAL, false);
+      var palette = new HashSet<Integer>();
+      for (int x = 0; x < TipArtwork.SIZE; x++)
+        for (int y = 0; y < TipArtwork.SIZE; y++) {
+          int color = art.argb(x, y);
+          if ((color >>> 24) != 0) palette.add(color & 0xffffff);
+        }
+      var original = SpecimenBlockEntity.read(sample);
+      var seen = new HashSet<Integer>();
+      for (int i = 0; i < CELLS; i++) {
+        if (!saved.material(i).relic()) continue;
+        check(h, saved.material(i) == original.material(i), "Sealed art does not move legacy cells");
+        int color = projection.color(pose, x(i) + .5, y(i) + .5, z(i) + .5);
+        check(h, palette.contains(color), "Every cast cell maps to an opaque native texel");
+        seen.add(color);
+      }
+      check(h, seen.size() >= 4 && projection.color(Pose.CORE, 8, 8, 8) == -1,
+          "All poses retain blade contrast without touching cores");
+    }
   }
 
   private record Route(SpecimenVolume volume, int strokes) {}

@@ -42,6 +42,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private ItemStack sample = ItemStack.EMPTY;
   private SpecimenVolume volume = new SpecimenVolume();
   private VoxelShape[] shapes;
+  private LegacyTipProjection legacyArt;
+
+  /** Only the exposed surface of a relic can supply a color to the block renderer. */
+  public int exposedArt(int cell, Direction face, double x, double y, double z) {
+    if (!volume.material(cell).relic() || !volume.exposed(cell, face)) return -1;
+    if (volume.physical != null) return volume.embeddedColor(cell, x, y, z);
+    if (legacyArt == null) legacyArt = LegacyTipProjection.forSample(sample, volume.pose());
+    return legacyArt.color(volume.pose(), x, y, z);
+  }
+
   private int strokes;
   private boolean unreadable;
 
@@ -344,6 +354,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   private void readStudy() {
     volume = read(sample);
+    legacyArt = null;
     shapes = null;
     var data = sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
     var saved = data.getCompoundOrEmpty(KEY);

@@ -71,7 +71,8 @@ public final class SpecimenRenderer
     return new State();
   }
 
-  private static Mesh build(SpecimenVolume volume) {
+  private static Mesh build(SpecimenBlockEntity be) {
+    var volume = be.volume();
     var rock = new ArrayList<Face>();
     var detail = new ArrayList<Face>();
     for (int i = 0; i < volume.limit(); i++) {
@@ -89,7 +90,7 @@ public final class SpecimenRenderer
           int shade = Math.min(55, walls * 15);
           if (walls > 0) color = mix(color, 0x321e21, shade);
           int fan = volume.risingFan(i);
-          var art = material.relic() ? artwork(volume, i, d, shade) : null;
+          var art = material.relic() ? artwork(be, i, d, shade) : null;
           (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan, art));
         }
     }
@@ -188,7 +189,7 @@ public final class SpecimenRenderer
     BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
     state.span = be.span();
     var volume = be.volume();
-    state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
+    state.mesh = meshes.computeIfAbsent(volume, ignored -> build(be));
     state.preview = null;
     state.tide = (be.getLevel().getGameTime() % 48 + partial) / 48f;
     state.width = volume.width();
@@ -337,12 +338,12 @@ public final class SpecimenRenderer
     return origin + (along - origin) * u + (down - origin) * v;
   }
 
-  private static int[] artwork(SpecimenVolume volume, int i, Direction face, int shade) {
+  private static int[] artwork(SpecimenBlockEntity be, int i, Direction face, int shade) {
     int corners = corners(face);
     int[] pixels = null;
     for (int t = 0; t < SAMPLES * SAMPLES; t++) {
       float u = (t % SAMPLES + .5f) / SAMPLES, v = (t / SAMPLES + .5f) / SAMPLES;
-      int color = volume.embeddedColor(i, x(i) + axis(corners, 0, u, v),
+      int color = be.exposedArt(i, face, x(i) + axis(corners, 0, u, v),
           y(i) + axis(corners, 1, u, v), z(i) + axis(corners, 2, u, v));
       if (color < 0) return null;
       if (pixels == null) pixels = new int[SAMPLES * SAMPLES];

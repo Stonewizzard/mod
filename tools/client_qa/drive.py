@@ -444,6 +444,10 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('legacy-tips','legacy-bronze'):
+        import legacy_tips
+        return legacy_tips.run(QA, process, command, expect, capture, wait_for,
+                               controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
     if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review'):
         import reef
         scope=os.environ['CLIENT_QA_SCOPE']
