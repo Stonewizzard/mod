@@ -31,6 +31,21 @@ The first source sheet came from `0a94f880`. The artist and independent coordina
 | ice_shard | Connector | Held. The snowflake symbol gave no indication of how the tool fitted together. Replace it with a collar that grips both parts. |
 | ice_shard | Handle | Held. Twin finials made this a wand. Establish a usable grip and one lower end cap. |
 
+### Native item inspection
+
+The disposable `qa-r3` client on 29 December used only stock parts plus the two revision 3 candidate tips. No other family pieces were present. A real Ingredients mouse grab placed each design and its bronze counterpart into the hotbar. The number-key shortcut resolved another left tip on the server, with one listing per component across Ingredients, Ancient Discoveries and Search. The inventory gallery below uses fixture stacks. The Survival trial uses a prepared starting inventory, anvil and camera positions. Normal clicks forge, place, strike, mine and refit the actual objects.
+
+| Piece | What held up in game | What remains to check |
+| --- | --- | --- |
+| Molten Fissure, left | The brass shoe meets the bronze and iron shoulders. Two pools remain legible on the fitted blade, with a dark interruption between them through the one-second cycle. The narrow dark point recedes against blackstone. | See the full silhouette in a frame. Inspect the partly exposed blade in a Reef study. |
+| Ice Shard, right | The small fastener survives at hotbar scale. A brief glint crosses two blue facets in 32 ticks. The single spur separates it from the stock wedge. | The far right point runs past the first-person edge at this field of view, as on the bronze tool. Check the whole edge in a frame and inside a study. |
+
+The independent reviewer also found both pieces readable in the inventory, hotbar and hands. These observations apply to the exact source pixels at `1cfa1315`. Both remain out of fresh rolls pending an embedded review.
+
+Under `/workspace/scratch/discoveries-night/appearances/qa-r3/build/client-qa/`, inspect `creative-appearance-result.json`, `result.json`, `session.mp4` and `captures/`. Start with `appearance-ingredients.png`, `appearance-pair.png`, `appearance-drop.png`, `fixture-dark-mixed.png` and `fixture-mixed-inventory.png`. The 245-second video frame is also saved as `light-mixed-from-video.png` above the test directory. A contact-sheet command overwrote that individual still. The original footage remains intact. `cycle-molten.png`, `cycle-ice.png` and `cycle-mixed.png` there show 20 consecutive native frames each.
+
+For the anvil run, compare `fitting-tool-before.png` and `fitting-tool-and-return.png` with the matching state JSON, then `appearance-refit-inventory.png`. Eight forge strikes, four assembly strikes, one mined stone and two refit strikes left one tool with its earned XP, level and wear. The rejected replacement consumed nothing. The original field tip survived, the table tip replaced the forged right and the old right returned once. The earlier gallery wall obscured the initial third-person view. A taller stage and item frames are planned for the next recording.
+
 ## How it works
 
 - Each regular part has one item identity. The public tab and Ingredients offer the same unrolled template. Mouse grabs select the cursor copy. Number keys and direct catalog drops are covered by the server. The existing Random Test templates still roll modifiers server-side. The plain entry receives neither quality nor modifiers.
@@ -67,6 +82,8 @@ With the two-tip review overlay installed in the disposable tree, run `CLIENT_QA
 - 06:20 • Two preliminary animated families at `0a94f880`. These were source studies. The first review held all ten.
 - 06:34 • Independent left and right sample recovery API at `d2b29308`, paired with `868aaf28` in the physical study branch.
 - 06:44 • The first engineering run passed the build and all 38 field and equipment GameTests, including the actual Creative packet, direct drop, old and tampered seals, native pixel colors, a mixed assembly, save codec and refit. This run used the preliminary art.
-- 06:49 • The bronze-only gate passed all four asset checks and six focused tests. The separate two-tip preview reproduced the candidate assets byte for byte. The revised field and equipment run and native inspection remain pending.
+- 06:49 • The bronze-only gate passed all four asset checks and six focused tests. The separate two-tip preview reproduced the candidate assets byte for byte. The revised field and equipment run follows below.
+- 07:00 • Both revised tips passed the native Creative and Survival routes in a disposable preview. The geode agent also fitted the two exact masks without layout failures in a separate 6,144-case geometry sweep. That sweep checks space and placement only.
+- 07:12 • The bronze-only build at `1cfa1315` passed all 38 field and equipment GameTests and the coordinator's private jar ledger check. This run exercised the restricted Creative and study pools. A separate combined preview of the two candidate tips passed all 39 field and equipment checks including both claim orders and 64 refits.
 
-Next, check the revised candidate tips in the native Creative and refitting route, deliver the two proofs to the independent reviewer and compare them against the exposed mixed-find study. Revisit the weaker piece before considering any additional designs.
+Next, inspect the two tips on the exposed study and in native item frames. Keep both candidates out of fresh draws until independent acceptance. Test the new hand-drawn antler grip and iron bridge separately alongside the same unmodified tips.
