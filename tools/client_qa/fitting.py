@@ -3,7 +3,7 @@ import json
 import time
 
 
-def run(qa, process, native_chat_command, command, expect, capture):
+def run(qa, process, native_chat_command, command, expect, capture, in_game=False):
     capture_time = 0.0
 
     def shot(*args, **kwargs):
@@ -67,6 +67,9 @@ def run(qa, process, native_chat_command, command, expect, capture):
         hold(key, 'pickaxe')
         expect(fitFieldTip=True, fitTableTip=refitted, fitIron=True,
                fitFlags='01011' if refitted else '01111')
+        if in_game:
+            expect(fitLeftArt='examplemod:molten_fissure',
+                   fitRightArt='examplemod:ice_shard' if refitted else 'examplemod:forged_iron')
         if refitted:
             expect(**earned)
         else:
@@ -87,7 +90,8 @@ def run(qa, process, native_chat_command, command, expect, capture):
             time.sleep(.4)
         return key
 
-    process('xdotool', 'key', 'Escape')
+    if not in_game:
+        process('xdotool', 'key', 'Escape')
     expect(screen='InGame')
     native_chat_command('time set noon')
     command('fitting_fixture')

@@ -76,7 +76,7 @@ def model(name):
     return {'type': 'minecraft:model', 'model': 'examplemod:item/' + name}
 
 
-def exports(original):
+def exports(original, *, preview=False):
     """Yield game paths relative to assets/examplemod and their JSON or texture data."""
     parts = dict(layers(original))
     verify(parts, original)
@@ -98,4 +98,4 @@ def exports(original):
             'parent': 'minecraft:item/generated', 'textures': {'layer0': 'examplemod:item/' + item}
         }
     from pickaxe_appearances import exports as finishes
-    yield from finishes(original, choices)
+    yield from finishes(original, choices, preview=preview)

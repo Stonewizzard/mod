@@ -422,7 +422,7 @@ public final class ClientVisualQa {
                             if(action.equals("anvil_view")){if(close)player.connection.teleport(anvilPosition.getX()+.5,anvilPosition.getY(),anvilPosition.getZ()-2.5,0,17);else player.connection.teleport(anvilPosition.getX()-1.5,anvilPosition.getY(),anvilPosition.getZ()-2.5,-34,16);}
                             });
                         }
-                        case "fitting_fixture","fitting_hand","fitting_aim"->{
+                        case "fitting_fixture","fitting_hand","fitting_aim","fitting_gallery"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();

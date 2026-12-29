@@ -206,7 +206,7 @@ public class ExampleMod {
                 WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.addPublicStations(output);
-                ReconstructionContent.pickaxeParts().forEach(output::accept);
+                ReconstructionContent.pickaxeParts().forEach(item -> output.accept(CreativePickaxeParts.plain(item)));
                 ArchaeologyContent.materials().forEach(output::accept);
                 ArchaeologyContent.tools().forEach(output::accept);
                 output.accept(ArchaeologyContent.SWORD.get());
@@ -252,7 +252,7 @@ public class ExampleMod {
                 output.accept(ReconstructionContent.SPEAR_TIP.get());
                 CreativePickaxeParts.variants().forEach(output::accept);
                 CreativeGrowthTools.variants().forEach(output::accept);
-                CreativeAncientParts.variants().forEach(output::accept);
+                CreativeAncientParts.variants().forEach(part -> output.accept(CreativePickaxeParts.display(part)));
             }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -368,7 +368,7 @@ public class ExampleMod {
             event.accept(AncientAnvilContent.CRYSTAL);
             event.accept(AncientAnvilContent.ENERGIZED_CRYSTAL);
             ArchaeologyContent.materials().forEach(event::accept);
-            ReconstructionContent.pickaxeParts().forEach(event::accept);
+            ReconstructionContent.pickaxeParts().forEach(item -> event.accept(CreativePickaxeParts.plain(item)));
         } else if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CRUNCHER_SPAWN_EGG);
             event.accept(SKULK_PARASITE_SPAWN_EGG);

@@ -6,15 +6,40 @@
     },
     {
       "id": "examplemod:molten_fissure",
-      "description": "Broken basalt plates clamp a branching seam of moving lava.",
+      "description": "A brass shoe grips dark, broken basalt with two small windows of molten rock.",
       "frametime": 5,
-      "frames": [0, 1, 2, 1]
+      "frames": [
+        0,
+        1,
+        2,
+        1
+      ]
     },
     {
       "id": "examplemod:ice_shard",
-      "description": "A crown of split glacier crystals with a sweeping white glint.",
+      "description": "A hooked ice shard with a chipped spur and riveted gunmetal socket.",
       "frametime": 4,
-      "frames": [0, 0, 0, 0, 0, 1, 2, 0]
+      "frames": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0
+      ]
     }
-  ]
+  ],
+  "editions": [
+    {}
+  ],
+  "review": {
+    "left_tip": [
+      "examplemod:molten_fissure"
+    ],
+    "right_tip": [
+      "examplemod:ice_shard"
+    ]
+  }
 }

@@ -1,0 +1,19 @@
+[
+  {
+    "pickaxe_left_tip": [
+      "examplemod:bronze"
+    ],
+    "pickaxe_head_bridge": [
+      "examplemod:bronze"
+    ],
+    "pickaxe_right_tip": [
+      "examplemod:bronze"
+    ],
+    "ancient_tool_connector": [
+      "examplemod:bronze"
+    ],
+    "ancient_tool_handle": [
+      "examplemod:bronze"
+    ]
+  }
+]

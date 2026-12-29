@@ -190,12 +190,47 @@ def select(index, fallback, cases):
             'index': index, 'cases': cases, 'fallback': fallback}
 
 
-def exports(original, choices):
+def editions(catalog, *, preview=False):
+    """The ordered eligible set is part of the seal. Older editions remain immutable."""
+    data = json.loads((SOURCE / 'catalog.json').read_text())
+    result = []
+    if preview and data.get('review'):
+        data['editions'].append(data['review'])
+    for release in data['editions']:
+        if set(release) - ITEMS.keys():
+            raise ValueError('unknown slot in release')
+        row = {}
+        for slot, item in ITEMS.items():
+            ids = [ORIGINAL, *release.get(slot, [])]
+            if len(ids) != len(set(ids)) or set(ids) - {d.id for d in catalog[slot]}:
+                raise ValueError(f'{slot}: repeated or missing eligible design')
+            row[item] = ids
+        result.append(row)
+    if not result or data['editions'][0] != {}:
+        raise ValueError('the first edition must retain the original art')
+    index = ASSETS / 'pickaxe_finish_editions.json'
+    if index.exists():
+        previous = json.loads(index.read_text())
+        if result[:len(previous)] != previous:
+            raise ValueError('published finish editions are append-only')
+    return result
+
+
+def released(catalog, versions):
+    """A held study cannot enter the pack. Withdrawn releases remain visible on old saves."""
+    result = {}
+    for slot, designs in catalog.items():
+        known = {id for release in versions for id in release[ITEMS[slot]]}
+        result[slot] = [d for d in designs if d.id in known]
+    return result
+
+
+def exports(original, choices, *, preview=False):
     catalog = read_catalog(original)
-    ids = {}
+    versions = editions(catalog, preview=preview)
+    catalog = released(catalog, versions)
     for i, (slot, designs) in enumerate(catalog.items()):
         item = ITEMS[slot]
-        ids[item] = [d.id for d in designs]
         loose, fitted = [], []
         for design in designs[1:]:
             path = f'finishes/{slot}/{design.path}'
@@ -206,19 +241,14 @@ def exports(original, choices):
         yield f'items/{item}.json', {'model': select(0, model(item), loose)}
         # Keep the existing forged mask authoritative over any stale finish string.
         choices[i]['on_false'] = select(i, choices[i]['on_false'], fitted)
-    # A sealed edition stores the number of available choices when the find was made.
-    # Appending is safe. Moving or reassigning a published slot would change old seals.
-    index = ASSETS / 'pickaxe_finishes.json'
-    if index.exists():
-        for item, previous in json.loads(index.read_text()).items():
-            if ids.get(item, [])[:len(previous)] != previous:
-                raise ValueError(f'{item}: finish IDs are append-only')
-    yield index.name, ids
+    yield 'pickaxe_finish_editions.json', versions
+    yield 'pickaxe_live_finishes.json', versions[-1]
     # Keep first-frame geometry and colour on the common side even if a resource
     # pack changes the item sprite. Each row is 32 big-endian RGBA integers.
     yield 'pickaxe_tip_pixels.json', {
-        d.id: [base64.b64encode(d.loose[0].crop((0, y, 32, y+1)).tobytes()).decode()
-               for y in range(32)] for d in catalog['left_tip']
+        slot: {d.id: [base64.b64encode(d.loose[0].crop((0, y, 32, y+1)).tobytes()).decode()
+                      for y in range(32)] for d in catalog[slot]}
+        for slot in ('left_tip', 'right_tip')
     }
     yield f'items/{TOOL}.json', {'model': {
         'type': 'minecraft:condition', 'property': 'minecraft:has_component',
@@ -257,10 +287,30 @@ def sheet(catalog, path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sheet', type=Path, default=ROOT/'build/pickaxe-finishes.png')
+    parser.add_argument('--preview-dir', type=Path,
+                        help='Write a separate review overlay for a disposable client, including held studies.')
     args = parser.parse_args()
     base = Image.open(ASSETS / f'textures/item/{TOOL}.png').convert('RGBA')
     catalog = read_catalog(base)
     sheet(catalog, args.sheet)
+    if args.preview_dir:
+        from fitting_assets import exports as fitting_exports
+        output = args.preview_dir.resolve()
+        if output.is_relative_to(ROOT / 'src') or output.exists():
+            parser.error('use a new, empty review directory outside src')
+        for name, asset in fitting_exports(base, preview=True):
+            if not (name.startswith('pickaxe_') or name.startswith('items/') or '/finishes/' in name):
+                continue
+            if name.startswith('items/forged_'):
+                continue
+            target = output / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(asset, Image.Image):
+                asset.save(target)
+            else:
+                target.write_text(json.dumps(asset, indent=2)+'\n')
+        print('Disposable QA overlay only:', output)
+    live = editions(catalog)[-1]
     for slot, designs in catalog.items():
-        print(f'{slot}: {len(designs)} including original bronze')
+        print(f'{slot}: {len(live[ITEMS[slot]])} live including original bronze, {len(designs)} authored')
     print('Review:', args.sheet)

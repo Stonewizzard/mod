@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from pickaxe_appearances import (
-    ASSETS, ITEMS, SOCKETS, TOOL, check_tile, read_art, read_catalog, verify,
+    ASSETS, ITEMS, SOCKETS, TOOL, check_tile, editions, read_art, read_catalog, released, verify,
 )
 
 
@@ -17,21 +17,28 @@ class Appearances(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.original = Image.open(ASSETS / f'textures/item/{TOOL}.png').convert('RGBA')
-        cls.parts = read_catalog(cls.original)
+        cls.candidates = read_catalog(cls.original)
+        cls.versions = editions(cls.candidates)
+        cls.parts = released(cls.candidates, cls.versions)
 
     def test_catalog_and_selectors(self):
-        ids = json.loads((ASSETS / 'pickaxe_finishes.json').read_text())
+        live = json.loads((ASSETS / 'pickaxe_live_finishes.json').read_text())
+        self.assertEqual(live, self.versions[-1])
         tool = json.loads((ASSETS / f'items/{TOOL}.json').read_text())['model']['on_true']
         self.assertEqual(len(tool['models']), 5)
         for i, (slot, item) in enumerate(ITEMS.items()):
             designs = self.parts[slot]
-            self.assertEqual(ids[item], [d.id for d in designs])
+            ids = [d.id for d in designs]
+            self.assertTrue(set(live[item]) <= set(ids))
             loose = json.loads((ASSETS / f'items/{item}.json').read_text())['model']
             fitted = tool['models'][i]
             self.assertEqual(fitted['index'], i)
             for selector, index in ((loose, 0), (fitted['on_false'], i)):
+                if len(ids) == 1:
+                    self.assertEqual(selector['type'], 'minecraft:model')
+                    continue
                 self.assertEqual(selector['index'], index)
-                self.assertEqual([c['when'] for c in selector['cases']], ids[item][1:])
+                self.assertEqual([c['when'] for c in selector['cases']], ids[1:])
                 self.assertTrue(selector['fallback']['model'].startswith('examplemod:item/'))
                 for case in selector['cases']:
                     path = case['model']['model'].split(':')[1]
@@ -40,30 +47,48 @@ class Appearances(unittest.TestCase):
 
     def test_tip_geometry_is_exact_first_frame(self):
         rows = json.loads((ASSETS / 'pickaxe_tip_pixels.json').read_text())
-        for design in self.parts['left_tip']:
-            data = b''.join(base64.b64decode(line) for line in rows[design.id])
-            self.assertEqual(data, design.loose[0].tobytes())
+        for slot in ('left_tip', 'right_tip'):
+            for design in self.parts[slot]:
+                data = b''.join(base64.b64decode(line) for line in rows[slot][design.id])
+                self.assertEqual(data, design.loose[0].tobytes())
 
     def test_alpha_and_alignment(self):
-        loose = self.parts['left_tip'][1].loose[0].copy()
+        loose = self.candidates['left_tip'][1].loose[0].copy()
         loose.putpixel((1, 1), (42, 32, 50, 150))
         with self.assertRaisesRegex(ValueError, 'alpha'):
             check_tile(loose, 'left_tip', False)
-        fitted = self.parts['handle'][1].fitted[0].copy()
-        fitted.putpixel(min(SOCKETS['handle']), (0, 0, 0, 0))
+        fitted = self.candidates['left_tip'][1].fitted[0].copy()
+        fitted.putpixel(min(SOCKETS['left_tip']), (0, 0, 0, 0))
         with self.assertRaisesRegex(ValueError, 'socket'):
-            check_tile(fitted, 'handle', True)
+            check_tile(fitted, 'left_tip', True)
 
     def test_recolours_and_repeated_layers(self):
         for attr in ('loose', 'fitted'):
-            parts = copy.deepcopy(self.parts)
+            parts = copy.deepcopy(self.candidates)
             left = parts['left_tip']
             image = getattr(left[1], attr)[0]
             recolour = Image.new('RGBA', (32, 32), 'teal')
             recolour.putalpha(image.getchannel('A'))
-            setattr(left[2], attr, [recolour])
+            duplicate = copy.deepcopy(left[1])
+            duplicate.id = 'examplemod:recolour'
+            setattr(duplicate, attr, [recolour])
+            left.append(duplicate)
             with self.assertRaisesRegex(ValueError, 'repeated silhouette'):
                 verify(parts, self.original)
+
+    def test_held_candidates_stay_out_of_pack(self):
+        hidden = copy.deepcopy(self.candidates)
+        duplicate = copy.deepcopy(hidden['left_tip'][1])
+        duplicate.id = 'examplemod:study'
+        hidden['left_tip'].append(duplicate)
+        self.assertEqual([d.id for d in released(hidden, self.versions)['left_tip']],
+                         [d.id for d in self.parts['left_tip']])
+        expected = {f'{slot}/{design.path}{suffix}' for slot, rows in self.parts.items()
+                    for design in rows[1:] for suffix in ('', '_fitted')}
+        for folder, ext in [('models/item/finishes', 'json'), ('textures/item/finishes', 'png')]:
+            root = ASSETS / folder
+            self.assertEqual({p.relative_to(root).with_suffix('').as_posix()
+                              for p in root.glob('*/*.' + ext)}, expected)
 
     def test_half_authored_pair_and_bad_palette(self):
         with TemporaryDirectory() as temp:

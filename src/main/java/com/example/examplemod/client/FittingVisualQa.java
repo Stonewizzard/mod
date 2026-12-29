@@ -19,7 +19,17 @@ import net.minecraft.world.phys.Vec3;
 
 /** Disposable test inventory and camera positions. OS clicks place, strike and collect every piece. */
 final class FittingVisualQa {
-  private static final long LEFT_SEED = 64071L, RIGHT_SEED = 82133L;
+  // Select known cosmetics for this disposable visual fixture only.
+  private static final long LEFT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_LEFT, "molten_fissure", 64071L);
+  private static final long RIGHT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_RIGHT, "ice_shard", 82133L);
+
+  private static long findSeed(ArtifactProfile.Find find, String finish, long start) {
+    String id = "examplemod:" + finish;
+    if (!PickaxeFinishes.designs(find).contains(id)) id = "examplemod:bronze";
+    for (long seed = start; seed < start + 100000; seed++)
+      if (PickaxeFinishes.choose(find, seed).equals(id)) return seed;
+    throw new IllegalStateException("Missing fixture art " + id);
+  }
   private static volatile BlockPos core;
 
   private static ItemStack leftTip() {
@@ -52,7 +62,47 @@ final class FittingVisualQa {
     return core.offset(-4, 1, 3);
   }
 
+  /** A separate, labelled inspection fixture. No forced art in the Survival fitting route. */
+  private static void gallery(ServerPlayer player) {
+    var origin = player.blockPosition().above(7);
+    var world = player.level();
+    for (int x = -6; x <= 6; x++) {
+      for (int y = -3; y <= 5; y++) {
+        world.setBlock(origin.offset(x, y, 4), Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+        world.setBlock(origin.offset(x, y, -4), Blocks.QUARTZ_BLOCK.defaultBlockState(), 3);
+      }
+    }
+    world.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
+    var left = leftTip();
+    var right = rightTip();
+    var pieces = new java.util.ArrayList<ItemStack>();
+    for (var find : CreativePickaxeParts.FINDS) {
+      var seed = findSeed(find, "bronze", 87L);
+      pieces.add(ArchaeologyContent.reward(new ExcavationStudy(
+          new ArtifactProfile(seed, 1, ArtifactProfile.Matrix.SHALE, find))));
+    }
+    var inventory = player.getInventory();
+    inventory.clearContent();
+    inventory.setItem(0, left);
+    inventory.setItem(1, right);
+    inventory.setItem(2, pieces.get(0).copy());
+    inventory.setItem(3, pieces.get(2).copy());
+    inventory.setItem(4, ArtifactQuality.assemble(pieces));
+    pieces.set(0, left);
+    inventory.setItem(5, ArtifactQuality.assemble(pieces));
+    pieces.set(2, right);
+    inventory.setItem(6, PickaxeRefit.assemble(world.registryAccess(), pieces));
+    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_INGOT));
+    player.setGameMode(GameType.SURVIVAL);
+    player.inventoryMenu.broadcastChanges();
+    player.connection.teleport(origin.getX() + .5, origin.getY(), origin.getZ() + .5, 0, 0);
+  }
+
   static void command(ServerPlayer player, String action, AnvilSlot slot) {
+    if (action.equals("fitting_gallery")) {
+      gallery(player);
+      return;
+    }
     if (action.equals("fitting_fixture")) {
       var level = player.level();
       core = player.blockPosition().above(5);
@@ -170,6 +220,8 @@ final class FittingVisualQa {
         var flags = new StringBuilder();
         for (boolean forged : model.flags()) flags.append(forged ? '1' : '0');
         state.addProperty("fitFlags", flags.toString());
+        state.addProperty("fitLeftArt", model.getString(0));
+        state.addProperty("fitRightArt", model.getString(2));
       }
       state.addProperty("fitFieldTip", parts.getCompoundOrEmpty(ids.get(0)).getLongOr("Seed", -1) == LEFT_SEED);
       state.addProperty("fitTableTip", parts.getCompoundOrEmpty(ids.get(2)).getLongOr("Seed", -1) == RIGHT_SEED);

@@ -15,7 +15,7 @@ import net.minecraft.world.item.component.CustomData;
 /** The specimen owns the discovery. Recovery supplies only the excavation result. */
 public final class SpecimenTip {
   private static final String SEAL = "examplemod:sealed_tip";
-  private static final String FINISH = "examplemod:bronze";
+  private static final String EDITION = "FinishEdition";
 
   private SpecimenTip() {}
 
@@ -33,19 +33,27 @@ public final class SpecimenTip {
     SpecimenBlockEntity.write(stack, new SpecimenVolume(new byte[0], 0, false, crust, pose));
 
     var root = stack.get(DataComponents.CUSTOM_DATA).copyTag();
-    root.put(SEAL, origin(profile, crust, pose));
+    root.put(SEAL, origin(profile, crust, pose, PickaxeFinishes.edition()));
     var pool = ArtifactModifierCatalog.pool(find, profile.rarity());
     root.put(ArtifactModifiers.KEY, ArtifactModifiers.record(profile, 100, pool));
     stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
     return stack;
   }
 
-  private static CompoundTag origin(ArtifactProfile profile, Crust crust, Pose pose) {
+  public static String sealedFinish(ItemStack sample) {
+    return sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
+        .getCompoundOrEmpty(SEAL).getStringOr(PickaxeFinishes.FIELD, PickaxeFinishes.ORIGINAL);
+  }
+
+  // Edition zero reproduces the original version-one seal byte for byte.
+  private static CompoundTag origin(ArtifactProfile profile, Crust crust, Pose pose, int edition) {
     var tag = new CompoundTag();
-    tag.putInt("Version", 1);
+    tag.putInt("Version", edition == 0 ? 1 : 2);
+    if (edition != 0) tag.putInt(EDITION, edition);
     tag.putString("ShapeId", profile.find() == PICKAXE_RIGHT
         ? "examplemod:pickaxe_right_tip" : "examplemod:pickaxe_left_tip");
-    tag.putString("NativeFinish", FINISH);
+    tag.putString(PickaxeFinishes.FIELD, edition == 0 ? PickaxeFinishes.ORIGINAL
+        : PickaxeFinishes.choose(profile.find(), profile.seed(), edition));
     tag.putString("Pose", pose.name());
     tag.putString("Crust", crust.name());
     tag.putString("Matrix", profile.matrix().name());
@@ -77,7 +85,9 @@ public final class SpecimenTip {
     if (profile.find() != PICKAXE_LEFT && profile.find() != PICKAXE_RIGHT) return ItemStack.EMPTY;
     var root = sample.get(DataComponents.CUSTOM_DATA).copyTag();
     var recovered = root.getCompoundOrEmpty(SEAL);
-    if (!recovered.equals(origin(profile, volume.crust(), volume.pose()))) return ItemStack.EMPTY;
+    int edition = recovered.getIntOr(EDITION, 0);
+    if (edition < 0 || edition > PickaxeFinishes.edition()
+        || !recovered.equals(origin(profile, volume.crust(), volume.pose(), edition))) return ItemStack.EMPTY;
 
     var record = root.getCompoundOrEmpty(ArtifactModifiers.KEY);
     var rolls = ArtifactModifiers.read(record);
@@ -100,6 +110,7 @@ public final class SpecimenTip {
     data.put(ArtifactQuality.RECOVERED, recovered);
     data.put(ArtifactModifiers.KEY, record);
     tip.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+    if (edition != 0) PickaxeFinishes.loose(tip, recovered.getStringOr(PickaxeFinishes.FIELD, ""));
     String grade = score >= 90 ? "Pristine " : score >= 75 ? "Fine " : "Worn ";
     tip.set(DataComponents.ITEM_NAME, Component.literal(grade).append(tip.getHoverName()));
     var customName = sample.get(DataComponents.CUSTOM_NAME);

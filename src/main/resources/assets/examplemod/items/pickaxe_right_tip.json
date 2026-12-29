@@ -1,27 +1,6 @@
 {
   "model": {
-    "type": "minecraft:select",
-    "property": "minecraft:custom_model_data",
-    "index": 0,
-    "cases": [
-      {
-        "when": "examplemod:molten_fissure",
-        "model": {
-          "type": "minecraft:model",
-          "model": "examplemod:item/finishes/right_tip/molten_fissure"
-        }
-      },
-      {
-        "when": "examplemod:ice_shard",
-        "model": {
-          "type": "minecraft:model",
-          "model": "examplemod:item/finishes/right_tip/ice_shard"
-        }
-      }
-    ],
-    "fallback": {
-      "type": "minecraft:model",
-      "model": "examplemod:item/pickaxe_right_tip"
-    }
+    "type": "minecraft:model",
+    "model": "examplemod:item/pickaxe_right_tip"
   }
 }
