@@ -107,7 +107,18 @@ Open `build/pickaxe-imports/river_stone/left_tip-001.png` and any following page
 
 For animation, stack 32 × 32 frames vertically in each PNG. Adjacent `.png.mcmeta` files can specify integer `frames` and `frametime`. If omitted, strips run top to bottom at one tick per frame. The two moving drawings must share a sequence. Either drawing may stay still. The converter checks that every frame keeps its own silhouette. It preserves every visible color and the entire alpha mask, discarding only invisible RGB under completely transparent pixels. The hand-editable grid can represent 90 distinct color sequences across the two drawings. Extra colors, partial alpha, scaling, changing outlines, unsupported timing and mismatched sockets fail the import.
 
-For a candidate worth testing, copy the generated `.pixels` file into the source folder in a **disposable checkout**. Append the single object from `entry.json` to the catalog's `entries` array. Continue at step 4 below. Every imported candidate still requires in-game inspection by its creator and a second reviewer.
+For a candidate worth testing, prepare a separate preview from the importer folder. Give each attempt a new destination. To compare multiple proposals together, pass another `--proposal` for each folder.
+
+```sh
+python tools/pickaxe_appearances.py \
+  --proposal build/pickaxe-imports/river_stone \
+  --preview-dir build/river-stone-trial \
+  --sockets-dir build/river-stone-review
+```
+
+This stages the current live choices plus the named proposals. It leaves the catalog, published editions and stock artwork untouched. A separate text-grid `review` list has no effect on a named trial. The combined check catches conflicting IDs, copied silhouettes and collisions between proposals for adjacent sockets.
+
+Inspect the small comparisons in `build/river-stone-review/`. Then use `build/river-stone-trial/` as the preview directory in step 5 below. Only after both in-game inspections pass, copy the approved `.pixels` file into the source folder, append the object from `entry.json` to `entries` and continue at step 6. Every change to the artwork calls for a new review.
 
 ### Start with a text grid or prepare the review
 
@@ -158,5 +169,7 @@ A loose icon and an installed part must each be connected. A fitted layer must c
 - 08:51 • The separate clevis and left-tip gallery passed real Creative draws, 12 frame insertions, Survival forging, a stone break and a refit. Five stills required inspection of adjacent frames from the actual recording. Pinned Clevis alone passed both reviews for the next private edition.
 - 08:54 • Edition 4 passed 16 focused tests and all four asset checks. The independent source resource check matched all five approved hashes. Both new models and both sprites matched the clevis preview byte for byte.
 - 08:59 • The revised projected rim passed the private comparison for Jade, Knapped and Amber. Edition 5 passed all 16 focused tests, four asset checks and independent source archive verification for exactly eight reviewed additions. Pry Hook and both right studies remain outside all five editions.
+- 09:16 • The private ivory study passed Creative pulls and a Survival forge and refit. All 25 dark, light and cave stills had a raised hand at capture. Three assembled tools stayed legible on pale quartz in `qa-tusk/build/client-qa/captures/fixture-quartz-chisel_tusk.png`. The first dropped still was edge-on. The native recording shows opposite sides at 255.1 and 257.2 seconds.
+- 09:21 • The opt-in batch preview passed all 18 focused tests and all four asset checks. Reimporting the latest Pry Hook, Chisel Tusk and Jasper Chisel PNG pairs reproduced every byte of the 57-resource hand-staged overlay, including all native tip pixels. The eight approved additions remain the entire public source catalog.
 
-Next, inspect the ivory point on a pale mount and the dark shaft of the tusk. Compare the new return jaw in a separate study and repeat the standalone build, GameTests and independent jar check.
+Next, check the three held blades in both exposed orientations. Test the new return jaw and jasper edge in the client. Repeat the standalone build, GameTests and independent jar check.

@@ -49,6 +49,7 @@ class Design:
     loose: list[Image.Image]
     fitted: list[Image.Image]
     animation: dict
+    proposal: bool = False
 
     @property
     def path(self):
@@ -219,7 +220,7 @@ def validate_entry(entry, seen):
     return animation, max(frames) + 1
 
 
-def read_catalog(original):
+def read_catalog(original, *, proposals=()):
     entries = manifest()['entries']
     if not entries or entries[0]['id'] != ORIGINAL:
         raise ValueError('bronze must remain the first finish')
@@ -236,6 +237,22 @@ def read_catalog(original):
         data = read_art(SOURCE / (id.split(':')[1] + '.pixels'), count)
         for slot in ITEMS.keys() & data.keys():
             catalog[slot].append(Design(id, data[slot], data[slot+'.fitted'], animation))
+    for folder in proposals:
+        entry = manifest(folder / 'entry.json')
+        if (not isinstance(entry, dict) or 'id' not in entry or not isinstance(entry.get('description'), str)
+                or not entry['description'].strip()):
+            raise ValueError(f'{folder}: describe the material and fitting in entry.json')
+        animation, count = validate_entry(entry, seen)
+        name = entry['id']
+        data = read_art(folder / (name.split(':')[1] + '.pixels'), count)
+        roles = ITEMS.keys() & data.keys()
+        if len(roles) != 1:
+            raise ValueError(f'{folder}: a paired proposal must have exactly one slot')
+        slot, = roles
+        if name in manifest(SOURCE / 'reserved-identities.json')[ITEMS[slot]]:
+            raise ValueError(f'{folder}: reserved identity {name} for {slot}')
+        seen.add(name)
+        catalog[slot].append(Design(name, data[slot], data[slot+'.fitted'], animation, proposal=True))
     verify(catalog, original)
     return catalog
 
@@ -265,8 +282,15 @@ def editions(catalog, *, preview=False):
     """The ordered eligible set is part of the seal. Older editions remain immutable."""
     data = manifest()
     result = []
-    if preview and data.get('review'):
-        data['editions'].append(data['review'])
+    if preview:
+        # Imported folders start from the actual release. Never pull unrelated
+        # draft artwork from the text-grid review list into a named trial.
+        additions = {slot: [d.id for d in designs if d.proposal] for slot, designs in catalog.items()}
+        if any(additions.values()):
+            current = data['editions'][-1]
+            data['editions'].append({slot: current.get(slot, []) + extras for slot, extras in additions.items()})
+        elif data.get('review'):
+            data['editions'].append(data['review'])
     for release in data['editions']:
         if not isinstance(release, dict) or set(release) - ITEMS.keys():
             raise ValueError('unknown slot in release')
@@ -299,8 +323,10 @@ def released(catalog, versions):
     return result
 
 
-def exports(original, choices, *, preview=False):
-    catalog = read_catalog(original)
+def exports(original, choices, *, preview=False, review_catalog=None):
+    if review_catalog is not None and not preview:
+        raise ValueError('external proposals are for an isolated preview only')
+    catalog = read_catalog(original) if review_catalog is None else review_catalog
     versions = editions(catalog, preview=preview)
     catalog = released(catalog, versions)
     for i, (slot, designs) in enumerate(catalog.items()):
@@ -397,7 +423,8 @@ def socket_sheets(catalog, original, destination, *, only=None):
 
 
 def sheet(catalog, path):
-    entries = manifest()['entries']
+    entries = list(manifest()['entries'])
+    entries.extend({'id': d.id} for designs in catalog.values() for d in designs if d.proposal)
     for index in range(0, len(entries), 8):
         part = path if not index else path.with_name(f'{path.stem}-{index//8+1:03}{path.suffix}')
         sheet_page(catalog, part, entries[index:index+8])
@@ -435,20 +462,29 @@ if __name__ == '__main__':
                         help='Write per-component sheets comparing bronze, mixed and forged joints at four sizes.')
     parser.add_argument('--preview-dir', type=Path,
                         help='Write a separate review overlay for a disposable client, including held studies.')
+    parser.add_argument('--proposal', type=Path, action='append', default=[],
+                        help='With --preview-dir, add a held importer folder. Repeat for multiple designs.')
     args = parser.parse_args()
+    if args.proposal and not args.preview_dir:
+        parser.error('--proposal requires --preview-dir outside src')
+    for path in (args.sheet, args.sockets_dir):
+        if path and (path.resolve().is_relative_to(ROOT / 'src') or path.resolve().is_relative_to(SOURCE)):
+            parser.error('write review sheets outside src and the approved source folder')
+    if args.preview_dir:
+        output = args.preview_dir.resolve()
+        if output.is_relative_to(ROOT / 'src') or output.is_relative_to(SOURCE) or output.exists():
+            parser.error('use a new review directory outside src and the approved source folder')
     base = Image.open(ASSETS / f'textures/item/{TOOL}.png').convert('RGBA')
-    catalog = read_catalog(base)
+    try:
+        catalog = read_catalog(base, proposals=args.proposal)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     sheet(catalog, args.sheet)
     if args.sockets_dir:
-        if args.sockets_dir.resolve().is_relative_to(ROOT / 'src'):
-            parser.error('write review sheets outside src')
         socket_sheets(catalog, base, args.sockets_dir)
     if args.preview_dir:
         from fitting_assets import exports as fitting_exports
-        output = args.preview_dir.resolve()
-        if output.is_relative_to(ROOT / 'src') or output.exists():
-            parser.error('use a new, empty review directory outside src')
-        for name, asset in fitting_exports(base, preview=True):
+        for name, asset in fitting_exports(base, preview=True, review_catalog=catalog):
             if not (name.startswith('pickaxe_') or name.startswith('items/') or '/finishes/' in name):
                 continue
             if name.startswith('items/forged_'):

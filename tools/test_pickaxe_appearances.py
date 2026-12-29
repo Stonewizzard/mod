@@ -11,6 +11,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from finish_item_assets import holes, regions
+from fitting_assets import exports as fitting_exports
 from import_pickaxe_finish import encode_pair, propose
 from pickaxe_appearances import (
     ASSETS, ITEMS, SOCKETS, TOOL, assembly_gap_count, check_tile, editions, manifest, read_art,
@@ -211,6 +212,61 @@ class Appearances(unittest.TestCase):
             meta.write_text('{"animation":{"interpolate":true}}')
             with self.assertRaisesRegex(ValueError, 'only frames'):
                 encode_pair('left_tip', loose, installed)
+
+    def test_batch_preview_from_held_pairs(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source = folder / 'catalog.json'
+            source.write_text('{"entries":[{"id":"examplemod:bronze"}],"editions":[{}]}')
+            controls = source.read_bytes()
+            (folder / 'reserved-identities.json').write_text(json.dumps({item: [] for item in ITEMS.values()}))
+            icons = folder / 'textures/item'
+            icons.mkdir(parents=True)
+            for item in ITEMS.values():
+                name = item + '.png'
+                (icons / name).write_bytes((ASSETS / 'textures/item' / name).read_bytes())
+            proposals = []
+            with (patch('pickaxe_appearances.SOURCE', folder), patch('pickaxe_appearances.ASSETS', folder)):
+                for slot, name in [('left_tip', 'animated_study'), ('connector', 'pin_study')]:
+                    root = ASSETS / 'textures/item/finishes' / slot
+                    path = self.parts[slot][1].path
+                    proposals.append(propose(slot, 'examplemod:' + name, 'A fitting under test',
+                                             root / (path+'.png'), root / (path+'_fitted.png'), folder))
+                draft = read_catalog(self.original, proposals=proposals)
+                self.assertEqual(len(editions(draft)), 1)
+                with self.assertRaisesRegex(ValueError, 'isolated preview'):
+                    dict(fitting_exports(self.original, review_catalog=draft))
+                preview = dict(fitting_exports(self.original, preview=True, review_catalog=draft))
+                live = preview['pickaxe_live_finishes.json']
+                self.assertEqual(preview['pickaxe_finish_editions.json'], [self.versions[0], live])
+                self.assertEqual(live['pickaxe_left_tip'][-1], 'examplemod:animated_study')
+                self.assertEqual(live['ancient_tool_connector'][-1], 'examplemod:pin_study')
+                prefix = 'textures/item/finishes/left_tip/animated_study'
+                expected = self.parts['left_tip'][1]
+                self.assertEqual(preview[prefix+'.png.mcmeta']['animation'], expected.animation)
+                self.assertEqual(preview[prefix+'_fitted.png'].tobytes(),
+                                 b''.join(frame.tobytes() for frame in expected.fitted))
+                normal = dict(fitting_exports(self.original))
+                self.assertEqual(normal['pickaxe_live_finishes.json'], self.versions[0])
+                self.assertNotIn(prefix+'.png', normal)
+                self.assertEqual(source.read_bytes(), controls)
+
+    def test_preview_revalidates_external_folders(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            metadata = folder / 'entry.json'
+            metadata.write_text('{"id":"examplemod:../blade","description":"invalid name"}')
+            with self.assertRaisesRegex(ValueError, 'invalid or repeated'):
+                read_catalog(self.original, proposals=[folder])
+            metadata.write_text('{"id":"examplemod:ice_shard","description":"already used"}')
+            with self.assertRaisesRegex(ValueError, 'repeated finish'):
+                read_catalog(self.original, proposals=[folder])
+            metadata.write_text('{"id":"examplemod:extra","description":"mixed slots"}')
+            (folder / 'extra.pixels').write_text(
+                'a ffffff\n[handle 1 1]\na\n[handle.fitted 1 1]\na\n'
+                '[bridge 1 1]\na\n[bridge.fitted 1 1]\na\n')
+            with self.assertRaisesRegex(ValueError, 'exactly one slot'):
+                read_catalog(self.original, proposals=[folder])
 
     def test_held_candidates_stay_out_of_pack(self):
         hidden = copy.deepcopy(self.candidates)
