@@ -97,10 +97,5 @@ def exports(original):
         yield f'models/item/{item}.json', {
             'parent': 'minecraft:item/generated', 'textures': {'layer0': 'examplemod:item/' + item}
         }
-    # Keep the original single model for pre-refitting stacks and resource packs.
-    yield f'items/{TOOL}.json', {'model': {
-        'type': 'minecraft:condition', 'property': 'minecraft:has_component',
-        'component': 'minecraft:custom_model_data',
-        'on_true': {'type': 'minecraft:composite', 'models': choices},
-        'on_false': model(TOOL)
-    }}
+    from pickaxe_appearances import exports as finishes
+    yield from finishes(original, choices)

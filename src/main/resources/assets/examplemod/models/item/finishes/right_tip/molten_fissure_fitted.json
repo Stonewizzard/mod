@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "examplemod:item/finishes/right_tip/molten_fissure_fitted"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "examplemod:bronze",
+      "description": "Original cast bronze with a polished edge and a verdigris channel."
+    },
+    {
+      "id": "examplemod:molten_fissure",
+      "description": "Broken basalt plates clamp a branching seam of moving lava.",
+      "frametime": 5,
+      "frames": [0, 1, 2, 1]
+    },
+    {
+      "id": "examplemod:ice_shard",
+      "description": "A crown of split glacier crystals with a sweeping white glint.",
+      "frametime": 4,
+      "frames": [0, 0, 0, 0, 0, 1, 2, 0]
+    }
+  ]
+}
