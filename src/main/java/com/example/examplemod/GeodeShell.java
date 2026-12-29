@@ -134,6 +134,13 @@ public enum GeodeShell {
     return stack;
   }
 
+  static boolean freshReef(ItemStack source) {
+    var data = source.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    return !data.contains(ArtifactProfile.KEY) && !data.contains(SpecimenBlockEntity.KEY)
+        && LAYERED.name().equals(data.getStringOr(UNOPENED, ""))
+        && LayeredGeode.REEF.recipe.equals(data.getStringOr("examplemod:layers", ""));
+  }
+
   static ItemStack placed(ItemStack source, RandomSource random) {
     var stack = source.copyWithCount(1);
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();

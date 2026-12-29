@@ -9,3 +9,23 @@ The volume now exposes width, height, cell lookup and a read-only brush query. T
 - Java 25 standalone checks visited every address at 16³, three extended row counts, 16×32×16, 32³ and 48³. All were unique and round-tripped.
 - A standalone harness used the real mineral rules with direction, item and shell stand-ins. Brush predictions matched 89,040 top-face previews across deposits, pattern poses and layer counts. The bundled bronze tip yielded 302 opaque texels.
 - All four asset checks passed. The Minecraft build, GameTests and native client are pending. The fresh cloud lacks Minecraft dependencies.
+
+## 06:46 UTC • First physical Reef
+
+The new format applies to **fresh Reef Ancient Geode templates** only. Existing Reef studies and the other 63 entries retain their old layouts. The ordinary, Big and Massive prototypes reserve the existing 1³, 2³ and 3³ footprints. No unowned blocks are drawn or excavated. The tall footprint is still a proposal.
+
+- Try Reef from Creative. Sneak and use it in the air to select a size, then place the northwest bottom corner. Follow the shimmer up each branch and brush its peach tip. Brush the turquoise salt crystal. Hammer the amber teeth, drill each orange vent from above, then hammer the silver ring. The mineral formations release as groups. Ordinary stone thereafter uses the same world-size hammer, bit and brush at every size.
+- Drill toward the pieces. Brush the pale sand from all accessible sides, including the back. Inspect a tip for its remaining grain count. Use empty hands on a free tip to recover it. Sneak with both hands empty to pack the rest. Mining returns the packed specimen. Lifting the final find consumes the rest of the bed.
+- The first Massive prototype holds a left and right pickaxe tip. This is a playtest choice, not a new loot table. Smaller Reefs hold one left tip. Index zero retains the original profile seed. The other seed depends on that original and the index. The chosen side, six transform coordinates, seal, score, stroke count and claim survive packing. Exposure is reconstructed from the cut mask. Hitting the pale sand with a hammer chips its own find by four points. A normal rock stroke counts toward the nearest remaining find.
+- Appearances owns `SpecimenTip` and `TipArtwork`. The paired API commit is `868aaf28`, cherry-picked from `d2b29308`. The stand-alone geode branch uses bundled bronze left and right textures. The geometry rasterizes a pitched, yawed and rolled cutout extruded at a fixed world scale. This first renderer assigns one sampled color per occupied pixel. Evaluate narrow details against the integrated art.
+- The lab can query `SpecimenBlock.study`, `SpecimenVolume.width()`, `height()`, `at(x,y,z)`, `material(i)` and `brushTarget(i,face)`. The integrated fixture can use `RegionalStudies.reef(span)`, `SpecimenBlockEntity.findSeed(index)` and the volume's `findCount()`, `findAt(i)`, `claimed(index)`, `ready(index)` and `score(index)`.
+
+### Checks so far
+
+Java 25 compiled the recovered grid and physical implementation. A lightweight Java harness, using the production formation and tip raster with direction and tag stand-ins, placed 256 seeds at each size. All 768 layouts fit. Each bronze tip occupied 106–172 cells. The opening solver found legal top targets at all sizes. The four Minecraft asset checks passed with 126 sprites. No item art changed here.
+
+### 06:47 UTC • Server checkpoint
+
+- `source /workspace/scratch/env`, then `ANCIENT_GAME_TESTS=field flock /workspace/scratch/one-minecraft-session.lock bash ./gradlew --offline runGameTestServer` passed **all 20 required tests**. The large geode test now checks 105 seeded size/pose combinations, actual section rays, top and side solver strokes, exact previews, opposite first claims, a 96/100 damaged/intact pair, save restoration, packing between claims, stale same-tick claims, remaining ownership and final teardown. It prepares the mask with real volume operations before invoking player interactions. It does not simulate walking to perform every stroke.
+- A separate lightweight fit test filled the entire inner 28×28 envelope as a worst-case mask. Thirty-two seeds at each size fit. The exact integrated molten and ice art, native camera and cursor review, pacing, corrupt-save checks, full suite and follow-up visual polish remain pending.
+- To review the first playable silhouette, set `CLIENT_QA_SCOPE=reef` and run `tools/client_qa/run.sh` under a 1280×720 Minecraft X11 display. The fixture supplies three fresh templates in Survival. It uses native mouse placement and one real Massive brush click. See `build/client-qa/result.json` and `build/client-qa/captures/reef-*.png`.

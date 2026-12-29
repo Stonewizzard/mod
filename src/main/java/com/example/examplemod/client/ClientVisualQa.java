@@ -66,7 +66,8 @@ public final class ClientVisualQa {
                             var uuid=minecraft.player.getUUID();
                             server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
-                        case "sizes_setup","sizes_small","sizes_big","sizes_massive","sizes_face","sizes_gallery",
+                        case "sizes_reef","sizes_eye","sizes_side","sizes_back","sizes_crown","sizes_fan",
+                             "sizes_setup","sizes_small","sizes_big","sizes_massive","sizes_face","sizes_gallery",
                              "specimen_flat","specimen_upright","specimen_diagonal","tip_detail","tip_oblique","tip_pickup","specimen_rim" ->
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         case "runeglass_gallery","runeglass_lens","runeglass_pulse","rune_xp_fixture","pattern_fixture","pattern_lava_fixture","pattern_overview","rune_gallery","rune_detail","rune_workshop","rune_overview","rune_batch_fixture"->{var action=command.get("action").getAsString();var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->ForgeRuneVisualQa.command(server.getPlayerList().getPlayer(uuid),action));}

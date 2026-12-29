@@ -1,0 +1,248 @@
+package com.example.examplemod;
+
+import static com.example.examplemod.SpecimenVolume.*;
+
+import java.util.BitSet;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+/**
+ * Format 2. Persist individual seals, transforms, scores and claims in the one specimen stack.
+ * The immutable layout and its ownership map survive all strokes in a session. Neither a packet
+ * nor an item supplies cell addresses for a reward: the server looks them up from the hit.
+ */
+final class PhysicalStudy {
+  private record Site(ItemStack seal, BuriedTip tip) {}
+
+  static final class Layout {
+    final ReefFormation reef;
+    final BitSet cover;
+    final Site[] sites;
+    // Zero is ordinary stone, positive n is a find, negative n is its protective sand.
+    private final byte[] labels;
+
+    private Layout(int span) {
+      reef = ReefFormation.size(span);
+      cover = (BitSet) reef.rock.clone();
+      labels = new byte[reef.grid.limit()];
+      sites = new Site[span == 3 ? 2 : 1];
+    }
+
+    private void add(int n, ItemStack seal, BuriedTip tip) {
+      tip.mark(labels, cover, n);
+      sites[n] = new Site(seal, tip);
+    }
+
+    private void finish() {
+      for (var site : sites) site.tip.ventPockets(reef.grid, labels, cover);
+    }
+
+    int owner(int i) {
+      return i < 0 || i >= labels.length ? -1 : Math.abs(labels[i]) - 1;
+    }
+
+    int color(int i) {
+      int n = labels[i];
+      return n < 0 ? -1 : n == 0 ? reef.color(i) : sites[n - 1].tip.color(i);
+    }
+
+    BuriedTip.Transform transform(int n) {
+      return sites[n].tip.transform;
+    }
+  }
+
+  private record Progress(int score, int strokes, boolean claimed) {}
+
+  final Layout layout;
+  private final Progress[] results;
+
+  private PhysicalStudy(Layout layout, Progress[] results) {
+    this.layout = layout;
+    this.results = results;
+  }
+
+  private static long seed(long first, int n) {
+    return first + 0x9e3779b97f4a7c15L * n;
+  }
+
+  static SpecimenVolume fresh(ItemStack original) {
+    var profile = ArtifactProfile.read(original);
+    int span = GeodeItem.span(original);
+    var layout = new Layout(span);
+    var progress = new Progress[layout.sites.length];
+    boolean swap = new java.util.Random(profile.seed() ^ 0x516796024b777fa5L).nextBoolean();
+    for (int n = 0; n < layout.sites.length; n++) {
+      long id = seed(profile.seed(), n);
+      var find = n == 0 ? ArtifactProfile.Find.PICKAXE_LEFT : ArtifactProfile.Find.PICKAXE_RIGHT;
+      // The v1 sub-seal retains a legacy pose for provenance only. The stored transform is
+      // the sole source of the spatial pose in a physical study.
+      var seal = n == 0 ? original.copyWithCount(1)
+          : SpecimenTip.sample(id, profile.rarity(), Crust.BADLANDS, Pose.FLAT, find);
+      var tip = BuriedTip.place(layout.reef, TipArtwork.forSample(seal), swap ? 1 - n : n, id, layout.labels);
+      if (tip == null) return null;
+      layout.add(n, seal, tip);
+      progress[n] = new Progress(100, 0, false);
+    }
+    layout.finish();
+    return new SpecimenVolume(new PhysicalStudy(layout, progress), new BitSet());
+  }
+
+  static SpecimenVolume read(ItemStack stack, CompoundTag data) {
+    int span = GeodeItem.span(stack);
+    if (data.getIntOr("Span", 0) != span || !"reef".equals(data.getStringOr("Kind", ""))) return null;
+    var saved = data.getListOrEmpty("Finds");
+    var layout = new Layout(span);
+    if (saved.size() != layout.sites.length) return null;
+    var cuts = data.getByteArray("Removed").orElse(null);
+    if (cuts == null || cuts.length > layout.reef.grid.limit() / 8) return null;
+    var removed = BitSet.valueOf(cuts);
+    int strokes = data.getIntOr("Strokes", -1);
+    if (strokes < 0 || strokes > removed.cardinality() || !layout.reef.valid(removed)) return null;
+    var progress = new Progress[saved.size()];
+    int unclaimed = 0;
+    for (int n = 0; n < saved.size(); n++) {
+      var site = saved.getCompoundOrEmpty(n);
+      var seal = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+      var origin = site.getCompoundOrEmpty("Seal");
+      // Nested samples may only be simple sealed finds. Never recursively parse another study.
+      if (origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getIntOr("Version", 0) != 1)
+        return null;
+      seal.set(DataComponents.CUSTOM_DATA, CustomData.of(origin));
+      var profile = ArtifactProfile.read(seal);
+      var first = ArtifactProfile.read(stack);
+      if (!ArtifactProfile.sealed(stack) || !ArtifactProfile.sealed(seal)
+          || profile.seed() != seed(first.seed(), n) || profile.rarity() != first.rarity()
+          || profile.find() != (n == 0 ? ArtifactProfile.Find.PICKAXE_LEFT : ArtifactProfile.Find.PICKAXE_RIGHT))
+        return null;
+      var pose = BuriedTip.Transform.load(site.getCompoundOrEmpty("Transform"));
+      var tip = BuriedTip.raster(layout.reef, TipArtwork.forSample(seal), pose, layout.labels);
+      if (tip == null) return null;
+      layout.add(n, seal, tip);
+      int score = site.getIntOr("Score", -1), count = site.getIntOr("Strokes", -1);
+      if (score < 0 || score > 100 || count < 0 || count > strokes || !site.contains("Claimed")) return null;
+      boolean claimed = site.getBooleanOr("Claimed", true);
+      if (!claimed) unclaimed++;
+      progress[n] = new Progress(score, count, claimed);
+    }
+    layout.finish();
+    var outside = (BitSet) removed.clone();
+    outside.andNot(layout.cover);
+    if (unclaimed == 0 || !outside.isEmpty()) return null;
+    var study = new PhysicalStudy(layout, progress);
+    for (int n = 0; n < saved.size(); n++)
+      if (study.claimed(n) && (layout.reef.stage(removed) != 0 || study.grains(n, removed) > 0))
+        return null;
+    return new SpecimenVolume(study, removed);
+  }
+
+  CompoundTag save(byte[] removed, int strokes) {
+    var data = new CompoundTag();
+    data.putInt("Version", 2);
+    data.putString("Kind", "reef");
+    data.putInt("Span", layout.reef.grid.width() / SIZE);
+    data.putByteArray("Removed", removed);
+    data.putInt("Strokes", strokes);
+    var finds = new ListTag();
+    for (int n = 0; n < results.length; n++) {
+      var tag = new CompoundTag();
+      var site = layout.sites[n];
+      tag.put("Seal", site.seal.get(DataComponents.CUSTOM_DATA).copyTag());
+      tag.put("Transform", site.tip.transform.save());
+      tag.putInt("Score", score(n));
+      tag.putInt("Strokes", results[n].strokes);
+      tag.putBoolean("Claimed", claimed(n));
+      finds.add(tag);
+    }
+    data.put("Finds", finds);
+    return data;
+  }
+
+  int size() {
+    return results.length;
+  }
+
+  long seed(int n) {
+    return ArtifactProfile.read(layout.sites[n].seal).seed();
+  }
+
+  int score(int n) {
+    return results[n].score;
+  }
+
+  int condition() {
+    int lowest = 100;
+    for (var result : results) if (!result.claimed) lowest = Math.min(lowest, result.score);
+    return lowest;
+  }
+
+  int grains(int n, BitSet removed) {
+    var dust = layout.sites[n].tip.dust;
+    int count = 0;
+    for (int i = dust.nextSetBit(0); i >= 0; i = dust.nextSetBit(i + 1))
+      if (!removed.get(i)) count++;
+    return count;
+  }
+
+  Material material(int i) {
+    int label = layout.labels[i];
+    if (label > 0) return claimed(label - 1) ? Material.AIR : Material.BRONZE;
+    if (label < 0) return Material.DUST;
+    return layout.cover.get(i) ? Material.ROCK : Material.AIR;
+  }
+
+  boolean claimed(int n) {
+    return results[n].claimed;
+  }
+
+  int remaining() {
+    int count = 0;
+    for (var result : results) if (!result.claimed) count++;
+    return count;
+  }
+
+  PhysicalStudy work(int hit, Stroke stroke) {
+    int touched = stroke.riskMask();
+    for (int i = stroke.cells().nextSetBit(0); i >= 0; i = stroke.cells().nextSetBit(i + 1)) {
+      int n = layout.owner(i);
+      if (n >= 0) touched |= 1 << n;
+    }
+    if (touched == 0) {
+      // Charge an ordinary rock stroke to the nearest remaining discovery, never one collected.
+      double nearest = Double.POSITIVE_INFINITY;
+      for (int n = 0; n < size(); n++) {
+        if (claimed(n)) continue;
+        var p = layout.transform(n);
+        double dx = x(hit) + .5 - p.x(), dy = y(hit) + .5 - p.y(), dz = z(hit) + .5 - p.z();
+        double distance = dx * dx + dy * dy + dz * dz;
+        if (distance < nearest) {
+          nearest = distance;
+          touched = 1 << n;
+        }
+      }
+    }
+    var next = results.clone();
+    for (int n = 0; n < size(); n++) {
+      if (claimed(n) || (touched & (1 << n)) == 0) continue;
+      int penalty = (stroke.riskMask() & (1 << n)) == 0 ? 0 : stroke.damage();
+      next[n] = new Progress(Math.max(0, score(n) - penalty), next[n].strokes + 1, false);
+    }
+    return new PhysicalStudy(layout, next);
+  }
+
+  ItemStack reward(int n, ItemStack stack) {
+    if (claimed(n)) return ItemStack.EMPTY;
+    var seal = layout.sites[n].seal.copy();
+    var name = stack.get(DataComponents.CUSTOM_NAME);
+    if (name != null) seal.set(DataComponents.CUSTOM_NAME, name);
+    return SpecimenTip.reward(seal, score(n), results[n].strokes);
+  }
+
+  PhysicalStudy claim(int n) {
+    var next = results.clone();
+    next[n] = new Progress(score(n), next[n].strokes, true);
+    return new PhysicalStudy(layout, next);
+  }
+}

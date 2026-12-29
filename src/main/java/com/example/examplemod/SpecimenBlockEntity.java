@@ -43,6 +43,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private SpecimenVolume volume = new SpecimenVolume();
   private VoxelShape[] shapes;
   private int strokes;
+  private boolean unreadable;
+
+  public long findSeed(int index) {
+    return volume.physical == null ? ArtifactProfile.read(sample).seed() : volume.physical.seed(index);
+  }
 
   int strokes() {
     return strokes;
@@ -250,6 +255,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
             .getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
             .copyTag()
             .getCompoundOrEmpty(KEY);
+    if (data.getIntOr("Version", 0) == 2) {
+      var restored = PhysicalStudy.read(stack, data);
+      return restored == null ? new SpecimenVolume() : restored;
+    }
     if (data.getIntOr("Version", 0) != 1) return new SpecimenVolume();
     Pose pose = switch (data.getStringOr("Pose", "")) {
       case "FLAT" -> Pose.FLAT;
@@ -273,6 +282,12 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   static void write(ItemStack stack, SpecimenVolume volume, int strokes) {
     var root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    if (volume.physical != null) {
+      root.put(KEY, volume.physical.save(volume.cuts(), strokes));
+      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+      LayeredGeode.display(stack, volume);
+      return;
+    }
     var data = new CompoundTag();
     data.putInt("Version", 1);
     data.putByteArray("Removed", volume.cuts());
@@ -294,7 +309,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   // World saves always keep the display geometry, even after the final brush stroke.
   ItemStack pickup() {
-    if (!volume.complete()) return packed();
+    if (unreadable || volume.physical != null || !volume.complete()) return packed();
     if (volume.pose() == Pose.CORE && ArtifactProfile.read(sample).find() == ArtifactProfile.Find.RESONANT_CORE)
       return new ItemStack(ArchaeologyContent.CORE.get());
     var result = SpecimenTip.reward(sample, volume, strokes);
@@ -304,12 +319,16 @@ public final class SpecimenBlockEntity extends BlockEntity {
   ItemStack packed() {
     var result =
         sample.isEmpty() ? new ItemStack(ExampleMod.SPECIMEN_ITEM.get()) : sample.copyWithCount(1);
-    write(result, volume, strokes);
+    if (!unreadable) write(result, volume, strokes);
     return result;
   }
 
   void place(ItemStack stack) {
     sample = GeodeShell.placed(stack, level.getRandom());
+    if (GeodeShell.freshReef(stack)) {
+      var physical = PhysicalStudy.fresh(sample);
+      if (physical != null) write(sample, physical, 0);
+    }
     if (!ArtifactProfile.sealed(sample))
       new ArtifactProfile(
               level.getRandom().nextLong(),
@@ -325,7 +344,11 @@ public final class SpecimenBlockEntity extends BlockEntity {
     volume = read(sample);
     shapes = null;
     var data = sample.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-    strokes = data.getCompoundOrEmpty(KEY).getIntOr("Strokes", 0);
+    var saved = data.getCompoundOrEmpty(KEY);
+    unreadable = saved.getIntOr("Version", 0) >= 2
+        && (volume.physical == null || volume.width() != span() * SIZE);
+    if (unreadable) volume = new SpecimenVolume();
+    strokes = saved.getIntOr("Strokes", 0);
   }
 
   private void update(SpecimenVolume next) {
@@ -336,7 +359,13 @@ public final class SpecimenBlockEntity extends BlockEntity {
   }
 
   String hint() {
+    if (unreadable) return "Unreadable specimen • Sneak with empty hands to pack it safely";
     if (volume.layerActive()) return volume.layerHint();
+    if (volume.physical != null) {
+      for (int n = 0; n < volume.findCount(); n++)
+        if (volume.ready(n)) return "Find " + (n + 1) + " free • Use empty hands on the tip to collect";
+      return volume.physical.remaining() + " buried • " + volume.layerHint();
+    }
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
     if (volume.complete()) return findName() + " exposed • Sneak + use with empty hands to collect";
     if (volume.deposit().challenge != null) return volume.deposit().challenge.hint(volume);
@@ -352,6 +381,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   private String inspect(int i, BlockHitResult hit) {
     if (volume.hardened() || volume.layerActive()) return hint();
+    if (volume.physical != null) {
+      int n = volume.findAt(i);
+      if (n >= 0) return "Find " + (n + 1) + " • " + volume.score(n) + "% condition • "
+          + (volume.ready(n) ? "Lift with empty hands" : volume.grains(n) + " grains to brush");
+      int depth = volume.depth(i, hit.getDirection());
+      return (depth < 0 ? "No trace here" : "Find depth: " + depth + " px")
+          + " • " + volume.physical.remaining() + " left in the reef";
+    }
     if (volume.complete()) return findName() + " • " + volume.condition() + "% condition";
     if (volume.finishing())
       return volume.remaining() + " px left • Check the highlighted stone and sand on every side";
@@ -398,6 +435,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (first.getType() != HitResult.Type.BLOCK
         || !first.getBlockPos().equals(hit.getBlockPos())
         || first.getLocation().distanceToSqr(hit.getLocation()) > 1e-6) return;
+    if (volume.physical != null && (first.getDirection() != hit.getDirection() || target(first) != i))
+      return;
     if (tool == Tool.LENS) {
       AnvilWork.message(p, inspect(i, hit));
       return;
@@ -408,7 +447,35 @@ public final class SpecimenBlockEntity extends BlockEntity {
       if (server.removeBlock(worldPosition, false)) player.setItemInHand(hand, saved);
       return;
     }
-    var challenge = volume.deposit().challenge;
+    if (unreadable) {
+      AnvilWork.message(p, hint());
+      return;
+    }
+    if (volume.physical != null && held.isEmpty() && player.getOffhandItem().isEmpty()
+        && player.getMainHandItem().isEmpty() && volume.findAt(i) >= 0) {
+      if (first.getDirection() != hit.getDirection() || target(first) != i) return;
+      int n = volume.findAt(i);
+      if (!volume.ready(n)) {
+        AnvilWork.message(p, inspect(i, hit));
+        return;
+      }
+      var tip = volume.physical.reward(n, sample);
+      if (tip.isEmpty()) {
+        AnvilWork.message(p, "Damaged seal • Pack the study with both hands empty while sneaking");
+        return;
+      }
+      // Single-threaded commit. Retire the hit geometry BEFORE giving out the sealed reward.
+      // A stale second click must see either no controller or empty space.
+      if (volume.physical.remaining() == 1) {
+        if (!server.removeBlock(worldPosition, false)) return;
+      } else update(volume.claim(n));
+      player.setItemInHand(hand, tip);
+      server.playSound(null, hit.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME,
+          SoundSource.BLOCKS, 1F, 1.35F);
+      AnvilWork.message(p, "Find " + (n + 1) + " recovered • " + volume.score(n) + "% condition");
+      return;
+    }
+    var challenge = volume.physical == null ? volume.deposit().challenge : null;
     // Until the creatures land, Creative can stand in for one prepared animal interaction.
     if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
         && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {
@@ -465,6 +532,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
     int removed = next.cleared() - volume.cleared();
     boolean damage = next.condition() < volume.condition();
+    int chipped = -1;
+    if (volume.physical != null)
+      for (int n = 0; n < next.findCount(); n++)
+        if (next.score(n) < volume.score(n)) chipped = n;
     boolean compacted = volume.compacted(i);
     boolean exposedKnot = next.pullReady() && !volume.pullReady();
     var debris = volume.material(i) == Material.ROOT ? Blocks.DIRT
@@ -513,7 +584,19 @@ public final class SpecimenBlockEntity extends BlockEntity {
             case 1 -> 1F;
             default -> 1.5F;
           });
-    if (next.complete()) {
+    if (chipped >= 0)
+      AnvilWork.message(p, "Find " + (chipped + 1) + " chipped • " + next.score(chipped)
+          + "% condition • Brush the pale sand");
+    else if (next.physical != null && !previous.layerActive()) {
+      int n = previous.physical.layout.owner(i);
+      if (n >= 0 && next.ready(n)) {
+        server.playSound(null, hit.getBlockPos(), SoundEvents.AMETHYST_BLOCK_CHIME,
+            SoundSource.BLOCKS, 1F, 1.2F);
+        AnvilWork.message(p, hint());
+      } else if (n >= 0)
+        AnvilWork.message(p, "Find " + (n + 1) + " • " + next.grains(n) + " grains to brush");
+      else AnvilWork.message(p, removed + " px removed • " + next.percent() + "% of the reef cleared");
+    } else if (next.complete()) {
       server.playSound(
           null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 1.2F);
       AnvilWork.message(p, hint());

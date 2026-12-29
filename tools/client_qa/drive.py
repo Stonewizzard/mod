@@ -444,6 +444,9 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)
+    if os.environ.get('CLIENT_QA_SCOPE')=='reef':
+        import reef
+        return reef.run(QA, process, native_chat_command, command, expect, capture)
     if os.environ.get('CLIENT_QA_SCOPE')=='large_geodes':
         import large_geodes
         return large_geodes.run(QA, process, native_chat_command, command, expect, capture)

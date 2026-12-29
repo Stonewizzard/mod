@@ -1,0 +1,141 @@
+package com.example.examplemod;
+
+import static com.example.examplemod.SpecimenVolume.*;
+
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import java.util.BitSet;
+import java.util.Random;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+
+/**
+ * A continuous rigid transform of the native 32px cutout. One texel is 3/8 of a world pixel,
+ * regardless of the size of the surrounding bed. Rasterize both faces and the thickness into
+ * the same grid once. Rendering, material queries, collision and tool damage use that raster.
+ */
+final class BuriedTip {
+  private static final double PITCH = .375;
+  private static final Direction[] SIDES = Direction.values();
+
+  record Transform(double x, double y, double z, double yaw, double tilt, double roll) {
+    CompoundTag save() {
+      var tag = new CompoundTag();
+      tag.putDouble("X", x);
+      tag.putDouble("Y", y);
+      tag.putDouble("Z", z);
+      tag.putDouble("Yaw", yaw);
+      tag.putDouble("Tilt", tilt);
+      tag.putDouble("Roll", roll);
+      return tag;
+    }
+
+    static Transform load(CompoundTag tag) {
+      return new Transform(tag.getDoubleOr("X", Double.NaN), tag.getDoubleOr("Y", Double.NaN),
+          tag.getDoubleOr("Z", Double.NaN), tag.getDoubleOr("Yaw", Double.NaN),
+          tag.getDoubleOr("Tilt", Double.NaN), tag.getDoubleOr("Roll", Double.NaN));
+    }
+
+    boolean fits(int size) {
+      return x > 0 && x < size && y > 0 && y < size && z > 0 && z < size
+          && Math.abs(yaw) <= Math.TAU && Math.abs(tilt) <= Math.PI && Math.abs(roll) <= Math.TAU;
+    }
+  }
+
+  final Transform transform;
+  private final Int2IntOpenHashMap colors = new Int2IntOpenHashMap();
+  final BitSet dust = new BitSet();
+
+  private BuriedTip(Transform transform) {
+    this.transform = transform;
+  }
+
+  int color(int cell) {
+    return colors.get(cell) & 0xffffff;
+  }
+
+  void mark(byte[] labels, BitSet cover, int index) {
+    for (int i : colors.keySet()) {
+      labels[i] = (byte) (index + 1);
+      cover.clear(i);
+    }
+    for (int i = dust.nextSetBit(0); i >= 0; i = dust.nextSetBit(i + 1))
+      labels[i] = (byte) -(index + 1);
+  }
+
+  static BuriedTip place(ReefFormation reef, TipArtwork art, int index, long seed, byte[] occupied) {
+    var random = new Random(seed ^ 0x46d8e67ba7bd6f25L);
+    int w = reef.grid.width();
+    for (int attempt = 0; attempt < 96; attempt++) {
+      // Bias toward a lower landing only when the preceding fits were rejected. Leave at
+      // least one protective layer even on the underside. Never crop or shrink the piece.
+      boolean shallow = attempt >= 64;
+      double spread = shallow ? .15 : w == 16 ? 1.35 : w == 32 ? 6.5 : 3.7;
+      double x = w == 48 ? (index == 0 ? 12 : 36) : w / 2.;
+      double y = w == 16 ? 3.1 : w == 32 ? 6.1 : 9.4;
+      var pose = new Transform(x + random.nextDouble(-spread, spread),
+          y + random.nextDouble(-spread, spread) * (w == 48 ? 1.32 : .37),
+          w / 2. + random.nextDouble(-spread, spread) * (w == 48 ? 2 : 1),
+          random.nextDouble(Math.TAU), random.nextDouble(shallow ? .08 : w == 16 ? .62 : Math.PI),
+          random.nextDouble(Math.TAU));
+      var tip = raster(reef, art, pose, occupied);
+      if (tip != null) return tip;
+    }
+    return null;
+  }
+
+  static BuriedTip raster(ReefFormation reef, TipArtwork art, Transform p, byte[] occupied) {
+    var grid = reef.grid;
+    if (!p.fits(grid.width())) return null;
+    var tip = new BuriedTip(p);
+    double c = StrictMath.cos(p.yaw), s = StrictMath.sin(p.yaw);
+    double a = StrictMath.cos(p.tilt), b = StrictMath.sin(p.tilt);
+    double u = StrictMath.cos(p.roll), v = StrictMath.sin(p.roll);
+    for (int row = 0; row < TipArtwork.SIZE; row++) {
+      for (int col = 0; col < TipArtwork.SIZE; col++) {
+        int color = art.argb(col, row);
+        if ((color >>> 24) == 0) continue;
+        double left = (col - 15.5) * PITCH, down = (row - 15.5) * PITCH;
+        double x = left * u - down * v, z = left * v + down * u;
+        for (int k = -2; k <= 2; k++) {
+          double d = k * PITCH;
+          double back = z * a - d * b;
+          int i = grid.at((int) Math.floor(p.x + x * c - back * s),
+              (int) Math.floor(p.y + z * b + d * a),
+              (int) Math.floor(p.z + x * s + back * c));
+          if (i < 0 || !reef.rock.get(i) || reef.group(i) != 0 || occupied[i] != 0) return null;
+          tip.colors.put(i, color);
+        }
+      }
+    }
+    if (tip.colors.isEmpty()) return null;
+    for (int i : tip.colors.keySet())
+      for (var dir : SIDES) {
+        int j = grid.at(x(i) + dir.getStepX(), y(i) + dir.getStepY(), z(i) + dir.getStepZ());
+        if (j < 0 || !reef.rock.get(j) || reef.group(j) != 0 || occupied[j] != 0) return null;
+        if (!tip.colors.containsKey(j)) tip.dust.set(j);
+      }
+    return tip;
+  }
+
+  /** A hollow beneath the blade with no straight approach must never gate collection. */
+  void ventPockets(StudyGrid grid, byte[] labels, BitSet cover) {
+    for (int i = dust.nextSetBit(0); i >= 0; i = dust.nextSetBit(i + 1)) {
+      boolean open = false;
+      for (var side : SIDES) {
+        if (side == Direction.DOWN) continue;
+        int j = i;
+        while (j >= 0 && labels[j] <= 0)
+          j = grid.at(x(j) + side.getStepX(), y(j) + side.getStepY(), z(j) + side.getStepZ());
+        if (j < 0) {
+          open = true;
+          break;
+        }
+      }
+      if (!open) {
+        dust.clear(i);
+        cover.clear(i);
+        labels[i] = 0;
+      }
+    }
+  }
+}

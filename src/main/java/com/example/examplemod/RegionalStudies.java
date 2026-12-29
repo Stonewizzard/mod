@@ -12,6 +12,10 @@ import net.minecraft.world.item.ItemStack;
 public final class RegionalStudies {
   private RegionalStudies() {}
 
+  public static ItemStack reef(int span) {
+    return GeodeItem.sized(LayeredGeode.REEF.template(), span);
+  }
+
   public static ItemStack sample(long seed, Deposit deposit) {
     return sample(seed, deposit, 2);
   }

@@ -159,7 +159,7 @@ final class SpecimenVisualQa {
   }
 
   private static void sizes(ServerPlayer p, String action) {
-    if (action.equals("sizes_setup")) {
+    if (action.equals("sizes_setup") || action.equals("sizes_reef")) {
       sizes = p.blockPosition().above(5);
       for (int x = -14; x <= 14; x++)
         for (int z = -14; z <= 9; z++)
@@ -168,14 +168,48 @@ final class SpecimenVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
+      if (action.equals("sizes_reef")) {
+        for (int n = 1; n <= 3; n++) inv.setItem(n - 1, RegionalStudies.reef(n));
+        inv.setItem(3, new ItemStack(Items.IRON_INGOT));
+        inv.setItem(4, new ItemStack(Items.BRUSH));
+        inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+        inv.setItem(6, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+        inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
+      } else {
       inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
       inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
       inv.setItem(2, GeodeItem.sized(RegionalStudies.sample(125, Deposit.PLAIN), 3));
       inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+      }
       p.inventoryMenu.broadcastChanges();
     }
     var base = Vec3.atLowerCornerOf(sizes);
-    if (action.equals("sizes_gallery")) {
+    if (action.equals("sizes_eye") || action.equals("sizes_side") || action.equals("sizes_back")
+        || action.equals("sizes_crown") || action.equals("sizes_fan")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null) return;
+      var v = be.volume();
+      int n = be.span();
+      var origin = Vec3.atLowerCornerOf(at);
+      var center = origin.add(.5 * n, .45 * n, .5 * n);
+      if (action.equals("sizes_fan")) {
+        for (int i = 0; i < v.limit(); i++) {
+          if (v.risingFan(i) != 1 || !v.visibleFrom(i, Direction.NORTH)
+              || !v.brushTarget(i, Direction.NORTH)) continue;
+          var target = origin.add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+          RegionalVisualQa.look(p, target.add(0, 0, -3.7), target);
+          return;
+        }
+        throw new IllegalStateException("No exposed coral tip on the near fan");
+      }
+      var eye = switch (action) {
+        case "sizes_side" -> origin.add(1.72 * n, 1.02 * n, -.36 * n);
+        case "sizes_back" -> origin.add(.05 * n, .78 * n, 1.85 * n);
+        case "sizes_crown" -> origin.add(.24 * n, 2.1 * n, -.15 * n);
+        default -> origin.add(.34 * n, Math.min(1.62, 1.28 * n), -.84 * n);
+      };
+      RegionalVisualQa.look(p, eye, center);
+    } else if (action.equals("sizes_gallery")) {
       RegionalVisualQa.look(p, base.add(-2.5, 4.0, -6.2), base.add(.6, 1.1, 1));
     } else if (action.equals("sizes_face")) {
       var face = Vec3.atLowerCornerOf(at).add(1.97, 1.97, 0);
@@ -235,6 +269,8 @@ final class SpecimenVisualQa {
       state.addProperty("sampleFloor", hit.getBlockPos().equals(at.below()));
       if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
         state.addProperty("sampleSpan", be.span());
+        state.addProperty("sampleWidth", be.volume().width());
+        state.addProperty("sampleFinds", be.volume().findCount());
         state.addProperty("sampleRemote", !hit.getBlockPos().equals(at)
             && SpecimenBlock.study(mc.level, hit.getBlockPos()) == be);
         state.addProperty("sampleCleared", be.volume().cleared());
@@ -242,6 +278,12 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        if (i != OUTSIDE && be.volume().risingFan(i) > 0) {
+          state.addProperty("sampleFan", be.volume().risingFan(i));
+          state.addProperty("sampleFace", hit.getDirection().name());
+          state.addProperty("samplePreview", be.volume().preview(i, hit.getDirection(),
+              Tool.of(ArchaeologyContent.role(held))).cells().cardinality());
+        }
         if (i != OUTSIDE && held.is(ExampleMod.ARCHAEOLOGY_HAMMER.get())) {
           state.addProperty("edgeFace", hit.getDirection().name());
           state.addProperty("edgeDamage", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());

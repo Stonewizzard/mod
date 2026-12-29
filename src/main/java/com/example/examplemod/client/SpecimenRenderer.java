@@ -41,7 +41,7 @@ public final class SpecimenRenderer
   private static final Direction[] SIDES = Direction.values();
 
   // xyz offsets in winding order, encoded as three bits (x=1, y=2, z=4).
-  private record Face(int cell, Direction side, int color) {}
+  private record Face(int cell, Direction side, int color, int fan) {}
 
   private record Mesh(Face[] rock, Face[] detail) {}
 
@@ -55,6 +55,7 @@ public final class SpecimenRenderer
     private int tint;
     private int crackStage;
     private int span;
+    private float tide;
   }
 
   public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
@@ -86,7 +87,8 @@ public final class SpecimenRenderer
               if (neighbor.getAxis() != d.getAxis()
                   && volume.material(volume.adjacent(outside, neighbor)) != Material.AIR) walls++;
           if (walls > 0) color = mix(color, 0x321e21, Math.min(55, walls * 15));
-          (material == Material.ROCK ? rock : detail).add(new Face(i, d, color));
+          int fan = volume.risingFan(i);
+          (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan));
         }
     }
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
@@ -186,6 +188,7 @@ public final class SpecimenRenderer
     var volume = be.volume();
     state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
     state.preview = null;
+    state.tide = (be.getLevel().getGameTime() % 48 + partial) / 48f;
     state.width = volume.width();
     state.height = volume.height();
     state.blocksHigh = be.blocksHigh();
@@ -232,17 +235,19 @@ public final class SpecimenRenderer
         (float) state.span / state.width);
     var mesh = state.mesh;
     int light = state.lightCoords, tint = state.tint;
+    int height = state.height;
+    float tide = state.tide;
     var preview = state.preview;
     if (mesh.rock().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(state.neutral ? NEUTRAL : STONE),
-          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, height, tide, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(WHITE),
-          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, height, tide, pose, vertices, false));
     // A custom mesh has no baked block faces for vanilla's mining overlay. Project one
     // destroy texture across each side using the same cell coordinates as the stone.
     if (state.crackStage >= 0) {
@@ -251,8 +256,8 @@ public final class SpecimenRenderer
           poses,
           RenderTypes.crumbling(cracks),
           (pose, vertices) -> {
-            draw(mesh.rock(), null, 0, light, pose, vertices, true);
-            draw(mesh.detail(), null, 0, light, pose, vertices, true);
+            draw(mesh.rock(), null, 0, light, height, tide, pose, vertices, true);
+            draw(mesh.detail(), null, 0, light, height, tide, pose, vertices, true);
           });
     }
     poses.popPose();
@@ -263,13 +268,27 @@ public final class SpecimenRenderer
       BitSet preview,
       int tint,
       int light,
+      int height,
+      float tide,
       PoseStack.Pose pose,
       VertexConsumer vertices,
       boolean cracks) {
     for (var f : faces) {
       int i = f.cell();
-      int color =
-          cracks ? 0xffffffff : 0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
+      int rgb = f.color();
+      int illumination = light;
+      if (!cracks && f.fan() != 0) {
+        // A wave travels from root to brushable tip. The mesh itself never moves off its hitbox.
+        float phase = (tide + .21f * f.fan()) % 1f;
+        float distance = Math.abs((y(i) + .5f) / height - (.24f + phase));
+        int strength = (int) (68 * Math.max(0, 1 - 9 * distance));
+        if (strength > 0) {
+          rgb = mix(rgb, 0xffefbf, strength);
+          illumination = (light & ~0xf0) | Math.max(light & 0xf0, 0xb0);
+        }
+      }
+      int color = cracks ? 0xffffffff
+          : 0xff000000 | (preview != null && preview.get(i) ? mix(rgb, tint, 58) : rgb);
       var d = f.side();
       // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
       int corners =
@@ -293,7 +312,7 @@ public final class SpecimenRenderer
             .setColor(color)
             .setUv(u / 16f, v / 16f)
             .setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(light)
+            .setLight(illumination)
             .setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
       }
     }
