@@ -323,4 +323,14 @@ An isolated 26.3 client replayed the original natural Reef seed `-83746398320279
 
 The earlier run stopped at contact 81 because the sight line calculated by the fixture crossed a different cell after Minecraft rounded the view angles. This replay kept the same seed and checked the quantized view before choosing a stance. A separate replay of the saved clicks verified all 325 rays, previews, grain counts, totals and rewards. See `sight/server/build/client-qa/{rim-opening,walk-steps,result}.json`, `sight/native-report.log` and `sight/floor.log`.
 
+### 11:37 UTC • The Tall lightning fork
+
+The upper glass now follows the item’s silhouette. Its larger horn rises to the left and bends back. The shorter horn hooks toward the viewer. A step cut out of the rear foot opens up the underside. The first trial’s pale mint face obscured the stroke. The revised front and back carry dark violet glass, teal bevels and an amber-to-ivory vein. The narrow support is still quite straight and the traveling glint is subtle at small sizes.
+
+The real client placed this version in Survival, hammered the fork, packed from the upper section and replaced it. It lifted the original tip at 100 quality after 82 paid contacts and 2,242 removed cells. A separate replay matched every contact, preview, score, lens check and claim. This run used assisted aiming and flight. It did not test the difficulty of the dig on foot.
+
+- Exact dark-shape source SHA-256 `336d622975eff66521ebb89ab556cf2d6ba82fd5e63c2bf774c62385575dbe3f`. See `shard/dark/build/client-qa`, `shard/contrast.log`, `shard/dark-cues.log` and `ledger/dark-verified.log`.
+- The same geometry with the earlier mint face passed 3,072 layouts, 628,969 grain paths and 144 simulated standing recoveries. The color edit preserved its full 77-hit native route in a replay of seed `6072249134117855744`. See `shard/verified*.log` and `ledger/tint-verified.log`.
+- Sixteen additional simulations with the final palette used the surface search above. They reached all 16 intact lifts, with a median of 134 paid contacts. See `discover/palette.log`.
+
 </details>

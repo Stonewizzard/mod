@@ -15,17 +15,18 @@ final class StormglassFormation extends PhysicalFormation {
     super("stormglass", 1, 2, 2, Deposit.DESERT, List.of(GeodeShell.FULGURITE));
     sand();
     // The two fused glass roots survive the first strike, leaving the upper section tangible.
-    root(3, 9, 18, 0x305358);
-    root(10, 7, 16, 0x313754);
-    branch(new Point(3, 17, 9, 2), new Point(6, 20, 8, 3),
-        new Point(5, 22, 8, 3), new Point(8, 24, 8, 3),
-        new Point(4, 28, 9, 2), new Point(3, 31, 10, 0));
-    branch(new Point(5, 20, 8, 2), new Point(10, 21, 7, 2),
-        new Point(13, 24, 6, 2), new Point(14, 25, 5, 0));
-    branch(new Point(10, 16, 7, 1), new Point(11, 20, 7, 1));
-    // The vein starts at the horns. Narrow, stepped runs follow the face instead of forming a band.
-    flash(new int[][] {{3,31}, {3,29}, {7,25}, {7,24}, {5,22}, {6,21}, {3,18}});
-    flash(new int[][] {{14,25}, {13,23}, {11,21}, {6,21}});
+    root(10, 10, 18, 0x305358);
+    root(4, 6, 16, 0x313754);
+    // The long horn bends away from the viewer. The short one hooks toward the front.
+    branch(new Point(10, 17, 10, 2), new Point(7, 20, 8, 3),
+        new Point(9, 22, 8, 3), new Point(7, 24, 8, 3),
+        new Point(11, 28, 10, 2), new Point(10, 31, 12, 0));
+    branch(new Point(7, 20, 8, 2), new Point(4, 21, 6, 2),
+        new Point(2, 24, 4, 2), new Point(1, 25, 3, 0));
+    branch(new Point(4, 16, 6, 1), new Point(4, 20, 6, 1));
+    // A single crack branches toward both horns and flashes down to the roots.
+    flash(new int[][] {{10,31}, {10,29}, {7,25}, {7,24}, {9,22}, {7,21}, {10,18}});
+    flash(new int[][] {{1,25}, {2,23}, {4,21}, {7,21}});
     if (keys.isEmpty()) throw new IllegalStateException("Missing lightning vein");
   }
 
@@ -38,6 +39,8 @@ final class StormglassFormation extends PhysicalFormation {
         int lip = RegionalCover.ripple(x, z);
         int height = 12 + Math.min(lip, 5 - lip) - (int) Math.max(0, (r - 5) * 1.5);
         for (int y = Math.max(0, (int) (r - 6)); y <= height; y++) {
+          // The wind has cut a step into the sheltered rear facet.
+          if (z > 12 && y < 5 && z + .35 * x - .7 * y > 16.8) continue;
           int i = grid.at(x, y, z);
           boolean loose = y == height || z < 2 && y > 5 + lip / 2;
           if (loose) drift.set(i);
@@ -80,8 +83,12 @@ final class StormglassFormation extends PhysicalFormation {
         for (int i = -r; i <= r; i++)
           for (int j = -r; j <= r; j++) {
             if (Math.abs(i) + Math.abs(j) > r + r / 2) continue;
-            int color = i == -r ? 0x79e8c5 : j < 0 && i < 0 ? 0x36ad9c
-                : j <= 0 && i <= 0 ? 0x35778a : i > 1 ? 0x26203d : 0x3e4063;
+            // Sea-green bevels on smoked glass. Both wide faces stay dark behind the flash.
+            int color = i == r && j <= 0 ? 0x7cc0ad
+                : i == r || i == -r && y < 24 ? 0x3eafa3
+                : i == -r || i > 0 && j >= 0 ? 0x4e807f
+                : i < 0 && j <= 0 ? 0x251f35
+                : j == -r || i < -1 ? 0x373047 : 0x3c5264;
             put(x + i, y, z + j, 1, false, color);
           }
       }
@@ -99,7 +106,7 @@ final class StormglassFormation extends PhysicalFormation {
         for (int z = 0; z < SIZE; z++) {
           int i = grid.at(u, v, z);
           if (i >= 0 && group[i] == 1) {
-            put(u, v, z, 1, true, n % 2 == 0 ? 0xffef87 : 0xffcf57);
+            put(u, v, z, 1, true, v >= 28 ? 0xffffc4 : v >= 21 ? 0xffe95b : 0xfabe60);
             for (int rear = SIZE - 1; rear > z; rear--) {
               if (group[grid.at(u, v, rear)] != 1) continue;
               put(u, v, rear, 1, true, 0xffe971);
