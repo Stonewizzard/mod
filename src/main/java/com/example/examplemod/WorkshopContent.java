@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -30,6 +31,12 @@ public final class WorkshopContent {
           Component.literal("Creative only • Sneak + use to cycle layouts"),
           Component.literal("Use in air to check the design and size"),
           Component.literal("Place at the front center on clear ground")))));
+  static final DeferredItem<Item> TEST_COMPONENT = ExampleMod.ITEMS.registerSimpleItem(
+      "universal_test_component", p -> p.stacksTo(1)
+          .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+          .component(DataComponents.LORE, new ItemLore(List.of(
+              Component.literal("Creative only • Use on an empty workshop"),
+              Component.literal("Plays one cycle without using materials or XP")))));
   static final DeferredBlock<WorkshopFrameBlock> FRAME = ExampleMod.BLOCKS.registerBlock(
       "formed_workshop_frame", WorkshopFrameBlock::new, p -> material(p).dynamicShape().randomTicks());
   static final DeferredBlock<WorkshopFitting> INTAKE = fitting("runic_intake");

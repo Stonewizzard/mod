@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +29,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
   private final WorkshopKind rune;
   private WorkshopPattern plan;
   private WorkshopProcess process;
+  // The server inventory, save data and drops always use process, even during a Creative cycle.
+  private WorkshopProcess demonstration;
+  WorkshopProcess motion() { return demonstration == null ? process : demonstration; }
   private SpindleCocoon shell;
   private int design;
   // An old world may resume and repair its own retired layout until the controller is rebuilt.
@@ -110,10 +115,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
   static void tick(Level level, BlockPos pos, BlockState state, WorkshopBlockEntity be) {
     if (!(level instanceof ServerLevel server)) return;
     // Stagger idle frames. Every operating tick must see a complete, loaded structure.
-    if (be.process.ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0
+    if (be.motion().ticks == 0 && (server.getGameTime() + pos.asLong()) % 10 != 0
         && !(be.process.cocoon && be.formed() && (be.shell == null || be.shell.isRemoved()))) return;
-    if (!be.refresh(server) || be.process.ticks == 0) return;
-    var p = be.process;
+    if (!be.refresh(server) || be.motion().ticks == 0) return;
+    var p = be.motion();
     int prior = p.phase;
     boolean wyrm = be.kind() == WorkshopKind.FOUNDRY && be.layout() == 1;
     boolean changed = be.kind() == WorkshopKind.ARRAY
@@ -159,10 +164,11 @@ public final class WorkshopBlockEntity extends BlockEntity {
       }
       if (be.kind() == WorkshopKind.STILL && be.layout() == 1 && be.design == 2
           && prior == WorkshopProcess.INFUSE && p.phase == WorkshopProcess.INFUSE)
-        be.moonDrop(server);
+        be.moonDrop(server, p);
       if (be.kind() == WorkshopKind.SCULK && be.layout() == 1 && p.ticks == 20)
         server.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .9F, 1.4F);
-      be.setChanged();
+      if (p.ticks == 0) be.demonstration = null;
+      if (p == be.process) be.setChanged();
       if (p.phase != prior || (server.getGameTime() & 1) == 0) be.sync();
     }
   }
@@ -188,8 +194,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   // Only an advancing server tick can reach a new landing. Loading a saved
   // countdown or holding it on a broken frame must never repeat a drop.
-  private void moonDrop(ServerLevel server) {
-    var p = process;
+  private void moonDrop(ServerLevel server, WorkshopProcess p) {
     if (p.duration != 60 || p.fluid < 1 || p.fluid > WorkshopProcess.CAPACITY) return;
     int tick = p.duration - p.ticks;
     // Decode the selected roll only on possible contacts for the three legal costs.
@@ -234,6 +239,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
       match = layout();
     boolean valid = match >= 0 && !ambiguous;
     boolean changed = valid && layout() != match;
+    if (!valid || changed) demonstration = null;
     if (formed() && (!valid || changed))
       plan.assemble(server, worldPosition, front(), false);
     if (valid) {
@@ -323,6 +329,17 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return;
       }
     }
+    if (demonstration != null) return;
+    if (player.getItemInHand(hand).is(WorkshopContent.TEST_COMPONENT.get())) {
+      if (hand != InteractionHand.MAIN_HAND || !player.isCreative() || !player.getAbilities().mayBuild) return;
+      if (!emptyForRebuild() || process.cocoon) {
+        AnvilWork.message(player, "Empty the workshop before testing");
+        return;
+      }
+      demonstration = WorkshopProcess.demonstration(this, server, port);
+      sync();
+      return;
+    }
     boolean vacant = process.target.isEmpty();
     String hint = kind() == WorkshopKind.ARRAY ? WorkshopArray.use(this, player, hand, port)
         : temple ? process.offer(player, hand, port)
@@ -347,7 +364,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   protected void saveAdditional(ValueOutput out) {
     super.saveAdditional(out);
-    var p = process;
+    writeProcess(out, process);
+  }
+
+  private void writeProcess(ValueOutput out, WorkshopProcess p) {
     if (!p.target.isEmpty()) out.store("Target", ItemStack.CODEC, p.target);
     if (p.cocoon) out.putBoolean("Cocoon", true);
     if (!p.donor.isEmpty()) out.store("Donor", ItemStack.CODEC, p.donor);
@@ -368,6 +388,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
   @Override
   protected void loadAdditional(ValueInput in) {
     super.loadAdditional(in);
+    demonstration = null;
     int saved = in.getIntOr("Layout", 0);
     var fallback = WorkshopPattern.forRune(rune, WorkshopPattern.current(rune).getFirst());
     var restored = WorkshopPattern.ALL.stream().filter(a -> a.rune() == rune && a.layout == saved)
@@ -402,7 +423,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   @Override
   public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-    return saveCustomOnly(registries);
+    if (demonstration == null) return saveCustomOnly(registries);
+    var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+    writeProcess(out, demonstration);
+    return out.buildResult();
   }
 
   @Override

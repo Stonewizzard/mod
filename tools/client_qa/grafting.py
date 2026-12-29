@@ -68,6 +68,26 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     if survival:
         capture('grafting-survival-formed', 1.75)
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+    if not survival and os.environ.get('TEST_COMPONENT') == '1':
+        chat('give @s examplemod:universal_test_component')
+        key(2)
+        process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
+        for seat in ('target', 'donor'):
+            mark(seat, shopControl=seat.upper(), shopHandCount=1, shopPhase=0)
+            mark('hold', shopFrozen=True, shopControl=seat.upper())
+            use()
+            expect(shopPhase=5, shopChoice=8, shopTicks=50, shopTarget=True, shopDonor=True)
+            mark('operator', shopHandCount=1, shopFrozen=True)
+            mark('grip', shopFrozen=True)
+            mark('lens', shopFrozen=True)
+            wait_for(lambda s: s.get('shopTicks') in (30, 31), 'mid-cycle')
+            capture('test-component-' + seat)
+            mark('normal', shopFrozen=False, shopTps=20)
+            expect(shopTicks=0, shopPhase=0, shopTarget=False, shopDonor=False, shopXP=25, shopHandCount=1)
+        capture('test-component-cleared')
+        (qa / 'result.json').write_text(json.dumps({'pass': True, 'scope': 'test_component', 'cycles': 2}))
+        return
+
     mark('setup', shopPhase=0, graftStance=True, shopTarget=False, shopDonor=False)
     results = []
     for view, slot, choice, recipient, donor in [

@@ -2,6 +2,12 @@
 
 Stand at the front. Tap the central rune for a missing block hint. When the frame is complete the rune becomes the loading surface, the controls sparkle and a chime sounds. Use the actual blocks with your main hand. Keep the space above the center clear.
 
+## Preview a cycle in Creative
+
+Find the **Universal Test Component** beside the Workshop Builder in the Ancient Discoveries tab, or use `/give @s examplemod:universal_test_component`. Hold it in your main hand and right-click an empty workshop’s usual input or control. The machine plays once and clears its display. You keep the item. No materials, XP or linked anvil are needed, and there is no result to collect.
+
+Use either rail on the Grafting Engine. At the Still, tap the far-right distiller to see distillation or the work surface to see infusion. At the Influence Altar, use the left button for Nether or the right for End. Stand on the temple summit as usual.
+
 ## Alloy Foundry
 
 ### Guardian layout

@@ -193,6 +193,7 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.ENERGIZED_CRYSTAL_BLOCK_ITEM.get());
                 output.accept(AncientAnvilContent.METAL_ITEM.get());
+                output.accept(WorkshopContent.TEST_COMPONENT.get());
                 WorkshopContent.ITEMS.forEach(item -> output.accept(item.get()));
                 output.accept(AscenderContent.ITEM.get());
                 ComponentStationContent.addPublicStations(output);

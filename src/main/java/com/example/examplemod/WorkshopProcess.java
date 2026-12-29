@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,6 +31,46 @@ public final class WorkshopProcess {
 
   public WorkshopProcess(WorkshopKind kind) {
     this.kind = kind;
+  }
+
+  // Display stacks live only in the temporary cycle sent to renderers.
+  static WorkshopProcess demonstration(WorkshopBlockEntity be, ServerLevel level, WorkshopPort port) {
+    var p = new WorkshopProcess(be.kind());
+    if (be.kind() == WorkshopKind.ARRAY) {
+      if (be.layout() % 2 == 1) p.target = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+      WorkshopArray.pulse(be, level, p);
+    } else if (be.kind() == WorkshopKind.FOUNDRY) {
+      p.target = new ItemStack(AncientAnvilContent.INGOT.get());
+      p.donor = new ItemStack(Items.COPPER_INGOT);
+      p.hot = new ItemStack(Items.LAVA_BUCKET);
+      p.cold = new ItemStack(Items.WATER_BUCKET);
+      p.heat = p.chill = 1;
+      p.beginMelt();
+    } else if (be.kind() == WorkshopKind.STILL && port == WorkshopPort.DONOR) {
+      p.donor = CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_BRIDGE);
+      p.start(DISTILL, 80);
+    } else {
+      p.target = CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_LEFT);
+      if (be.kind() == WorkshopKind.STILL) {
+        p.resetSelection();
+        p.fluid = CAPACITY;
+        p.start(INFUSE, 60);
+      } else {
+        if (be.kind() == WorkshopKind.GRAFTING || be.kind() == WorkshopKind.TRANSFER)
+          p.donor = CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_BRIDGE);
+        // The temple paints the moving stain only on an already corrupted offering.
+        if (be.kind() == WorkshopKind.SCULK)
+          ComponentWork.apply(ComponentStationKind.CORRUPTOR, p.target, 0, RandomSource.create(0L));
+        p.choice = switch (be.kind()) {
+          case GRAFTING -> 8;
+          case BELL -> 16;
+          case INFLUENCE -> port == WorkshopPort.RIGHT ? 1 : 0;
+          default -> 0;
+        };
+        p.start(TREAT, be.kind() == WorkshopKind.BELL ? BELL_TICKS : 50);
+      }
+    }
+    return p;
   }
 
   public static String offeringHint(boolean creative) {

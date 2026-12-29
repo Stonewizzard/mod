@@ -37,7 +37,7 @@ final class WorkshopBounds implements WorkshopGeometry {
     synchronized VoxelShape shape(WorkshopPattern plan, WorkshopPattern.Cell cell,
         WorkshopBlockEntity be, VoxelShape resting) {
       if (plan.temple() || plan.retired()) return resting;
-      var p = be.process();
+      var p = be.motion();
       if (plan.kind == WorkshopKind.ARRAY && WorkshopArray.visiblePhase(plan.layout, p.phase) != p.phase)
         return resting;
       boolean hot = plan.guardian() && p.hot.is(net.minecraft.world.item.Items.LAVA_BUCKET);

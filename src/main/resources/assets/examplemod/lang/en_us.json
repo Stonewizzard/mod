@@ -1,5 +1,6 @@
 {
   "block.examplemod.workshop_builder": "Workshop Builder",
+  "item.examplemod.universal_test_component": "Universal Test Component",
   "item.examplemod.workshop_builder": "Workshop Builder",
   "block.examplemod.grafting_engine": "Grafting Engine",
   "tooltip.examplemod.grafting_engine.size": "Creative only \u2022 8 wide \u00d7 4 deep \u00d7 5 high",
