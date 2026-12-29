@@ -8,7 +8,8 @@
   ],
   "pickaxe_head_bridge": [
     "examplemod:bronze",
-    "examplemod:wedged_iron"
+    "examplemod:wedged_iron",
+    "examplemod:bound_saddle"
   ],
   "pickaxe_right_tip": [
     "examplemod:bronze",
@@ -18,7 +19,8 @@
   ],
   "ancient_tool_connector": [
     "examplemod:bronze",
-    "examplemod:pinned_clevis"
+    "examplemod:pinned_clevis",
+    "examplemod:split_collet"
   ],
   "ancient_tool_handle": [
     "examplemod:bronze",

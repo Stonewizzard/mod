@@ -73,6 +73,13 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/bridge/wedged_iron_fitted"
                 }
+              },
+              {
+                "when": "examplemod:bound_saddle",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/bound_saddle_fitted"
+                }
               }
             ],
             "fallback": {
@@ -140,6 +147,13 @@
                 "model": {
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/connector/pinned_clevis_fitted"
+                }
+              },
+              {
+                "when": "examplemod:split_collet",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/split_collet_fitted"
                 }
               }
             ],

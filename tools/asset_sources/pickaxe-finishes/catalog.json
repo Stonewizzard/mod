@@ -65,6 +65,14 @@
     {
       "id": "examplemod:linen_ash",
       "description": "The linen grip turns under itself on a bent ash shaft with a steel heel."
+    },
+    {
+      "id": "examplemod:bound_saddle",
+      "description": "Two ivory jaws bind to a green bronze socket. The last turn of red hide tucks into a lip."
+    },
+    {
+      "id": "examplemod:split_collet",
+      "description": "A copper key tightens the two cheeks of a verdigris collar around its square iron socket."
     }
   ],
   "editions": [
@@ -171,6 +179,31 @@
       ],
       "connector": [
         "examplemod:pinned_clevis"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure",
+        "examplemod:nephrite_adze",
+        "examplemod:knapped_obsidian",
+        "examplemod:amber_fern"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard",
+        "examplemod:chisel_tusk",
+        "examplemod:jasper_chisel"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron",
+        "examplemod:bound_saddle"
+      ],
+      "handle": [
+        "examplemod:antler",
+        "examplemod:linen_ash"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis",
+        "examplemod:split_collet"
       ]
     }
   ],

@@ -157,5 +157,35 @@
       "examplemod:antler",
       "examplemod:linen_ash"
     ]
+  },
+  {
+    "pickaxe_left_tip": [
+      "examplemod:bronze",
+      "examplemod:molten_fissure",
+      "examplemod:nephrite_adze",
+      "examplemod:knapped_obsidian",
+      "examplemod:amber_fern"
+    ],
+    "pickaxe_head_bridge": [
+      "examplemod:bronze",
+      "examplemod:wedged_iron",
+      "examplemod:bound_saddle"
+    ],
+    "pickaxe_right_tip": [
+      "examplemod:bronze",
+      "examplemod:ice_shard",
+      "examplemod:chisel_tusk",
+      "examplemod:jasper_chisel"
+    ],
+    "ancient_tool_connector": [
+      "examplemod:bronze",
+      "examplemod:pinned_clevis",
+      "examplemod:split_collet"
+    ],
+    "ancient_tool_handle": [
+      "examplemod:bronze",
+      "examplemod:antler",
+      "examplemod:linen_ash"
+    ]
   }
 ]

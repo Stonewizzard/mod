@@ -10,6 +10,13 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/connector/pinned_clevis"
         }
+      },
+      {
+        "when": "examplemod:split_collet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/split_collet"
+        }
       }
     ],
     "fallback": {

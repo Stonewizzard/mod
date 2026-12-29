@@ -10,6 +10,13 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/bridge/wedged_iron"
         }
+      },
+      {
+        "when": "examplemod:bound_saddle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bound_saddle"
+        }
       }
     ],
     "fallback": {

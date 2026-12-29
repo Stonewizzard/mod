@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "examplemod:item/finishes/bridge/bound_saddle_fitted"
+  }
+}
