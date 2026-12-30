@@ -241,7 +241,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
       }
       lastTick = gameTime;
       if (++ticks < HOLD) return false;
-      var opened = RegionalChallenge.AMBER.release(prepared);
+      var opened = prepared.physical != null && prepared.physical.layout.bed instanceof MineralFormation bed
+          ? bed.release(prepared) : RegionalChallenge.AMBER.release(prepared);
       cancel();
       if (opened == study.volume) return false;
       study.update(opened);
@@ -251,12 +252,14 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   private boolean canPullAmber(Vec3 feet) {
     if (!(level instanceof ServerLevel server) || isRemoved() || !server.hasChunkAt(worldPosition)
-        || server.getBlockEntity(worldPosition) != this || !RegionalChallenge.AMBER.ready(volume))
+        || server.getBlockEntity(worldPosition) != this || volume.deposit() != Deposit.AMBER
+        || !(volume.physical != null && volume.physical.layout.bed instanceof MineralFormation bed
+            ? bed.ready(volume) : RegionalChallenge.AMBER.ready(volume)))
       return false;
     int n = span();
     double x = (feet.x - worldPosition.getX()) * SIZE / n;
     double z = (feet.z - worldPosition.getZ()) * SIZE / n;
-    double surface = worldPosition.getY() + 14.0 * n / volume.height();
+    double surface = worldPosition.getY() + 14.0 * n / (volume.physical == null ? volume.height() : SIZE);
     if (!(x >= 6 && x < 10 && z >= 6 && z < 10 && Math.abs(feet.y - surface) <= 1.0 / 64))
       return false;
     int low = 6 * n / SIZE, high = (10 * n - 1) / SIZE;
@@ -444,7 +447,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
   private boolean clearBroodApproach(ServerLevel server, Direction side) {
     int n = span();
     int x = side == Direction.WEST ? -1 : n;
-    int y = 11 * n / volume.height();
+    int y = (volume.physical == null ? 11 * n / volume.height() : (12 * n - 1) / SIZE);
     var from = worldPosition.offset(x, y, 6 * n / SIZE);
     var to = worldPosition.offset(x, y + 1, (10 * n - 1) / SIZE);
     for (var pos : BlockPos.betweenClosed(from, to))
@@ -523,6 +526,20 @@ public final class SpecimenBlockEntity extends BlockEntity {
       return;
     }
     var challenge = volume.physical == null ? volume.deposit().challenge : null;
+    if (volume.physical != null && volume.physical.layout.bed instanceof MineralFormation bed
+        && player.getAbilities().instabuild && held.isEmpty() && player.getOffhandItem().isEmpty()
+        && player.getMainHandItem().isEmpty() && bed.ready(volume)) {
+      var side = hit.getDirection();
+      if (volume.deposit() == Deposit.BROOD && (!bed.lip(volume,i,side)
+          || (eye.x-hit.getLocation().x)*side.getStepX() <= 0 || !clearBroodApproach(server,side))) {
+        AnvilWork.message(p,"Clear two blocks beside an open gold lip");
+        return;
+      }
+      update(bed.release(volume));
+      server.playSound(null,worldPosition,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,1F,.65F);
+      AnvilWork.message(p,hint());
+      return;
+    }
     // Until the creatures land, Creative can stand in for one prepared animal interaction.
     if (challenge != null && player.getAbilities().instabuild && held.isEmpty()
         && player.getOffhandItem().isEmpty() && challenge.ready(volume, hit.getDirection())) {

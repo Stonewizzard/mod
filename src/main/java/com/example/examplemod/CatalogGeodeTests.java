@@ -132,6 +132,34 @@ final class CatalogGeodeTests {
             "fork damaged the drain");
       }
     }
+    if (regional == Deposit.BASALT) {
+      var batch = initial;
+      for (int g = 1; g <= 8; g++)
+        batch = group(batch,g,g <= 4 ? Tool.DRILL : Tool.HAMMER,false,0);
+      check(!batch.layerActive(), "basalt batch");
+    }
+    if (regional == Deposit.CINDER) {
+      var fast = group(initial,1,Tool.HAMMER,false,0);
+      fast = group(fast,3,Tool.DRILL,false,0);
+      fast = group(fast,2,Tool.HAMMER,false,4);
+      check(!fast.layerActive(), "cooled rim");
+    }
+    if (regional == Deposit.AMBER)
+      check(group(group(initial,2,Tool.BRUSH,false,0),1,Tool.BRUSH,false,0).layerActive(), "early resin");
+    if (regional == Deposit.MICA || regional == Deposit.RIVERBED || regional == Deposit.FAULTED) {
+      boolean plates = regional == Deposit.FAULTED;
+      var tool = plates ? Tool.HAMMER : Tool.BRUSH;
+      var singles = initial;
+      for (int g = 1; g <= 4; g++) {
+        singles = group(singles, g, tool, false, 0);
+        if (g == 2) singles = SpecimenBlockEntity.read(save(packed, singles));
+      }
+      if (regional != Deposit.MICA) {
+        var linked = group(initial, 1, tool, true, 2);
+        linked = group(SpecimenBlockEntity.read(save(packed,linked)),3,tool,true,4);
+        check(java.util.Arrays.equals(singles.cuts(),linked.cuts()), "linked plate changed the bed");
+      }
+    }
     if (kind == LayeredGeode.LICHEN) {
       var single = initial;
       for (int g = 1; g <= 4; g++) single = group(single, g, Tool.BRUSH, false, 0);
@@ -203,6 +231,27 @@ final class CatalogGeodeTests {
     v = be.volume();
     for (int count = 1; v.layerActive(); count++) {
       check(count < 128, "unbounded opening");
+      if (v.physical.layout.bed instanceof MineralFormation mineral && mineral.ready(v)) {
+        be.place(save(be.packed(), v));
+        var side = regional == Deposit.BROOD ? Direction.WEST : UP;
+        int key = -1;
+        for (int i = 0; i < v.limit(); i++)
+          if (v.visibleFrom(i,side) && (regional != Deposit.BROOD || mineral.lip(v,i,side))) {
+            key = i;
+            break;
+          }
+        check(key >= 0, "helper cannot reach the opening");
+        var aim = aim(be,new PhysicalGeodeRoute(key,side,Tool.NONE));
+        player.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+        be.interact(player, MAIN_HAND, aim);
+        check(be.volume().layerActive(), "empty-hand Survival bypass");
+        player.setGameMode(GameType.CREATIVE);
+        be.interact(player, MAIN_HAND, aim);
+        player.setGameMode(GameType.SURVIVAL);
+        v = be.volume();
+        check(!v.layerActive(), "Creative helper stand-in");
+        break;
+      }
       var next = PhysicalGeodeRoute.next(v, 0, false);
       if (kind == LayeredGeode.AURORA && count == 9) {
         var bed = v.physical.layout.bed;
@@ -219,7 +268,7 @@ final class CatalogGeodeTests {
           break;
         }
       }
-      if (kind == LayeredGeode.AURORA && count == 9 || kind == LayeredGeode.SALTMARSH && count == 5 || kind == LayeredGeode.RIME && count == 4) {
+      if (regional == Deposit.FROSTBOUND || kind == LayeredGeode.AURORA && count == 9 || kind == LayeredGeode.SALTMARSH && count == 5 || kind == LayeredGeode.RIME && count == 4) {
         check(next != null && next.side().getAxis() != Direction.Axis.Y, "expected lateral approach");
         for (int i = 0; i < v.limit(); i++)
           if (v.visibleFrom(i, UP))
