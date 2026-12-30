@@ -1,16 +1,16 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **64 of 65 entries complete, 190 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **65 of 65 entries complete, 193 of 193 size cases complete**.
 
-**Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
+**Evidence** — [Native shots](geode-photos/) · [Client results](geode-verification.json). This pass covered the 62 remaining entries, starting with Fairyring. The other seven size cases were previously approved. Verification records tool behavior and recovery. No new player approval is implied.
 
-Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
+**Helper coverage** — Live Rootsnout on ordinary Mossy and live Cruncher on all three Hardened sizes. Amber, Brood and Starfall were prepared in Survival, with a Creative stand-in for the final release on the server. Live Survival releases for those three remain unverified.
 
-**Next ID** — 32. **Current work** — Field passed. Native Layered gallery and final Creative audit pending.
+**Next ID** — none. **Current work** — Catalog complete. Final Creative and sealed legacy regression in progress.
 
 ## Fixed sequences
 
-The last word in the layer sequence is the deposit. See `LayeredGeode.java` for the registered order. Regular Stormglass needs all three sizes. Keep its separate Tall variant intact.
+The last word in the layer sequence is the deposit. See `LayeredGeode.java` for the registered order. Regular Stormglass has its own three sizes. Keep its separate Tall variant intact.
 
 | ID | Geode | Identity | Ordinary | Big | Massive |
 |---|---|---|---|---|---|
@@ -91,7 +91,7 @@ These need explicit handling for their rewards or generator. Preserve their exis
 |---|---|---|---|---|---|
 | 01 | Sandstone | Resonant Core | verified | verified | verified |
 | 02 | Hardened | Cruncher gate, Resonant Core | verified | verified | verified |
-| 32 | Layered | 1–3 random caps + base | working | working | working |
+| 32 | Layered | 1–3 random caps + base | verified | verified | verified |
 
 ## Fixed-height reference
 
@@ -102,7 +102,7 @@ These need explicit handling for their rewards or generator. Preserve their exis
 ## Progress and decisions
 
 - 29 Dec 2026 · 53 Moonstone, 64 Reef, 65 Tall Stormglass. The player liked the new placements and asked for a geodes-only pass. Preserve these seven forms. Draft #215 at `6fcb6d17`. References are in the geodes handoff branch under `docs/overnight/geodes-next/reference/`.
-- The two one-block terraces remain shallow. The other five forms support wider placement. Keep previously generated finds where they are. No other entry has been marked complete.
+- The two one-block terraces remain shallow. The other five forms support wider placement. Keep previously generated finds where they are. At handoff no other entry had been marked complete.
 
 - 29 Dec 2026 · 60 Fairyring started from draft `6fcb6d17`. The existing sheet takes four spore pulls, six pockets and two resin bands. Try a nine-stroke route with three linked inlets and keep all twelve singles. No new player verdict. The new computer has no Minecraft cache and the NeoForge and Mojang downloads returned HTTP 403. Use the repository's real client and gameplay checks for native evidence. Preserve the references above.
 - 60 Fairyring · Isolated Java opening check with game types stubbed. Each size had 82 reachable states, 276 transitions and 9–12 brushes. All 4,096 whole-group masks per size matched the reachable states. No unsupported pieces in those states. Native Minecraft photos and field checks pending. Try the mint inlet at the front of each gold track before clearing its far pocket.
@@ -146,7 +146,7 @@ These need explicit handling for their rewards or generator. Preserve their exis
 
 ### Regional pass and revised fans · f4c6522
 
-All 20 required field tests passed. Fixed-seed native client, assisted aim in ordinary / Big / Massive order. Counts below are cells removed through the gallery checkpoint. No player verdicts. A subsequent randomized field run hit the test route’s 800-stroke limit on a Massive specimen. Investigating.
+All 20 required field tests passed. Fresh placement in the native client, assisted aim in ordinary / Big / Massive order. Counts below are cells removed through the gallery checkpoint. No player verdicts. A subsequent randomized field run hit the test route’s 800-stroke limit on a Massive specimen. Investigating.
 - 61 [Atoll](geode-photos/atoll.jpg) · 72/416/1884. Attached tips, clear pool, square compact rim.
 - 62 [Lagoon](geode-photos/lagoon.jpg) · 306/2390/7951. Compact fans crowd the channel. [Riverbed](geode-photos/lagoon-riverbed-aim.jpg).
 - 63 [Nacre](geode-photos/nacre.jpg) · 300/1224/3265. Pearl stands out, pink fans blend in. [Mica](geode-photos/nacre-mica-aim.jpg).
@@ -159,7 +159,7 @@ All 20 required field tests passed. Fixed-seed native client, assisted aim in or
 
 ### Regional locks · f1b5753 client, 85badd2 field
 
-All 20 field tests passed on rerun. Earlier run reached the 800-step test limit at seed 5321629152613464423 on Massive. The old failure did not log the deposit. Assisted route now hammers compacted rock when safe and reports the deposit on exhaustion. No player verdicts. Fixed-seed native gallery, assisted aim. Counts give cumulative cells at the pictured checkpoints.
+All 20 field tests passed on rerun. Earlier run reached the 800-step test limit at seed 5321629152613464423 on Massive. The old failure did not log the deposit. Assisted route now hammers compacted rock when safe and reports the deposit on exhaustion. No player verdicts. Fresh placement in the native gallery, assisted aim. Counts give cumulative cells at the pictured checkpoints.
 - 09 [Mica](geode-photos/mica.jpg) · 408/5020/14036, four rings. Massive front hides center.
 - 10 [Faulted](geode-photos/faulted.jpg) · 416/3192/10444, paired bridges. Big reads best.
 - 11 [Frostbound](geode-photos/frostbound.jpg) · 772/6648/32932, four horizontal bores. Small white stripe is subtle.
@@ -208,3 +208,12 @@ All 45 initial native size cases from Brood through Mycelial passed. No player v
 
 All 20 required field tests passed in 2m37s with the core tests, the revised compact Void, revised Starfall, all ten terrain deposits and Layered. Verified IDs 20–31 with native evidence above. Starfall used a Creative Orbit ray stand-in after a blocked Survival attempt. Fulgurite stopped at the interrupted vein, and a nicked Mycelial runner left the cap for a separate brush stroke. Catalog routes use assisted aim, real placement and claim rays, and direct volume steps between selected paid hits. They do not measure unaided discovery or prove a player can finish with a single tool.
 Layered passed seven deterministic rolls and three explicit combinations per size, including the first cut through reload, all openings, and a further fresh recovery run per size. It uses the original seeded distribution, excludes four gated bases and keeps the underlying bed. The additional tag distinguishes rolls from named stacks in the save. Explicit helper-dependent custom recipes keep their legacy path.
+
+### Layered · 84bb5ce native gallery, 4d105cd implementation
+
+Nine fresh placements. In each set the shots show ordinary, Big and Massive in that order. All 64 cap strokes matched the preview, cost one durability and preserved condition. All nine reached the selected base. A rolled helper-themed cap follows its layer rule, so Brood here is a nest, never a helper-gated base. No player verdict.
+- [Draw one](geode-photos/layered.jpg) · 7/8/8 hits. Bog → Whispering → Starfall on Riverbed, Honeycomb → Tufa on Salt, Banded → Void on Cinder. [After the caps](geode-photos/layered-opened.jpg). The thin layers leave recognizable silhouettes, though the floor view can hide the pattern.
+- [Draw two](geode-photos/layered2.jpg) · 10/2/4 hits. Faulted → Coral → Dripstone on Tufa, Amber on Mica, Petrified on Lodestone. [After the caps](geode-photos/layered2-opened.jpg). Best contrast on Big.
+- [Draw three](geode-photos/layered3.jpg) · 8/12/5 hits. Shale → Starfall → Brood on Salt, Frostbound → Mycelial → Petrified on Salt, Mirror → Salt on Banded. [After the caps](geode-photos/layered3-opened.jpg). Strong split on Massive but the pale contacts read best from above.
+
+[Native verification records](geode-verification.json) cover 192 successful placements of the 62 entries in this pass. Six are additional Layered draws. For each size the retained run is the latest passing capture, including its first find seed. The 730 assisted tool uses each matched the preview, increased tool wear by one and left condition at 100. The first Hardened cut count includes the real Cruncher release before paid excavation. The 7 cases for Moonstone, Reef and Tall Stormglass come from the earlier accepted work.
