@@ -22,6 +22,7 @@ enum GameTestGroups {
   static void register(IEventBus bus) {
     var groups = select(System.getenv("ANCIENT_GAME_TESTS"));
     if (groups.contains(FIELD)) {
+      bus.addListener(WorkshopJourneyTests::register);
       bus.addListener(SnifferHeadDropTests::register);
       bus.addListener(SurveyStationTests::register);
       bus.addListener(SurveyChartTests::register);
