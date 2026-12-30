@@ -87,6 +87,10 @@ final class PhysicalGeodeTests {
           "Continuous angles and depth variation");
     }
     for (var kind : LayeredGeode.values()) {
+      if (kind == LayeredGeode.CALDERA || kind == LayeredGeode.METEORITE) {
+        CatalogGeodeTests.checkFixed(h, kind);
+        continue;
+      }
       if (kind == LayeredGeode.FAIRYRING) {
         CatalogGeodeTests.checkFixed(h, kind);
         CatalogGeodeTests.fairyring(h);

@@ -34,6 +34,10 @@ final class CatalogGeodeTests {
 
   static void checkFixed(GameTestHelper h, LayeredGeode kind) {
     var test = new CatalogGeodeTests(h, kind);
+    if (kind == LayeredGeode.METEORITE) {
+      var sample = RegionalStudies.layered(8719118198545022750L, kind.recipe);
+      test.check(PhysicalStudy.fresh(sample) != null, "compact impact bed rejected the complete blade");
+    }
     for (int span = 1; span <= 3; span++) test.run(span);
   }
 
@@ -75,6 +79,10 @@ final class CatalogGeodeTests {
     var packed = be.packed();
     check(data(packed).getIntOr("Version", 0) == 2 && ArtifactModifiers.read(packed).isEmpty(),
         "expected a v2 study with no payable wrapper");
+    if (initial.physical.layout.bed instanceof FaultBasin) {
+      faults(initial, packed, true);
+      faults(initial, packed, false);
+    }
     var first = PhysicalGeodeRoute.next(initial, 0, false);
     check(first != null, "no opening contact");
     var v = strike(be, initial, first);
@@ -258,6 +266,57 @@ final class CatalogGeodeTests {
       }
     }
     throw h.assertionException(kind + " unbounded dig at " + span + " seed " + seed);
+  }
+
+  private void faults(SpecimenVolume initial, ItemStack item, boolean pairs) {
+    var v = initial;
+    var bed = (FaultBasin) v.physical.layout.bed;
+    boolean impact = kind == LayeredGeode.METEORITE;
+    int first = impact ? 4 : 7;
+    for (int g = 1; g < first; g++) {
+      var tool = !impact && g > 2 ? Tool.DRILL : Tool.HAMMER;
+      v = group(v, g, tool, false, 0);
+    }
+    check(v.activeShell() == GeodeShell.FAULTED, "missing faults");
+    for (int g = first; g < first + 4; g += pairs ? 2 : 1) {
+      v = group(v, g, Tool.HAMMER, pairs, pairs ? g + 1 : 0);
+      if (g == first) v = SpecimenBlockEntity.read(save(item, v));
+    }
+    if (impact) {
+      check(v.activeShell() == GeodeShell.CINDER, "missing cinder rim");
+      v = group(v, 8, Tool.HAMMER, false, 0);
+      if (pairs) {
+        v = group(v, 10, Tool.DRILL, false, 0);
+        v = SpecimenBlockEntity.read(save(item, v));
+        v = group(v, 9, Tool.HAMMER, false, 11);
+      } else {
+        v = group(v, 9, Tool.HAMMER, false, 0);
+        v = group(v, 11, Tool.DRILL, false, 0);
+        v = group(v, 10, Tool.DRILL, false, 0);
+      }
+    } else {
+      int soft = 0, hard = 0;
+      for (int i = bed.rock.nextSetBit(0); i >= 0; i = bed.rock.nextSetBit(i + 1)) {
+        if (v.material(i) != Material.ROCK || !v.visibleFrom(i, UP)) continue;
+        boolean lane = RegionalCover.lane(x(i) / span, z(i) / span);
+        check(lane != v.compacted(i), "lost soft drilling lane");
+        if (lane) soft++; else hard++;
+      }
+      check(soft > 0 && hard > 0, "missing rock contrast");
+    }
+    check(!v.layerActive() && v.condition() == 100, "incomplete opening");
+  }
+
+  private SpecimenVolume group(SpecimenVolume v, int g, Tool tool, boolean link, int also) {
+    var bed = (FaultBasin) v.physical.layout.bed;
+    var expected = (BitSet) bed.parts[g].clone();
+    if (also != 0) expected.or(bed.parts[also]);
+    for (int i = bed.parts[g].nextSetBit(0); i >= 0; i = bed.parts[g].nextSetBit(i + 1)) {
+      if (!bed.keys.get(i) || bed.junctions.get(i) != link || !v.visibleFrom(i, UP)) continue;
+      check(v.preview(i, UP, tool).cells().equals(expected), "wrong release " + g);
+      return step(v, new PhysicalGeodeRoute(i, UP, tool));
+    }
+    throw h.assertionException(kind + " span " + span + " missing group " + g);
   }
 
   private void ring(SpecimenVolume v, ItemStack item, boolean pairs) {

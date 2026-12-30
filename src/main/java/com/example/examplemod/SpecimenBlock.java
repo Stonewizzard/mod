@@ -49,6 +49,10 @@ public final class SpecimenBlock extends BaseEntityBlock {
       var owner = GeodeFootprint.study(level, pos, state);
       if (owner != null && owner.volume().physical != null) {
         var bed = owner.volume().physical.layout.bed;
+        if (bed instanceof CalderaFormation)
+          return GeodeItem.sized(LayeredGeode.CALDERA.template(), owner.span());
+        if (bed instanceof MeteoriteFormation)
+          return GeodeItem.sized(LayeredGeode.METEORITE.template(), owner.span());
         if (bed instanceof FairyringFormation)
           return GeodeItem.sized(LayeredGeode.FAIRYRING.template(), owner.span());
         if (bed instanceof ReefFormation) return RegionalStudies.reef(owner.span());

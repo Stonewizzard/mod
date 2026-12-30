@@ -554,7 +554,8 @@ public final class SpecimenVolume {
 
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
-    if (physical != null) return false;
+    if (physical != null) return physical.layout.bed instanceof CalderaFormation basin
+        && !layerActive() && material(i) == Material.ROCK && !basin.lane(x(i), z(i));
     if (layerActive() && layers.index(i) >= 0) return false;
     if (crust != Crust.BADLANDS || material(i) != Material.ROCK) return false;
     if (deposit.challenge != null) return false;

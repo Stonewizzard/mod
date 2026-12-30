@@ -135,7 +135,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                         clean(row["worked_view"], "worked")
                     if count > 1 and after["active"] != aim["active"]:
                         clean("crown", after["active"].lower() or "opened")
-                assert count == 1 or not after["active"], after
+                assert count == 1 or after["active"] == ("CINDER" if name == "meteorite" else ""), after
                 row["pass"] = True
                 print("GEODE_GALLERY_PASS", prefix, aim["tool"], aim["side"], after["cleared"], flush=True)
             except AssertionError as failure:

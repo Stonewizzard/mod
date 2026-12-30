@@ -97,7 +97,7 @@ trap cleanup EXIT
 # Keep the five-minute crop recording compact while retaining the live gait at 10 fps.
 preset=ultrafast
 if [ "${CLIENT_QA_SCOPE:-}" = "rootsnout" ]; then preset=veryfast; fi
-if [[ "${CLIENT_QA_SCOPE:-}" != wash_archive && "${CLIENT_QA_SCOPE:-}" != realms_willow && "${CLIENT_QA_SCOPE:-}" != bank_trip ]]; then
+if [[ "${QA_STILLS_ONLY:-0}" != 1 && "${CLIENT_QA_SCOPE:-}" != wash_archive && "${CLIENT_QA_SCOPE:-}" != realms_willow && "${CLIENT_QA_SCOPE:-}" != bank_trip ]]; then
     ffmpeg -nostdin -loglevel error -f x11grab -video_size 1280x720 -framerate 10 -i "$DISPLAY" -c:v libx264 -preset "$preset" -crf 30 -pix_fmt yuv420p -y build/client-qa/session.mp4 >build/client-qa/video.log 2>&1 &
     video_pid=$!
 fi
