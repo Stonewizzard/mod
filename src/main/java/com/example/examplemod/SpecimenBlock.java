@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -40,14 +41,38 @@ public final class SpecimenBlock extends BaseEntityBlock {
   }
 
   @Override
+  public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state,
+      boolean includeData, Player player) {
+    // A normal Creative pick repeats the formation from any section. Only its fresh
+    // template travels to the hotbar. Never copy a sealed study or the player's cuts.
+    if (!includeData && player != null && player.isCreative()) {
+      var owner = GeodeFootprint.study(level, pos, state);
+      if (owner != null && owner.volume().physical != null) {
+        var bed = owner.volume().physical.layout.bed;
+        if (bed instanceof RolledFormation) return GeodeItem.sized(GeodeShell.unopenedLayered(),owner.span());
+        if (bed instanceof CoreFormation core) return GeodeItem.sized(GeodeShell.core(core.hard), owner.span());
+        if (bed instanceof OutcropFormation || bed instanceof MineralFormation || bed instanceof TerrainFormation)
+          return GeodeItem.sized(GeodeShell.unopened(bed.deposit), owner.span());
+        var named = LayeredGeode.namedBed(bed.kind);
+        if (named != null) return GeodeItem.sized(named.template(), owner.span());
+        if (bed instanceof ReefFormation) return RegionalStudies.reef(owner.span());
+        if (bed instanceof MoonstoneFormation) return RegionalStudies.moonstone(owner.span());
+        if (bed instanceof StormglassFormation) return RegionalStudies.tallStormglass();
+      }
+    }
+    return super.getCloneItemStack(level, pos, state, includeData, player);
+  }
+
+  @Override
   public BlockState getStateForPlacement(BlockPlaceContext context) {
-    int n = GeodeItem.span(context.getItemInHand());
-    if (n > 1 && !GeodeFootprint.canPlace(context, n)) {
+    var size = GeodeFootprint.of(context.getItemInHand());
+    if (size != GeodeFootprint.SINGLE && !size.canPlace(context)) {
       if (context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p)
-        AnvilWork.message(p, "Clear " + n + "×" + n + "×" + n + " blocks east, up and south from here");
+        AnvilWork.message(p, size == GeodeFootprint.TALL ? "Clear both blocks from here up"
+            : "Clear " + size.span + "×" + size.high + "×" + size.span + " blocks east, up and south from here");
       return null;
     }
-    return defaultBlockState().setValue(GeodeFootprint.SECTION, GeodeFootprint.start(n));
+    return defaultBlockState().setValue(GeodeFootprint.SECTION, size.start);
   }
 
   @Override
@@ -55,7 +80,7 @@ public final class SpecimenBlock extends BaseEntityBlock {
     // A player breaking the owner already uses the native loot path. Creative breaking a
     // side must clear the owner without routing through the Survival drop in remove().
     if (level instanceof ServerLevel server && player.getAbilities().instabuild
-        && GeodeFootprint.span(state) > 1) {
+        && GeodeFootprint.of(state) != GeodeFootprint.SINGLE) {
       var owner = GeodeFootprint.study(server, pos, state);
       if (owner != null && !pos.equals(owner.getBlockPos()))
         server.removeBlock(owner.getBlockPos(), false);
@@ -103,7 +128,8 @@ public final class SpecimenBlock extends BaseEntityBlock {
     if (level instanceof ServerLevel server
         && level.getBlockEntity(pos) instanceof SpecimenBlockEntity specimen) {
       specimen.place(stack);
-      if (specimen.span() > 1) GeodeFootprint.fill(server, pos, specimen.span());
+      var size = GeodeFootprint.of(state);
+      if (size != GeodeFootprint.SINGLE) size.fill(server, pos);
       if (player instanceof Player p) AnvilWork.message(p, specimen.hint());
     }
   }

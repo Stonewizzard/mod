@@ -53,8 +53,21 @@ public final class LargeGeodeTests extends GameTestInstance {
     return Component.literal("Big and Massive geode ownership");
   }
 
+  private static void verifyAddresses(GameTestHelper h) {
+    for (var grid : new StudyGrid[] {new StudyGrid(16, 16), new StudyGrid(16, 19),
+        new StudyGrid(16, 32), new StudyGrid(32, 32), new StudyGrid(48, 48)}) {
+      for (int i = 0; i < grid.limit(); i++)
+        if (grid.at(x(i), y(i), z(i)) != i)
+          throw h.assertionException("Excavation address alias in " + grid + " at " + i);
+      check(h, grid.at(0, -1, 0) == OUTSIDE && grid.at(grid.width(), 0, 0) == OUTSIDE
+          && grid.at(0, grid.height(), 0) == OUTSIDE && grid.at(0, 0, grid.width()) == OUTSIDE,
+          "Pixels must stay inside " + grid);
+    }
+  }
+
   @Override
   public void run(GameTestHelper h) {
+    verifyAddresses(h);
     var level = h.getLevel();
     var origin = h.absolutePos(new BlockPos(2, 2, 2));
     level.setBlockAndUpdate(origin.below(), Blocks.STONE.defaultBlockState());
@@ -73,7 +86,8 @@ public final class LargeGeodeTests extends GameTestInstance {
       var last = origin.offset(n - 1, n - 1, n - 1);
       player.snapTo(base.x + .5, base.y, base.z - 1.5);
       player.setShiftKeyDown(false);
-      var stack = GeodeItem.sized(GeodeShell.unopened(Deposit.PLAIN), n);
+      // A previously rolled stack retains the scaled version-one collision grid.
+      var stack = GeodeItem.sized(RegionalStudies.sample(870 + n, Deposit.PLAIN), n);
       player.setItemInHand(MAIN_HAND, stack);
       level.setBlockAndUpdate(last, Blocks.CHEST.defaultBlockState());
       use(player, floor);
@@ -139,6 +153,8 @@ public final class LargeGeodeTests extends GameTestInstance {
     var other = origin.offset(1, 1, 1);
     var be = SpecimenBlock.study(level, other);
     check(h, be != null && be.volume().braided() && be.span() == 2, "Big Mossy placement");
+    check(h, ItemStack.matches(level.getBlockState(other).getCloneItemStack(other, level, false, creative),
+        shell), "Mossy pick restores the fresh template");
     var saved = be.packed();
     creative.setItemInHand(MAIN_HAND, saved);
     creative.setShiftKeyDown(true);
@@ -151,6 +167,8 @@ public final class LargeGeodeTests extends GameTestInstance {
         && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
             new AABB(origin).inflate(3), e -> e.getItem().is(item)).isEmpty(),
         "Creative can clear any section with no free drop");
+    TallGeodeTests.run(h, origin);
+    PhysicalGeodeTests.run(h, origin);
     h.succeed();
   }
 

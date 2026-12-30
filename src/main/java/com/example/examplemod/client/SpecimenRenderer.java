@@ -41,7 +41,7 @@ public final class SpecimenRenderer
   private static final Direction[] SIDES = Direction.values();
 
   // xyz offsets in winding order, encoded as three bits (x=1, y=2, z=4).
-  private record Face(int cell, Direction side, int color) {}
+  private record Face(int cell, Direction side, int color, int fan, float signal, int[] artwork) {}
 
   private record Mesh(Face[] rock, Face[] detail) {}
 
@@ -50,11 +50,12 @@ public final class SpecimenRenderer
   public static final class State extends BlockEntityRenderState {
     private Mesh mesh;
     private boolean neutral;
-    private int height;
+    private int width, height, blocksHigh;
     private BitSet preview;
     private int tint;
     private int crackStage;
     private int span;
+    private float tide;
   }
 
   public SpecimenRenderer(BlockEntityRendererProvider.Context context) {}
@@ -62,7 +63,7 @@ public final class SpecimenRenderer
   @Override
   public net.minecraft.world.phys.AABB getRenderBoundingBox(SpecimenBlockEntity be) {
     int extra = be.span() - 1;
-    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, extra, extra);
+    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, be.blocksHigh() - 1, extra);
   }
 
   @Override
@@ -70,10 +71,12 @@ public final class SpecimenRenderer
     return new State();
   }
 
-  private static Mesh build(SpecimenVolume volume) {
+  private static Mesh build(SpecimenBlockEntity be) {
+    var volume = be.volume();
     var rock = new ArrayList<Face>();
     var detail = new ArrayList<Face>();
-    for (int i = 0; i < volume.limit(); i++) {
+    var cells = volume.meshCandidates();
+    for (int i = cells.nextSetBit(0); i >= 0; i = cells.nextSetBit(i + 1)) {
       var material = volume.material(i);
       if (material == Material.AIR) continue;
       for (var d : SIDES)
@@ -85,8 +88,11 @@ public final class SpecimenRenderer
             for (var neighbor : SIDES)
               if (neighbor.getAxis() != d.getAxis()
                   && volume.material(volume.adjacent(outside, neighbor)) != Material.AIR) walls++;
-          if (walls > 0) color = mix(color, 0x321e21, Math.min(55, walls * 15));
-          (material == Material.ROCK ? rock : detail).add(new Face(i, d, color));
+          int shade = Math.min(55, walls * 15);
+          if (walls > 0) color = mix(color, 0x321e21, shade);
+          int fan = volume.risingFan(i);
+          var art = material.relic() ? artwork(be, i, d, shade) : null;
+          (material == Material.ROCK && fan == 0 ? rock : detail).add(new Face(i, d, color, fan, volume.signalPhase(i), art));
         }
     }
     return new Mesh(rock.toArray(Face[]::new), detail.toArray(Face[]::new));
@@ -182,12 +188,19 @@ public final class SpecimenRenderer
       Vec3 camera,
       ModelFeatureRenderer.CrumblingOverlay breaking) {
     BlockEntityRenderer.super.extractRenderState(be, state, partial, camera, breaking);
+    if (!be.hasStudyData()) {
+      state.mesh = null;
+      return;
+    }
     state.span = be.span();
     var volume = be.volume();
-    state.mesh = meshes.computeIfAbsent(volume, SpecimenRenderer::build);
+    state.mesh = meshes.computeIfAbsent(volume, ignored -> build(be));
     state.preview = null;
+    state.tide = (be.getLevel().getGameTime() % 48 + partial) / 48f;
+    state.width = volume.width();
     state.height = volume.height();
-    state.neutral = state.height > SIZE || volume.deposit().challenge != null;
+    state.blocksHigh = be.blocksHigh();
+    state.neutral = state.height > state.width || volume.deposit().challenge != null;
     state.crackStage = breaking == null ? -1 : breaking.progress();
     var mc = Minecraft.getInstance();
     if (mc.player == null
@@ -199,10 +212,16 @@ public final class SpecimenRenderer
     var tool = heldTool(mc);
     if (tool == Tool.NONE) return;
     if (tool == Tool.LENS) {
+      var grains = volume.finishingSand(i, hit.getDirection());
+      if (grains != null) {
+        state.preview = grains;
+        state.tint = 0xff5379;
+        return;
+      }
       if (volume.finishing()) {
         // At the end, help the player locate the remaining grains on every visible side.
-        state.preview = new BitSet(CELLS);
-        for (int cell = 0; cell < CELLS; cell++) {
+        state.preview = new BitSet(volume.limit());
+        for (int cell = 0; cell < volume.limit(); cell++) {
           var m = volume.material(cell);
           if (m != Material.AIR && !m.relic()) state.preview.set(cell);
         }
@@ -210,7 +229,7 @@ public final class SpecimenRenderer
         return;
       }
       // Project the find onto the actual uneven surface, viewed along the selected normal.
-      state.preview = new BitSet(CELLS);
+      state.preview = new BitSet(volume.limit());
       for (var face : state.mesh.rock())
         if (face.side() == hit.getDirection() && volume.depth(face.cell(), face.side()) > 0)
           state.preview.set(face.cell());
@@ -225,21 +244,25 @@ public final class SpecimenRenderer
   @Override
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
+    if (state.mesh == null) return;
     poses.pushPose();
-    poses.scale(state.span, state.span, state.span);
+    poses.scale((float) state.span / state.width, (float) state.blocksHigh / state.height,
+        (float) state.span / state.width);
     var mesh = state.mesh;
-    int light = state.lightCoords, tint = state.tint, height = state.height;
+    int light = state.lightCoords, tint = state.tint;
+    int height = state.height;
+    float tide = state.tide;
     var preview = state.preview;
     if (mesh.rock().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(state.neutral ? NEUTRAL : STONE),
-          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, height, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.rock(), preview, tint, light, height, tide, pose, vertices, false));
     if (mesh.detail().length > 0)
       collector.submitCustomGeometry(
           poses,
           RenderTypes.entitySolid(WHITE),
-          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, height, pose, vertices, false));
+          (pose, vertices) -> draw(mesh.detail(), preview, tint, light, height, tide, pose, vertices, false));
     // A custom mesh has no baked block faces for vanilla's mining overlay. Project one
     // destroy texture across each side using the same cell coordinates as the stone.
     if (state.crackStage >= 0) {
@@ -248,8 +271,8 @@ public final class SpecimenRenderer
           poses,
           RenderTypes.crumbling(cracks),
           (pose, vertices) -> {
-            draw(mesh.rock(), null, 0, light, height, pose, vertices, true);
-            draw(mesh.detail(), null, 0, light, height, pose, vertices, true);
+            draw(mesh.rock(), null, 0, light, height, tide, pose, vertices, true);
+            draw(mesh.detail(), null, 0, light, height, tide, pose, vertices, true);
           });
     }
     poses.popPose();
@@ -261,40 +284,108 @@ public final class SpecimenRenderer
       int tint,
       int light,
       int height,
+      float tide,
       PoseStack.Pose pose,
       VertexConsumer vertices,
       boolean cracks) {
     for (var f : faces) {
       int i = f.cell();
-      int color =
-          cracks ? 0xffffffff : 0xff000000 | (preview != null && preview.get(i) ? mix(f.color(), tint, 58) : f.color());
+      int rgb = f.color();
+      int illumination = light;
+      if (!cracks && f.fan() != 0) {
+        // A wave travels from root to brushable tip. The mesh itself never moves off its hitbox.
+        float phase = (tide + .21f * f.fan()) % 1f;
+        float distance = Math.abs((y(i) + .5f) / height - (.24f + phase));
+        int strength = (int) (68 * Math.max(0, 1 - 9 * distance));
+        if (strength > 0) {
+          rgb = mix(rgb, 0xffefbf, strength);
+          illumination = (light & ~0xf0) | Math.max(light & 0xf0, 0xb0);
+        }
+      }
+      if (!cracks && f.signal() >= 0) {
+        // Three stars shimmer in turn. Once they are gone, the four paired contact points
+        // on the terrace light up together.
+        float phase = (1f + tide - f.signal()) % 1f;
+        int strength = (int) (80 * Math.max(0, 1 - phase * 8));
+        if (strength > 0) {
+          rgb = mix(rgb, 0xf1fcff, strength);
+          illumination = (light & ~0xf0) | Math.max(light & 0xf0, 0xd0);
+        }
+      }
+      int color = cracks ? 0xffffffff
+          : 0xff000000 | (preview != null && preview.get(i) ? mix(rgb, tint, 58) : rgb);
       var d = f.side();
-      // Four outward-facing corners. Adjacent faces share exact binary pixel coordinates.
-      int corners =
-          switch (d) {
-            case UP -> 0x2673;
-            case DOWN -> 0x0154;
-            case EAST -> 0x1375;
-            case WEST -> 0x0462;
-            case NORTH -> 0x0231;
-            case SOUTH -> 0x4576;
-          };
-      float u = (d.getAxis() == Direction.Axis.X ? z(i) : x(i)) + .5f;
-      float v = (d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i) * SIZE / height) + .5f;
+      int corners = corners(d);
+      if (!cracks && f.artwork() != null) {
+        detail(vertices, pose, f, illumination, corners);
+        continue;
+      }
+      float u = ((d.getAxis() == Direction.Axis.X ? z(i) : x(i)) & 15) + .5f;
+      float v = ((d.getAxis() == Direction.Axis.Y ? z(i) : 15 - y(i)) & 15) + .5f;
       for (int shift = 12; shift >= 0; shift -= 4) {
         int corner = corners >> shift;
-        float x = (x(i) + (corner & 1)) / 16f,
-            y = (y(i) + (corner >> 1 & 1)) / (float) height,
-            z = (z(i) + (corner >> 2 & 1)) / 16f;
+        float x = x(i) + (corner & 1),
+            y = y(i) + (corner >> 1 & 1),
+            z = z(i) + (corner >> 2 & 1);
         vertices
             .addVertex(pose, x, y, z)
             .setColor(color)
             .setUv(u / 16f, v / 16f)
             .setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(light)
+            .setLight(illumination)
             .setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
       }
     }
+  }
+
+  // A native texel is just over one third of a study pixel. Subdivide only exposed
+  // artifact faces. Rock, sand and the crack overlay retain a single quad per pixel.
+  private static final int SAMPLES = 3;
+
+  private static int corners(Direction d) {
+    return switch (d) {
+      case UP -> 0x2673;
+      case DOWN -> 0x0154;
+      case EAST -> 0x1375;
+      case WEST -> 0x0462;
+      case NORTH -> 0x0231;
+      case SOUTH -> 0x4576;
+    };
+  }
+
+  private static float axis(int corners, int shift, float u, float v) {
+    int origin = (corners >> (12 + shift)) & 1;
+    int along = (corners >> (8 + shift)) & 1;
+    int down = (corners >> shift) & 1;
+    return origin + (along - origin) * u + (down - origin) * v;
+  }
+
+  private static int[] artwork(SpecimenBlockEntity be, int i, Direction face, int shade) {
+    int corners = corners(face);
+    int[] pixels = null;
+    for (int t = 0; t < SAMPLES * SAMPLES; t++) {
+      float u = (t % SAMPLES + .5f) / SAMPLES, v = (t / SAMPLES + .5f) / SAMPLES;
+      int color = be.exposedArt(i, face, x(i) + axis(corners, 0, u, v),
+          y(i) + axis(corners, 1, u, v), z(i) + axis(corners, 2, u, v));
+      if (color < 0) return null;
+      if (pixels == null) pixels = new int[SAMPLES * SAMPLES];
+      pixels[t] = 0xff000000 | (shade == 0 ? color : mix(color, 0x321e21, shade));
+    }
+    return pixels;
+  }
+
+  private static void detail(VertexConsumer vertices, PoseStack.Pose pose, Face f, int light, int corners) {
+    int i = f.cell();
+    var d = f.side();
+    for (int t = 0; t < f.artwork().length; t++)
+      for (int k = 0; k < 4; k++) {
+        float u = (t % SAMPLES + (k == 1 || k == 2 ? 1 : 0)) / (float) SAMPLES;
+        float v = (t / SAMPLES + (k >= 2 ? 1 : 0)) / (float) SAMPLES;
+        vertices.addVertex(pose, x(i) + axis(corners, 0, u, v), y(i) + axis(corners, 1, u, v),
+                z(i) + axis(corners, 2, u, v))
+            .setColor(f.artwork()[t]).setUv(.5f, .5f).setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(light).setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
+      }
   }
 
   private static Tool heldTool(Minecraft mc) {
@@ -308,9 +399,10 @@ public final class SpecimenRenderer
     if (!event.getBlockState().is(ExampleMod.SPECIMEN.get())
         || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit)) return;
     var be = com.example.examplemod.SpecimenBlock.study(event.getLevel(), event.getBlockPos());
-    if (be == null) return;
+    if (be == null || !be.hasStudyData()) return;
     var pos = be.getBlockPos();
-    int span = be.span();
+    double dx = (double) be.span() / be.volume().width();
+    double dy = (double) be.blocksHigh() / be.volume().height();
     int i = be.target(hit);
     if (i == OUTSIDE) return;
     // One rock pixel can have two exposed faces with different shock footprints.
@@ -319,24 +411,23 @@ public final class SpecimenRenderer
     double thin = heldTool(Minecraft.getInstance()) == Tool.HAMMER ? 0.98 : 0;
     var target =
         Shapes.box(
-            (x(i) + Math.max(0, d.getStepX()) * thin) / 16,
-            (y(i) + Math.max(0, d.getStepY()) * thin) / be.volume().height(),
-            (z(i) + Math.max(0, d.getStepZ()) * thin) / 16,
-            (x(i) + 1 + Math.min(0, d.getStepX()) * thin) / 16,
-            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) / be.volume().height(),
-            (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) / 16);
+            (x(i) + Math.max(0, d.getStepX()) * thin) * dx,
+            (y(i) + Math.max(0, d.getStepY()) * thin) * dy,
+            (z(i) + Math.max(0, d.getStepZ()) * thin) * dx,
+            (x(i) + 1 + Math.min(0, d.getStepX()) * thin) * dx,
+            (y(i) + 1 + Math.min(0, d.getStepY()) * thin) * dy,
+            (z(i) + 1 + Math.min(0, d.getStepZ()) * thin) * dx);
     // A second border keeps danger legible against rusty clay, even without color.
     boolean risk = thin > 0 && be.volume().preview(i, d, Tool.HAMMER).damage() > 0;
     var inset = risk ? target.bounds().deflate(
-        d.getAxis() == Direction.Axis.X ? 0 : .2 / 16,
-        d.getAxis() == Direction.Axis.Y ? 0 : .2 / 16,
-        d.getAxis() == Direction.Axis.Z ? 0 : .2 / 16) : null;
+        d.getAxis() == Direction.Axis.X ? 0 : .2 * dx,
+        d.getAxis() == Direction.Axis.Y ? 0 : .2 * dy,
+        d.getAxis() == Direction.Axis.Z ? 0 : .2 * dx) : null;
     event.addCustomRenderer(
         (renderState, collector, poses, levelState) -> {
           var camera = levelState.cameraRenderState.pos;
           poses.pushPose();
           poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-          poses.scale(span, span, span);
           collector.submitShapeOutline(poses, target, RenderTypes.lines(), 0xfffff1be, 2f, false);
           if (inset != null)
             collector.submitShapeOutline(poses, Shapes.create(inset), RenderTypes.lines(), 0xffffffff, 2f, false);

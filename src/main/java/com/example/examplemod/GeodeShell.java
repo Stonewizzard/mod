@@ -45,7 +45,7 @@ public enum GeodeShell {
   MYCELIAL("mycelial_geode", "item.examplemod.mycelial_geode"),
   LAYERED("layered_geode", "item.examplemod.layered_geode");
 
-  private static final String UNOPENED = "examplemod:unopened_geode";
+  static final String UNOPENED = "examplemod:unopened_geode";
   private final Identifier model;
   private final String label;
 
@@ -134,6 +134,39 @@ public enum GeodeShell {
     return stack;
   }
 
+  static ItemStack core(boolean hard) {
+    var stack = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
+    var data = new CompoundTag();
+    var shell = hard ? HARDENED : SANDSTONE;
+    data.putString(UNOPENED,shell.name());
+    stack.set(DataComponents.CUSTOM_DATA,CustomData.of(data));
+    shell.display(stack);
+    return stack;
+  }
+
+  static boolean freshPhysical(ItemStack source) {
+    var data = source.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    String recipe = data.getStringOr("examplemod:layers", "");
+    return !data.contains(ArtifactProfile.KEY) && !data.contains(SpecimenBlockEntity.KEY)
+        && (SANDSTONE.name().equals(data.getStringOr(UNOPENED,""))
+            || HARDENED.name().equals(data.getStringOr(UNOPENED,""))
+            || OutcropFormation.enabled(data.getStringOr(UNOPENED, ""))
+            || LAYERED.name().equals(data.getStringOr(UNOPENED, ""))
+        && (rollable(recipe) || LayeredGeode.sculpted(recipe) != null
+            || LayeredGeode.REEF.recipe.equals(recipe) || LayeredGeode.MOONSTONE.recipe.equals(recipe)
+            || GeodeItem.tall(data)));
+  }
+
+  private static boolean rollable(String recipe) {
+    if (recipe.isEmpty()) return true;
+    int slash=recipe.lastIndexOf('/');
+    if (slash<=0 || recipe.length()>80 || RegionalStudies.parseLayers(recipe.substring(0,slash)).isEmpty()
+        || LayeredGeode.sculpted(recipe)!=null || LayeredGeode.REEF.recipe.equals(recipe)
+        || LayeredGeode.MOONSTONE.recipe.equals(recipe)) return false;
+    var bed=OutcropFormation.ofDeposit(recipe.substring(slash+1),1);
+    return bed!=null && RolledFormation.eligible(bed.deposit);
+  }
+
   static ItemStack placed(ItemStack source, RandomSource random) {
     var stack = source.copyWithCount(1);
     var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -141,12 +174,21 @@ public enum GeodeShell {
     if (!data.contains(UNOPENED) || data.contains(ArtifactProfile.KEY)
         || data.contains(SpecimenBlockEntity.KEY)) return stack;
     String name = data.getStringOr(UNOPENED, "");
+    if (name.equals(SANDSTONE.name()) || name.equals(HARDENED.name())) {
+      data.remove(UNOPENED);
+      stack.set(DataComponents.CUSTOM_DATA,CustomData.of(data));
+      SpecimenBlockEntity.write(stack,new SpecimenVolume(new byte[0],0,name.equals(HARDENED.name())));
+      new ArtifactProfile(random.nextLong(),1,ArtifactProfile.Matrix.SANDSTONE,
+          ArtifactProfile.Find.RESONANT_CORE).write(stack);
+      return stack;
+    }
     if (name.equals(LAYERED.name())) {
       String recipe = data.getStringOr("examplemod:layers", "");
       var study = RegionalStudies.layered(random.nextLong(), recipe);
       if (study.isEmpty()) return stack;
       data.remove(UNOPENED);
       data.remove("examplemod:layers");
+      if (rollable(recipe) && !GeodeItem.tall(data)) data.putBoolean(RolledFormation.MARKER,true);
       data.merge(study.get(DataComponents.CUSTOM_DATA).copyTag());
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       LayeredGeode.display(stack, SpecimenBlockEntity.read(study));

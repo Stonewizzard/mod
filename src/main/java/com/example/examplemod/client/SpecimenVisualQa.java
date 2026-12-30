@@ -5,6 +5,7 @@ import static com.example.examplemod.SpecimenVolume.*;
 import com.example.examplemod.*;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +22,12 @@ final class SpecimenVisualQa {
   private static volatile int aim = OUTSIDE;
   private static volatile Direction side;
   private static volatile int slot;
+  private static volatile int turn;
+  private static int inspected;
+  private static volatile boolean recovery;
+  private static volatile boolean legacy;
+  private static volatile boolean moon;
+  private static volatile boolean tall;
   private static volatile boolean awarded;
   private static volatile int edgeChecks;
   private static volatile int cruncherId = -1;
@@ -159,7 +166,18 @@ final class SpecimenVisualQa {
   }
 
   private static void sizes(ServerPlayer p, String action) {
-    if (action.equals("sizes_setup")) {
+    boolean legacySetup = action.equals("sizes_legacy") || action.equals("sizes_legacy_bronze");
+    boolean moonSetup = action.equals("sizes_moonstone") || action.equals("sizes_moon_recover");
+    boolean tallSetup = action.equals("sizes_stormglass");
+    if (legacySetup || moonSetup || tallSetup || action.equals("sizes_setup") || action.equals("sizes_reef")
+        || action.equals("sizes_grounded") || action.equals("sizes_recover")) {
+      legacy = legacySetup;
+      moon = moonSetup;
+      tall = tallSetup;
+      recovery = tall || action.equals("sizes_recover") || action.equals("sizes_moon_recover")
+          || action.equals("sizes_grounded");
+      turn = inspected = 0;
+      aim = OUTSIDE;
       sizes = p.blockPosition().above(5);
       for (int x = -14; x <= 14; x++)
         for (int z = -14; z <= 9; z++)
@@ -168,14 +186,164 @@ final class SpecimenVisualQa {
       p.setGameMode(GameType.SURVIVAL);
       var inv = p.getInventory();
       inv.clearContent();
-      inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
-      inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
-      inv.setItem(2, GeodeItem.sized(RegionalStudies.sample(125, Deposit.PLAIN), 3));
-      inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+      if (legacy) {
+        Pose[] poses = {Pose.FLAT, Pose.UPRIGHT, Pose.DIAGONAL};
+        for (int i = 0; i < 6; i++)
+          inv.setItem(i, LegacyTipFixture.exposed(poses[i % 3], i < 3 && action.equals("sizes_legacy")));
+      } else if (moon || action.equals("sizes_reef") || recovery) {
+        if (recovery) {
+          inv.setItem(0, tall ? RegionalStudies.tallStormglass()
+              : moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3));
+          inv.setItem(1, new ItemStack(Items.BRUSH));
+        } else for (int n = 1; n <= 3; n++)
+          inv.setItem(n - 1, moon ? RegionalStudies.moonstone(n) : RegionalStudies.reef(n));
+        inv.setItem(3, recovery ? new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get())
+            : new ItemStack(Items.IRON_INGOT));
+        inv.setItem(4, new ItemStack(Items.BRUSH));
+        inv.setItem(5, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+        inv.setItem(6, new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get()));
+        inv.setItem(7, new ItemStack(ExampleMod.MAGNIFYING_GLASS.get()));
+      } else {
+        inv.setItem(0, new ItemStack(ExampleMod.SPECIMEN_ITEM.get()));
+        inv.setItem(1, GeodeItem.sized(RegionalStudies.sample(124, Deposit.WOODED), 2));
+        inv.setItem(2, GeodeItem.sized(RegionalStudies.sample(125, Deposit.PLAIN), 3));
+        inv.setItem(3, new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get()));
+      }
       p.inventoryMenu.broadcastChanges();
     }
     var base = Vec3.atLowerCornerOf(sizes);
-    if (action.equals("sizes_gallery")) {
+    if (legacy && action.startsWith("sizes_legacy_") && !legacySetup) {
+      if (action.equals("sizes_legacy_rows")) {
+        RegionalVisualQa.look(p, base.add(1.1, 3.6, -2.8), base.add(.5, .15, 1.4));
+      } else if (action.equals("sizes_legacy_eye")) {
+        var origin = Vec3.atLowerCornerOf(at);
+        var pose = SpecimenBlock.study(p.level(), at).volume().pose();
+        switch (pose) {
+          case FLAT -> RegionalVisualQa.look(p, origin.add(.58, 1.42, -.25),
+              origin.add(.53, .18, .35));
+          case UPRIGHT -> RegionalVisualQa.look(p, origin.add(.31, .76, -.43),
+              origin.add(.53, .47, .47));
+          case DIAGONAL -> RegionalVisualQa.look(p, origin.add(.94, .68, -.41),
+              origin.add(.47, .22, .53));
+          default -> throw new IllegalStateException("Expected exposed tip");
+        }
+      } else {
+        int n = action.charAt(action.length() - 1) - '1';
+        at = sizes.offset(2 * (n % 3 - 1), 0, 2 * (n / 3));
+        var floor = Vec3.atBottomCenterOf(at);
+        RegionalVisualQa.look(p, floor.add(0, 2.5, -.8), floor);
+      }
+    } else if (action.equals("sizes_grounded")) {
+      // Set up once. Further camera commands turn the player without moving their feet.
+      at = sizes.offset(2, 0, 0);
+      p.getAbilities().flying = p.getAbilities().mayfly = false;
+      p.onUpdateAbilities();
+      view(p, 23.5 / SIZE, p.getEyeHeight(), -.875, .5, 0, .5);
+    } else if (action.equals("sizes_jump")) {
+      aim = OUTSIDE;
+      p.lookAt(Anchor.EYES, p.getEyePosition().add(0, -.5, 1));
+    } else if (action.equals("sizes_contact")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null || !p.onGround() || p.getAbilities().mayfly)
+        throw new IllegalStateException("Expected player on floor or rim");
+      var hit = PhysicalGeodeRoute.reefContact(p, be);
+      if (hit == null) throw new IllegalStateException("No reachable contact at " + p.position());
+      aim = be.target(hit);
+      side = hit.getDirection();
+      slot = switch (PhysicalGeodeRoute.reefTool(be.volume(), aim, side)) {
+        case BRUSH -> 5;
+        case DRILL -> 6;
+        case HAMMER -> 7;
+        default -> throw new IllegalStateException("Missing contact");
+      };
+      p.lookAt(Anchor.EYES, hit.getLocation());
+      turn++;
+    } else if (action.equals("sizes_moon_contact")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (!moon || be == null) throw new IllegalStateException("Missing live Moonstone");
+      var point = PhysicalGeodeRoute.moonstone(be.volume());
+      if (point == null) throw new IllegalStateException("No reachable quarter-turn contact");
+      int i = point.cell();
+      var target = Vec3.atLowerCornerOf(at).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+      RegionalVisualQa.look(p, target.add(0, 4, 0), target);
+      aim = i;
+      side = Direction.UP;
+      slot = 7;
+    } else if (action.startsWith("sizes_next")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null) throw new IllegalStateException("Missing live recovery fixture");
+      int index = action.endsWith("0") ? 0 : 1;
+      var step = (inspected & (1 << index)) == 0 ? PhysicalGeodeRoute.lens(be.volume(), index) : null;
+      if (step == null) step = PhysicalGeodeRoute.next(be.volume(), index, index == 0 && !tall);
+      else inspected |= 1 << index;
+      if (step == null) throw new IllegalStateException("No route to find " + index);
+      int i = step.cell();
+      side = step.side();
+      slot = switch (step.tool()) {
+        case BRUSH -> p.getInventory().getItem(4).isEmpty() ? 2 : 5;
+        case DRILL -> p.getInventory().getItem(5).isEmpty() ? 4 : 6;
+        case LENS -> 8;
+        case HAMMER -> 7;
+        case NONE -> index == 0 ? 9 : 3;
+        default -> throw new IllegalStateException("Unsupported recovery tool");
+      };
+      var target = Vec3.atLowerCornerOf(at).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+      double stand = step.tool() == Tool.NONE || step.tool() == Tool.LENS ? 1.45 : 3.3;
+      RegionalVisualQa.look(p, target.add(stand * side.getStepX(), stand * side.getStepY(),
+          stand * side.getStepZ()), target);
+      aim = i;
+      turn++;
+    } else if (action.equals("sizes_rest")) {
+      // Ground the player before the native sneak input. Flying would move the camera down.
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null) throw new IllegalStateException("Missing live study to pack");
+      var v = be.volume();
+      int peak = OUTSIDE;
+      for (int i = 0; i < v.limit(); i++)
+        if (v.material(i) == Material.ROCK && (peak == OUTSIDE || y(i) > y(peak))) peak = i;
+      if (peak == OUTSIDE) throw new IllegalStateException("No intact bed left");
+      aim = OUTSIDE;
+      p.getAbilities().flying = false;
+      p.onUpdateAbilities();
+      double x = (x(peak) + .5) / SIZE, z = (z(peak) + .5) / SIZE;
+      view(p, x, (y(peak) + 1.0) / SIZE + p.getEyeHeight(), z, x, 0, z);
+    } else if (action.equals("sizes_eye") || action.equals("sizes_side") || action.equals("sizes_back")
+        || action.equals("sizes_crown") || action.equals("sizes_fan")) {
+      var be = SpecimenBlock.study(p.level(), at);
+      if (be == null) return;
+      var v = be.volume();
+      int n = be.span();
+      var origin = Vec3.atLowerCornerOf(at);
+      var center = origin.add(.5 * n, .45 * be.blocksHigh(), .5 * n);
+      if (tall) {
+        var eye = switch (action) {
+          case "sizes_side" -> origin.add(2.15, 1.15, -.7);
+          case "sizes_back" -> origin.add(-.43, 1.4, 2.25);
+          case "sizes_crown" -> origin.add(.15, 3.25, -.45);
+          default -> origin.add(.35, 1.62, -1.48);
+        };
+        RegionalVisualQa.look(p, eye, center);
+        return;
+      }
+      if (action.equals("sizes_fan")) {
+        for (int i = 0; i < v.limit(); i++) {
+          if (!v.visibleFrom(i, Direction.NORTH)) continue;
+          if (moon ? !v.preview(i, Direction.NORTH, Tool.HAMMER).changes()
+              : v.risingFan(i) != 1 || !v.brushTarget(i, Direction.NORTH)) continue;
+          var target = origin.add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
+          RegionalVisualQa.look(p, target.add(0, 0, -3.7), target);
+          return;
+        }
+        throw new IllegalStateException("No exposed opening target on the near face");
+      }
+      var eye = switch (action) {
+        case "sizes_side" -> origin.add(1.72 * n, 1.02 * n, -.36 * n);
+        case "sizes_back" -> origin.add(.05 * n, .78 * n, 1.85 * n);
+        case "sizes_crown" -> origin.add(.24 * n, 2.1 * n, -.15 * n);
+        default -> origin.add(.34 * n, Math.min(1.62, 1.28 * n), -.84 * n);
+      };
+      RegionalVisualQa.look(p, eye, center);
+    } else if (action.equals("sizes_gallery")) {
       RegionalVisualQa.look(p, base.add(-2.5, 4.0, -6.2), base.add(.6, 1.1, 1));
     } else if (action.equals("sizes_face")) {
       var face = Vec3.atLowerCornerOf(at).add(1.97, 1.97, 0);
@@ -227,6 +395,34 @@ final class SpecimenVisualQa {
       state.addProperty("sampleBiteTick", mob.biteTime(0));
       state.addProperty("sampleStance", mob.position().subtract(Vec3.atCenterOf(at)).toString());
     }
+    if (recovery) {
+      state.addProperty("rimGround", mc.player.onGround());
+      state.addProperty("rimFlight", mc.player.getAbilities().mayfly || mc.player.getAbilities().flying);
+      state.addProperty("rimYaw", mc.player.getYRot());
+      state.addProperty("rimX", mc.player.getX() - at.getX());
+      state.addProperty("rimY", mc.player.getY() - at.getY());
+      state.addProperty("rimZ", mc.player.getZ() - at.getZ());
+      if (mc.hitResult instanceof BlockHitResult blockHit)
+        state.addProperty("rimDistance", mc.player.getEyePosition().distanceTo(blockHit.getLocation()));
+      state.addProperty("reefTurn", turn);
+      state.addProperty("geodeCreative", mc.player.isCreative());
+      if (held.is(ExampleMod.SPECIMEN_ITEM.get())) {
+        var template = tall ? RegionalStudies.tallStormglass() :
+            moon ? RegionalStudies.moonstone(3) : RegionalStudies.reef(3);
+        state.addProperty("geodeTemplate", ItemStack.matches(held, template));
+      }
+      state.addProperty("reefLive", mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity);
+      state.addProperty("reefSelected", mc.player.getInventory().getSelectedSlot() + 1);
+      if (ComponentWork.component(held)) {
+        var receipt = ComponentWork.recovered(held);
+        state.addProperty("reefReceipt", receipt.getIntOr("FindIndex", -1));
+        state.addProperty("reefGeode", receipt.getStringOr("Geode", ""));
+        state.addProperty("reefRecoveredSeed", Long.toString(receipt.getLongOr("Seed", 0)));
+        state.addProperty("reefQuality", ArtifactQuality.score(held));
+      }
+    }
+    if (legacy && held.is(ExampleMod.SPECIMEN_ITEM.get()))
+      state.addProperty("legacyFinish", LegacyTipFixture.finish(held));
     state.addProperty("sampleHeld", held.is(ExampleMod.SPECIMEN_ITEM.get()));
     state.addProperty("sampleRole", ArchaeologyContent.role(held));
     state.addProperty("sampleReady", !mc.player.getCooldowns().isOnCooldown(held));
@@ -235,6 +431,19 @@ final class SpecimenVisualQa {
       state.addProperty("sampleFloor", hit.getBlockPos().equals(at.below()));
       if (mc.level.getBlockEntity(at) instanceof SpecimenBlockEntity be) {
         state.addProperty("sampleSpan", be.span());
+        state.addProperty("sampleDeposit", be.volume().deposit().name());
+        state.addProperty("sampleWidth", be.volume().width());
+        state.addProperty("sampleHeight", be.volume().height());
+        state.addProperty("sampleHigh", be.blocksHigh());
+        state.addProperty("sampleFinds", be.volume().findCount());
+        if (recovery) {
+          for (int n = 0; n < be.volume().findCount(); n++) {
+            state.addProperty("reefScore" + n, be.volume().score(n));
+            state.addProperty("reefClaim" + n, be.volume().claimed(n));
+            state.addProperty("reefReady" + n, be.volume().ready(n));
+            state.addProperty("reefSeed" + n, Long.toString(be.findSeed(n)));
+          }
+        }
         state.addProperty("sampleRemote", !hit.getBlockPos().equals(at)
             && SpecimenBlock.study(mc.level, hit.getBlockPos()) == be);
         state.addProperty("sampleCleared", be.volume().cleared());
@@ -242,6 +451,25 @@ final class SpecimenVisualQa {
         state.addProperty("sampleProgress", be.volume().percent());
         int i = be.target(hit);
         state.addProperty("sampleHit", i);
+        if (legacy) {
+          state.addProperty("legacyPose", be.volume().pose().name());
+          state.addProperty("legacyComplete", be.volume().complete());
+          if (i != OUTSIDE && be.volume().material(i).relic()) {
+            var point = hit.getLocation().subtract(Vec3.atLowerCornerOf(at)).scale(SIZE);
+            state.addProperty("legacyArt", be.exposedArt(i, hit.getDirection(), point.x, point.y, point.z));
+          }
+        }
+        if (i != OUTSIDE && (recovery || moon || be.volume().risingFan(i) > 0)) {
+          state.addProperty("samplePulse", be.volume().signalPhase(i) >= 0);
+          if (recovery && held.is(ExampleMod.MAGNIFYING_GLASS.get())) {
+            var sand = be.volume().finishingSand(i, hit.getDirection());
+            if (sand != null) state.addProperty("sampleGrains", sand.cardinality());
+          }
+          state.addProperty("sampleFan", be.volume().risingFan(i));
+          state.addProperty("sampleFace", hit.getDirection().name());
+          state.addProperty("samplePreview", be.volume().preview(i, hit.getDirection(),
+              Tool.of(ArchaeologyContent.role(held))).cells().cardinality());
+        }
         if (i != OUTSIDE && held.is(ExampleMod.ARCHAEOLOGY_HAMMER.get())) {
           state.addProperty("edgeFace", hit.getDirection().name());
           state.addProperty("edgeDamage", be.volume().preview(i, hit.getDirection(), Tool.HAMMER).damage());

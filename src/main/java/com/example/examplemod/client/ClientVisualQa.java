@@ -3,6 +3,7 @@ package com.example.examplemod.client;
 import com.example.examplemod.FieldGuideNavigation;
 import com.example.examplemod.GuideDesign;
 import com.example.examplemod.ExampleMod;
+import com.example.examplemod.GeodeGalleryFixture;
 import com.google.gson.*;
 import java.nio.file.*;
 import java.nio.charset.StandardCharsets;
@@ -66,7 +67,23 @@ public final class ClientVisualQa {
                             var uuid=minecraft.player.getUUID();
                             server.execute(()->RegionalVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
                         }
-                        case "sizes_setup","sizes_small","sizes_big","sizes_massive","sizes_face","sizes_gallery",
+                        case "geode_gallery" -> {
+                            var server = minecraft.getSingleplayerServer();
+                            var uuid = minecraft.player.getUUID();
+                            int entry = command.get("entry").getAsInt();
+                            var template = ExampleMod.GEODES_TAB.get().getDisplayItems().stream()
+                                .skip(entry - 1L).findFirst().orElseThrow().copy();
+                            server.execute(() -> GeodeGalleryFixture.command(
+                                server.getPlayerList().getPlayer(uuid), command, template));
+                        }
+                        case "sizes_stormglass", "sizes_moonstone", "sizes_moon_recover", "sizes_moon_contact",
+                             "sizes_legacy","sizes_legacy_bronze","sizes_legacy_eye","sizes_legacy_rows",
+                             "sizes_legacy_1","sizes_legacy_2","sizes_legacy_3",
+                             "sizes_legacy_4","sizes_legacy_5","sizes_legacy_6",
+                             "sizes_grounded", "sizes_jump", "sizes_contact",
+                             "sizes_recover","sizes_next0","sizes_next1","sizes_rest",
+                             "sizes_reef","sizes_eye","sizes_side","sizes_back","sizes_crown","sizes_fan",
+                             "sizes_setup","sizes_small","sizes_big","sizes_massive","sizes_face","sizes_gallery",
                              "specimen_flat","specimen_upright","specimen_diagonal","tip_detail","tip_oblique","tip_pickup","specimen_rim" ->
                             SpecimenVisualQa.dispatch(minecraft,command.get("action").getAsString());
                         case "runeglass_gallery","runeglass_lens","runeglass_pulse","rune_xp_fixture","pattern_fixture","pattern_lava_fixture","pattern_overview","rune_gallery","rune_detail","rune_workshop","rune_overview","rune_batch_fixture"->{var action=command.get("action").getAsString();var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();server.execute(()->ForgeRuneVisualQa.command(server.getPlayerList().getPlayer(uuid),action));}
@@ -543,6 +560,7 @@ public final class ClientVisualQa {
             Files.createDirectories(DIRECTORY);var state=new JsonObject();var window=minecraft.getWindow();
             FittingVisualQa.observe(minecraft,state);
             SpecimenVisualQa.observe(minecraft,state);
+            GeodeGalleryFixture.observe(minecraft.player, minecraft.hitResult, state);
             SurveyStandVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);

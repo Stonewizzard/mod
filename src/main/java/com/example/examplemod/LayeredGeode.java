@@ -50,6 +50,57 @@ enum LayeredGeode {
     id = name().toLowerCase(Locale.ROOT) + "_geode";
   }
 
+  // One explicit opt-in list serves placement, v2 loading and Creative pick.
+  // A generated Layered template has no recipe until after the eligibility check.
+  private static final java.util.Map<LayeredGeode, java.util.function.IntFunction<PhysicalFormation>> BEDS =
+      java.util.Map.ofEntries(
+          java.util.Map.entry(BRINE, BrineFormation::size),
+          java.util.Map.entry(HALITE, HaliteFormation::size),
+          java.util.Map.entry(SALTMARSH, MarshFormation::size),
+          java.util.Map.entry(EVAPORITE, EvaporiteFormation::size),
+          java.util.Map.entry(RIME, IceFormation.Rime::size),
+          java.util.Map.entry(ICEBERG, IceFormation.Iceberg::size),
+          java.util.Map.entry(SNOWFIELD, IceFormation.Snowfield::size),
+          java.util.Map.entry(PERMAFROST, IceFormation.Permafrost::size),
+          java.util.Map.entry(SUNSTONE, AmberFormation.Sunstone::size),
+          java.util.Map.entry(COPAL, AmberFormation.Copal::size),
+          java.util.Map.entry(ROSIN, AmberFormation.Rosin::size),
+          java.util.Map.entry(SUNDEW, AmberFormation.Sundew::size),
+          java.util.Map.entry(OBSIDIAN, CinderFormation.Obsidian::size),
+          java.util.Map.entry(SCORIA, CinderFormation.Scoria::size),
+          java.util.Map.entry(KILN, CinderFormation.Kiln::size),
+          java.util.Map.entry(CALDERA, CalderaFormation::size),
+          java.util.Map.entry(THUNDERHEAD, LightningFormation.Thunderhead::size),
+          java.util.Map.entry(STORMGLASS, LightningFormation.Stormglass::size),
+          java.util.Map.entry(AFTERSHOCK, LightningFormation.Aftershock::size),
+          java.util.Map.entry(TEMPEST, LightningFormation.Tempest::size),
+          java.util.Map.entry(METEORITE, MeteoriteFormation::size),
+          java.util.Map.entry(ECLIPSE, SkyFormation.Eclipse::size),
+          java.util.Map.entry(AURORA, SkyFormation.Aurora::size),
+          java.util.Map.entry(MOREL, GroveFormation.Morel::size),
+          java.util.Map.entry(TRUFFLE, GroveFormation.Truffle::size),
+          java.util.Map.entry(LICHEN, GroveFormation.Lichen::size),
+          java.util.Map.entry(ATOLL, ReefEdgeFormation.Atoll::size),
+          java.util.Map.entry(LAGOON, ReefEdgeFormation.Lagoon::size),
+          java.util.Map.entry(NACRE, ReefEdgeFormation.Nacre::size),
+          java.util.Map.entry(FAIRYRING, FairyringFormation::size));
+
+  static LayeredGeode sculpted(String recipe) {
+    for (var kind : BEDS.keySet()) if (kind.recipe.equals(recipe)) return kind;
+    return null;
+  }
+
+  static LayeredGeode namedBed(String name) {
+    if ("stormglass".equals(name)) return null;
+    if ("stormglass_regular".equals(name)) return STORMGLASS;
+    for (var kind : BEDS.keySet()) if (kind.name().toLowerCase(Locale.ROOT).equals(name)) return kind;
+    return null;
+  }
+
+  PhysicalFormation bed(int span) {
+    return BEDS.get(this).apply(span);
+  }
+
   ItemStack template() {
     var stack = GeodeShell.unopenedLayered();
     var data = stack.get(DataComponents.CUSTOM_DATA).copyTag();
@@ -65,6 +116,10 @@ enum LayeredGeode {
   }
 
   static void display(ItemStack stack, SpecimenVolume volume) {
+    if (volume.physical!=null && volume.physical.layout.bed instanceof RolledFormation) {
+      GeodeShell.LAYERED.display(stack);
+      return;
+    }
     if (!volume.shells().isEmpty()) {
       var recipe = String.join("/", volume.shells().stream().map(Enum::name).toList())
           + "/" + volume.deposit().name();

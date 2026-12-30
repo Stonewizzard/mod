@@ -37,8 +37,11 @@ final class RegionalVisualQa {
       var pos = origin.east(2 - n * 2);
       player.level().removeBlock(pos, false);
       player.level().setBlock(pos.below(), AncientAnvilContent.RUNESTONE.get().defaultBlockState(), 3);
-      if (batch * 3 + n < CHALLENGES.length)
-        inv.setItem(n, GeodeShell.unopened(CHALLENGES[batch * 3 + n]));
+      if (batch * 3 + n < CHALLENGES.length) {
+        // This regression uses exact v1 cell addresses. The geode gallery exercises
+        // fresh Creative placements, whose new geometry has different contacts.
+        inv.setItem(n, RegionalStudies.sample(player.level().getRandom().nextLong(), CHALLENGES[batch * 3 + n]));
+      }
     }
     if (batch * 3 + 1 == CHALLENGES.length)
       inv.setItem(1, RegionalStudies.layered(123, SpecimenVolume.Deposit.SHALE,

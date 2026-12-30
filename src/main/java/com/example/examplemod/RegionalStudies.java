@@ -12,6 +12,18 @@ import net.minecraft.world.item.ItemStack;
 public final class RegionalStudies {
   private RegionalStudies() {}
 
+  public static ItemStack reef(int span) {
+    return GeodeItem.sized(LayeredGeode.REEF.template(), span);
+  }
+
+  public static ItemStack moonstone(int span) {
+    return GeodeItem.sized(LayeredGeode.MOONSTONE.template(), span);
+  }
+
+  public static ItemStack tallStormglass() {
+    return GeodeItem.tallStormglass();
+  }
+
   public static ItemStack sample(long seed, Deposit deposit) {
     return sample(seed, deposit, 2);
   }
@@ -64,8 +76,7 @@ public final class RegionalStudies {
           : layered(seed, base, shells.toArray(GeodeShell[]::new));
     }
     var random = new Random(seed);
-    var bases = Arrays.stream(Deposit.values()).filter(d -> d != Deposit.AMBER
-        && d != Deposit.BROOD && d != Deposit.STARFALL && d != Deposit.WOODED).toList();
+    var bases = Arrays.stream(Deposit.values()).filter(RolledFormation::eligible).toList();
     var base = bases.get(random.nextInt(bases.size()));
     var options = new ArrayList<>(List.of(GeodeShell.values()));
     options.remove(GeodeShell.LAYERED);

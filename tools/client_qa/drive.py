@@ -412,6 +412,9 @@ def run():
         expect(selected='corruption', section=0)
         capture('creative-manual')
         creative.run(QA, WINDOW, process, command, expect, capture, wait_for, physical, native_chat_command)
+        if os.getenv("GITHUB_HEAD_REF") == "codex/overnight-geodes":
+            import geode_gallery
+            geode_gallery.run(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=True)
         # The dropped-item check leaves the player in the world with no screen open.
         import regional
         return regional.run(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=True)
@@ -444,6 +447,39 @@ def run():
     if os.environ.get('CLIENT_QA_SCOPE')=='workshop_pack':
         import workshop_pack_test
         return workshop_pack_test.run(ROOT, QA, process, native_chat_command, expect, capture)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('legacy-tips','legacy-bronze'):
+        import legacy_tips
+        return legacy_tips.run(QA, process, command, expect, capture, wait_for,
+                               controls=os.environ['CLIENT_QA_SCOPE']=='legacy-bronze')
+    if os.environ.get('CLIENT_QA_SCOPE') == 'geode-gallery':
+        import geode_gallery
+        return geode_gallery.run(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') == 'geode-pick':
+        import reef
+        return reef.pick(QA, process, native_chat_command, command, expect, capture, wait_for)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('reef-grounded', 'stormglass-rim'):
+        import reef
+        both = os.environ['CLIENT_QA_SCOPE'] == 'stormglass-rim'
+        if both:
+            reef.recover(QA, process, native_chat_command, command, expect, capture, wait_for, shell='stormglass')
+            (QA/'result.json').replace(QA/'stormglass-recovery.json')
+        return reef.grounded(QA, process, native_chat_command, command, expect, capture, wait_for, in_game=both)
+    if os.environ.get('CLIENT_QA_SCOPE') in ('reef','reef-recovery','reef-review','reef-controls',
+                                          'moonstone','moonstone-recovery','moonstone-review','stormglass-recovery'):
+        import reef
+        scope=os.environ['CLIENT_QA_SCOPE']
+        shell=scope.split('-')[0]
+        if not scope.endswith('-recovery'):
+            reef.run(QA, process, native_chat_command, command, expect, capture, shell)
+            if scope==shell:return
+            (QA/'result.json').replace(QA/(shell+'-gallery.json'))
+        reef.recover(QA, process, native_chat_command, command, expect, capture, wait_for,
+                     in_game=not scope.endswith('-recovery'), shell=shell)
+        if scope=='reef-controls':
+            import legacy_tips
+            (QA/'result.json').replace(QA/'reef-recovery.json')
+            legacy_tips.run(QA, process, command, expect, capture, wait_for, controls=True, in_game=True)
+        return
     if os.environ.get('CLIENT_QA_SCOPE')=='large_geodes':
         import large_geodes
         return large_geodes.run(QA, process, native_chat_command, command, expect, capture)

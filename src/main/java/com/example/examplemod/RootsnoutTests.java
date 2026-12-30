@@ -87,10 +87,14 @@ public final class RootsnoutTests extends GameTestInstance {
     player.snapTo(target.getX() + 2.5, target.getY(), target.getZ() + .5);
     var roots = ItemStack.EMPTY;
     player.setItemInHand(MAIN_HAND, roots);
-    var stack = RegionalStudies.sample(4L, SpecimenVolume.Deposit.WOODED);
-    SpecimenBlockEntity.write(stack, SpecimenBlockEntity.read(stack).work(
-        SpecimenVolume.cell(8, 9, 0), Direction.NORTH, SpecimenVolume.Tool.BRUSH));
-    var study = place(level, target, stack);
+    var study = place(level, target, GeodeShell.unopened(SpecimenVolume.Deposit.WOODED));
+    var v = study.volume();
+    var brush = PhysicalGeodeRoute.next(v, 0, false);
+    check(h, brush != null && brush.tool() == SpecimenVolume.Tool.BRUSH, "physical root contact");
+    var prepared = study.packed();
+    SpecimenBlockEntity.write(prepared, v.work(brush.cell(), brush.side(), brush.tool()));
+    study.place(prepared);
+    check(h, study.volume().pullReady(), "physical knot survived packing");
     var mob = h.spawn(RootsnoutContent.ROOTSNOUT.get(), new BlockPos(3, 2, 2));
     var start = Vec3.atBottomCenterOf(target.north(4));
     var stand = Vec3.atBottomCenterOf(target.north(2));

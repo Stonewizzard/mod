@@ -6,10 +6,12 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
- * The original 16³ grid keeps its cut addresses. A layered study adds up to three rows to
- * that grid, fitting its collision and rendered geometry into the same block (608 bytes of cuts).
+ * Immutable view of the excavation between strokes. Use at() and adjacent() for a live study.
+ * cell() and step() address the fixed-scale mineral patterns used by regional challenges.
  */
 public final class SpecimenVolume {
+  static final int BRUSH_RADIUS = 4;
+
   public enum Crust {
     STANDARD,
     BADLANDS
@@ -150,15 +152,15 @@ public final class SpecimenVolume {
   }
 
   public static int x(int i) {
-    return i & 15;
+    return i < CELLS ? i & 15 : StudyGrid.x(i);
   }
 
   public static int y(int i) {
-    return i < CELLS ? i >> 4 & 15 : i >> 8;
+    return i < CELLS ? i >> 4 & 15 : StudyGrid.y(i);
   }
 
   public static int z(int i) {
-    return i < CELLS ? i >> 8 & 15 : i >> 4 & 15;
+    return i < CELLS ? i >> 8 & 15 : StudyGrid.z(i);
   }
 
   public static int step(int i, Direction d) {
@@ -229,6 +231,8 @@ public final class SpecimenVolume {
     return Material.ROCK;
   }
 
+  private final StudyGrid grid;
+  final PhysicalStudy physical;
   private final Crust crust;
   private final Pose pose;
   private final Deposit deposit;
@@ -263,6 +267,7 @@ public final class SpecimenVolume {
 
   SpecimenVolume(byte[] cuts, int damage, boolean hardened, Crust crust, Pose pose,
       Deposit deposit, boolean released, List<GeodeShell> shells) {
+    this.physical = null;
     this.crust = crust;
     this.pose = pose;
     this.deposit = crust == Crust.BADLANDS && pose != Pose.CORE ? deposit : Deposit.PLAIN;
@@ -270,6 +275,7 @@ public final class SpecimenVolume {
     this.layout = (this.deposit == Deposit.PLAIN ? LAYOUTS.get(crust) : REGIONS.get(this.deposit)).get(pose);
     this.layers = shells.isEmpty() || pose == Pose.CORE || crust != Crust.BADLANDS || hardened
         ? null : new GeodeLayers(List.copyOf(shells), layout.cells());
+    grid = new StudyGrid(SIZE, SIZE + shells().size());
     this.removed = cuts.length <= limit() / 8 ? BitSet.valueOf(cuts) : new BitSet();
     if (layers != null) {
       var cover = (BitSet) layout.cover().clone();
@@ -283,7 +289,74 @@ public final class SpecimenVolume {
     this.hardened = hardened;
   }
 
+  SpecimenVolume(PhysicalStudy study, BitSet removed) {
+    physical = study;
+    grid = study.layout.bed.grid;
+    layout = null;
+    layers = null;
+    boolean core = study.layout.bed instanceof CoreFormation;
+    crust = core ? Crust.STANDARD : Crust.BADLANDS;
+    deposit = study.layout.bed.deposit;
+    pose = core ? Pose.CORE : Pose.FLAT;
+    hardened = core && study.layout.bed.stage(removed)>0;
+    this.removed = removed;
+    damage = 100 - study.condition();
+    int stage = study.layout.bed.stage(removed);
+    braided = deposit == Deposit.WOODED && study.layout.bed instanceof OutcropFormation && stage > 0;
+    active = stage == 0 ? -1 : stage;
+    sequence = -1;
+  }
+
+  public int findCount() {
+    return physical == null ? 1 : physical.size();
+  }
+
+  /** Index for exposed or buried artifact cells only. Stone and sand never reveal identity. */
+  public int findAt(int i) {
+    if (!material(i).relic()) return -1;
+    return physical == null ? 0 : physical.layout.owner(i);
+  }
+
+  public int score(int index) {
+    return physical == null ? condition() : physical.score(index);
+  }
+
+  public boolean claimed(int index) {
+    return physical != null && physical.claimed(index);
+  }
+
+  public boolean ready(int index) {
+    if (physical == null) return complete();
+    return !layerActive() && !claimed(index) && grains(index) == 0;
+  }
+
+  int grains(int index) {
+    return physical.grains(index, removed);
+  }
+
+  /**
+   * Last-grain lens mode requires direct sight of a particular artifact and of each highlighted
+   * grain on that face. A null result means ordinary lens mode. An empty mask means change sides.
+   */
+  public BitSet finishingSand(int hit, Direction side) {
+    if (physical == null || layerActive()) return null;
+    int n = findAt(hit);
+    if (n < 0 || !visibleFrom(hit, side)) return null;
+    int count = grains(n);
+    if (count < 1 || count > 12) return null;
+    var visible = physical.sand(n);
+    visible.andNot(removed);
+    for (int i = visible.nextSetBit(0); i >= 0; i = visible.nextSetBit(i + 1))
+      if (!visibleFrom(i, side)) visible.clear(i);
+    return visible;
+  }
+
+  SpecimenVolume claim(int index) {
+    return ready(index) ? new SpecimenVolume(physical.claim(index), removed) : this;
+  }
+
   List<GeodeShell> shells() {
+    if (physical != null) return physical.layout.bed.layers;
     return layers == null ? List.of() : layers.shells;
   }
 
@@ -292,34 +365,88 @@ public final class SpecimenVolume {
   }
 
   GeodeShell activeShell() {
+    if (physical != null) return physical.layout.bed.shell(active);
     return layerActive() ? layers.shells.get(active) : null;
   }
 
   String layerHint() {
+    if (physical != null) return physical.layout.bed.hint(active);
     return layers.hint(this, active);
   }
 
+  /** Only for an exposed physical tip surface, in unscaled study-pixel coordinates. */
+  public int embeddedColor(int i, double x, double y, double z) {
+    return physical == null || findAt(i) < 0 ? -1 : physical.layout.surface(i, x, y, z);
+  }
+
+  public float signalPhase(int i) {
+    return physical != null && material(i) == Material.ROCK
+        ? physical.layout.bed.phase(this, i, active) : -1;
+  }
+
+  public int risingFan(int i) {
+    if (physical == null || active != 1 || !(physical.layout.bed instanceof ReefFormation)) return 0;
+    int fan = physical.layout.bed.group(i);
+    return fan <= 5 ? fan : 0;
+  }
+
   public int layerColor(int i) {
+    if (physical != null) return physical.layout.color(i, active, removed);
     if (!layerActive()) return -1;
     int n = layers.index(i);
     return n < 0 ? -1 : layers.color(this, n, i, n == active ? sequence : -1);
   }
 
+  public int width() {
+    return grid.width();
+  }
+
   public int height() {
-    return SIZE + shells().size();
+    return grid.height();
+  }
+
+  /** Only an original boundary, a vent, a claimed cast or a cut can meet air. Adjacent
+   * candidates still need the usual per-face exposure test before they can be drawn. */
+  public BitSet meshCandidates() {
+    if (physical == null) {
+      var all = new BitSet(limit());
+      all.set(0, limit());
+      return all;
+    }
+    var bed = physical.layout.bed;
+    if (width() == SIZE || remaining() < cleared()) {
+      var remaining = (BitSet) bed.rock.clone();
+      remaining.andNot(removed);
+      return remaining;
+    }
+    var candidates = bed.boundary();
+    var openings = (BitSet) bed.rock.clone();
+    openings.andNot(physical.layout.cover);
+    openings.or(removed);
+    for (int i = openings.nextSetBit(0); i >= 0; i = openings.nextSetBit(i + 1))
+      for (var d : SIDES) {
+        int j = adjacent(i, d);
+        if (j >= 0) candidates.set(j);
+      }
+    candidates.andNot(removed);
+    return candidates;
   }
 
   public int limit() {
-    return SIZE * SIZE * height();
+    return grid.limit();
+  }
+
+  public int at(int x, int y, int z) {
+    return grid.at(x, y, z);
   }
 
   public int adjacent(int i, Direction d) {
-    if (layers == null) return step(i, d);
-    return i == OUTSIDE ? OUTSIDE : gridCell(
+    return i == OUTSIDE ? OUTSIDE : at(
         x(i) + d.getStepX(), y(i) + d.getStepY(), z(i) + d.getStepZ());
   }
 
   private int total() {
+    if (physical != null) return physical.layout.cover.cardinality();
     return layout.cover().cardinality() + (layers == null ? 0 : layers.count());
   }
 
@@ -344,7 +471,7 @@ public final class SpecimenVolume {
   }
 
   public boolean finishing() {
-    return !complete() && percent() >= 95;
+    return physical == null && !complete() && percent() >= 95;
   }
 
   public boolean complete() {
@@ -356,7 +483,8 @@ public final class SpecimenVolume {
   }
 
   public Material material(int i) {
-    if (i < 0 || removed.get(i)) return Material.AIR;
+    if (i < 0 || i >= limit() || removed.get(i)) return Material.AIR;
+    if (physical != null) return physical.material(i, layerActive());
     if (layerActive() && i < limit() && layers.index(i) >= 0) return Material.ROCK;
     if (i >= CELLS) return Material.AIR;
     var material = layout.cells()[i];
@@ -373,6 +501,7 @@ public final class SpecimenVolume {
 
   /** Leave a four-by-three mouth opening on the north face. */
   public boolean pullReady() {
+    if (physical != null) return braided && active == 2;
     if (layerActive() || !braided || hardened) return false;
     for (int x = 6; x <= 9; x++)
       for (int y = 8; y <= 10; y++)
@@ -388,6 +517,29 @@ public final class SpecimenVolume {
    * Stop each row at the protective dust, even when the find is close to the surface. */
   SpecimenVolume loosen(Direction side) {
     if (!pullReady()) return this;
+    if (physical != null) {
+      var pulled = (BitSet) removed.clone();
+      var bed = physical.layout.bed;
+      pulled.or(bed.parts[2]);
+      var open = new SpecimenVolume(physical, pulled);
+      for (int u = 0; u < width(); u++)
+        for (int y = 0; y < height(); y++) {
+          int reach = 7 - (Math.abs(u - width()/2) + Math.abs(y - 8)) / 2;
+          if (reach <= 0) continue;
+          int i = switch (side) {
+            case EAST -> at(width()-1,y,u);
+            case WEST -> at(0,y,u);
+            case SOUTH -> at(u,y,width()-1);
+            default -> at(u,y,0);
+          };
+          while (i >= 0 && open.material(i) == Material.AIR) i = adjacent(i, side.getOpposite());
+          while (reach-- > 0 && open.material(i) == Material.ROCK) {
+            pulled.set(i);
+            i = adjacent(i,side.getOpposite());
+          }
+        }
+      return new SpecimenVolume(physical,pulled);
+    }
     var next = (BitSet) removed.clone();
     for (int i = 0; i < CELLS; i++) {
       if (material(i) == Material.ROOT || material(i) == Material.BRAID) next.set(i);
@@ -428,6 +580,15 @@ public final class SpecimenVolume {
 
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
+    if (physical != null && !layerActive() && material(i) == Material.ROCK) {
+      var ground = physical.layout.bed instanceof RolledFormation roll ? roll.base : physical.layout.bed;
+      if (ground instanceof OutcropFormation bed) return bed.compacted(i);
+      if (pose==Pose.CORE) return false;
+      if (deposit == Deposit.PLAIN)
+        return x(i) < 3 || z(i) < 3 || x(i) >= width()-3 || z(i) >= width()-3 || y(i) >= height()-2;
+    }
+    if (physical != null) return physical.layout.bed instanceof CalderaFormation basin
+        && !layerActive() && material(i) == Material.ROCK && !basin.lane(x(i), z(i));
     if (layerActive() && layers.index(i) >= 0) return false;
     if (crust != Crust.BADLANDS || material(i) != Material.ROCK) return false;
     if (deposit.challenge != null) return false;
@@ -448,8 +609,27 @@ public final class SpecimenVolume {
     return -1;
   }
 
+  /** Read-only face query for the imager. A held brush can follow grit around a relic. */
+  public boolean brushTarget(int i, Direction face) {
+    if (hardened || !exposed(i, face)) return false;
+    if (physical != null) {
+      if (layerActive()) return physical.layout.bed.brushTarget(active, i)
+          && preview(i, face, Tool.BRUSH).changes();
+      return material(i).brushable() || material(i) == Material.ROCK && physical.layout.bed.brushStone(i)
+          || material(i).relic() && ordinary(i, face, Tool.BRUSH).changes();
+    }
+    if (layerActive()) return layers.accepts(this, active, sequence, i, Tool.BRUSH);
+    var at = material(i);
+    return at.brushable() || (at.relic() || at == Material.ROCK && deposit.challenge != null)
+        && preview(i, face, Tool.BRUSH).changes();
+  }
+
   /** A preview and a server stroke use the same calculation, always against the current volume. */
-  public record Stroke(BitSet cells, int damage) {
+  public record Stroke(BitSet cells, int damage, int riskMask) {
+    public Stroke(BitSet cells, int damage) {
+      this(cells, damage, damage == 0 ? 0 : 1);
+    }
+
     public boolean changes() {
       return !cells.isEmpty();
     }
@@ -457,6 +637,9 @@ public final class SpecimenVolume {
 
   public Stroke preview(int hit, Direction face, Tool tool) {
     if (hardened || !exposed(hit, face)) return new Stroke(new BitSet(), 0);
+    if (physical != null)
+      return layerActive() ? physical.layout.bed.preview(active, removed, hit, face, tool)
+          : physical.layout.bed.excavate(this, hit, face, tool);
     if (layerActive()) return layers.preview(this, active, sequence, hit, tool);
     var challenge = deposit.challenge;
     if (challenge != null && material(hit) == Material.ROCK)
@@ -469,7 +652,7 @@ public final class SpecimenVolume {
     var cuts = new BitSet(CELLS);
     var at = material(hit);
     boolean drill = tool == Tool.DRILL;
-    boolean risk = false;
+    int risk = 0;
     if ((drill || tool == Tool.HAMMER) && at == Material.ROCK) {
       // The bit bores a narrow square. The hammer spreads over the face, transmitting
       // shock to nearby exposed sand or relic, but never through intact cover.
@@ -480,15 +663,15 @@ public final class SpecimenVolume {
           if (d > 20) continue;
           int i =
               switch (face.getAxis()) {
-                case X -> cell(x(hit), y(hit) + u, z(hit) + v);
-                case Y -> cell(x(hit) + u, y(hit), z(hit) + v);
-                case Z -> cell(x(hit) + u, y(hit) + v, z(hit));
+                case X -> at(x(hit), y(hit) + u, z(hit) + v);
+                case Y -> at(x(hit) + u, y(hit), z(hit) + v);
+                case Z -> at(x(hit) + u, y(hit) + v, z(hit));
               };
           if (i == OUTSIDE) continue;
           int reach = drill ? 2 : d <= 5 ? 4 : d <= 13 ? 3 : 2;
           // Account for the uneven silhouette left by earlier strokes.
-          if (u != 0 || v != 0) while (step(i, face) != OUTSIDE) i = step(i, face);
-          while (i != OUTSIDE && material(i) == Material.AIR) i = step(i, face.getOpposite());
+          if (u != 0 || v != 0) while (adjacent(i, face) != OUTSIDE) i = adjacent(i, face);
+          while (i != OUTSIDE && material(i) == Material.AIR) i = adjacent(i, face.getOpposite());
           if (i == OUTSIDE) continue;
           int gap =
               (x(hit) - x(i)) * face.getStepX()
@@ -496,14 +679,16 @@ public final class SpecimenVolume {
                   + (z(hit) - z(i)) * face.getStepZ();
           if (Math.abs(gap) > reach) continue;
           if (!drill && d <= 9 && Math.abs(gap) <= 2
-              && (material(i) == Material.DUST || material(i).relic())) risk = true;
+              && (material(i) == Material.DUST || material(i).relic()))
+            risk |= physical == null ? 1 : 1 << physical.layout.owner(i);
           int depth = drill ? 10 : reach;
           for (int n = 0;
               n < depth && material(i) == Material.ROCK;
-              n++, i = step(i, face.getOpposite())) {
+              n++, i = adjacent(i, face.getOpposite())) {
             // A patch that needs brushing stops this column, including side columns
             // of a wider stroke. Never bore through it to the dark rock behind.
-            if (deposit.challenge != null && deposit.challenge.brushOnly(i)) break;
+            if (physical != null ? physical.layout.bed.brushStone(i)
+                : deposit.challenge != null && deposit.challenge.brushOnly(i)) break;
             // Chip only the surface of a compacted column. A bore from soft stone
             // stops at the far crust, so the player can see when to switch tools.
             if (drill && compacted(i)) {
@@ -524,20 +709,23 @@ public final class SpecimenVolume {
           }
       }
       // Follow exposed grains around a curved edge. Never sweep through solid stone.
-      risk = tool == Tool.HAMMER;
-      int radius = tool == Tool.BRUSH ? 4 : 1;
+      boolean hammer = tool == Tool.HAMMER;
+      int radius = tool == Tool.BRUSH ? BRUSH_RADIUS : 1;
       for (int dx = -radius; dx <= radius; dx++)
         for (int dy = -radius; dy <= radius; dy++)
           for (int dz = -radius; dz <= radius; dz++) {
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-            int i = cell(x(hit) + dx, y(hit) + dy, z(hit) + dz);
-            if (!material(i).brushable() || (risk && material(i) != Material.DUST)) continue;
+            int i = at(x(hit) + dx, y(hit) + dy, z(hit) + dz);
+            if (!material(i).brushable() || (hammer && material(i) != Material.DUST)) continue;
             // Limit the sweep to the picked side. The tip is only two pixels wide, so a
             // distance check alone would also brush the hidden back of the crystal.
-            if (i == hit || visibleFrom(i, face)) cuts.set(i);
+            if (i == hit || visibleFrom(i, face)) {
+              cuts.set(i);
+              if (hammer) risk |= physical == null ? 1 : 1 << physical.layout.owner(i);
+            }
           }
     }
-    return new Stroke(cuts, risk && !cuts.isEmpty() ? 4 : 0);
+    return cuts.isEmpty() ? new Stroke(cuts, 0) : new Stroke(cuts, risk != 0 ? 4 : 0, risk);
   }
 
   public boolean visibleFrom(int i, Direction face) {
@@ -552,6 +740,7 @@ public final class SpecimenVolume {
     if (!stroke.changes()) return this;
     var next = (BitSet) removed.clone();
     next.or(stroke.cells());
+    if (physical != null) return new SpecimenVolume(physical.work(hit, stroke), next);
     return withCuts(next, stroke.damage(), !braided);
   }
 
