@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **5 of 65 entries complete, 13 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **6 of 65 entries complete, 16 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 55. **Current work** — Meteorite, Brine and Halite.
+**Next ID** — 33. **Current work** — Brine and Halite.
 
 ## Fixed sequences
 
@@ -36,7 +36,7 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | open | open | open |
 | 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
 | 54 | Eclipse | STARFALL/VOID | open | open | open |
-| 55 | Meteorite | STARFALL/FAULTED/CINDER | working | working | working |
+| 55 | Meteorite | STARFALL/FAULTED/CINDER | verified | verified | verified |
 | 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | open | open | open |
 | 57 | Morel | MYCELIAL/REEDED | open | open | open |
 | 58 | Truffle | MYCELIAL/BOG | open | open | open |
@@ -110,3 +110,4 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 60 Fairyring · `60d0ef1` gallery on Minecraft 26.3. [Sizes](geode-photos/fairyring.jpg) · [Assisted inlet](geode-photos/fairyring-honeycomb-aim.jpg) · [Orbit](geode-photos/fairyring-opened.jpg). 27/27 Survival brush uses matched the full cumulative preview with one wear each. All three at 100% on opening. Assisted aim including overhead flight. The nine-brush route reads best on Big. Massive hides the mint ends behind the front ledge. Field 20/20 on the same game code. Claims and reverse order use server fixtures, not a blind player trial. No player verdict. On this computer use the prepared env.sh and Xvfb with MIT-SHM disabled for real captures.
 - 48 Caldera · [Sizes](geode-photos/caldera.jpg) · [Assisted bridge](geode-photos/caldera-faulted-aim.jpg). Native 3/3, eight strikes each with exact wear and previews. Field route checked the ten-strike singles alternative, both claims and open lanes before Meteorite failed. Big has a clear split skyline. The copper lane looks like a straight stripe on Massive. No player verdict.
 - 55 Meteorite · Pre-fix ordinary fell back to v1. The failing field seed was 8719118198545022750. Big and Massive both reached Cinder after five native strikes. On 129 layouts per size the old ordinary base rejected 76, widening the foot fitted all 129. Rerun the gallery and field checks.
+- 55 Meteorite · `86d6af2` field 20/20 including Caldera. [Sizes](geode-photos/meteorite.jpg) · [Assisted bridge](geode-photos/meteorite-faulted-aim.jpg) · [Cinder bed](geode-photos/meteorite-cinder.jpg). The corrected client run with the new fixed-sequence lookup passed all three sizes, five hammer strikes to Cinder at full condition each. Seven singles and the cooled and uncooled rim routes passed in server checks. Ordinary stars look crowded. No player verdict.
