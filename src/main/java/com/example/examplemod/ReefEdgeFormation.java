@@ -19,10 +19,12 @@ abstract class ReefEdgeFormation extends StratifiedFormation {
   final void fan(int g, int cx, int cz, int height, int lean) {
     int root = surface(cx * span,cz * span);
     for (int dy = 0; dy < height; dy++) {
-      int radius = 1 + dy * 3 * span / height;
-      int tip = cx * span + lean * dy / 4;
+      int split = height * 3 / 5;
+      int growth = Math.min(split, dy);
+      int radius = 1 + growth * (3 * span - 1) / Math.max(1,split);
+      int tip = cx * span + lean * growth / 4;
       for (int x = tip - radius; x <= tip + radius; x++) {
-        boolean cleft = dy > height * .53 && (Math.abs(x-tip) + span/2) % (2*span) == span;
+        boolean cleft = dy > split && (Math.abs(x-tip) + span/2) % (2*span) == span;
         if (cleft) continue;
         for (int z = cz * span - span; z < cz * span + span; z++) {
           int y = root + dy;
@@ -70,12 +72,7 @@ abstract class ReefEdgeFormation extends StratifiedFormation {
     @Override boolean brushStone(int i) { return salt.get(i); }
 
     @Override Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-      if (v.material(i) != Material.ROCK || !salt.get(i)) return v.ordinary(i,face,tool);
-      var cut = new BitSet();
-      if (tool == Tool.BRUSH)
-        for (int j = salt.nextSetBit(0); j >= 0; j = salt.nextSetBit(j+1))
-          if (v.material(j) == Material.ROCK && (j == i || v.visibleFrom(j, face))) cut.set(j);
-      return new Stroke(cut,0);
+      return saltStrike(v,i,face,tool,salt);
     }
   }
 

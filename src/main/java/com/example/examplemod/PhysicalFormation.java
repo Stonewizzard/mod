@@ -244,4 +244,13 @@ abstract class PhysicalFormation {
       cut.cells().or(v.ordinary(other, opposite, tool).cells());
     return cut;
   }
+
+  final Stroke saltStrike(SpecimenVolume v, int i, Direction face, Tool tool, BitSet salt) {
+    if (v.material(i) != Material.ROCK || !salt.get(i)) return v.ordinary(i,face,tool);
+    var cut = new BitSet();
+    if (tool == Tool.BRUSH)
+      for (int j = salt.nextSetBit(0); j >= 0; j = salt.nextSetBit(j+1))
+        if (v.material(j) == Material.ROCK && (j == i || v.visibleFrom(j, face))) cut.set(j);
+    return new Stroke(cut,0);
+  }
 }

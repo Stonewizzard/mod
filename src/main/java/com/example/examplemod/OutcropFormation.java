@@ -11,7 +11,7 @@ import java.util.List;
 final class OutcropFormation extends StratifiedFormation {
   private static final java.util.Map<Deposit, OutcropFormation[]> BEDS = new java.util.EnumMap<>(Deposit.class);
   static {
-    for (var deposit : List.of(Deposit.PLAIN, Deposit.ERODED, Deposit.DESERT, Deposit.WOODED))
+    for (var deposit : List.of(Deposit.PLAIN, Deposit.ERODED, Deposit.DESERT, Deposit.WOODED, Deposit.SALT, Deposit.SHALE))
       BEDS.put(deposit,new OutcropFormation[]{new OutcropFormation(deposit,1),
           new OutcropFormation(deposit,2),new OutcropFormation(deposit,3)});
   }
@@ -32,6 +32,7 @@ final class OutcropFormation extends StratifiedFormation {
     return null;
   }
 
+  private final BitSet salt = new BitSet();
   private final BitSet loose = new BitSet();
   private final BitSet dense = new BitSet();
 
@@ -46,6 +47,27 @@ final class OutcropFormation extends StratifiedFormation {
         double u = (x+.5)/span-8, v = (z+.5)/span-8;
         double a = Math.abs(u), b = Math.abs(v);
         if (a+b > 12.9) continue;
+        if (deposit == Deposit.SALT) {
+          double r = Math.hypot(u,v);
+          if (span > 1 && r > 7.95) continue;
+          int h = 5*span+3;
+          if (span == 1 && r > 4.6) h += 2;
+          if (span == 2 && r > 4.6) h += (int) (7 + 4*Math.cos(Math.atan2(u,v)*6));
+          if (span == 3 && r > 4.6 && (a > 3 || v > 0)) h += 4 + (int) (Math.max(0, v+3)*1.7);
+          for (int y = 0; y < h; y++) {
+            boolean crust = r > 6.6 || y >= h - span || z < span;
+            if (crust) salt.set(grid.at(x,y,z));
+            put(x,y,z,0,false,crust ? y == h-1 ? 0xfefeff : y%4 == 0 ? 0xa3c5ed : 0xd7f2ff
+                : y%5 == 1 ? 0x436ebb : 0x1c4b75);
+          }
+        }
+        if (deposit == Deposit.SHALE) {
+          int h = 5*span+3 + (int) ((8-u)*span/3);
+          if (span == 2) h += (int) (Math.max(0,6-b));
+          if (span == 3) h += b < 1.5 ? -6 : (int) Math.max(0,(b-3)*2);
+          for (int y = 0; y < h; y++)
+            put(x,y,z,0,false,(y+x/3)%3 == 0 ? 0xd4bee7 : (y+x/3)%3 == 1 ? 0x332e50 : 0x6b6680);
+        }
         if (deposit == Deposit.WOODED) {
           int h = 5*span+3;
           if (span == 2) h += (int) Math.max(0, 8 - Math.hypot(u+3,v+1)*1.6);
@@ -121,10 +143,22 @@ final class OutcropFormation extends StratifiedFormation {
     return super.preview(stage,removed,i,face,tool);
   }
 
+  @Override boolean brushStone(int i) { return salt.get(i); }
+
+  @Override Stroke excavate(SpecimenVolume v, int i, net.minecraft.core.Direction face, Tool tool) {
+    return switch (deposit) {
+      case SALT -> saltStrike(v,i,face,tool,salt);
+      case SHALE -> shaleStrike(v,i,face,tool);
+      default -> v.ordinary(i,face,tool);
+    };
+  }
+
   boolean compacted(int i) { return dense.get(i); }
   @Override Material material(int i) { return loose.get(i) ? Material.DRIFT : Material.ROCK; }
   @Override String hint(int stage) {
     return switch (deposit) {
+      case SALT -> "Brush the white face • Turn to reach more salt";
+      case SHALE -> "Hammer the pale seams • Drill for a local cut";
       case PLAIN -> "Hammer compacted clay • Drill beneath the bands";
       case ERODED -> "Drill pale lanes • Hammer the clay spires";
       case DESERT -> "Brush loose crests • Drill the exposed ribs";

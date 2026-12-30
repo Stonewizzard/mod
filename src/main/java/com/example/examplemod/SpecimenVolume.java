@@ -684,7 +684,8 @@ public final class SpecimenVolume {
               n++, i = adjacent(i, face.getOpposite())) {
             // A patch that needs brushing stops this column, including side columns
             // of a wider stroke. Never bore through it to the dark rock behind.
-            if (physical == null && deposit.challenge != null && deposit.challenge.brushOnly(i)) break;
+            if (physical != null ? physical.layout.bed.brushStone(i)
+                : deposit.challenge != null && deposit.challenge.brushOnly(i)) break;
             // Chip only the surface of a compacted column. A bore from soft stone
             // stops at the far crust, so the player can see when to switch tools.
             if (drill && compacted(i)) {
