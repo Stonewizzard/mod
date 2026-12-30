@@ -138,14 +138,14 @@ public enum RegionalChallenge {
     return x % 4 >= 1 && x % 4 <= 2 && z % 4 >= 1 && z % 4 <= 2;
   }
 
-  private static boolean comb(int x, int z) {
+  static boolean comb(int x, int z) {
     int left = (x + 3 * (z / 6 % 2)) % 6;
     int depth = z % 6;
     return left >= 1 && left <= 4 && depth >= 1 && depth <= 4
         && (left == 2 || left == 3 || depth == 2 || depth == 3);
   }
 
-  private static boolean nectar(int i) {
+  static boolean nectar(int i) {
     return comb(x(i), z(i)) && y(i) / 3 % 2 == 0;
   }
 

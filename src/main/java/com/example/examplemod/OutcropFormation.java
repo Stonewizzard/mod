@@ -18,18 +18,20 @@ final class OutcropFormation extends StratifiedFormation {
 
   static boolean enabled(String name) {
     for (var deposit : BEDS.keySet()) if (deposit.name().equals(name)) return true;
-    return MineralFormation.ofDeposit(name,1) != null;
+    return MineralFormation.ofDeposit(name,1) != null || TerrainFormation.ofDeposit(name,1) != null;
   }
 
   static PhysicalFormation named(String kind, int span) {
     for (var beds : BEDS.values()) if (beds[0].kind.equals(kind)) return beds[span-1];
-    return MineralFormation.named(kind,span);
+    var bed = MineralFormation.named(kind,span);
+    return bed == null ? TerrainFormation.named(kind,span) : bed;
   }
 
   static PhysicalFormation ofDeposit(String name, int span) {
     for (var entry : BEDS.entrySet())
       if (entry.getKey().name().equals(name)) return entry.getValue()[span-1];
-    return MineralFormation.ofDeposit(name,span);
+    var bed = MineralFormation.ofDeposit(name,span);
+    return bed == null ? TerrainFormation.ofDeposit(name,span) : bed;
   }
 
   private final BitSet salt = new BitSet();

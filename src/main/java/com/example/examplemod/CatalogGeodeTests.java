@@ -83,6 +83,44 @@ final class CatalogGeodeTests {
     check(regional != null ? recipe.equals("/" + regional.name()) : kind.recipe.equals(recipe), "changed recipe " + recipe);
     PhysicalGeodeTests.creativePick(h, be, template);
     PhysicalGeodeTests.connected(h, initial);
+    if (regional == Deposit.MYCELIAL) {
+      var bed = initial.physical.layout.bed;
+      int nick = bed.parts[5].nextSetBit(0);
+      var cut = step(initial,new PhysicalGeodeRoute(nick,Direction.NORTH,Tool.DRILL));
+      var broken = SpecimenBlockEntity.read(save(packed,cut));
+      int root = bed.parts[1].nextSetBit(0);
+      var pulled = step(broken,new PhysicalGeodeRoute(root,Direction.NORTH,Tool.BRUSH));
+      check(pulled.material(bed.parts[9].nextSetBit(0)) == Material.ROCK,"brush crossed broken runner");
+      var crown = (BitSet)bed.parts[9].clone();
+      crown.and(bed.keys);
+      step(pulled,new PhysicalGeodeRoute(crown.nextSetBit(0),UP,Tool.BRUSH));
+    }
+    if (regional == Deposit.VOID || regional == Deposit.HONEYCOMB) {
+      boolean found = false;
+      for (int i=0;i<initial.limit();i++) {
+        if (!initial.visibleFrom(i,UP) || !initial.brushTarget(i,UP)) continue;
+        check(!initial.preview(i,UP,Tool.DRILL).changes(),"drill crossed a brush pocket");
+        var sweep = initial.preview(i,UP,Tool.BRUSH).cells();
+        for (int j=sweep.nextSetBit(0);j>=0;j=sweep.nextSetBit(j+1))
+          check(regional==Deposit.VOID ? x(i)/4==x(j)/4 && y(i)/4==y(j)/4 && z(i)/4==z(j)/4 :
+              y(j)/3<=y(i)/3 && z(i)/6==z(j)/6 && (x(i)+3*(z(i)/6%2))/6==(x(j)+3*(z(j)/6%2))/6,
+              "sweep left pocket");
+        found |= !sweep.isEmpty();
+        if (found) break;
+      }
+      check(found,"no reachable pocket");
+    }
+    if (regional==Deposit.FULGURITE) {
+      int hit = initial.at(8*span-1,3,0);
+      var full = initial.preview(hit,Direction.NORTH,Tool.HAMMER).cells();
+      check(full.cardinality()>3 && full.stream().allMatch(i -> z(i)==0 && y(i)<=3),"discharge crossed veins");
+      var gap = new BitSet();
+      for (int x=0;x<initial.width();x++) if (initial.material(initial.at(x,2,0))==Material.ROCK)
+        gap.set(initial.at(x,2,0));
+      var broken = new SpecimenVolume(initial.physical,gap);
+      check(broken.preview(hit,Direction.NORTH,Tool.HAMMER).cells().stream().allMatch(i -> y(i)==3),
+          "flash jumped a gap");
+    }
     var packed = be.packed();
     check(data(packed).getIntOr("Version", 0) == 2 && ArtifactModifiers.read(packed).isEmpty(),
         "expected a v2 study with no payable wrapper");
@@ -276,7 +314,7 @@ final class CatalogGeodeTests {
       }
       v = step(v, next);
     }
-    if (kind == LayeredGeode.MOREL) {
+    if (regional == Deposit.REEDED || kind == LayeredGeode.MOREL) {
       boolean deep = false, local = false;
       for (int i = 0; i < v.limit() && !(deep && local); i++) {
         if (v.material(i) != Material.ROCK || !v.visibleFrom(i, UP)) continue;
@@ -295,7 +333,7 @@ final class CatalogGeodeTests {
       check(!expected.isEmpty() && v.preview(expected.nextSetBit(0), side, Tool.BRUSH).cells().equals(expected),
           "salt crossed a hidden face");
     }
-    if (kind == LayeredGeode.THUNDERHEAD) {
+    if (regional == Deposit.LODESTONE || kind == LayeredGeode.THUNDERHEAD) {
       boolean straight = false, bent = false;
       for (int i = 0; i < v.limit(); i++) {
         if (v.material(i) != Material.ROCK) continue;
@@ -322,7 +360,7 @@ final class CatalogGeodeTests {
       }
       check(split, "no reachable shale seam");
     }
-    if (regional == Deposit.MIRROR || kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE || kind == LayeredGeode.SCORIA) {
+    if (regional == Deposit.MIRROR || regional == Deposit.TUFA || kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE || kind == LayeredGeode.SCORIA) {
       var face = Direction.NORTH;
       boolean extended = false;
       for (int i = 0; i < v.limit(); i++) {
