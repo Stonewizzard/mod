@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **10 of 65 entries complete, 28 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **12 of 65 entries complete, 34 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 37. **Current work** — Rime, Iceberg, Snowfield and Permafrost.
+**Next ID** — 37. **Current work** — Rime and Permafrost visual revisions. Amber beds under test.
 
 ## Fixed sequences
 
@@ -19,13 +19,13 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 35 | Saltmarsh | SALT/REEDED/BOG | verified | verified | verified |
 | 36 | Evaporite | SALT/RIPPLED/TUFA/DESERT | verified | verified | verified |
 | 37 | Rime | FROSTBOUND/DRIPSTONE | working | working | working |
-| 38 | Iceberg | FROSTBOUND/CORAL | working | working | working |
-| 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | working | working | working |
+| 38 | Iceberg | FROSTBOUND/CORAL | verified | verified | verified |
+| 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | verified | verified | verified |
 | 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | working | working | working |
-| 41 | Sunstone | AMBER/MICA | open | open | open |
-| 42 | Copal | AMBER/HONEYCOMB | open | open | open |
-| 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | open | open | open |
-| 44 | Sundew | AMBER/CORAL/REEDED/BOG | open | open | open |
+| 41 | Sunstone | AMBER/MICA | working | working | working |
+| 42 | Copal | AMBER/HONEYCOMB | working | working | working |
+| 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | working | working | working |
+| 44 | Sundew | AMBER/CORAL/REEDED/BOG | working | working | working |
 | 45 | Obsidian | CINDER/MIRROR | open | open | open |
 | 46 | Scoria | CINDER/TUFA | open | open | open |
 | 47 | Kiln | CINDER/HARDENED/BASALT | open | open | open |
@@ -115,3 +115,7 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 34 Halite · `cf3919e`. [Sizes](geode-photos/halite.jpg) · [Overhead](geode-photos/halite-crown.jpg) · [Worked](geode-photos/halite-worked.jpg). The side brush matched all three previews. The original overhead server ray struck the room ceiling on Massive, now fixed. Field 20/20 with the next two beds, including the exact shale seam checks. The hopper shapes are clearer from above than at eye height. No player verdict.
 - 35 Saltmarsh · `4a76a22`, field 20/20. [Sizes](geode-photos/saltmarsh.jpg) · [Assisted outlet](geode-photos/saltmarsh-bog-aim.jpg). All three sizes opened in eight Survival clicks. The leaf stripe points to the outlet, but the bank looks boxy on Massive. No player verdict.
 - 36 Evaporite · `4a76a22`, field 20/20. [Sizes](geode-photos/evaporite.jpg) · [Assisted crest](geode-photos/evaporite-rippled-aim.jpg) · [Pore](geode-photos/evaporite-tufa-aim.jpg). Five clicks on each size, one wear per use, full condition. Big shows off the salt flowers better than the high walls on Massive. No player verdict.
+- 37 Rime · `9fb2763` field 20/20 and all three eight-stroke client routes passed. [First sizes](geode-photos/rime.jpg) · [Side contact](geode-photos/rime-dripstone-aim.jpg). Big and Massive look too similar. Keep open while testing a frozen arch. No player verdict.
+- 38 Iceberg · `9fb2763` field 20/20, six native clicks per size. [Sizes](geode-photos/iceberg.jpg) · [Brush](geode-photos/iceberg-coral-aim.jpg). The peaks frame the fan on Massive. The second fan is hard to see head on. Assisted aim. No player verdict.
+- 39 Snowfield · `9fb2763` field 20/20, six native clicks per size. [Sizes](geode-photos/snowfield.jpg) · [Channel](geode-photos/snowfield-sandstone-aim.jpg). Both sand routes exposed identical clay. The valley reads well, the top looks icy. Assisted aim. No player verdict.
+- 40 Permafrost · `9fb2763` field 20/20 and all three nine-stroke client routes passed. [First sizes](geode-photos/permafrost.jpg) · [Drain](geode-photos/permafrost-bog-aim.jpg). Open pending a clearer split in the largest piece. No player verdict.
