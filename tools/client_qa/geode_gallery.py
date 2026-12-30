@@ -108,7 +108,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                 clean("eye", "eye")
                 clean("crown", "crown")
                 strokes = row["strokes"] = []
-                count = {"fairyring": 9, "caldera": 8, "meteorite": 5, "brine": 3}.get(name, 1)
+                count = {"fairyring": 9, "caldera": 8, "meteorite": 5, "brine": 3, "saltmarsh": 8, "evaporite": 5}.get(name, 1)
                 cleared = 0
                 for index_in_bed in range(count):
                     target = camera("aim")

@@ -88,7 +88,8 @@ final class PhysicalGeodeTests {
     }
     for (var kind : LayeredGeode.values()) {
       if (kind == LayeredGeode.CALDERA || kind == LayeredGeode.METEORITE
-          || kind == LayeredGeode.BRINE || kind == LayeredGeode.HALITE) {
+          || kind == LayeredGeode.BRINE || kind == LayeredGeode.HALITE
+          || kind == LayeredGeode.SALTMARSH || kind == LayeredGeode.EVAPORITE) {
         CatalogGeodeTests.checkFixed(h, kind);
         continue;
       }

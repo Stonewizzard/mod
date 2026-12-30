@@ -56,6 +56,8 @@ enum LayeredGeode {
       java.util.Map.ofEntries(
           java.util.Map.entry(BRINE, BrineFormation::size),
           java.util.Map.entry(HALITE, HaliteFormation::size),
+          java.util.Map.entry(SALTMARSH, MarshFormation::size),
+          java.util.Map.entry(EVAPORITE, EvaporiteFormation::size),
           java.util.Map.entry(CALDERA, CalderaFormation::size),
           java.util.Map.entry(METEORITE, MeteoriteFormation::size),
           java.util.Map.entry(FAIRYRING, FairyringFormation::size));
