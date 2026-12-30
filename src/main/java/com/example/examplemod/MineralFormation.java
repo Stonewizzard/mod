@@ -84,7 +84,7 @@ final class MineralFormation extends StratifiedFormation {
         }
         if (d == Deposit.VOID) {
           int dx = x/4, dz = z/4;
-          int lift = span == 1 ? (dx+dz)%2 : span == 2 ? Math.abs(dx-dz)/2 :
+          int lift = span == 1 ? (dx==1 || dx==2 ? 1 : 0) : span == 2 ? Math.abs(dx-dz)/2 :
               Math.min(6,Math.max(0,Math.abs(dx-5)+Math.abs(dz-5)-3));
           h += 4*lift;
           for (int y = 0; y < h; y++) {
