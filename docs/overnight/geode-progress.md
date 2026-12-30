@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **30 of 65 entries complete, 88 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **39 of 65 entries complete, 115 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 61. **Current work** — Recheck all three fan shapes and the first six regional entries.
+**Next ID** — 09. **Current work** — Recheck excavation limit and test 09–17. Mirror and Orbit underway.
 
 ## Fixed sequences
 
@@ -42,9 +42,9 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 58 | Truffle | MYCELIAL/BOG | verified | verified | verified |
 | 59 | Lichen | MYCELIAL/MOSSY/SHALE | verified | verified | verified |
 | 60 | Fairyring | MYCELIAL/HONEYCOMB/AMBER/ORBIT | verified | verified | verified |
-| 61 | Atoll | CORAL/SALT | working | working | working |
-| 62 | Lagoon | CORAL/RIVERBED | working | working | working |
-| 63 | Nacre | CORAL/MICA/MIRROR | working | working | working |
+| 61 | Atoll | CORAL/SALT | verified | verified | verified |
+| 62 | Lagoon | CORAL/RIVERBED | verified | verified | verified |
+| 63 | Nacre | CORAL/MICA/MIRROR | verified | verified | verified |
 | 64 | Reef | CORAL/SALT/DRIPSTONE/BASALT | verified | verified | verified |
 
 ## Regional deposits
@@ -53,23 +53,23 @@ The first four have different display and deposit names. Keep the original puzzl
 
 | ID | Geode | Identity | Ordinary | Big | Massive |
 |---|---|---|---|---|---|
-| 03 | Banded | PLAIN | working | working | working |
-| 04 | Spired | ERODED | working | working | working |
-| 05 | Rippled | DESERT | working | working | working |
-| 06 | Mossy | WOODED | working | working | working |
-| 07 | Salt | SALT | working | working | working |
-| 08 | Shale | SHALE | working | working | working |
-| 09 | Mica | MICA | open | open | open |
-| 10 | Faulted | FAULTED | open | open | open |
-| 11 | Frostbound | FROSTBOUND | open | open | open |
-| 12 | Riverbed | RIVERBED | open | open | open |
-| 13 | Amber | AMBER | open | open | open |
-| 14 | Basalt | BASALT | open | open | open |
-| 15 | Cinder | CINDER | open | open | open |
-| 16 | Whispering | WHISPERING | open | open | open |
-| 17 | Brood | BROOD | open | open | open |
-| 18 | Mirror | MIRROR | open | open | open |
-| 19 | Orbit | ORBIT | open | open | open |
+| 03 | Banded | PLAIN | verified | verified | verified |
+| 04 | Spired | ERODED | verified | verified | verified |
+| 05 | Rippled | DESERT | verified | verified | verified |
+| 06 | Mossy | WOODED | verified | verified | verified |
+| 07 | Salt | SALT | verified | verified | verified |
+| 08 | Shale | SHALE | verified | verified | verified |
+| 09 | Mica | MICA | working | working | working |
+| 10 | Faulted | FAULTED | working | working | working |
+| 11 | Frostbound | FROSTBOUND | working | working | working |
+| 12 | Riverbed | RIVERBED | working | working | working |
+| 13 | Amber | AMBER | working | working | working |
+| 14 | Basalt | BASALT | working | working | working |
+| 15 | Cinder | CINDER | working | working | working |
+| 16 | Whispering | WHISPERING | working | working | working |
+| 17 | Brood | BROOD | working | working | working |
+| 18 | Mirror | MIRROR | working | working | working |
+| 19 | Orbit | ORBIT | working | working | working |
 | 20 | Void | VOID | open | open | open |
 | 21 | Starfall | STARFALL | open | open | open |
 | 22 | Reeded | REEDED | open | open | open |
@@ -143,3 +143,16 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 59 Lichen · `1ef91b8`, field 20/20. [Sizes](geode-photos/lichen.jpg) · [Junctions](geode-photos/lichen-mossy-aim.jpg) · [Shale](geode-photos/lichen-opened.jpg). Six assisted brushes per size. Eight singles and full tilted sheets verified. Mint junctions could stand out more. No player verdict.
 - 61 Atoll and 62 Lagoon · `a1b5152` native 3/3 each with two and four brushes. Server checked salt faces and both river routes. Detached ends on larger fans. Recheck both after fixing the shared branching rule. No player verdict.
 - 63 Nacre · `a1b5152`. Six assisted brush strokes per size and reflected drill checks passed. Both fans converge over the pearl. Recheck the branching rule. No player verdict.
+
+### Regional pass and revised fans · f4c6522
+
+All 20 required field tests passed. Fixed-seed native client, assisted aim in ordinary / Big / Massive order. Counts below are cells removed through the gallery checkpoint. No player verdicts. A subsequent randomized field run hit the test route’s 800-stroke limit on a Massive specimen. Investigating.
+- 61 [Atoll](geode-photos/atoll.jpg) · 72/416/1884. Attached tips, clear pool, square compact rim.
+- 62 [Lagoon](geode-photos/lagoon.jpg) · 306/2390/7951. Compact fans crowd the channel. [Riverbed](geode-photos/lagoon-riverbed-aim.jpg).
+- 63 [Nacre](geode-photos/nacre.jpg) · 300/1224/3265. Pearl stands out, pink fans blend in. [Mica](geode-photos/nacre-mica-aim.jpg).
+- 03 [Banded](geode-photos/banded.jpg) · 9/9/9. Gold seams match across the rift. Big looks too regular.
+- 04 [Spired](geode-photos/spired.jpg) · 9/9/9. Clear lane through towers. Compact height difference is subtle.
+- 05 [Rippled](geode-photos/rippled.jpg) · 23/28/90. Strong dunes overhead, broad flat wall.
+- 06 [Mossy](geode-photos/mossy.jpg) · 104/688/2412. Bright ribbon directs the brush. Server Rootsnout walked to fresh ordinary.
+- 07 [Salt](geode-photos/salt.jpg) · 232/804/47. White versus blue is clearest on Massive.
+- 08 [Shale](geode-photos/shale.jpg) · 38/50/90. Coherent slope, slightly busy seams.
