@@ -200,7 +200,7 @@ abstract class AmberFormation extends StratifiedFormation {
         for (int z = span; z < grid.width(); z++) {
           double u = (x + .5) / span - 8, v = (z + .5) / span - 8;
           if (Math.abs(u) + Math.abs(v) > 12.8) continue;
-          int bank = cascade ? h + (int) Math.max(-9, Math.min(6, u * 2)) - (int) Math.max(0, -v) : h;
+          int bank = cascade ? h + (int) Math.max(-5, Math.min(6, u * 2)) - (int) Math.max(0, -v - 3) : h;
           for (int y = 0; y < bank; y++)
             put(x, y, z, 0, false, y < h / 2 ? 0x4a2744 : y % 3 == 0 ? 0x903346 : 0x773443);
           put(x, bank, z, 10, true, Math.abs(u) < 1 ? 0x98d458 : 0x426541);
@@ -213,7 +213,7 @@ abstract class AmberFormation extends StratifiedFormation {
         int cx = (4 + n * 8) * span;
         int cz = (span == 1 ? 8 : n == 0 ? 6 : 10) * span;
         int fork = h + 1 + (span == 1 ? 1 : (n == 0 ? 2 : 4) * span);
-        if (cascade) fork = n == 0 ? 14 : 33;
+        if (cascade) fork = n == 0 ? 16 : 33;
         int high = Math.min(grid.height() - 3, fork + 2 * span + (span == 3 ? 3 : 0));
         int radius = cascade ? 4 * span : 3 * span;
         for (int dx = -radius; dx < radius; dx++)
