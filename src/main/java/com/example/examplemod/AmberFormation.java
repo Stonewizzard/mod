@@ -182,7 +182,11 @@ abstract class AmberFormation extends StratifiedFormation {
     private static final Sundew[] BEDS = {new Sundew(1), new Sundew(2), new Sundew(3)};
     static Sundew size(int span) { return BEDS[span - 1]; }
 
-    private Sundew(int span) {
+    static final Sundew FIRST = new Sundew(3, true);
+
+    private Sundew(int span) { this(span, false); }
+
+    private Sundew(int span, boolean first) {
       super("sundew", span, Deposit.BOG, List.of(AMBER, CORAL, REEDED), resin(),
           new Stage(CORAL, Tool.BRUSH, 2, "Brush both pink fan tips"),
           new Stage(REEDED, Tool.DRILL, 4, "Drill cyan forks for pairs or gold stems for singles"),
@@ -190,14 +194,16 @@ abstract class AmberFormation extends StratifiedFormation {
           new Stage(BOG, Tool.BRUSH, 1, "Brush away the drained mud"));
       join(5,6);
       join(7,8);
+      boolean cascade = span == 3 && !first;
       int h = 5 * span + 3;
       for (int x = 0; x < grid.width(); x++)
         for (int z = span; z < grid.width(); z++) {
           double u = (x + .5) / span - 8, v = (z + .5) / span - 8;
           if (Math.abs(u) + Math.abs(v) > 12.8) continue;
-          for (int y = 0; y < h; y++)
+          int bank = cascade ? h + (int) Math.max(-9, Math.min(6, u * 2)) - (int) Math.max(0, -v) : h;
+          for (int y = 0; y < bank; y++)
             put(x, y, z, 0, false, y < h / 2 ? 0x4a2744 : y % 3 == 0 ? 0x903346 : 0x773443);
-          put(x, h, z, 10, true, Math.abs(u) < 1 ? 0x98d458 : 0x426541);
+          put(x, bank, z, 10, true, Math.abs(u) < 1 ? 0x98d458 : 0x426541);
         }
       for (int x = 6 * span; x < 10 * span; x++)
         for (int y = 1; y <= 3 * span; y++)
@@ -207,20 +213,22 @@ abstract class AmberFormation extends StratifiedFormation {
         int cx = (4 + n * 8) * span;
         int cz = (span == 1 ? 8 : n == 0 ? 6 : 10) * span;
         int fork = h + 1 + (span == 1 ? 1 : (n == 0 ? 2 : 4) * span);
+        if (cascade) fork = n == 0 ? 14 : 33;
         int high = Math.min(grid.height() - 3, fork + 2 * span + (span == 3 ? 3 : 0));
-        for (int dx = -3 * span; dx < 3 * span; dx++)
+        int radius = cascade ? 4 * span : 3 * span;
+        for (int dx = -radius; dx < radius; dx++)
           for (int dz = -span; dz < span; dz++) {
             int x = cx + dx, z = cz + dz;
             double a = Math.abs(dx + .5) / span;
             int g = 5 + 2 * n + (dx < 0 ? 0 : 1);
-            for (int y = h + 1; y < high; y++) {
+            for (int y = surface(x, z); y < high; y++) {
               boolean link = y == fork && a < 1;
               boolean stem = a > 1 && a < 2.7;
               if (!stem && !(y == fork && a <= 1)) continue;
               put(x, y, z, g, link || y == high - 1, link ? 0x42f9ea : y == high - 1 ? 0xffbd3d : 0x7eac40);
               if (link) junctions.set(grid.at(x, y, z));
             }
-            int top = Math.min(grid.height() - 1, high + (int) (a * span * .6));
+            int top = Math.min(grid.height() - 1, high + (int) (cascade ? a * a * .33 : a * span * .6));
             for (int y = high; y <= top; y++) put(x, y, z, n + 3, y == top, y == top ? 0xff95a0 : 0xab3249);
             if (a > 1.6 || a < .75) drop(x, z, span + 1);
           }

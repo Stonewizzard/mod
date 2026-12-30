@@ -127,6 +127,7 @@ final class PhysicalStudy {
     // Both ice arches appeared before revision tags. Their whole-cap masks distinguish them.
     if (span == 3 && data.getIntOr("Sculpt", 0) == 0) {
       if (bed instanceof IceFormation.Permafrost) bed = IceFormation.Permafrost.FIRST;
+      if (bed instanceof AmberFormation.Sundew) bed = AmberFormation.Sundew.FIRST;
       if (bed instanceof AmberFormation.Copal) bed = AmberFormation.Copal.FIRST;
       if (bed instanceof IceFormation.Rime && !bed.valid(removed)) bed = IceFormation.Rime.FIRST;
     }
@@ -181,6 +182,7 @@ final class PhysicalStudy {
     data.putInt("Version", 2);
     data.putString("Kind", layout.bed.kind);
     if (layout.bed.span == 3 && (layout.bed instanceof IceFormation.Permafrost
+        || layout.bed instanceof AmberFormation.Sundew
         || layout.bed instanceof AmberFormation.Copal || layout.bed instanceof IceFormation.Rime)
         && layout.bed == PhysicalFormation.of(layout.bed.kind, 3)) data.putInt("Sculpt", 1);
     data.putInt("Span", layout.bed.grid.width() / SIZE);
