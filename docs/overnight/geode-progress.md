@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **12 of 65 entries complete, 34 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **14 of 65 entries complete, 40 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 37. **Current work** — Rime and Permafrost visual revisions. Amber beds under test.
+**Next ID** — 40. **Current work** — Permafrost revision and amber and cinder checks.
 
 ## Fixed sequences
 
@@ -18,19 +18,19 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 34 | Halite | SALT/SHALE | verified | verified | verified |
 | 35 | Saltmarsh | SALT/REEDED/BOG | verified | verified | verified |
 | 36 | Evaporite | SALT/RIPPLED/TUFA/DESERT | verified | verified | verified |
-| 37 | Rime | FROSTBOUND/DRIPSTONE | working | working | working |
+| 37 | Rime | FROSTBOUND/DRIPSTONE | verified | verified | verified |
 | 38 | Iceberg | FROSTBOUND/CORAL | verified | verified | verified |
 | 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | verified | verified | verified |
 | 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | working | working | working |
-| 41 | Sunstone | AMBER/MICA | working | working | working |
+| 41 | Sunstone | AMBER/MICA | verified | verified | verified |
 | 42 | Copal | AMBER/HONEYCOMB | working | working | working |
 | 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | working | working | working |
 | 44 | Sundew | AMBER/CORAL/REEDED/BOG | working | working | working |
-| 45 | Obsidian | CINDER/MIRROR | open | open | open |
-| 46 | Scoria | CINDER/TUFA | open | open | open |
-| 47 | Kiln | CINDER/HARDENED/BASALT | open | open | open |
+| 45 | Obsidian | CINDER/MIRROR | working | working | working |
+| 46 | Scoria | CINDER/TUFA | working | working | working |
+| 47 | Kiln | CINDER/HARDENED/BASALT | working | working | working |
 | 48 | Caldera | CINDER/BASALT/FAULTED/ERODED | verified | verified | verified |
-| 49 | Thunderhead | FULGURITE/LODESTONE | open | open | open |
+| 49 | Thunderhead | FULGURITE/LODESTONE | working | working | working |
 | 50 | Stormglass | FULGURITE/DESERT | open | open | open |
 | 51 | Aftershock | FULGURITE/SPIRED/FAULTED | open | open | open |
 | 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | open | open | open |
@@ -119,3 +119,5 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 38 Iceberg · `9fb2763` field 20/20, six native clicks per size. [Sizes](geode-photos/iceberg.jpg) · [Brush](geode-photos/iceberg-coral-aim.jpg). The peaks frame the fan on Massive. The second fan is hard to see head on. Assisted aim. No player verdict.
 - 39 Snowfield · `9fb2763` field 20/20, six native clicks per size. [Sizes](geode-photos/snowfield.jpg) · [Channel](geode-photos/snowfield-sandstone-aim.jpg). Both sand routes exposed identical clay. The valley reads well, the top looks icy. Assisted aim. No player verdict.
 - 40 Permafrost · `9fb2763` field 20/20 and all three nine-stroke client routes passed. [First sizes](geode-photos/permafrost.jpg) · [Drain](geode-photos/permafrost-bog-aim.jpg). Open pending a clearer split in the largest piece. No player verdict.
+- 37 Rime · Revised on `29496a1`. [Sizes](geode-photos/rime.jpg) · [Assisted side drill](geode-photos/rime-dripstone-aim.jpg). Arch distinguishes Massive from Big, though the spire tips look tempting. All three eight-hit routes passed again. Field 20/20. No player verdict.
+- 41 Sunstone · `29496a1` field 20/20. [Sizes](geode-photos/sunstone.jpg) · [Assisted mica](geode-photos/sunstone-mica-aim.jpg). Six brushes per size at 100%, inside-first attempts blocked. Big reads best, Massive needs height to see the petals. No player verdict.
