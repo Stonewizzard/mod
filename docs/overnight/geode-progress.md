@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **50 of 65 entries complete, 148 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **52 of 65 entries complete, 154 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 20. **Current work** — Rerun revised Void, Starfall and mineral-specific strokes. Cores and Layered under test.
+**Next ID** — 20. **Current work** — Recheck all regional deposits and Layered including caps, recipes and reward claims.
 
 ## Fixed sequences
 
@@ -89,8 +89,8 @@ These need explicit handling for their rewards or generator. Preserve their exis
 
 | ID | Geode | Identity | Ordinary | Big | Massive |
 |---|---|---|---|---|---|
-| 01 | Sandstone | Resonant Core | working | working | working |
-| 02 | Hardened | Cruncher gate, Resonant Core | working | working | working |
+| 01 | Sandstone | Resonant Core | verified | verified | verified |
+| 02 | Hardened | Cruncher gate, Resonant Core | verified | verified | verified |
 | 32 | Layered | 1–3 random caps + base | working | working | working |
 
 ## Fixed-height reference
@@ -188,3 +188,18 @@ All 45 initial native size cases from Brood through Mycelial passed. No player v
 - 29 [Fulgurite](geode-photos/fulgurite.jpg) · 28/72/41. Regular diamonds easy to follow.
 - 30 [Lodestone](geode-photos/lodestone.jpg) · 38/89/58. Clear poles, red top may mislead.
 - 31 [Mycelial](geode-photos/mycelial.jpg) · 376/2500/8036. Four pulls, most legible runners on Big.
+
+### Core rewards and contact reruns · da33a7c field, 76e60d2 native
+
+- 01 [Sandstone](geode-photos/sandstone.jpg) · First drill 17/56/48. Clear turquoise seam, no direct clue to Core position. 257/257 fits per size, server pack/reload, full-condition single Core payout and stale-click rejection.
+- 02 [Hardened](geode-photos/hardened.jpg) · [Live adult Cruncher](geode-photos/hardened-bite.jpg) followed by [unlocked rock](geode-photos/hardened-cracked.jpg) and one paid drill hit at each size. 518/5337/8875 cumulative cuts including shell. Low contrast beneath the shell. 257/257 fits per size, server gate, reload and single Core payout after damage. Plain Core reward, no pickaxe rolls.
+- 18 [Mirror side echo](geode-photos/mirror-aim.jpg) · 144/180/180. Both full bores are clear in the count.
+- 20 [Void](geode-photos/void.jpg) · Mint now accessible above all three, 64/16/32 per brush.
+- 21 [Starfall](geode-photos/starfall.jpg) · Three stars visible from the floor, 48/456/1338. Client waits for helper.
+- 22 [Reeded](geode-photos/reeded-aim.jpg) · Vertical bundles 52/120/172, more than the earlier side contacts.
+- 24 [Honeycomb](geode-photos/honeycomb-aim.jpg) · High brush 69/144/216. Neighboring pockets stay bright.
+- 25 [Tufa](geode-photos/tufa-aim.jpg) · Pore bores 112/150/185.
+- 28 [Petrified](geode-photos/petrified-aim.jpg) · End grain 125/384/576.
+- 29 [Fulgurite](geode-photos/fulgurite-aim.jpg) · Downward flash 34/59/97. Front line goes dark.
+- 30 [Lodestone](geode-photos/lodestone-aim.jpg) · Forks 87/132/156. Red poles flank the cut.
+- 32 Rolled stack probe at 4d105cd · 2250 three-sheet skylines. Each eligible top shell over each allowed base with two stress layers under it, three sizes. Every cap cleared through visible top keys and the mask stayed valid. No player verdicts.
