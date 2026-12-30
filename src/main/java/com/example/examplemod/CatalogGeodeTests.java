@@ -38,6 +38,49 @@ final class CatalogGeodeTests {
   private final BlockPos origin;
   private int span;
   private long seed;
+  static void checkCores(GameTestHelper h) {
+    var t = new CatalogGeodeTests(h,null);
+    for (boolean hard : new boolean[]{false,true})
+      for (int size=1;size<=3;size++) t.core(hard,size);
+  }
+
+  private void core(boolean hard,int size) {
+    span=size;
+    var stack=GeodeItem.sized(GeodeShell.core(hard),size);
+    var be=place(stack);
+    var v=be.volume();
+    seed=be.findSeed(0);
+    check(v.physical!=null && v.pose()==Pose.CORE && v.findCount()==1 && v.hardened()==hard,
+        "wrong core or gate");
+    PhysicalGeodeTests.creativePick(h,be,stack);
+    PhysicalGeodeTests.connected(h,v);
+    if (hard) {
+      int i=v.physical.layout.bed.parts[1].nextSetBit(0);
+      while (i>=0 && !v.visibleFrom(i,UP)) i=v.physical.layout.bed.parts[1].nextSetBit(i+1);
+      check(i>=0 && !v.preview(i,UP,Tool.HAMMER).changes(),"missing shell");
+      var hammer=new ItemStack(ExampleMod.ARCHAEOLOGY_HAMMER.get());
+      player.setItemInHand(MAIN_HAND,hammer);
+      be.interact(player,MAIN_HAND,aim(be,new PhysicalGeodeRoute(i,UP,Tool.HAMMER)));
+      check(hammer.getDamageValue()==0 && be.strokes()==0 && be.volume().hardened(),"gate bypass");
+      player.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+      be.place(save(be.packed(),v));
+      be.crack();
+      v=be.volume();
+      check(!v.hardened() && be.findSeed(0)==seed && be.strokes()==0,"Cruncher changed core");
+    }
+    be=pack(be,v,0);
+    var free=dig(be,be.volume(),0,hard);
+    be.place(save(be.packed(),free));
+    var hit=aim(be,PhysicalGeodeRoute.next(be.volume(),0,false));
+    be.interact(player,MAIN_HAND,hit);
+    check(ItemStack.matches(player.getMainHandItem(),new ItemStack(ArchaeologyContent.CORE.get())),
+        "one unmodified Resonant Core required");
+    player.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+    be.interact(player,MAIN_HAND,hit);
+    check(player.getMainHandItem().isEmpty(),"duplicate core");
+    empty();
+  }
+
 
   static void checkFixed(GameTestHelper h, LayeredGeode kind) {
     var test = new CatalogGeodeTests(h, kind);

@@ -40,6 +40,7 @@ abstract class PhysicalFormation {
 
   static PhysicalFormation of(String kind, int span) {
     return switch (kind) {
+      case "sandstone", "hardened" -> CoreFormation.of(kind.equals("hardened"),span);
       case "reef" -> ReefFormation.size(span);
       case "moonstone" -> MoonstoneFormation.size(span);
       case "stormglass" -> span == 1 ? StormglassFormation.TALL : null;
@@ -52,6 +53,9 @@ abstract class PhysicalFormation {
 
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
+    if (!data.contains("Pose") && !data.contains("Crust") && !data.contains("Layers")
+        && !data.contains("Deposit") && data.getIntOr("Version",0)==1)
+      return CoreFormation.of(data.getBooleanOr("Hardened",false),span);
     if (data.getStringOr("Layers", "").isEmpty())
       return OutcropFormation.ofDeposit(data.getStringOr("Deposit", "PLAIN"), span);
     String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "PLAIN");

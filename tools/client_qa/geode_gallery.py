@@ -117,6 +117,15 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                          "frostbound": 4, "riverbed": 2, "amber": 2, "basalt": 8,
                          "whispering": 3, "brood": 2, "starfall": 3, "coral": 2, "bog": 4, "dripstone": 4, "mycelial": 4}.get(name, 1)
                 cleared = 0
+                if entry == 2:
+                    assert study["locked"], study
+                    camera("crunch")
+                    wait("live Cruncher bite", lambda s: s["biting"])
+                    capture(prefix + "bite", .12)
+                    cracked = wait("Cruncher release", lambda s: not s["locked"] and s["cleared"] > 0)
+                    assert cracked["seed"] == study["seed"] and cracked["condition"] == 100
+                    cleared = cracked["cleared"]
+                    clean("eye", "cracked")
                 for index_in_bed in range(count):
                     target = camera("aim")
                     assert 2 <= target["slot"] <= 4, target

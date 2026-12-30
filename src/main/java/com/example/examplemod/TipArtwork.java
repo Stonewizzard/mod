@@ -12,6 +12,7 @@ public final class TipArtwork {
   public static final int SIZE = 32;
   private static final TipArtwork BRONZE = load("pickaxe_left_tip");
   private static final TipArtwork RIGHT = load("pickaxe_right_tip");
+  private static final TipArtwork CORE = load("resonant_core");
   private final int[] pixels;
 
   private TipArtwork(int[] pixels) {
@@ -19,6 +20,7 @@ public final class TipArtwork {
   }
 
   public static TipArtwork forSample(ItemStack sample) {
+    if (ArtifactProfile.read(sample).find()==ArtifactProfile.Find.RESONANT_CORE) return CORE;
     return ArtifactProfile.read(sample).find() == ArtifactProfile.Find.PICKAXE_RIGHT ? RIGHT : BRONZE;
   }
 

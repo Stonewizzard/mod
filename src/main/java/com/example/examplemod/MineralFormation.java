@@ -99,7 +99,7 @@ final class MineralFormation extends StratifiedFormation {
           double north = Math.hypot(u,v+4), south = Math.hypot(a-4,v-3);
           int g = north < south ? 1 : u < 0 ? 2 : 3;
           double delta = g == 1 ? a : Math.abs(a-4), along = g == 1 ? Math.abs(v+4) : Math.abs(v-3);
-          int roof = h + span + (int)(span==1 ? r*.3 : span==2 ? Math.max(0,6-v) : Math.max(0,(r-3)*3));
+          int roof = h + span + (int)(span==1 ? r*.3 : span==2 ? Math.max(0,5+v) : Math.max(0,2.2*(v+4)+a*.55));
           boolean line = Math.abs(a-(v+4)*4/7)<.45 && v<3 || Math.abs(v-3)<.45 && a<4;
           for (int y = h; y < roof; y++)
             put(x,y,z,4,true,y == roof-1 && line ? 0x66beff : y%4 == 0 ? 0x704598 : 0x41346d);

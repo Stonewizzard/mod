@@ -294,10 +294,11 @@ public final class SpecimenVolume {
     grid = study.layout.bed.grid;
     layout = null;
     layers = null;
-    crust = Crust.BADLANDS;
+    boolean core = study.layout.bed instanceof CoreFormation;
+    crust = core ? Crust.STANDARD : Crust.BADLANDS;
     deposit = study.layout.bed.deposit;
-    pose = Pose.FLAT;
-    hardened = false;
+    pose = core ? Pose.CORE : Pose.FLAT;
+    hardened = core && study.layout.bed.stage(removed)>0;
     this.removed = removed;
     damage = 100 - study.condition();
     int stage = study.layout.bed.stage(removed);
@@ -581,6 +582,7 @@ public final class SpecimenVolume {
   public boolean compacted(int i) {
     if (physical != null && !layerActive() && material(i) == Material.ROCK) {
       if (physical.layout.bed instanceof OutcropFormation bed) return bed.compacted(i);
+      if (pose==Pose.CORE) return false;
       if (deposit == Deposit.PLAIN)
         return x(i) < 3 || z(i) < 3 || x(i) >= width()-3 || z(i) >= width()-3 || y(i) >= height()-2;
     }

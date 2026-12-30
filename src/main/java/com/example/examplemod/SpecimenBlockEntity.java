@@ -1,4 +1,5 @@
 package com.example.examplemod;
+import java.util.BitSet;
 
 import static com.example.examplemod.SpecimenVolume.*;
 
@@ -138,6 +139,10 @@ public final class SpecimenBlockEntity extends BlockEntity {
 
   void crack() {
     if (!volume.hardened()) return;
+    if (volume.physical!=null && volume.physical.layout.bed instanceof CoreFormation bed) {
+      update(new SpecimenVolume(volume.physical,(BitSet)bed.parts[1].clone()));
+      return;
+    }
     update(new SpecimenVolume(volume.cuts(), 100 - volume.condition(), false, volume.crust(),
         volume.pose(), volume.deposit(), !volume.braided()));
   }
@@ -393,7 +398,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
     if (volume.layerActive()) return volume.layerHint();
     if (volume.physical != null) {
       for (int n = 0; n < volume.findCount(); n++)
-        if (volume.ready(n)) return "Find " + (n + 1) + " free • Use empty hands on the tip to collect";
+        if (volume.ready(n)) return volume.pose()==Pose.CORE ? "Lift the Resonant Core with empty hands" : "Find " + (n + 1) + " free • Use empty hands on the tip to collect";
       return volume.physical.remaining() + " buried • " + volume.layerHint();
     }
     if (volume.hardened()) return "Hardened • Leave space beside it for a nearby adult Cruncher";
@@ -425,7 +430,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         int count = volume.grains(n);
         String left = count == 1 ? "1 grain" : count + " grains";
         if (sand == null) return find + left + " to brush";
-        if (!lens) return find + left + " • Inspect the tip with a lens";
+        if (!lens) return find + left + " • Inspect the find with a lens";
         if (sand.isEmpty()) return find + left + " • Check another side";
         return find + grainHint(count, sand.cardinality());
       }
@@ -607,7 +612,7 @@ public final class SpecimenBlockEntity extends BlockEntity {
         : volume.material(i) != Material.ROCK ? Blocks.SAND
         : compacted ? BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_terracotta"))
         : Blocks.SANDSTONE;
-    if (volume.pose() != Pose.CORE) strokes++;
+    if (volume.physical!=null || volume.pose() != Pose.CORE) strokes++;
     update(next);
     HammerLesson.award(p, previous, next, i, hit.getDirection(), tool);
     player

@@ -219,8 +219,8 @@ public class ExampleMod {
             .withTabsBefore(EXAMPLE_TAB.getKey())
             .icon(() -> GeodeShell.unopened(SpecimenVolume.Deposit.MICA))
             .displayItems((parameters, output) -> {
-                output.accept(SPECIMEN_ITEM.get());
-                output.accept(SpecimenBlockEntity.hardenedSample());
+                output.accept(GeodeShell.core(false));
+                output.accept(GeodeShell.core(true));
                 for (var deposit : SpecimenVolume.Deposit.values())
                     output.accept(GeodeShell.unopened(deposit));
                 output.accept(GeodeShell.unopenedLayered());

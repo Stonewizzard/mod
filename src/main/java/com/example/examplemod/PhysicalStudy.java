@@ -28,7 +28,7 @@ final class PhysicalStudy {
       this.bed = bed;
       cover = (BitSet) bed.rock.clone();
       labels = new byte[bed.grid.limit()];
-      sites = new Site[bed.span == 3 ? 2 : 1];
+      sites = new Site[bed.span == 3 && !(bed instanceof CoreFormation) ? 2 : 1];
     }
 
     private void add(int n, ItemStack seal, BuriedTip tip) {
@@ -139,7 +139,10 @@ final class PhysicalStudy {
     var progress = new Progress[saved.size()];
     int unclaimed = 0, attributed = 0;
     var first = ArtifactProfile.read(stack);
-    if (!ArtifactProfile.sealed(stack) || first.find() != ArtifactProfile.Find.PICKAXE_LEFT) return null;
+    boolean core = bed instanceof CoreFormation;
+    var primary = core ? ArtifactProfile.Find.RESONANT_CORE : ArtifactProfile.Find.PICKAXE_LEFT;
+    if (!ArtifactProfile.sealed(stack) || first.find() != primary) return null;
+    if (core && (first.rarity()!=1 || first.matrix()!=ArtifactProfile.Matrix.SANDSTONE)) return null;
     for (int n = 0; n < saved.size(); n++) {
       var site = saved.getCompoundOrEmpty(n);
       var seal = new ItemStack(ExampleMod.SPECIMEN_ITEM.get());
@@ -152,7 +155,8 @@ final class PhysicalStudy {
       var profile = ArtifactProfile.read(seal);
       if (!ArtifactProfile.sealed(seal)
           || profile.seed() != seed(first.seed(), n) || profile.rarity() != first.rarity()
-          || profile.find() != (n == 0 ? ArtifactProfile.Find.PICKAXE_LEFT : ArtifactProfile.Find.PICKAXE_RIGHT))
+          || core && profile.matrix()!=first.matrix()
+          || profile.find() != (n == 0 ? primary : ArtifactProfile.Find.PICKAXE_RIGHT))
         return null;
       var pose = BuriedTip.Transform.load(site.getCompoundOrEmpty("Transform"));
       var tip = BuriedTip.raster(layout.bed, TipArtwork.forSample(seal), pose, layout.labels);
@@ -163,7 +167,7 @@ final class PhysicalStudy {
       if ((100 - score) % 4 != 0 || 100 - score > count * 4) return null;
       attributed += count;
       boolean claimed = site.getBooleanOr("Claimed", true);
-      if (claimed == origin.contains(ArtifactModifiers.KEY)) return null;
+      if (core ? origin.contains(ArtifactModifiers.KEY) : claimed == origin.contains(ArtifactModifiers.KEY)) return null;
       if (!claimed) unclaimed++;
       progress[n] = new Progress(score, count, claimed);
     }
@@ -288,6 +292,7 @@ final class PhysicalStudy {
 
   ItemStack reward(int n, ItemStack stack) {
     if (claimed(n)) return ItemStack.EMPTY;
+    if (layout.bed instanceof CoreFormation) return new ItemStack(ArchaeologyContent.CORE.get());
     var seal = layout.sites[n].seal.copy();
     var name = stack.get(DataComponents.CUSTOM_NAME);
     if (name != null) seal.set(DataComponents.CUSTOM_NAME, name);

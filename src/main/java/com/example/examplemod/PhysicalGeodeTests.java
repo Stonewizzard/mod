@@ -33,6 +33,7 @@ final class PhysicalGeodeTests {
 
   static void run(GameTestHelper h, BlockPos origin) {
     legacyProfiles(h);
+    CatalogGeodeTests.checkCores(h);
     for (var find : new ArtifactProfile.Find[] {
         ArtifactProfile.Find.PICKAXE_LEFT, ArtifactProfile.Find.PICKAXE_RIGHT})
       rim(h, TipArtwork.forSample(SpecimenTip.sample(17, 2, Crust.BADLANDS, Pose.FLAT, find)));

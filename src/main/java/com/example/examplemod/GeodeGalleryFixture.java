@@ -29,12 +29,14 @@ public final class GeodeGalleryFixture {
   private static volatile View view;
   private static BlockPos at;
   private static ItemStack template;
+  private static Cruncher helper;
 
   public static void command(ServerPlayer player, JsonObject command, ItemStack creative) {
     long id = command.get("id").getAsLong();
     String step = command.get("step").getAsString();
     int n = command.get("span").getAsInt();
     if (step.equals("floor")) {
+      if (helper!=null) { helper.discard(); helper=null; }
       if (at == null) {
         at = player.blockPosition().above(6);
         for (int x = -10; x <= 12; x++)
@@ -62,6 +64,15 @@ public final class GeodeGalleryFixture {
     if (step.equals("floor")) {
       eye = origin.add(.5, height, -1.8);
       center = origin.add(.5, 0, .5);
+    } else if (step.equals("crunch")) {
+      if (helper==null) {
+        helper=ExampleMod.CRUNCHER.get().create(player.level(),net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        helper.snapTo(at.getX()-4.5,at.getY(),at.getZ()+.5);
+        player.level().addFreshEntity(helper);
+      }
+      eye=origin.add(-1.6,2.7,-4.8);
+      center=origin.add(-1.1,.7,.5);
+      flying=true;
     } else if (step.equals("crown")) {
       eye = origin.add(.24 * n, 2.18 * n, -.38 * n);
       flying = true;
@@ -85,6 +96,10 @@ public final class GeodeGalleryFixture {
       }
       if (aim == null && v.deposit() == SpecimenVolume.Deposit.ORBIT && !v.layerActive()) {
         aim = PhysicalGeodeRoute.moonstone(v);
+        flying = aim != null;
+      }
+      if (aim == null && !v.layerActive()) {
+        aim = mineralContact(v);
         flying = aim != null;
       }
       if (aim == null) aim = fromFloor(player, study, eye);
@@ -119,6 +134,37 @@ public final class GeodeGalleryFixture {
   private static Vec3 faceCenter(int i, Direction d) {
     return Vec3.atLowerCornerOf(at).add((x(i) + .5 + d.getStepX() * .5) / SIZE,
         (y(i) + .5 + d.getStepY() * .5) / SIZE, (z(i) + .5 + d.getStepZ() * .5) / SIZE);
+  }
+
+  // Show a characteristic cut where an ordinary safe recovery route would skip it.
+  private static PhysicalGeodeRoute mineralContact(SpecimenVolume v) {
+    if (!(v.physical.layout.bed instanceof TerrainFormation || v.physical.layout.bed instanceof MineralFormation))
+      return null;
+    var side = switch (v.deposit()) {
+      case MIRROR, FULGURITE, PETRIFIED -> Direction.NORTH;
+      case VOID, REEDED, HONEYCOMB, TUFA, LODESTONE -> Direction.UP;
+      default -> null;
+    };
+    if (side==null) return null;
+    var tool = switch (v.deposit()) {
+      case FULGURITE -> Tool.HAMMER;
+      case VOID, HONEYCOMB -> Tool.BRUSH;
+      default -> Tool.DRILL;
+    };
+    int best=0,chosen=-1;
+    for (int i=0;i<v.limit();i++) {
+      if (v.material(i)!=Material.ROCK || !v.visibleFrom(i,side)) continue;
+      if (tool==Tool.BRUSH && !v.brushTarget(i,side)) continue;
+      if (tool==Tool.HAMMER && v.physical.layout.bed.tint[i]!=0xfffc7d) continue;
+      if (v.deposit()==Deposit.REEDED && !PhysicalFormation.reed(x(i),z(i))) continue;
+      if (v.deposit()==Deposit.TUFA && !PhysicalFormation.pore(i)) continue;
+      var shot=v.preview(i,side,tool);
+      int count=shot.cells().cardinality();
+      if (shot.damage()!=0 || count<=best || tool==Tool.DRILL && shot.equals(v.ordinary(i,side,tool))) continue;
+      chosen=i;
+      best=count;
+    }
+    return chosen<0 ? null : new PhysicalGeodeRoute(chosen,side,tool);
   }
 
   private static PhysicalGeodeRoute fromFloor(ServerPlayer player, SpecimenBlockEntity study, Vec3 eye) {
@@ -160,6 +206,9 @@ public final class GeodeGalleryFixture {
     s.addProperty("live", be != null && be.hasStudyData());
     if (be == null || !be.hasStudyData()) return;
     var v = be.volume();
+    s.addProperty("locked",v.hardened());
+    s.addProperty("biting",helper!=null && helper.isCrunching());
+    if (helper!=null && camera.route()==null && camera.flying()) s.addProperty("flightRequired",true);
     s.addProperty("span", be.span());
     s.addProperty("width", v.width());
     s.addProperty("height", v.height());
