@@ -86,6 +86,8 @@ final class PhysicalGeodeTests {
       check(h, orientations.size() == 35 && (span < 3 || depths.size() > 4),
           "Continuous angles and depth variation");
     }
+    for (var deposit : Deposit.values())
+      if (OutcropFormation.enabled(deposit.name())) CatalogGeodeTests.checkRegional(h, deposit);
     for (var kind : LayeredGeode.values()) {
       if (kind == LayeredGeode.CALDERA || kind == LayeredGeode.METEORITE
           || kind == LayeredGeode.BRINE || kind == LayeredGeode.HALITE

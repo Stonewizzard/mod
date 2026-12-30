@@ -86,7 +86,8 @@ public final class LargeGeodeTests extends GameTestInstance {
       var last = origin.offset(n - 1, n - 1, n - 1);
       player.snapTo(base.x + .5, base.y, base.z - 1.5);
       player.setShiftKeyDown(false);
-      var stack = GeodeItem.sized(GeodeShell.unopened(Deposit.PLAIN), n);
+      // A previously rolled stack retains the scaled version-one collision grid.
+      var stack = GeodeItem.sized(RegionalStudies.sample(870 + n, Deposit.PLAIN), n);
       player.setItemInHand(MAIN_HAND, stack);
       level.setBlockAndUpdate(last, Blocks.CHEST.defaultBlockState());
       use(player, floor);

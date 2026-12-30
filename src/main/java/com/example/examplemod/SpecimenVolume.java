@@ -554,6 +554,11 @@ public final class SpecimenVolume {
 
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
+    if (physical != null && !layerActive() && material(i) == Material.ROCK) {
+      if (physical.layout.bed instanceof OutcropFormation bed) return bed.compacted(i);
+      if (deposit == Deposit.PLAIN)
+        return x(i) < 3 || z(i) < 3 || x(i) >= width()-3 || z(i) >= width()-3 || y(i) >= height()-2;
+    }
     if (physical != null) return physical.layout.bed instanceof CalderaFormation basin
         && !layerActive() && material(i) == Material.ROCK && !basin.lane(x(i), z(i));
     if (layerActive() && layers.index(i) >= 0) return false;

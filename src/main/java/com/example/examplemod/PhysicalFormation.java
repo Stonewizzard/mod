@@ -45,13 +45,15 @@ abstract class PhysicalFormation {
       case "stormglass" -> span == 1 ? StormglassFormation.TALL : null;
       default -> {
         var named = LayeredGeode.namedBed(kind);
-        yield named == null ? null : named.bed(span);
+        yield named == null ? OutcropFormation.named(kind, span) : named.bed(span);
       }
     };
   }
 
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
+    if (data.getStringOr("Layers", "").isEmpty())
+      return OutcropFormation.ofDeposit(data.getStringOr("Deposit", "PLAIN"), span);
     String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "PLAIN");
     if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
     var named = LayeredGeode.sculpted(recipe);

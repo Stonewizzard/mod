@@ -27,7 +27,14 @@ import net.minecraft.world.phys.Vec3;
 final class CatalogGeodeTests {
   private final GameTestHelper h;
   private final LayeredGeode kind;
+  private Deposit regional;
   private final ServerPlayer player;
+
+  static void checkRegional(GameTestHelper h, Deposit deposit) {
+    var test = new CatalogGeodeTests(h, null);
+    test.regional = deposit;
+    for (int span = 1; span <= 3; span++) test.run(span);
+  }
   private final BlockPos origin;
   private int span;
   private long seed;
@@ -63,17 +70,17 @@ final class CatalogGeodeTests {
 
   private void run(int span) {
     this.span = span;
-    var template = GeodeItem.sized(kind.template(), span);
+    var template = GeodeItem.sized(kind == null ? GeodeShell.unopened(regional) : kind.template(), span);
     check(GeodeShell.freshPhysical(template), "fresh template excluded");
     var be = place(template);
     var initial = be.volume();
     seed = be.findSeed(0);
     check(initial.physical != null && initial.width() == SIZE * span && initial.height() == SIZE * span
-        && initial.findCount() == (span == 3 ? 2 : 1) && initial.layerActive()
+        && initial.findCount() == (span == 3 ? 2 : 1) && (regional != null || initial.layerActive())
         && !ArtifactProfile.sealed(template), "wrong study or mutated template");
     var recipe = String.join("/", initial.shells().stream().map(Enum::name).toList())
         + "/" + initial.deposit().name();
-    check(kind.recipe.equals(recipe), "changed recipe " + recipe);
+    check(regional != null ? recipe.equals("/" + regional.name()) : kind.recipe.equals(recipe), "changed recipe " + recipe);
     PhysicalGeodeTests.creativePick(h, be, template);
     PhysicalGeodeTests.connected(h, initial);
     var packed = be.packed();
@@ -175,6 +182,17 @@ final class CatalogGeodeTests {
     var first = PhysicalGeodeRoute.next(initial, 0, false);
     check(first != null, "no opening contact");
     var v = strike(be, initial, first);
+    if (regional == Deposit.ERODED || regional == Deposit.PLAIN) {
+      boolean soft = false, hard = false;
+      for (int i = 0; i < initial.limit(); i++) {
+        if (initial.material(i) != Material.ROCK) continue;
+        if (initial.compacted(i)) hard = true;
+        else soft = true;
+        if (regional == Deposit.ERODED)
+          check(initial.compacted(i) != RegionalCover.lane(x(i)/span,z(i)/span), "lane changed sides");
+      }
+      check(soft && hard, "no drill contrast");
+    }
     be = pack(be, v, 0);
     v = be.volume();
     for (int count = 1; v.layerActive(); count++) {
@@ -565,6 +583,6 @@ final class CatalogGeodeTests {
   }
 
   private void check(boolean ok, String reason) {
-    if (!ok) throw h.assertionException(kind + " span " + span + " seed " + seed + ": " + reason);
+    if (!ok) throw h.assertionException((regional == null ? kind : regional) + " span " + span + " seed " + seed + ": " + reason);
   }
 }

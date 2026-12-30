@@ -1,0 +1,98 @@
+package com.example.examplemod;
+
+import static com.example.examplemod.SpecimenVolume.*;
+import static com.example.examplemod.GeodeShell.*;
+
+import java.util.BitSet;
+import java.util.List;
+
+/** Stand-alone regional deposits. Opening actions belong to the deposit itself.
+ * The original sealed recipe has no overlay and remains free of extra layers. */
+final class OutcropFormation extends StratifiedFormation {
+  private static final java.util.Map<Deposit, OutcropFormation[]> BEDS = new java.util.EnumMap<>(Deposit.class);
+  static {
+    for (var deposit : List.of(Deposit.PLAIN, Deposit.ERODED, Deposit.DESERT))
+      BEDS.put(deposit,new OutcropFormation[]{new OutcropFormation(deposit,1),
+          new OutcropFormation(deposit,2),new OutcropFormation(deposit,3)});
+  }
+
+  static boolean enabled(String name) {
+    for (var deposit : BEDS.keySet()) if (deposit.name().equals(name)) return true;
+    return false;
+  }
+
+  static OutcropFormation named(String kind, int span) {
+    for (var beds : BEDS.values()) if (beds[0].kind.equals(kind)) return beds[span-1];
+    return null;
+  }
+
+  static OutcropFormation ofDeposit(String name, int span) {
+    for (var entry : BEDS.entrySet())
+      if (entry.getKey().name().equals(name)) return entry.getValue()[span-1];
+    return null;
+  }
+
+  private final BitSet loose = new BitSet();
+  private final BitSet dense = new BitSet();
+
+  private OutcropFormation(Deposit deposit, int span) {
+    super(GeodeShell.regional(deposit).name().toLowerCase(java.util.Locale.ROOT),span,deposit,List.of());
+    for (int x = 0; x < grid.width(); x++)
+      for (int z = 0; z < grid.width(); z++) {
+        double u = (x+.5)/span-8, v = (z+.5)/span-8;
+        double a = Math.abs(u), b = Math.abs(v);
+        if (a+b > 12.9) continue;
+        if (deposit == Deposit.ERODED) {
+          boolean lane = RegionalCover.lane(x/span,z/span);
+          double r = Math.hypot(a-4.8,b-4.8);
+          int peak = span == 1 ? (u < 0 ? 5 : 3) : span == 2 ?
+              (u < 0 ? 7 : 15) : (v < 0 ? 7 : u < 0 ? 26 : 17);
+          int rise = lane ? 0 : (int) (peak * Math.max(0,Math.min(1,(3.4-r)*.62)));
+          int h = span*5 + 3 + rise;
+          for (int y = 0; y < h; y++) {
+            if (!lane) dense.set(grid.at(x,y,z));
+            put(x,y,z,0,false,lane ? 0xf9cf89 : y == h-1 ? 0xe69c71 : y%5 == 1 ? 0x713544
+                : y%5 == 2 ? 0xd6805d : 0xb84b39);
+          }
+        }
+        if (deposit == Deposit.DESERT) {
+          double wave = u + 1.5 * Math.sin(v*.5);
+          double dune = span == 1 ? 2 + Math.cos(wave*1.6)*1.65 :
+              span == 2 ? 5 + 4.5 * Math.cos(wave*.88) :
+              1 + 18 * Math.max(0,1-Math.abs(v-u*.55+1)/5) + 3*Math.cos(wave*1.2);
+          int h = span*5 + 3 + (int) Math.max(0,dune);
+          for (int y = 0; y < h; y++) {
+            boolean sand = z == 0 && y > 2 || y == h-1 && Math.cos(wave*1.6) > -.36;
+            if (sand) loose.set(grid.at(x,y,z));
+            put(x,y,z,0,false,sand ? 0xffe5a5 : y%5 == 1 ? 0x974f40 : y%5 == 2 ? 0xe89357 : 0xbc6f45);
+          }
+        }
+        if (deposit == Deposit.PLAIN) {
+          double r = Math.hypot(u+1,v-1);
+          int h = 5*span+3;
+          if (span == 1) h += r < 4 ? 5 : r < 6 ? 3 : 0;
+          if (span == 2) h += r < 3 ? 13 : r < 5 ? 8 : r < 7 ? 4 : 0;
+          if (span == 3) h += a < 1.8 ? -5 : u < 0 ? (b < 5 ? 11 : 4) : (v > -3 ? 21 : 7);
+          for (int y = 0; y < h; y++) {
+            boolean hard = a >= 5 || b >= 5 || y >= h-2;
+            if (hard) dense.set(grid.at(x,y,z));
+            int band = (y + (int) (r*.7)) % 8;
+            put(x,y,z,0,false, band == 0 ? 0xffc566 : band <= 2 ? 0xb04431
+                : band < 5 ? 0xdc7038 : 0x793132);
+          }
+        }
+      }
+    checkKeys();
+  }
+
+  boolean compacted(int i) { return dense.get(i); }
+  @Override Material material(int i) { return loose.get(i) ? Material.DRIFT : Material.ROCK; }
+  @Override String hint(int stage) {
+    return switch (deposit) {
+      case PLAIN -> "Hammer compacted clay • Drill beneath the bands";
+      case ERODED -> "Drill pale lanes • Hammer the clay spires";
+      case DESERT -> "Brush loose crests • Drill the exposed ribs";
+      default -> super.hint(stage);
+    };
+  }
+}
