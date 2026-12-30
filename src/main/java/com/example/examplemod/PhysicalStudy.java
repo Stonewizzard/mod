@@ -118,12 +118,20 @@ final class PhysicalStudy {
     if (data.getIntOr("Span", 0) != span) return null;
     var bed = PhysicalFormation.of(data.getStringOr("Kind", ""), span);
     if (bed == null || GeodeItem.tall(stack) != (bed.grid.height() > bed.grid.width())) return null;
+    var current = bed;
     var saved = data.getListOrEmpty("Finds");
+    var cuts = data.getByteArray("Removed").orElse(null);
+    if (cuts == null || cuts.length > bed.grid.limit() / 8) return null;
+    var removed = BitSet.valueOf(cuts);
+    // Unmarked Massive studies on the draft predate the new channel and comb.
+    // Both ice arches appeared before revision tags. Their whole-cap masks distinguish them.
+    if (span == 3 && data.getIntOr("Sculpt", 0) == 0) {
+      if (bed instanceof IceFormation.Permafrost) bed = IceFormation.Permafrost.FIRST;
+      if (bed instanceof AmberFormation.Copal) bed = AmberFormation.Copal.FIRST;
+      if (bed instanceof IceFormation.Rime && !bed.valid(removed)) bed = IceFormation.Rime.FIRST;
+    }
     var layout = new Layout(bed);
     if (saved.size() != layout.sites.length) return null;
-    var cuts = data.getByteArray("Removed").orElse(null);
-    if (cuts == null || cuts.length > layout.bed.grid.limit() / 8) return null;
-    var removed = BitSet.valueOf(cuts);
     int strokes = data.getIntOr("Strokes", -1);
     if (strokes < 0 || strokes > removed.cardinality() || !layout.bed.valid(removed)) return null;
     var progress = new Progress[saved.size()];
@@ -137,7 +145,7 @@ final class PhysicalStudy {
       // Nested samples may only be simple sealed finds. Never recursively parse another study.
       if (origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getIntOr("Version", 0) != 1)
         return null;
-      if (n == 0 && PhysicalFormation.fromSeal(origin, span) != bed) return null;
+      if (n == 0 && PhysicalFormation.fromSeal(origin, span) != current) return null;
       seal.set(DataComponents.CUSTOM_DATA, CustomData.of(origin));
       var profile = ArtifactProfile.read(seal);
       if (!ArtifactProfile.sealed(seal)
@@ -172,6 +180,9 @@ final class PhysicalStudy {
     var data = new CompoundTag();
     data.putInt("Version", 2);
     data.putString("Kind", layout.bed.kind);
+    if (layout.bed.span == 3 && (layout.bed instanceof IceFormation.Permafrost
+        || layout.bed instanceof AmberFormation.Copal || layout.bed instanceof IceFormation.Rime)
+        && layout.bed == PhysicalFormation.of(layout.bed.kind, 3)) data.putInt("Sculpt", 1);
     data.putInt("Span", layout.bed.grid.width() / SIZE);
     data.putByteArray("Removed", removed);
     data.putInt("Strokes", strokes);

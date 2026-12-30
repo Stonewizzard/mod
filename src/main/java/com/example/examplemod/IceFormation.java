@@ -35,7 +35,13 @@ abstract class IceFormation extends StratifiedFormation {
     private static final Rime[] BEDS = {new Rime(1), new Rime(2), new Rime(3)};
     static Rime size(int span) { return BEDS[span - 1]; }
 
-    private Rime(int span) {
+    static final Rime FIRST = new Rime(3, true);
+
+    private Rime(int span) { this(span, false); }
+
+    private final boolean oldCaps;
+
+    private Rime(int span, boolean first) {
       super("rime", span, Deposit.DRIPSTONE, List.of(FROSTBOUND), vents(),
           new Stage(DRIPSTONE, Tool.HAMMER, 4, "Hammer each pale neck from the side"));
       int floor = span * 5 + 3;
@@ -51,11 +57,12 @@ abstract class IceFormation extends StratifiedFormation {
           if (Math.min(a,b) < 1.6 && Math.max(a,b) > 4.6)
             ice(x, z, h, 2 * span);
         }
+      oldCaps = first;
       tooth(5, 4, 4, span == 1 ? 5 : 6 * span);
       tooth(6, 12, 4, span == 1 ? 4 : 4 * span);
-      tooth(7, 4, 12, span == 1 ? 6 : span == 2 ? 12 : 18);
-      tooth(8, 12, 12, span == 1 ? 5 : span == 2 ? 8 : 18);
-      if (span == 3) {
+      tooth(7, 4, 12, span == 1 ? 6 : span == 2 ? 12 : first ? 15 : 18);
+      tooth(8, 12, 12, span == 1 ? 5 : span == 2 ? 8 : first ? 21 : 18);
+      if (span == 3 && !first) {
         // Each side of the frozen arch stays on its own tooth when the other vent opens.
         for (int x = 10; x <= 37; x++)
           for (int z = 33; z <= 38; z++) {
@@ -80,7 +87,7 @@ abstract class IceFormation extends StratifiedFormation {
             int x = cx * span + dx, z = cz * span + dz;
             if (surface(x, z) == 0) continue;
             put(x, base + y, z, g, neck, neck ? 0xffd18d : y < span ? 0x915845 : 0xb67958);
-            if (y == rise - 1 && (span < 3 || g < 7)) ice(x, z, base + y + 1, span);
+            if (y == rise - 1 && (span < 3 || g < 7 || oldCaps)) ice(x, z, base + y + 1, span);
           }
       }
     }
@@ -174,7 +181,11 @@ abstract class IceFormation extends StratifiedFormation {
     };
     static Permafrost size(int span) { return BEDS[span - 1]; }
 
-    private Permafrost(int span) {
+    static final Permafrost FIRST = new Permafrost(3, true);
+
+    private Permafrost(int span) { this(span, false); }
+
+    private Permafrost(int span, boolean first) {
       super("permafrost", span, Deposit.PETRIFIED, List.of(FROSTBOUND, MOSSY, BOG),
           vents(), new Stage(MOSSY, Tool.BRUSH, 4, "Brush the four roots toward the turquoise drain"),
           new Stage(BOG, Tool.DRILL, 1, "Drill the turquoise outlet at the end of the roots"));
@@ -185,7 +196,12 @@ abstract class IceFormation extends StratifiedFormation {
           if (a + b > 12.7 || span > 1 && v > 4 && a < .65) continue;
           int h = 5 * span + 3;
           if (span == 2 && v > 2) h += 5;
-          if (span == 3 && v > 0 && a > 2) h += u > 0 ? 11 : 6;
+          if (span == 3 && first) {
+            if (v > 0 && a > 2) h += u > 0 ? 11 : 6;
+          } else if (span == 3) {
+            if (a < 2.4) h -= 9;
+            else h += u > 0 ? (v > 0 ? 11 : 6) : (v > 0 ? 6 : 1);
+          }
           for (int y = 0; y < h; y++) {
             boolean end = y / 3 % 2 == 0 ? a > 6 : b > 6;
             int stripe = (y / 3 % 2 == 0 ? z : x) % 4;

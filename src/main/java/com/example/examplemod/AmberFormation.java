@@ -70,7 +70,11 @@ abstract class AmberFormation extends StratifiedFormation {
     private static final Copal[] BEDS = {new Copal(1), new Copal(2), new Copal(3)};
     static Copal size(int span) { return BEDS[span - 1]; }
 
-    private Copal(int span) {
+    static final Copal FIRST = new Copal(3, true);
+
+    private Copal(int span) { this(span, false); }
+
+    private Copal(int span, boolean first) {
       super("copal", span, Deposit.HONEYCOMB, List.of(AMBER), resin(),
           new Stage(HONEYCOMB, Tool.BRUSH, 12, "Brush the high pockets to drain the honey below"));
       for (int x = 0; x < grid.width(); x++)
@@ -89,6 +93,10 @@ abstract class AmberFormation extends StratifiedFormation {
         int cx = (3 + 5 * (n % 3) + (n >= 3 ? -1 : 0)) * span;
         int cz = (n < 3 ? 5 : 11) * span;
         int length = span == 1 ? 2 : span == 2 ? 3 + n % 3 : 3 + (n > 2 ? n + 1 : n);
+        if (span == 3 && !first) {
+          // A single high reservoir feeds a descending comb on either side.
+          length = switch (n) { case 1 -> 7; case 4 -> 10; case 3, 5 -> 3; default -> 1; };
+        }
         for (int dx = -2 * span; dx < 2 * span; dx++)
           for (int dz = -2 * span; dz < 2 * span; dz++) {
             int x = cx + dx, z = cz + dz;
