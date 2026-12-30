@@ -159,6 +159,37 @@ final class CatalogGeodeTests {
     player.setGameMode(GameType.SURVIVAL);
   }
 
+  private void checkDischarge(SpecimenVolume study) {
+    // Buried tips and their sand can interrupt either face. Choose a continuous
+    // four-cell branch by material alone, before asking for the hammer preview.
+    for (var face : new Direction[] {Direction.NORTH, Direction.SOUTH}) {
+      int row = face == Direction.NORTH ? 0 : study.width() - 1;
+      for (int sign : new int[] {-1, 1}) {
+        var branch = new BitSet();
+        for (int y = 3; y >= 0; y--) {
+          int x = study.width() / 2 + (sign < 0 ? -1 : 0) + sign * (3 - y);
+          int i = study.at(x, y, row);
+          if (study.material(i) == Material.ROCK) branch.set(i);
+        }
+        if (branch.cardinality() != 4) continue;
+        int hit = study.at(study.width() / 2 + (sign < 0 ? -1 : 0), 3, row);
+        var full = study.preview(hit, face, Tool.HAMMER).cells();
+        check(branch.stream().allMatch(full::get), "flash missed connected glass");
+        check(full.stream().allMatch(i -> z(i) == row && y(i) <= 3), "discharge crossed veins");
+        var gap = new BitSet();
+        for (int x = 0; x < study.width(); x++) {
+          int i = study.at(x, 2, row);
+          if (study.material(i) == Material.ROCK) gap.set(i);
+        }
+        var broken = new SpecimenVolume(study.physical, gap);
+        var stopped = broken.preview(hit, face, Tool.HAMMER).cells();
+        check(stopped.get(hit) && stopped.stream().allMatch(i -> y(i) == 3), "flash jumped a gap");
+        return;
+      }
+    }
+    check(false, "missing intact lightning branch");
+  }
+
   private void run(int span) {
     this.span = span;
     var template = GeodeItem.sized(rolled ? GeodeShell.unopenedLayered() : kind == null ? GeodeShell.unopened(regional) : kind.template(), span);
@@ -202,15 +233,11 @@ final class CatalogGeodeTests {
       check(found,"no reachable pocket");
     }
     if (regional==Deposit.FULGURITE) {
-      int hit = initial.at(8*span-1,3,0);
-      var full = initial.preview(hit,Direction.NORTH,Tool.HAMMER).cells();
-      check(full.cardinality()>3 && full.stream().allMatch(i -> z(i)==0 && y(i)<=3),"discharge crossed veins");
-      var gap = new BitSet();
-      for (int x=0;x<initial.width();x++) if (initial.material(initial.at(x,2,0))==Material.ROCK)
-        gap.set(initial.at(x,2,0));
-      var broken = new SpecimenVolume(initial.physical,gap);
-      check(broken.preview(hit,Direction.NORTH,Tool.HAMMER).cells().stream().allMatch(i -> y(i)==3),
-          "flash jumped a gap");
+      checkDischarge(initial);
+      if (span == 1) {
+        // A pocket of sand interrupts the north vein in this study.
+        checkDischarge(PhysicalStudy.fresh(RegionalStudies.sample(-5519554847883626714L, regional)));
+      }
     }
     var packed = be.packed();
     check(data(packed).getIntOr("Version", 0) == 2 && ArtifactModifiers.read(packed).isEmpty(),
