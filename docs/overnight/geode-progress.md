@@ -6,7 +6,7 @@ IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has thre
 
 **Helper coverage** — Live Rootsnout on ordinary Mossy and live Cruncher on all three Hardened sizes. Amber, Brood and Starfall were prepared in Survival, with a Creative stand-in for the final release on the server. Live Survival releases for those three remain unverified.
 
-**Next ID** — none. **Current work** — Catalog complete. Final Creative and sealed legacy regression in progress.
+**Next ID** — none. All catalog rows, the local Creative inventory audit and the sealed regional regression passed. Draft #215 remains open for review.
 
 ## Fixed sequences
 
@@ -217,3 +217,9 @@ Nine fresh placements. In each set the shots show ordinary, Big and Massive in t
 - [Draw three](geode-photos/layered3.jpg) · 8/12/5 hits. Shale → Starfall → Brood on Salt, Frostbound → Mycelial → Petrified on Salt, Mirror → Salt on Banded. [After the caps](geode-photos/layered3-opened.jpg). Strong split on Massive but the pale contacts read best from above.
 
 [Native verification records](geode-verification.json) cover 192 successful placements of the 62 entries in this pass. Six are additional Layered draws. For each size the retained run is the latest passing capture, including its first find seed. The 730 assisted tool uses each matched the preview, increased tool wear by one and left condition at 100. The first Hardened cut count includes the real Cruncher release before paid excavation. The 7 cases for Moonstone, Reef and Tall Stormglass come from the earlier accepted work.
+
+### Final inventory and compatibility · bb4318a
+
+The [Creative tab](geode-photos/creative-tab.jpg) passed in Minecraft with 65 distinct names and 64 models, including regular and Tall Stormglass on the shared icon. The test toggled operator items off, on and off again. The regional client regression passed all 31 shell identities, full condition and free refusals. Its fixed cell addresses now use previously sealed regional samples. The separate gallery picked fresh templates from the actual Creative tab for the new formations.
+
+The field suite passed all 20 required tests. GitHub Build [passed on bb4318a](https://github.com/Stonewizzard/mod/actions/runs/52676328144). No builds published and no merges. Live helper coverage and the distinction between assisted tests and player feedback are summarized at the top.
