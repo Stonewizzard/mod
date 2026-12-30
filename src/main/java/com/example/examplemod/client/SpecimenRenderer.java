@@ -7,6 +7,7 @@ import com.example.examplemod.ExampleMod;
 import com.example.examplemod.RegionalCover;
 import com.example.examplemod.SpecimenBlockEntity;
 import com.example.examplemod.SpecimenVolume;
+import com.example.examplemod.StarfallArc;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ public final class SpecimenRenderer
 
   public static final class State extends BlockEntityRenderState {
     private Mesh mesh;
+    private StarfallArc arc;
     private boolean neutral;
     private int width, height, blocksHigh;
     private BitSet preview;
@@ -63,7 +65,13 @@ public final class SpecimenRenderer
   @Override
   public net.minecraft.world.phys.AABB getRenderBoundingBox(SpecimenBlockEntity be) {
     int extra = be.span() - 1;
-    return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, be.blocksHigh() - 1, extra);
+    var bounds = new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(extra, be.blocksHigh() - 1, extra);
+    var arc = StarfallArc.preview(be.volume(), be.span());
+    if (arc == null) return bounds;
+    // The quadratic stays inside the convex hull of the three control points.
+    var path = new net.minecraft.world.phys.AABB(arc.entry(), arc.hover())
+        .minmax(new net.minecraft.world.phys.AABB(arc.control(), arc.hover()));
+    return bounds.minmax(path.inflate(.08).move(Vec3.atLowerCornerOf(be.getBlockPos())));
   }
 
   @Override
@@ -194,6 +202,7 @@ public final class SpecimenRenderer
     }
     state.span = be.span();
     var volume = be.volume();
+    state.arc = StarfallArc.preview(volume, state.span);
     state.mesh = meshes.computeIfAbsent(volume, ignored -> build(be));
     state.preview = null;
     state.tide = (be.getLevel().getGameTime() % 48 + partial) / 48f;
@@ -245,6 +254,10 @@ public final class SpecimenRenderer
   public void submit(
       State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
     if (state.mesh == null) return;
+    var arc = state.arc;
+    if (arc != null)
+      collector.submitCustomGeometry(poses, RenderTypes.entitySolid(WHITE),
+          (pose, vertices) -> drawApproach(arc, pose, vertices));
     poses.pushPose();
     poses.scale((float) state.span / state.width, (float) state.blocksHigh / state.height,
         (float) state.span / state.width);
@@ -276,6 +289,39 @@ public final class SpecimenRenderer
           });
     }
     poses.popPose();
+  }
+
+  private static int corners(Direction d) {
+    return switch (d) {
+      case UP -> 0x2673;
+      case DOWN -> 0x0154;
+      case EAST -> 0x1375;
+      case WEST -> 0x0462;
+      case NORTH -> 0x0231;
+      case SOUTH -> 0x4576;
+    };
+  }
+
+  private static void drawApproach(StarfallArc arc, PoseStack.Pose pose, VertexConsumer vertices) {
+    // Leave the hover point open so the gold pad stays visible from directly above.
+    for (int step = 0; step < StarfallArc.SEGMENTS; step += 2) {
+      var p = arc.point(step);
+      float radius = step == 0 ? .075f : step % 8 == 0 ? .054f : .034f;
+      int color = step == 0 ? 0xffffdf79 : step % 8 == 0 ? 0xfffbf1ff : 0xffbb9aff;
+      for (var d : SIDES) {
+        int corners = corners(d);
+        for (int shift = 12; shift >= 0; shift -= 4) {
+          int c = corners >> shift;
+          vertices.addVertex(pose,
+                  (float) p.x + ((c & 1) == 0 ? -radius : radius),
+                  (float) p.y + ((c & 2) == 0 ? -radius : radius),
+                  (float) p.z + ((c & 4) == 0 ? -radius : radius))
+              .setColor(color).setUv(.5f, .5f).setOverlay(OverlayTexture.NO_OVERLAY)
+              .setLight(0x00f000f0)
+              .setNormal(pose, d.getStepX(), d.getStepY(), d.getStepZ());
+        }
+      }
+    }
   }
 
   private static void draw(
@@ -341,17 +387,6 @@ public final class SpecimenRenderer
   // A native texel is just over one third of a study pixel. Subdivide only exposed
   // artifact faces. Rock, sand and the crack overlay retain a single quad per pixel.
   private static final int SAMPLES = 3;
-
-  private static int corners(Direction d) {
-    return switch (d) {
-      case UP -> 0x2673;
-      case DOWN -> 0x0154;
-      case EAST -> 0x1375;
-      case WEST -> 0x0462;
-      case NORTH -> 0x0231;
-      case SOUTH -> 0x4576;
-    };
-  }
 
   private static float axis(int corners, int shift, float u, float v) {
     int origin = (corners >> (12 + shift)) & 1;

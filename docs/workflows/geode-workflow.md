@@ -8,13 +8,13 @@ Use [the original review and its twelve acceptance tests](https://github.com/Sto
 
 - [x] Fulgurite — stop a discharge at a severed fork.
 - [x] Dripstone — show how to reach each neck from ground level.
-- [ ] Brood — distinguish the drill target and give the player a choice of airways.
+- [x] Brood — [choose an airway and invite a Cindercoil](#live-cindercoil-on-brood--draft-136).
 - [x] Faulted — reward a precise seam strike without removing the slower route.
 - [ ] Riverbed — make flow direction change the best first move.
 - [ ] Cinder — let a vent cool the opposite rim.
 - [x] Mycelial — follow connected runners and offer a fallback at a severed stump.
 - [ ] Starfall — let the player choose and redirect the arrival path.
-- [ ] Amber — prepare two visible threads and test a Sapwing pulling the crown.
+- [x] Amber — [prepare two threads and pull the crown with a Sapwing](#live-sapwing-on-amber--draft-136).
 - [ ] Mirror — give local feedback only for a successful far-side bore.
 - [ ] Coral — direct a low brush stroke toward the working tip.
 - [ ] Lodestone — teach the difference between drilling from an end and from above.
@@ -333,3 +333,375 @@ The reviewer found that a stone above the neighboring column also hit the restin
 **Verdict.** Automated server coverage only. Two bats with AI disabled supply real bounding boxes. The fixture sets their positions and grounded flags. No normal mob has access to this action. The push client checks sculk. The [earlier Amber cursor views](https://github.com/Stonewizzard/mod/actions/runs/49858689660/artifacts/17028662712) cover preparation only. No human trial or live Sapwing footage.
 
 **Next.** Bind the invitation to one adult Sapwing and one reserved study. Check sight, perch, flight, cancellation, rest and two pulls against [the creature plan](regional-geodes.md). Test the two-block footprint and Creative exemption. Capture the actual approach, thread tension, release and interrupted recovery in the regional client before accepting Amber. Continue Brood, Starfall and the outstanding original and named comparisons. Leave Survival distribution unchanged.
+
+## Amber landing and payment · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+The [initial server run](https://github.com/Stonewizzard/mod/actions/runs/49907458338/job/153811151527) logged regional_environment and passed all 20 required tests at 7280315. It exercised a peeled Mica cap over Amber on three blocks in Survival and two in Creative. Both used stationary bats with AI disabled.
+
+The design judge requested an obstruction outside the bat's descent and a second offer in the other hand. On two blocks the bat now stands at the low corner while a slab blocks the opposite column. The three-block case still isolates a clipped descent and races two helpers. Independent review prompted checks for nine ticks before each interruption, zero afterward and both payment modes on the same two-block footprint. [Revised tests](https://github.com/Stonewizzard/mod/commit/fde54da6e8532bdfa2617cc4c2e12b6320fd0e49) require a fresh ten ticks and compare the packed crown release and both hands on two blocks.
+
+**Server checks passed.** The [revised job](https://github.com/Stonewizzard/mod/actions/runs/49908008342/job/153813110798) logged regional_environment and passed all 20 required tests. The [client job](https://github.com/Stonewizzard/mod/actions/runs/49908008266/job/153813116669) ran the workshop route. Neither AMBER_ROUTE nor REGIONAL_NATIVE_PASS appeared. This batch changes tests only. No human trial or live Sapwing evidence. Next bind one adult to one reserved study, then check sight, perch, flight, cancellation, rest and two pulls. Capture approach, tension, release and recovery in the regional client. Brood, Starfall and the remaining original and named comparisons are still open.
+
+## Amber contact reservation and both brush orders · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+[Server change](https://github.com/Stonewizzard/mod/commit/b2a7916604e74752caea77881d6e11c3f2ed4e4d) gives the first valid landing exclusive contact with that prepared study. Withdrawing the offer frees the patch immediately. A rival ticking first must allow the owner its entire following tick. After a missed tick the new owner starts at one of ten. The transient token holds no mob or player reference. The low-level simulated pull race still exercises single release independently of the landing gate.
+
+The design judge requested reversed tick order, a stale cancellation, independent callers and a fresh hold after takeover. The code reviewer identified a second caller inside the footprint. Both callers now stand outside. [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/49920294218/job/153856931097), including regional_environment. Two stationary bats with AI disabled supply the collision bodies. This covers contact and payment only.
+
+[Client test](https://github.com/Stonewizzard/mod/commit/feef7c67c8304a3f6ea32428382a9335839aa833) uses a fresh Creative placement for the reverse order. The judge asked for the first hint before it fades. Review tightened the half-width check to the exact chamfered ridges. [Real Minecraft](https://github.com/Stonewizzard/mod/actions/runs/49920294215/job/153856986426) logged AMBER_ORDER we and ew, AMBER_ROUTE and REGIONAL_NATIVE_PASS. The regional result recorded 31 names, hits 2035 and 2043, 60 distinct cells per side, 120 cuts and condition 100 in either order. Cinder rim, floor and cooled rim previews were 120, 126 and 246.
+
+**Visual review pending.** The [191 PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49920294215/artifacts/17056317813) are in a ZIP. This session could retrieve the archive and read the logged JSON but had no execution environment to unpack the images. Inspect captures/regional-amber-* and regional-amber-reverse-* before accepting either order. Compare before, aim, hint, top and angled views for the opposite-side prompt, persistent first thread and joined center. No human playtest.
+
+**Next.** Connect one adult Sapwing to one invitation and study before approach. Check perch, sight, flight, two pulls, cancellation and rest. Capture the live approach, tension, interruption, recovery and release. Keep Amber open alongside Brood, Starfall and the outstanding original and named reviews. No changes to distribution or tool routes.
+
+## Amber departure and interrupted reservation · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+**Server fixture passed.** [Initial implementation](https://github.com/Stonewizzard/mod/commit/7280966ef475a5fd177fde8607df6a89f58a668a) reserves the prepared study from an exposed log within six blocks of the resin. Check sight from the perch to just above the rim. Renew in flight without advancing either pull. The design judge asked for late interruption. After nine contact ticks remove the log in Survival or block sight in Creative. Require the packed study and honeycomb to survive unchanged. Both successful holds now start with a new invitation, as the independent reviewer requested. The reviewer also found that the caller and helper could wander away together. Reject renewal outside the radius or grounded away from the log and test immediate takeover.
+
+**Evidence.** [9e4b252](https://github.com/Stonewizzard/mod/commit/9e4b25241bee27ec29dd1cd41aa0156f2eb671f6) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49931677298/job/153898770019), including regional_environment. [Real Minecraft](https://github.com/Stonewizzard/mod/actions/runs/49931677205/job/153896728700) logged both AMBER_ORDER directions, AMBER_ROUTE and REGIONAL_NATIVE_PASS. The client hit 2035 and 2043 in either order, cutting 60 cells per side and 120 total. [Client captures and result.json](https://github.com/Stonewizzard/mod/actions/runs/49931677205/artifacts/17060948003) cover preparation only. The GitHub connector returns a ZIP and this session has no shell to extract it. Before, cursor, hint and completed views still need inspection. No human playtest. The bats are repositioned by the fixture. No human trial or change to visuals, Creative release, rewards, distribution or named routes.
+
+**Next.** Bind the reservation to one live adult, enforce one invitation per offer, check actual flight clearance and rest, animate two pulls and capture interruption, return and release. Amber, Brood, Starfall and remaining comparisons stay open.
+
+## Amber flight clearance · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+**Server fixture passed.** The [old failure](https://github.com/Stonewizzard/mod/actions/runs/49933482970/job/153902901076) recurred with [per-tick diagnostics](https://github.com/Stonewizzard/mod/actions/runs/49940441291/job/153926804274). In both logs the next two bats and caller appear to have been created before the previous final assertion failed. The second log showed a dead helper with a live caller in range. This points to the cleanup callback running again after discarding its bats. Schedule each subsequent fixture through a sequence one tick later, outside the delayed-task iteration. Keep both callers stationary and check each uninterrupted contact, payment and packed result separately. The bats retain ordinary health and removal rules.
+
+**Design and code review.** An eye ray can miss stone that catches the helper between the perch and hover point. Sweep the body along that segment on departure and renewal. The judge asked for a mid-flight blockage, no charge or resin loss and immediate rival takeover. Both two-block fixtures cover those cases plus refusal to depart and a clear retry. The reviewer checked the diagonal near miss and recommended tolerating flush contact. The test independently checks clear sight, both endpoints and body overlap at 60% of the route. The adjacent stone permits passage.
+
+**Evidence.** [709e4e8](https://github.com/Stonewizzard/mod/commit/709e4e8bc2a7fac931930f21c1d109f4b44e7ae3) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49940941267/job/153928633036), including regional_environment. [Real Minecraft](https://github.com/Stonewizzard/mod/actions/runs/49940941276/job/153928709431) logged AMBER_ORDER we and ew, AMBER_ROUTE and REGIONAL_NATIVE_PASS. Both orders hit 2035 and 2043, cutting 60 cells per side and 120 total at condition 100. [191 PNGs and result.json](https://github.com/Stonewizzard/mod/actions/runs/49940941276/artifacts/17065461660) cover preparation. The screenshot reviewer could retrieve an earlier archive but this run has no execution workspace to unpack ZIPs. Before, cursor, hint and completed views in regional-amber-* and regional-amber-reverse-* still need inspection. No human playtest.
+
+**Next.** A repositioned bat checks the planned corridor only. Bind one adult to one invitation, check actual movement and off-route collisions, rest and animate the two pulls. Capture the live approach, interruption, recovery and release before accepting Amber. Brood, Starfall and the remaining original and named comparisons stay open. Distribution, random Layered and all tool routes are unchanged.
+
+## Amber detours and preparation review · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+**Server check passed.** [b9a74cb](https://github.com/Stonewizzard/mod/commit/b9a74cba46b34cfbea893e27022bca63d5229114) checks the helper’s travel from its last accepted position on flight renewal and contact. A block across a detour cancels the claim even when the planned route and both endpoints are clear. The design judge spotted that the successful fixture jumped through the log. It now flies over the resin before descending. The reviewer confirmed the rival’s immediate takeover distinguishes a cancelled approach from a same-tick landing with zero progress. Survival tests airborne renewal and Creative tests touchdown. Both preserve the packed study and offer. [All 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49951403106/job/153963964707) passed, including regional_environment. The fixtures reposition bats.
+
+**Preparation visuals passed in both orders.** The [real Minecraft regional job](https://github.com/Stonewizzard/mod/actions/runs/49951403110/job/153964082783) on 6b667d7 logged AMBER_ORDER we and ew, AMBER_ROUTE and REGIONAL_NATIVE_PASS. Hits 2035 and 2043 cut 60 cells each at condition 100. The [artifact](https://github.com/Stonewizzard/mod/actions/runs/49951403110/artifacts/17070014422) includes result.json and captures/regional-amber-* and regional-amber-reverse-*. The visual reviewer inspected all 18 before, aim, hint, top and angled views as 800×450 JPEG previews of the window captures. The temporary preview export was removed after inspection.
+
+Each crosshair picks out one mint-highlighted gold ridge. The first hint names the opposite band correctly despite the particles. The exposed cream thread remains visible while aiming at the other ridge. Both threads join a bright gold square after the second stroke. The final top and angled previews match across orders. This verifies the prepared state only. No human playtest.
+
+**Next.** Bind one adult Sapwing to one invitation. Verify live flight, two visible pulls, interruption, recovery, release and rest in Minecraft before accepting Amber. Brood, Starfall and outstanding original and named comparisons remain open. No changes to distribution, random Layered or tool routes.
+
+## Amber invitations and rest · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+**Server behavior passed with stand-ins.** One caller and one adult can reserve one prepared study at a time. A replacement honeycomb stack ends the invitation, even if it matches the old stack. Two independent pairs can work side by side. Interruptions release the caller and helper without payment or rest. A successful release starts a 400-tick rest on that helper in either mode. The tests check immediate refusal on a fresh study and query the rest deadline at +399 and +400.
+
+**Review and correction.** The design judge requested competing invitations across two valid studies, independent pairs and a successful adult’s rest. The independent reviewer caught a rival reused for perch departure and direct contact. The [first run](https://github.com/Stonewizzard/mod/actions/runs/49958343803/job/153987179477) confirmed the failure on tick 43. Separate those controls and rebind the caller when a replaced study starts a fresh hold. Probe stale cancellation by trying the occupied caller against a free study. [7ffb7f5](https://github.com/Stonewizzard/mod/commit/7ffb7f582217a8c808f3e4bb5d2115db9d37f80f) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49958791866/job/153988612486), including regional_environment. A pig tested juvenile and adult eligibility on the same log. Repositioned bats tested approach and contact.
+
+**Preparation regression.** The [Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/49958791822/job/153988753330) logged AMBER_ORDER we and ew, AMBER_ROUTE and REGIONAL_NATIVE_PASS. Both orders hit 2035 and 2043 for 60 cells per band. The [artifact](https://github.com/Stonewizzard/mod/actions/runs/49958791822/artifacts/17074121175) contains result.json and 191 original PNGs, including captures/regional-amber-* and captures/regional-amber-reverse-*. The reviewer inspected all 18 Amber previews at 800×450. Each cursor selected one ridge. The hint named the remaining band and the first thread stayed visible during the second aim. Both angled finishes matched. A stray brush particle overlapped the reverse overhead view. The masks matched at condition 100. Temporary preview export removed.
+
+**Next.** Connect the invitation to an actual Sapwing adult. Fly from the log, show each pull, interrupt and retry, then check release and return to the perch during rest. Record the live route and human trials separately. Amber remains open. Brood, Starfall and remaining comparisons still need review. No distribution, random Layered or named tool changes.
+
+## Amber flight under a low ceiling · [draft #136](https://github.com/Stonewizzard/mod/pull/136)
+
+**Server motion passed with a stand-in.** [84dc81e](https://github.com/Stonewizzard/mod/commit/84dc81ea432e689c768dc82daf0efbce53cfbe1f) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49966802391/job/154015117596), including regional_environment. A fresh AI-disabled bat starts on a log beside a two-block layered study. After setup, Minecraft resolves every movement and grounded contact. The test withdraws honeycomb midflight and again after nine supported ticks. Both trips return without a charge, rest or packed study change. The third trip releases once on contact ten, spends one Survival honeycomb and returns during rest.
+
+**Review.** The design judge asked for real supported landings, interrupted recovery and a fresh retry. The independent reviewer found that the first return path climbed an extra eighth of a block above the log. That could strand the helper under a ceiling after payment. Retrace the cleared approach to the log surface and probe for support. The fixture now includes that ceiling and compares position, phase and contact count across duplicate ticks.
+
+**Preparation regression.** The [Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/49966802204/job/154015238735) logged AMBER_ORDER we and ew, AMBER_ROUTE and REGIONAL_NATIVE_PASS. Hits 2035 and 2043 each cleared the expected 60 cells at condition 100. The [artifact](https://github.com/Stonewizzard/mod/actions/runs/49966802204/artifacts/17077068526) includes result.json and 191 original PNGs. See captures/regional-amber-* and captures/regional-amber-reverse-*. The visual reviewer inspected all 18 window captures as 800×450 JPEG previews. Each crosshair sits in the selected mint highlight. West appears on screen right. Brushing it exposes the right thread and prompts east. The reverse order mirrors that cue. Both finish with joined threads and a central gold square. Final top and angled previews matched byte for byte across orders. Temporary preview export removed.
+
+**Next.** Only the test constructs SapwingFlight. Bind it to a real adult and its invitation, coordinate two visible pulls with the ten supported ticks and capture live interruption, retry, release and return. No human playtest. Amber, Brood, Starfall and pending comparisons remain open. No distribution, random Layered or named tool changes.
+
+## Amber invitation before takeoff · draft #136
+
+[7570eb7](https://github.com/Stonewizzard/mod/commit/7570eb78a845b33808fc9b3d3a014b2f7b9b5118) closes a gap between creating a flight and its first server tick. The independent reviewer traced it to the first claim, which could silently adopt a different stack. The flight now checks the original honeycomb at construction and requires that same stack to launch. After launch the landing reservation handles withdrawal so the helper can fly home.
+
+The design judge called for separate preflight and airborne responses. The moving bat stays on its log if the player substitutes an identical stack before launch. A swap after five flight steps turns it home immediately. The test also withdraws the offer in flight and after nine supported ticks. It checks both stack counts, the packed study and rest, then requires a single release on a fresh invitation.
+
+**Automated verdict.** All [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49975014965/job/154042199802) passed, including regional_environment. The [Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/49975015463/job/154042194796) logged AMBER_ORDER we and ew, AMBER_ROUTE and REGIONAL_NATIVE_PASS. West hit 2035 and east hit 2043. Each cleared 60 cells in either order. The [new artifact](https://github.com/Stonewizzard/mod/actions/runs/49975015463/artifacts/17079339283) contains 191 PNGs. See captures/regional-amber-* and captures/regional-amber-reverse-*.
+
+**Visual scope.** The new run reported the route and counts without embedding images. The visual judge inspected all 18 [earlier window previews](https://github.com/Stonewizzard/mod/actions/runs/49966802204/job/154015238735) of the unchanged preparation route at 800×450. Each cursor selected one ridge, the hint identified the remaining side and the first thread stayed visible during the second aim. Overhead and angled finishes matched across orders. No human trial.
+
+**Next.** Amber remains open. Only the test creates a flight. Connect the adult Sapwing and invitation, show two pulls over ten supported ticks, and capture live interruption, retry, release and return. Brood, Starfall and pending comparisons remain open. No changes to distribution, random Layered or tool routes.
+
+## Live Sapwing on Amber · draft #136
+
+**How to try it.** Put a log beside the study. On a one-block Amber geode, place the log two blocks to the side with its top level with the crown. Stand on the log and run `/summon examplemod:sapwing ~ ~ ~`, then step away. Brush both gold bands in either order and use honeycomb on the prepared Amber once. Keep the same stack in hand as the Sapwing flies over and pulls west, then east. Switching away before the second pull finishes sends it home for a free retry. Success costs one honeycomb in Survival and starts a 20-second rest. The adult is summonable. No new Survival distribution, Creative tab entries or changes to Layered selection and named tool routes.
+
+**First live pass.** [8966a33](https://github.com/Stonewizzard/mod/commit/8966a33edea7bfafd807b7e09a0742b9d8c78c42) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/49978572819/job/154053980826). After the bat collision cases, a registered Sapwing flew to a two-block layered study. The test interrupted after five contacts, checked the packed contents, retried, checked ten consecutive contacts, one payment and the resting animal's refusal. [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/49978572805/job/154053884529) · [201 original PNGs, state and video](https://github.com/Stonewizzard/mod/actions/runs/49978572805/artifacts/17082525847). A Survival click and hotbar change interrupted the second pull. The judge could distinguish the two leans but the head hid much of the raised resin in the [first attempt](https://github.com/Stonewizzard/mod/actions/runs/49978572805/artifacts/17082525847). The independent reviewer also requested real click coverage for the offhand.
+
+**Verdict.** [0f4d5c0](https://github.com/Stonewizzard/mod/commit/0f4d5c0f09e631834ffddfcd1df8eb59da9b6212) passed [all 78 required tests on rerun](https://github.com/Stonewizzard/mod/actions/runs/49979901768/job/154059321741) after an unrelated pickaxe fittings failure. [Native client](https://github.com/Stonewizzard/mod/actions/runs/49979901724/job/154058254903) · [205 PNGs, session video and state](https://github.com/Stonewizzard/mod/actions/runs/49979901724/artifacts/17082382768). West then east ran continuously with offhand honeycomb. East then west used the main hand and paused the game clock at observed milestones for screenshots. Both completed at 912 cleared cells and condition 100. The actor now reaches wider and raises its head. The attachment points scale with the footprint. The visual judge inspected all 14 reduced Sapwing captures. Both views show the first thread held through the second pull.
+
+| Second pull before switching slots | Interrupted, both threads released | Back on the log, crown intact |
+| --- | --- | --- |
+| ![Both threads lifted](sapwing/before-interruption.jpg) | ![Wings open and threads down](sapwing/interrupted.jpg) | ![No charge or damage](sapwing/reset.jpg) |
+| **Retry with two honeycomb** | **Approach** | **West rises on screen right** |
+| ![Aim at prepared Amber](sapwing/retry-cursor.jpg) | ![Retry in flight](sapwing/retry.jpg) | ![Contact four](sapwing/west-pull.jpg) |
+| **East joins west** | **Crown opens on contact ten** | **Return during rest** |
+| ![Contact nine](sapwing/east-pull.jpg) | ![Crown off](sapwing/release.jpg) | ![Back on the log](sapwing/return.jpg) |
+
+The prepared study stayed at 120 cleared cells and two honeycomb through the interruption on contact seven and the retry through contact nine. Release spent exactly one. Original PNGs are under `captures/sapwing-*`. The window shows one-block Amber. The server exercised a live adult on two blocks and stand-ins on three. No human discovery test. Next review Brood and its Cindercoil interaction, then Starfall and the Orbit ray. Keep the remaining comparisons open.
+
+**Repeatability.** The [next window run](https://github.com/Stonewizzard/mod/actions/runs/49981540196/job/154063532590) exposed a QA mistake. The two separately placed specimens finished at 912 and 892 cells. Their rock layouts can differ. The regression now reads each prepared rock mask before inviting the Sapwing, independently computes the expected crown and four band ends, and checks exact cell identities before and after release for each route. Gameplay is unchanged.
+
+## Brood airways and Cindercoil contact · draft #136
+
+**Player puzzle passes automated review.** [Client driver](https://github.com/Stonewizzard/mod/commit/9a632e139dac4aa2903698a2deccc7f8d1a0986e) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/49991282809/job/154095433488) · [216 original PNGs, video and result.json](https://github.com/Stonewizzard/mod/actions/runs/49991282809/artifacts/17087788145). The regional route placed two fresh Brood geodes. Each center preview and cut covered 16 cells. Each side drill added 48. The empty-hand Creative test refused the center alone and the closed side. Both releases preserved condition 100. West cleared 1,408 cells and east 1,406. The two rock masks differ at y 4. Neither release touched the lower four rows or the protected middle below the roof.
+
+The reviewer spotted that an overview click could miss the lip. The driver now checks the face and cell at y 11 before each attempt and waits for the drill hint to expire before trying the wrong side. The judge checked 22 reduced window captures. The center-only response refreshes the airway prompt. The wrong-side response names the correct lip. The opening narrows the shoulder from sixteen cells to twelve above the broad foot. The exact masks are in `broodCreative`. A human discovery test remains open.
+
+| Center target | Both choices after drilling | Center alone refused |
+| --- | --- | --- |
+| ![Cursor over the gold center](brood/center.jpg) | ![Two trails exposed](brood/drilled.jpg) | ![Prompt at the sealed lip](brood/center-only.jpg) |
+| **West drill** | **East refused** | **West lip** |
+| ![West mouth](brood/mouth.jpg) | ![West prompt at east](brood/wrong-side.jpg) | ![West contact](brood/west.jpg) |
+| **East drill** | **West refused** | **East lip** |
+| ![East mouth](brood/east-first-mouth.jpg) | ![East prompt at west](brood/east-first-wrong-side.jpg) | ![East contact](brood/east-first-east.jpg) |
+| **Before either passage** | **West release** | **East release** |
+| ![Broad shoulder](brood/ready.jpg) | ![West opened](brood/open.jpg) | ![East opened](brood/east-first-open.jpg) |
+
+**Server contact passes with simulated points.** [Curl implementation and tests](https://github.com/Stonewizzard/mod/commit/2721ae83696cdc2dbd7519b79990c9a1ee0798b2) · [all 78 required GameTests passed after removing the temporary frame export](https://github.com/Stonewizzard/mod/actions/runs/49992746523/job/154100094360). The design judge required keeping the chosen side when both passages are available. An obstruction on contact 44 ends that attempt even when the other side remains clear. A fresh attempt on the opposite side works. Only one competing curl can signal success. Independent review added single-airway wins from both sides, a missing lip, and replacement of the packed study. Duplicate ticks, skipped ticks and misplaced contact cannot advance a release. These fixtures exercise one-block specimens with simulated timing. They have no actor, inventory payment or charge.
+
+**Next** — Keep Brood unchecked until live Cindercoil integration passes. Test crimson fungus through the actual block interaction in both hands, including a rejected offering above plantable ground. Check for accidental planting or consumption. Bind the caller and adult to the chosen lip, check safe access including lava and larger footprints, and verify interruption, retry, one payment and cooldown. Capture approach, tail hook, squeeze, vent and uncurl. Then review Starfall and the Orbit ray. No change to distribution, random Layered, named routes or the other shells.
+
+
+## Brood lava and large footprints · draft #136
+
+**Simulated contact passes.** [Guard](https://github.com/Stonewizzard/mod/commit/506dd11d1039ccfb2b422e812ee0efca368f9596) · [expanded regression](https://github.com/Stonewizzard/mod/commit/3f57a22a251c1ba96a47975f308f6d7223ce4fe5) · [78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50000100640/job/154124065901). A curl now checks for lava immediately beneath the two clear approach blocks at each contact. The design judge limited the new check to the chosen lip and kept the Creative rule unchanged. Independent review caught a missing second column in the two-block test. The fixture now puts lava at every approach and footing position on contact 44, for both sides of two- and three-block nests. The packed stack stays unchanged. Clearing lava cannot restart that curl. A fresh attempt succeeds with lava beside the opposite lip and matches the expected packed release.
+
+**Creative regression passes.** [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50000100735/job/154124193545) · [216 PNGs, video and result.json](https://github.com/Stonewizzard/mod/actions/runs/50000100735/artifacts/17091746152). Regional scope ran both one-block routes. Each drilled 16 then 48 cells and refused the closed side. West released 1,408 cells and east 1,406 at condition 100. Neither mask touches the bottom four rows. The judge confirmed both cursors hit the indicated gold lip and both releases narrow the shoulder above the broad foot. The west view exposes more gold at the front corner than the previous capture. The six views below are reduced copies of the window captures.
+
+| Before | Cursor | After |
+| --- | --- | --- |
+| ![West setup](brood/scale/ready.jpg) | ![West lip](brood/scale/west.jpg) | ![West release](brood/scale/open.jpg) |
+| ![East setup](brood/scale/east-first-ready.jpg) | ![East lip](brood/scale/east-first-east.jpg) | ![East release](brood/scale/east-first-open.jpg) |
+
+**Next** — Brood remains open. Verify crimson fungus handling in both hands over plantable ground. Test a live adult’s approach and body clearance, interruption, retry, single payment and cooldown. Capture the hook, squeeze, vent and uncurl before Starfall. No human trial ran.
+
+## Brood fungus offers · draft #136
+
+**Rejected offers pass.** [Tested revision](https://github.com/Stonewizzard/mod/commit/c756fb09dd888a937f32cf65af55560b07cbd19f) · [78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50010466860/job/154161058956). While the exposed Brood shell still needs a release, normal use reserves crimson fungus for the nest. An empty main hand defers to the offhand. The design judge flagged accidental planting and misleading Creative instructions. Early offers now retain the drilling clue, missed offers point to the open lip, and a valid offer explains that no Cindercoil is available.
+
+The Survival test uses both hands from both directions on a center-only nest, at the prepared lip, on the closed side and below the lip. Refusals preserve the packed specimen and stack without planting or starting a cooldown. Sneaking on the same hit plants one fungus on crimson nylium. Both hands also passed the prepared Creative case.
+
+**[Regional Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50010466861/job/154158665527)** · [222 original PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50010466861/artifacts/17096555981). Independent review caught neighboring blocks in the camera path and a missing-click risk in the state checks. The fixture clears the adjacent pedestal after the gallery shot. Both Creative captures show the refusal message after the click. West hit cell 2224 with the main hand and east hit 2239 with the offhand. Both kept two fungus, 64 cuts, condition 100 and clear space above the soil. Subsequent empty-hand releases matched each rock mask at 1,408 and 1,406 cuts respectively. These views are reduced copies.
+
+| Prepared | Cursor | After use |
+| --- | --- | --- |
+| ![West preparation](brood/offers/prepared.jpg) | ![West main hand](brood/offers/offer.jpg) | ![West refusal](brood/offers/refused.jpg) |
+| ![East preparation](brood/offers/east-first-prepared.jpg) | ![East offhand](brood/offers/east-first-offer.jpg) | ![East refusal](brood/offers/east-first-refused.jpg) |
+
+**Next** — Keep Brood open. Connect the offered hand and selected lip to a live adult Cindercoil. Verify safe approach and body clearance, interruption, retry, competing adults, single payment and cooldown. Capture hook, squeeze, vent and uncurl before Starfall. No human playtest ran.
+
+## Brood contact and payment · draft #136
+
+**Server contact passed with a stand-in.** [Contact and payment](https://github.com/Stonewizzard/mod/commit/ecbdc5980ebd801e0496f55eecab9e6abc193bd7) · [Live lava check](https://github.com/Stonewizzard/mod/commit/66dec5a0830ce9edba0db80f50e67fa8b75e4dac) · [78 required GameTests passed, including the regional environment](https://github.com/Stonewizzard/mod/actions/runs/50020580837/job/154192849120).
+
+A stationary adult pig supplies the collision box. The test advances the clock explicitly. Its flank reaches the chosen lip from the west with a main-hand offer and from the east with an offhand offer. After 43 valid ticks, substituting an identical stack or putting stone or lava across the outer edge cancels the attempt. The packed study, both fungi and the helper’s charge survive. Independent review caught stale entity fluid state, so contact checks the current lava in every cell the body overlaps.
+
+A fresh 44-tick hold spends one fungus in Survival. Repeating the winning tick spends nothing. The helper rests through tick 399 and can start again at 400. Creative completion keeps the remaining fungus. The 20-second rest follows Sapwing’s timing pending playtesting.
+
+**[Regional Minecraft regression](https://github.com/Stonewizzard/mod/actions/runs/50020580800/job/154198743233)** · [222 PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50020580800/artifacts/17101407315). The retry after a display setup timeout reached REGIONAL_NATIVE_PASS. West hit 2224 with the main hand and east hit 2239 with the offhand. Each refusal kept two fungi, 64 cuts and condition 100. Both Creative releases matched their 1,408-cell masks in this run. Independent visual review used the six earlier views above. The new archive was verified through the route log and capture count only. The client still shows the refusal path, with no successful animal payment shown.
+
+**Next** — Brood remains open. The contact code has no live caller yet. Bind a real adult Cindercoil to the selected invitation, check the full body along approach and departure as the design judge requested, and test competing adults and interruption in motion. Capture hook, squeeze, vent and uncurl before Starfall. No human playtest ran.
+
+## Brood rival offers and slide clearance · draft #136
+
+**Server regression passed with two adult pigs.** [Tested revision](https://github.com/Stonewizzard/mod/commit/3d9e95e77fdec4ccdee2a11e7d9218055cb3e856) · [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50031616814/job/154230582937) · [Regional client](https://github.com/Stonewizzard/mod/actions/runs/50031616771/job/154230612975) · [222 PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50031616771/artifacts/17103864583)
+
+Both adults reached 43 contacts on opposite lips. At tick 44 only the winner spent its fungus and entered rest. The test reverses the winning side. The full body sweep caught stone and lava between clear endpoints on approach and a new stone obstacle on departure. Clearing the exit allowed passage without another payment. The fixture repositions the animals and advances time explicitly. Independent review caught a misplaced method and an endpoint outside the fixture. Both were corrected before the passing run.
+
+**Client regression passed for refusal and Creative release.** The regional log reached REGIONAL_NATIVE_PASS. West main hand hit 2224 and east offhand hit 2239. Each refusal kept both fungi, condition 100 and the exact 64 prepared cells. Each Creative release matched its 1,408-cell mask. The design judge rechecked the six earlier views in [Brood fungus offers](#brood-fungus-offers--draft-136). Both cursors sit on gold and both refusals show two fungi with no visible planting. This session could download the new ZIP but could not extract it. Its PNGs and result.json still need inspection. No human playtest ran.
+
+**Next** — Keep Brood open. The slide check covers horizontal clearance only. Bind a live adult to the chosen lip and hand, reserve the study against rival invitations and check support and clearance on every step in both directions. The judge recommends stopping safely if the exit becomes blocked after payment. Test interruption and fresh retry in motion. Capture hook, squeeze, vent and uncurl before Starfall.
+
+## Brood footing during the curl · draft #136
+
+**Passed with adult pig stand-ins on both sides.** [Tested revision](https://github.com/Stonewizzard/mod/commit/db0af7a5a09f04850badd8f6233a5e7effebeab8) · [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50041923965/job/154266112091) · [Regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50041924015/job/154266185088) · [222 PNGs, result.json and video](https://github.com/Stonewizzard/mod/actions/runs/50041924015/artifacts/17110667142)
+
+The level slide requires a continuous surface under the entire body, including the narrow overhang of the south flank. Independent review caught the difference between placement support and the height an animal stands on. The helper now checks the collision shape it encounters. A missing tile, lower slab or soul sand interrupts the approach. An upper slab flush with the floor works. Losing support on contact 44 cancels without payment or rest and requires a fresh attempt. A gap after payment blocks the return until repaired and leaves the charge spent.
+
+**Fresh client regression.** The design judge inspected the six views below. Read down each column for preparation, aim and refusal. West is on the left, east on the right. The crosshairs land on gold. West main hand hit 2224 and east offhand hit 2239. Each refusal kept two fungi, bare soil, the same 64 cells and condition 100. The regional route reached REGIONAL_NATIVE_PASS. Creative releases matched the expected masks for these finds, 1,406 cells west and 1,408 east.
+
+![West and east Brood preparation, cursor and refusal in Minecraft](brood/offers/footing.jpg)
+
+**Next** — Brood stays open. The pigs were positioned by the fixture. No live movement, successful animal payment on screen or human playtest yet. Bind an adult Cindercoil to one invitation, side and hand. Reserve the study, check each step and pause at a blocked exit after payment. Test interruption and retry in motion. Capture hook, squeeze, vent and uncurl before Starfall.
+
+## Brood invitation ownership · draft #136
+
+[Server changes and race fixtures](https://github.com/Stonewizzard/mod/commit/9d450099d6083a9b0acad9ca0d8f71dbac40ae34) · [Build](https://github.com/Stonewizzard/mod/actions/runs/50051523754) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50051523798/job/154298890481)
+
+The design judge recommended one adult per study across both lips. The first valid inward step reserves both the adult and the study. A rival gets zero contact ticks and must receive a new invitation. Missing a tick frees both claims. A stale cancellation leaves a successor alone. Creative empty-hand release waits for the reservation to end. Independent review caught cleanup order for the shared weak reference and a missing check on direction and lane. The reviewer verified both fixes. The fixtures use stationary adult pigs on both sides, including one adult offered a second study.
+
+[All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50051523754/job/154302125545) on the same revision after separate failures in rune_audit_rituals and forge_rune_integration. Neither system changed. [Client archive](https://github.com/Stonewizzard/mod/actions/runs/50051523798/artifacts/17115723732) · The log reached REGIONAL_NATIVE_PASS. West main hand hit 2224 and east offhand hit 2239. Both refusals preserved two fungi, 64 cuts and condition 100. Creative cleared 1,408 cells west and 1,406 east. The judge rechecked the [six prior preparation, cursor and refusal views](brood/offers/footing.jpg). This run had no ZIP extraction environment, so the fresh frames remain uninspected. The client exercised the existing no-helper route only.
+
+**Next** — Brood remains open. A live adult must hold the invitation, apply each validated step, maintain contact and pause on a blocked paid return. Test cancellation and fresh retry in motion. Capture hook, squeeze, payment, vent and uncurl before Starfall. No human playtest ran.
+
+## Brood approach and paid return · draft #136
+
+[Movement driver](https://github.com/Stonewizzard/mod/commit/c4a57156c978d4479619f6280e5a02292c5e9ef1) · [Return ownership and regression checks](https://github.com/Stonewizzard/mod/commit/2a826cb535b0a76a870c1b4684ad024173cb7e92) · [78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50063346963/job/154339805399) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50063347864/job/154339811888) · [Original frames](https://github.com/Stonewizzard/mod/actions/runs/50063347864/artifacts/17122203424)
+
+**Server verdict** — The driver moves a pig stand-in by at most one eighth of a block per tick. A duplicate tick cannot advance it. Swapping identical fungi in motion cancels the invitation without charge. A fresh invitation earns all 44 contact ticks after arrival, pays once and returns to its own starting point. The test advances the clock explicitly on both sides. Independent review caught a reused stack and an extra tick in the return assertion. A blocked return now drops references to the player and study and keeps the adult busy even after its 400-tick rest expires. The fixture tries a competing invitation at that point and verifies the eighth step finishes the repaired return.
+
+**Client verdict** — REGIONAL_NATIVE_PASS. The west main hand hit 2224 and east offhand hit 2239. Both refusals kept two fungi, bare soil, 64 cut cells and condition 100. Each Creative release matched its 1,406-cell mask. The design judge compared all six frames with footing.jpg and confirmed both crosshairs on gold and both refusal messages legible. West is on the left and east on the right. Read down for preparation, aim and refusal.
+
+![Brood preparation, cursor and refusal on both lips](brood/offers/slide.jpg)
+
+**Next** — Brood remains open. Give a live adult Cindercoil ownership of the slide, require a hit on the chosen lip and keep the no-helper refusal. Capture the hook, squeeze, payment, vent and uncurl from an oblique angle that shows the flank and held count. Verify interruption and retry in the live client before Starfall. No human playtest ran.
+
+### Brood adult selection and caller ownership · draft #136
+
+[Selection](https://github.com/Stonewizzard/mod/commit/1f45e864b9bc51c191204140c5e4b310efe5a0c0) · [Reviewed tests](https://github.com/Stonewizzard/mod/commit/2d4660ec71c4d4ed84558754e56fb2754ad2c583) · [78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50075597962/job/154384455590) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50075598036/job/154382508555) · [Capture archive](https://github.com/Stonewizzard/mod/actions/runs/50075598036/artifacts/17127253015)
+
+**Server verdict** — The invitation selects the nearest eligible flank on the offered side. The design judge flagged an adult aligned with a missing contact cell and a blocked lane beyond the first step. Selection checks the projected support cell and the full sweep before reserving. An adult already at the lip earns no free contact. Pig stand-ins exercised opposite sides, a blocked lane, a nearer juvenile, interruption and a second invitation. The independent reviewer found that the caller test also reused the adult or study. The revised test uses a different adult, second study and offhand, then repeats the invitation after expiry. The first build of the reviewed tests failed only in sculk_collar. All 78 passed on the same revision without changing sculk.
+
+**Client verdict** — REGIONAL_NATIVE_PASS. The reviewer caught an empty main hand masking an offhand cooldown. The fixture now remembers any observed cooldown on the fungus itself. West main hand hit 2224 and east offhand hit 2239. Both refusals kept two fungi, 64 cuts, condition 100 and bare soil with no observed cooldown. Both Creative masks matched 1,408 cells. Compared with the [previous run](brood/offers/slide.jpg), the cursor still sits on gold and both refusal messages are legible. The rows show preparation, aim and refusal, with west on the left. Reviewed the six window captures through the Actions montage and checked the route log. The original PNGs and result.json remain in the archive and were not separately extracted.
+
+![West and east Brood offers after the invitation checks](brood/offers/selection.jpg)
+
+**Next** — Brood stays open. The live offer now checks the first visible face, cell and outside eye position. Only the tests supply candidates. Bind the selector to nearby adult Cindercoils, store the winning slide on that adult, tell the player to keep holding the fungus and preserve the no-helper refusal. Verify interruption, retry, hook, squeeze, payment, vent and return with an oblique client view before Starfall. No human playtest ran.
+
+## Live Cindercoil on Brood · draft #136
+
+**Automated verdict — pass.** [Adult and client fixture](https://github.com/Stonewizzard/mod/commit/3faae9648fd9ca898c488689f47b769e2294e3b4) · [Camera timing](https://github.com/Stonewizzard/mod/commit/8d9c8469b29e0fb162b0f9015a5b4dee88f8a60a) · [Retry cue](https://github.com/Stonewizzard/mod/commit/9d51350b9552bbb54d78e31ea0e891840880ef2c) · [78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/50091502242/job/154438671087) · [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50091502100/job/154438608249) · [Original PNGs, video and result.json](https://github.com/Stonewizzard/mod/actions/runs/50091502100/artifacts/17135075795)
+
+**Try it.** Drill straight down through the bright center and clear either shoulder. For a one-block nest, stand centered three blocks west or east of it on a level, solid lane with your feet level with the nest base. Run `/summon examplemod:cindercoil ~ ~ ~` and step to one side. Use crimson fungus on the gold lip facing the animal. Hold that stack through the squeeze. Switch slots to interrupt for free, then offer again. A successful Survival release costs one fungus. The adult rests for 20 seconds. Like the Sapwing, this adult is summonable. Natural acquisition and heat-based recharging remain outside this interaction test.
+
+**Server review.** The adult owns the slide and releases it on removal. Both west main hand and east offhand tests used registered adults, including removal before movement, interruption without rest, fresh contact, single payment and return to the retry point. The reviewer caught a synthetic clock rewind and a camera race. The test advances the slide clock monotonically and the driver waits for each native click to start movement before switching views. The [first suite](https://github.com/Stonewizzard/mod/actions/runs/50088664376/job/154428772314) failed only in anvil_canopy. [All 78 passed on rerun](https://github.com/Stonewizzard/mod/actions/runs/50088664376/job/154430747978) without changes there, then passed again with the new prompt.
+
+**Window review.** [Earlier refusal views](brood/offers/selection.jpg) · [First live run](https://github.com/Stonewizzard/mod/actions/runs/50088664369/job/154428822759) · [First archive](https://github.com/Stonewizzard/mod/actions/runs/50088664369/artifacts/17133327746) · [Before the cue fix](brood/live/hold.jpg). The judge spotted a stale hold instruction after switching slots. Row two now asks for a new offer while the hand is empty, then restores the hold instruction after the next click. The judge checked both live montages and the earlier refusal views. The hook and squeeze look similar at this reduced size. The full PNGs and JSON remain in the archives and were not separately extracted.
+
+The final run logged CINDERCOIL_PASS and REGIONAL_NATIVE_PASS. The west Survival cursor targeted cell 2224. Two fungi and 64 cuts remained through contact 43. The next tick left one fungus and exactly 1,406 cut cells at condition 100. The adult returned to x −2.5 relative to the study center. Intermediate client positions lag the server during interpolation. Both no-helper refusals passed. West and east Creative releases matched their respective 1,406 and 1,408 cell masks.
+
+Read across each row for setup and cursor, interruption and retry, hook and squeeze, last unpaid contact and vent, then uncurl and return.
+
+![Live Brood invitation, free retry, contact, payment and return](brood/live/retry.jpg)
+
+**Next** — Review Starfall and its Orbit ray before implementation. Keep the named sequences and random Layered entry tool-completable. No human playtest ran. Check whether a first-time player finds the notch, chooses a side and understands the retry cue without coaching.
+
+## Starfall first approach and baseline · draft #136
+
+**In progress.** The [first approach](https://github.com/Stonewizzard/mod/commit/e9ba1003bd5b0ffc8f905ec9f9efcfaae11fdc2f) is north for (8,4), west for (4,11) and east for (11,11). Both orders of the other two stars remain legal. The six orders converge on the same cuts. Save the choice only while sealed and check it against the struck star on reload. Independent review caught a legacy ambiguity. Recover a lone strike, leave an unordered old pair or triple unselected and clear the choice on release.
+
+**Review and tests.** The design judge recommends using spent stars for redirection and a separate center target for confirmation to avoid accidental releases. The regional GameTest packs after each strike in all six orders across three poses and checks legacy saves. The [client dispatcher](https://github.com/Stonewizzard/mod/commit/270dd1e3e05b6f9ef419844895425aa570a41534) now recognizes all three cursor views. [All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50100200082/job/154469628925) at [ebdae50](https://github.com/Stonewizzard/mod/commit/ebdae50750ca8f6bbe54624af6b6594be97822b1).
+
+**Automated baseline passed.** [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50100200096/job/154469729649) · [Full PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50100200096/artifacts/17140040571). STARFALL_PREPARED logged hits 1272, 3060 and 3067. Each preview matched the exact removal, with 43, 31 and 31 cells respectively. North persisted through all three hits at condition 100. REGIONAL_NATIVE_PASS confirmed 105 cuts. This Creative route stops before release. No human playtest.
+
+**Visual verdict.** The design judge inspected all eight frames below. Gold contrasts with violet but the upper two stars touch. The cursor reaches all three centers. After each strike the roof hides the choice. With the hint gone, the prepared roof looks blank. Keep the spent sockets visible and mark the arrival edge and confirmation pad. Starfall stays unchecked.
+
+![Opening, three cursor and after pairs, and the prepared roof](starfall/baseline.jpg)
+
+**Next** — Compare the unchanged baseline against the curved route preview. Give old prepared studies a choice. Test on-path, off-path and late obstructions, free redirects, packing and one release before developing the Orbit ray separately.
+
+## Starfall flight clearance and redirection · draft #136
+
+**Server prototype passed.** The [arrival arc](https://github.com/Stonewizzard/mod/commit/739d05df9d072ad25bafc79829e8e5700c30b1f1) bows one block clockwise before hovering half a block above the roof center. Check 32 short segments with a provisional 0.75 × 0.4 block body. Each segment uses a conservative bounding box. Recheck when confirming an approach and during the eventual flight. Revisit narrow gaps once the Orbit ray has real dimensions.
+
+[All 78 required GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50112572328/job/154513298993) at [2eb8674](https://github.com/Stonewizzard/mod/commit/2eb8674ee1dc09f4ffded308ee3c79a1b8338519). North, west and east were clear at spans 1–3. Stone in the bend blocked north while west stayed clear. Removing it restored north. A clipped lower edge and blocked hover failed clearance. Stone in an unused corner passed. Independent review caught a west entry outside the fixture. Moving only the largest east test west kept all nine approaches inside. The reviewer verified the corrected bounds and edge contact.
+
+Prepared studies can now change their saved side through the volume API. All six strike orders survived redirection and packing with identical cuts, condition and release masks. Ambiguous prepared saves accepted each side. Invalid, early, repeated and post-release choices had no effect.
+
+**Client regression only.** [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50112572378/job/154513205286) · [Fresh PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50112572378/artifacts/17145285597) · [Earlier cursor views](starfall/baseline.jpg). STARFALL_PREPARED confirmed north through 1272, 3060 and 3067 with 43, 31 and 31 cuts. REGIONAL_NATIVE_PASS reported 105. The design judge compared all eight frames. The same three gold centers appeared under the crosshair, lower then upper right then upper left. Only debris and label timing visibly varied. The upper stars still touch and the prepared roof still goes blank. The run ends before release. No human playtest ran.
+
+**Next** — Keep Starfall unchecked. Show the spent sockets, selected edge, curved approach and distinct center confirmation target. Connect the redirect and clearance checks to the controls. Compare cursor views before and after a free redirect, including an old prepared save, a late obstruction and a single successful release. Develop the Orbit ray separately.
+
+## Starfall confirmation and stale invitations · draft #136
+
+**Server prototype passed.** [All 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50124321912/job/154554657059) passed at [9731681](https://github.com/Stonewizzard/mod/commit/97316816fc80bc9c9597bf48c333f606e4433563). The regional fixture tries incomplete stars and an old prepared study without a side. Stone added after preview stops north. A free west redirect releases the same roof once at unchanged condition. Independent review caught a stale invitation after switching north → west → north. Confirmation now compares the invited study with the current one by identity. With the stone removed, only a fresh invitation succeeds on that same north approach. The reviewer verified the fix.
+
+**Client regression only.** [Minecraft window](https://github.com/Stonewizzard/mod/actions/runs/50124321849/job/154554631192) · [Fresh capture archive](https://github.com/Stonewizzard/mod/actions/runs/50124321849/artifacts/17149886791) · [Reviewed baseline](starfall/baseline.jpg). STARFALL_PREPARED kept north at 1272, 3060 and 3067 with 43, 31 and 31 cuts. REGIONAL_NATIVE_PASS confirmed 105 cuts. The route ends before confirmation. The judge rechecked eight baseline views. The upper stars touch and the last strike leaves a blank roof once the hint fades. Fresh frames await inspection because this session could not extract the ZIP. No human playtest ran.
+
+**Next** — Keep Starfall unchecked. Connect the prepared sockets, chosen edge, flight preview and center pad to the controls. Pass the live study and retained invitation into confirmation and apply the returned volume only if changed. Capture a legacy choice, blocked bend, free redirect and one release with before, cursor and after views. Keep the live Orbit ray separate.
+
+
+## Starfall starting sides · draft #136
+
+**Preparation passed for all three starts. Visible route selection remains open.** [28f0a6f](https://github.com/Stonewizzard/mod/commit/28f0a6fa572dc3063d5295bb8bfb60b236fb8f35) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50138197418/job/154603484601) and the [regional Minecraft client route](https://github.com/Stonewizzard/mod/actions/runs/50138197458/job/154603510610). The three Creative runs rotate north → west → east, starting on a fresh shell each time. Each retained its first side through 105 cuts at 100 condition. The reviewer pointed out that identical totals could hide a cell moving between stars. The test now checks each preview against actual removal, compares each star's cells across runs and requires 43 at 1272, 31 at 3060 and 31 at 3067.
+
+[North first](starfall/north-first.jpg) · [West first](starfall/west-first.jpg) · [East first](starfall/east-first.jpg) · [Full captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50138197458/artifacts/17154049805)
+
+The design judge reviewed all 24 frames from the client log. Read each sheet across rows from intact roof through three cursor and result pairs to the prepared roof. The upper stars touch, yet striking either first leaves the other intact. All nine strikes center correctly. Once the hint fades the three roofs look alike. The judge also recovered and inspected the previous eight north-first frames from job 154554631192. No human playtest ran.
+
+**Next** — Keep Starfall unchecked. Show spent sockets, the chosen edge and curved approach, with a distinct center pad. Wire redirect and confirmation to the live study and retained invitation. Repeat these views plus legacy selection, a blocked bend, free redirect and one release. The live Orbit ray remains separate.
+
+## Starfall prepared roof · draft #136
+
+**Visual markers passed. Starfall remains open.** [ee05d1a](https://github.com/Stonewizzard/mod/commit/ee05d1a2c213efe1b41c5d2064505aa2aa6b2183) passed [78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50148934557/job/154641186821) and the [regional Minecraft route](https://github.com/Stonewizzard/mod/actions/runs/50148934576/job/154641031288). The independent reviewer found no new defect. The tests sample socket centers, outlines, rim and pad across all six orders, packed redirects and an ambiguous old save. They do not check every pixel.
+
+![Prepared roofs from left to right, north, west and east](starfall/roof-comparison.jpg)
+
+| First strike | Previous roof and cursors | New roof and cursors |
+| --- | --- | --- |
+| North | [Before](starfall/north-first.jpg) | [After](starfall/roof-north.jpg) |
+| West | [Before](starfall/west-first.jpg) | [After](starfall/roof-west.jpg) |
+| East | [Before](starfall/east-first.jpg) | [After](starfall/roof-east.jpg) |
+
+The design judge inspected all 24 new frames and three crops from the client log. After the third strike the filled mint socket matches the rim chevron at the bottom for north, right for west and left for east in this camera. The hollow lilac sockets remain separate and the gold center stays distinct after the hint fades. Each STARFALL_PREPARED trace retained its first side through 43 cells at 1272 and 31 each at 3060 and 3067. REGIONAL_NATIVE_PASS confirmed 105 cuts. [Original captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50148934576/artifacts/17160871961) remain archived. This session could inspect the log sheets only. No human playtest ran.
+
+**Next** — Draw the curved approach from StarfallArc and connect the sockets and pad to free redirect and confirmation. Creative still releases anywhere and Survival lacks those controls. Check the live study against the retained invitation and apply only a changed result. Capture an ambiguous save, a blocked bend, redirect and one release with cursor views. Keep the live Orbit ray separate.
+
+## Starfall placed invitations · draft #136
+
+**Server transaction passed. Starfall remains open.** The earlier forge failure [passed on retry](https://github.com/Stonewizzard/mod/actions/runs/50151730406/job/154684021402) without workshop changes. [1d6f4f0](https://github.com/Stonewizzard/mod/commit/1d6f4f0fd602d905b196b1b083c39c93b2489e20) passed [all 78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/50161621314/job/154685861402) and the [regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50161621352/job/154685838727).
+
+The invitation retains the placed owner and its study. A changed result updates the block only while that owner and footprint are live. On each tip pose the GameTest selected north on an ambiguous save, rejected an old invitation after switching away and back, and rejected the removed owner after replacement. Stone at the north bend stopped confirmation. Redirecting west cost no strokes and preserved the packed find. Only one of two invitations released the roof. Independent review found no substantive defect. The placed test still needs a damaged study and a missing section on a larger footprint.
+
+[North first](starfall/placed-north.jpg) · [West first](starfall/placed-west.jpg) · [East first](starfall/placed-east.jpg) · [Original captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50161621352/artifacts/17166776159)
+
+The design judge reviewed 24 reduced frames and three roof crops against the previous run. All nine cursors centered on their stars. The client checked exact cut sets and 100 condition again after the prepared view. All three STARFALL_PREPARED traces retained the starting side through 43 cells at 1272 and 31 each at 3060 and 3067. REGIONAL_NATIVE_PASS confirmed 105 cuts. A fragment partly covered the east chevron but the filled socket remained clear. This route ends at preparation. No human playtest ran.
+
+**Next** — Draw the curved trail and StarfallArc preview. Connect the socket and center pad controls to StarfallInvitation, preserving reach and permission checks. Creative still has the unrestricted shortcut and Survival lacks the controls. Capture the legacy choice, late obstruction, free redirect and single release with cursor and before/after views. Keep live Orbit ray work separate.
+
+## Starfall damaged studies and missing corners · draft #136
+
+**Server checks passed. Starfall remains open.** [09c3d2f](https://github.com/Stonewizzard/mod/commit/09c3d2f4e2a1cbd61b7cb44a8eba19ab88bb736b) passed [all 78 required GameTests](https://github.com/Stonewizzard/mod/actions/runs/50172624522/job/154724526393). No player controls or gameplay rules changed.
+
+The regional test now places each tip pose on two- and three-block footprints with condition 88 and seven strokes. The far upper corner starts empty because mining a part would destroy the owner. Even with a clear north arc, the incomplete study refused confirmation and westward redirection. Both refusals kept the same live study and packed item. Adding just that corner enabled a free redirect and one release. The test checks condition, wear and the sealed find. Independent review prompted separate checks for the packed size and a distinct release result.
+
+**Minecraft preparation regression** · [North](starfall/preparation-north.jpg) · [West](starfall/preparation-west.jpg) · [East](starfall/preparation-east.jpg) · [Client log](https://github.com/Stonewizzard/mod/actions/runs/50172624493/job/154724487635) · [Original captures](https://github.com/Stonewizzard/mod/actions/runs/50172624493/artifacts/17170893745)
+
+The design judge compared 24 reduced frames and three roof crops with the previous sheets. All nine cursors centered on their stars. The filled socket, matching rim and gold pad stayed clear after the hint faded. Debris partly hid an unselected socket on north and west. All three STARFALL_PREPARED traces kept the first side through 43 + 31 + 31 cuts. REGIONAL_NATIVE_PASS confirmed 105. The client ended at preparation. Damaged and incomplete studies, redirect and release have server coverage only. No human playtest ran.
+
+**Next** — Show the curved trail and flight preview. Connect the sockets and center pad to the placed invitation with reach and permission checks. Capture legacy selection, late obstruction, free redirect and single release with before, cursor and after views. Keep the live Orbit ray separate.
+
+## Starfall constellation trails · draft #136
+
+**Preparation passed. Starfall remains open.** [ac91900](https://github.com/Stonewizzard/mod/commit/ac91900d9f4e12af2ad492e85e538c3ed10f89d8) lights two curves from the first socket. Either remaining star can go next. A completed branch turns mint and the other stays pale lilac. Both clear when the prepared roof appears. The change affects roof colors only.
+
+| First strike | Before | After, including cursors |
+| --- | --- | --- |
+| North | [Old](starfall/preparation-north.jpg) | [New](starfall/trail-north.jpg) |
+| West | [Old](starfall/preparation-west.jpg) | [New](starfall/trail-west.jpg) |
+| East | [Old](starfall/preparation-east.jpg) | [New](starfall/trail-east.jpg) |
+
+The design judge compared 24 reduced Minecraft frames with the old sheets and inspected three roof crops. All nine cursors centered on gold. The short lilac curves look nearly white at this scale. Debris briefly crossed the east target and north socket. The settled views show the selected socket and rim, two hollow sockets and a distinct gold pad. The [client traces](https://github.com/Stonewizzard/mod/actions/runs/50183176504/job/154761139782) kept each starting side through 43 + 31 + 31 cuts. REGIONAL_NATIVE_PASS recorded 105. The [original PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50183176504/artifacts/17176049535) remain archived. Review used the log previews.
+
+The regional GameTest samples all three branches after packing each strike in all six orders, plus untouched and ambiguous studies. Independent review found no blocking issue. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50183176346/job/154762687025) after retrying the unrelated pickaxe_fittings failure on the same revision. No human playtest ran.
+
+**Next** — Preview the actual StarfallArc above the prepared roof. Connect the sockets and center pad to placed invitations with reach and permission checks. Capture legacy selection, late obstruction, free redirect and single release. Keep live Orbit ray work separate.
+
+## Starfall flight preview · draft #136
+
+**Preview passed. Starfall remains open.** At [ae4caff](https://github.com/Stonewizzard/mod/commit/ae4caffdc3b0bda0e77be40d054a7cd82646bbff) the last hammer strike reveals a gold entry marker and a dotted path following the server’s StarfallArc. The static markers show the intended route. They do not signal clearance or animate travel.
+
+[Before and after the third strike](starfall/flight-approaches.jpg) · [Prepared roofs](starfall/flight-roofs.jpg) · [North cursors](starfall/flight-north.jpg) · [West cursors](starfall/flight-west.jpg) · [East cursors](starfall/flight-east.jpg)
+
+[78 GameTests](https://github.com/Stonewizzard/mod/actions/runs/50191238096/job/154788856662) · [Regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50191238080/job/154788835224) · [Original PNGs and JSON](https://github.com/Stonewizzard/mod/actions/runs/50191238080/artifacts/17180900723)
+
+The design judge reviewed the reduced Minecraft log sheets. Across 24 preparation frames, all nine cursors centered on gold stars. Each wide pair shows the path appearing only after the last strike. The north curve crosses neighboring blocks in perspective. A lilac marker grazes the east socket from above. The mint selection, rim and gold pad remain readable on all three roofs. The three STARFALL_PREPARED traces retained their starting side through 43 + 31 + 31 cuts at 100 condition. REGIONAL_NATIVE_PASS recorded 105 for Starfall.
+
+Independent code review found no blocking issue. The GameTest checks preview eligibility, all three directions at spans one through three, free redirect and disappearance on release. Client evidence covers preparation on one block only. No human playtest ran.
+
+**Next** — Connect the sockets and gold pad to placed invitations with reach and permission checks. Explain a blocked approach and how to choose another socket. Capture a legacy choice, late obstruction, free redirect and single release with before, cursor and after views. Keep the live Orbit ray separate.
+
+## Starfall player controls · draft #136
+
+**Puzzle controls passed. Keep Starfall open for the live Orbit ray.** [2cb9aaa](https://github.com/Stonewizzard/mod/commit/2cb9aaa20aae46cdb052596b9642fce2fce6b584) lets players redirect with empty hands on a spent socket. Only the gold center simulates release in Creative. Survival can change the approach and still needs the helper.
+
+[Ten Minecraft frames in order](starfall/controls.jpg) · [Blocked pad](starfall/blocked.png) · [West redirect](starfall/redirected.png) · [Open roof](starfall/released.png) · [Original captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50201425349/artifacts/17185556387)
+
+The [regional Minecraft client](https://github.com/Stonewizzard/mod/actions/runs/50201425349/job/154823551743) reached REGIONAL_NATIVE_PASS. All three starts retained their side through 105 cuts. On a simulated old one-block save, the player chose north at 1224. Stone placed at the bend after selection blocked confirmation at 2248. Changing to west at 3012 preserved exactly 105 cuts and 100 condition. With the stone still in place, the center opened the roof. The release and repeat observations matched the same 1,617 cells at full condition.
+
+The design judge inspected ten original PNGs and the preparation comparisons. The selected socket, rim and dots move together. Bright dots slightly reduce contrast behind the routine hint. The blocked warning and targets remain clear. The opening hint now explains the first strike. Independent review caught a test where stone could hide a broken Survival or wrong-target check. Both denials now run with the approach verified clear before placing stone. [All 78 GameTests passed](https://github.com/Stonewizzard/mod/actions/runs/50201425239/job/154826128291) after retrying the unrelated forge_rune_integration failure. The temporary full PNG log export was removed. No human playtest ran.
+
+**Next** — Give the live Orbit ray a retained invitation and follow the previewed arc. Test obstruction during flight, redirection, competing helpers, physical contact and single delivery on all three spans. Keep the Creative shortcut separate from evidence for the animal.
+
+## Starfall final approach · draft #136
+
+**Server controller passed with stand-ins.** [Flight and tests](https://github.com/Stonewizzard/mod/commit/f18948bc544373407e48bbdb8c45d441be51773a) · [78 GameTests passed, including regional_environment](https://github.com/Stonewizzard/mod/actions/runs/50209496502/job/154850301095). Two bats follow the 32 preview segments on a simulated clock and descend to the exposed pad. Only the first delivers. The tests cover north and east at span one, west at spans two and three, a new obstruction, redirect away and back, displacement, duplicate calls and preservation of the packed find and wear. Skipped ticks cancel in code but lack a dedicated test.
+
+The design judge caught the gap below the hover point. Landing now accounts for the study height and span and checks physical support. Independent review led to two moving competitors, an east start and a preflight wear baseline. The reviewer found no remaining blocker.
+
+[Creative client regression](https://github.com/Stonewizzard/mod/actions/runs/50209496608/job/154850246603) reached REGIONAL_NATIVE_PASS with three starts, north 1224, blocked center 2248, west 3012 and center 2248 for 1,617 cuts. [Run captures and JSON](https://github.com/Stonewizzard/mod/actions/runs/50209496608/artifacts/17189190623). The judge separately rechecked the [earlier before and after frames](starfall/controls.jpg), [blocked cursor](starfall/blocked.png), [redirect](starfall/redirected.png) and [release](starfall/released.png). The marker, rim and dots change together. Only part of the arc is visible.
+
+**Next** — Keep Starfall open. Connect the registered Orbit ray to entry, server ticks, interruption and departure. Verify live competition, blocked descent and single delivery with the actual body. Capture the full path, pad contact and departure in Survival. No live ray or human playtest is claimed.
