@@ -123,6 +123,21 @@ final class CatalogGeodeTests {
             "fork damaged the drain");
       }
     }
+    if (kind == LayeredGeode.KILN) {
+      var v = group(group(initial, 1, Tool.HAMMER, false, 0), 2, Tool.HAMMER, false, 0);
+      var bed = v.physical.layout.bed;
+      for (int g = 3; g <= 5; g += 2) v = group(v, g, Tool.HAMMER, true, g + 1);
+      for (int g = 7; g <= 10; g++) {
+        for (int i = bed.keys.nextSetBit(0); i >= 0; i = bed.keys.nextSetBit(i + 1))
+          if (bed.group(i) == g || bed.group(i) == g + 4)
+            check(!v.preview(i, UP, Tool.HAMMER).changes()
+                && !v.preview(i, Direction.NORTH, Tool.DRILL).changes(), "early collar or side release");
+        v = group(v, g, Tool.DRILL, false, 0);
+        if (g == 7) v = SpecimenBlockEntity.read(save(packed, v));
+        v = group(v, g + 4, Tool.HAMMER, false, 0);
+      }
+      check(!v.layerActive(), "kiln stayed locked");
+    }
     var first = PhysicalGeodeRoute.next(initial, 0, false);
     check(first != null, "no opening contact");
     var v = strike(be, initial, first);
@@ -151,6 +166,25 @@ final class CatalogGeodeTests {
         split = strike.cells().cardinality() > 1;
       }
       check(split, "no reachable shale seam");
+    }
+    if (kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.SCORIA) {
+      var face = Direction.NORTH;
+      boolean extended = false;
+      for (int i = 0; i < v.limit(); i++) {
+        if (!v.visibleFrom(i, face) || v.material(i) != Material.ROCK) continue;
+        var expected = v.ordinary(i, face, Tool.DRILL).cells();
+        var actual = v.preview(i, face, Tool.DRILL).cells();
+        extended |= !actual.equals(expected);
+        if (kind == LayeredGeode.OBSIDIAN) {
+          int far = v.at(x(i), y(i), v.width() - 1 - z(i));
+          if (v.material(far) == Material.ROCK && v.visibleFrom(far, Direction.SOUTH))
+            expected.or(v.ordinary(far, Direction.SOUTH, Tool.DRILL).cells());
+          check(actual.equals(expected), "mirror crossed an unavailable face");
+        }
+        for (int j = actual.nextSetBit(0); j >= 0; j = actual.nextSetBit(j + 1))
+          check(v.material(j) == Material.ROCK, "channel struck protective sand");
+      }
+      check(extended, "missing lateral drill effect");
     }
     var opened = save(be.packed(), v);
     // Both orders use exactly the same seals, transforms, opened bed and initial condition.

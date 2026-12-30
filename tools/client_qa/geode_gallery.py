@@ -110,7 +110,8 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                 strokes = row["strokes"] = []
                 count = {"fairyring": 9, "caldera": 8, "meteorite": 5, "brine": 3, "saltmarsh": 8, "evaporite": 5,
                          "rime": 8, "iceberg": 6, "snowfield": 6, "permafrost": 9,
-                         "sunstone": 6, "copal": 2, "rosin": 6, "sundew": 8}.get(name, 1)
+                         "sunstone": 6, "copal": 2, "rosin": 6, "sundew": 8,
+                         "obsidian": 2, "scoria": 2, "kiln": 4}.get(name, 1)
                 cleared = 0
                 for index_in_bed in range(count):
                     target = camera("aim")
@@ -137,7 +138,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                         clean(row["worked_view"], "worked")
                     if count > 1 and after["active"] != aim["active"]:
                         clean("crown", after["active"].lower() or "opened")
-                assert count == 1 or after["active"] == {"meteorite": "CINDER", "copal": "HONEYCOMB"}.get(name, ""), after
+                assert count == 1 or after["active"] == {"meteorite": "CINDER", "copal": "HONEYCOMB", "kiln": "BASALT"}.get(name, ""), after
                 row["pass"] = True
                 print("GEODE_GALLERY_PASS", prefix, aim["tool"], aim["side"], after["cleared"], flush=True)
             except AssertionError as failure:

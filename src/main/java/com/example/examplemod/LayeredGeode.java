@@ -66,6 +66,9 @@ enum LayeredGeode {
           java.util.Map.entry(COPAL, AmberFormation.Copal::size),
           java.util.Map.entry(ROSIN, AmberFormation.Rosin::size),
           java.util.Map.entry(SUNDEW, AmberFormation.Sundew::size),
+          java.util.Map.entry(OBSIDIAN, CinderFormation.Obsidian::size),
+          java.util.Map.entry(SCORIA, CinderFormation.Scoria::size),
+          java.util.Map.entry(KILN, CinderFormation.Kiln::size),
           java.util.Map.entry(CALDERA, CalderaFormation::size),
           java.util.Map.entry(METEORITE, MeteoriteFormation::size),
           java.util.Map.entry(FAIRYRING, FairyringFormation::size));
