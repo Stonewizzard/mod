@@ -62,6 +62,10 @@ enum LayeredGeode {
           java.util.Map.entry(ICEBERG, IceFormation.Iceberg::size),
           java.util.Map.entry(SNOWFIELD, IceFormation.Snowfield::size),
           java.util.Map.entry(PERMAFROST, IceFormation.Permafrost::size),
+          java.util.Map.entry(SUNSTONE, AmberFormation.Sunstone::size),
+          java.util.Map.entry(COPAL, AmberFormation.Copal::size),
+          java.util.Map.entry(ROSIN, AmberFormation.Rosin::size),
+          java.util.Map.entry(SUNDEW, AmberFormation.Sundew::size),
           java.util.Map.entry(CALDERA, CalderaFormation::size),
           java.util.Map.entry(METEORITE, MeteoriteFormation::size),
           java.util.Map.entry(FAIRYRING, FairyringFormation::size));

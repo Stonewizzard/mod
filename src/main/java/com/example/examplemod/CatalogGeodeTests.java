@@ -106,6 +106,23 @@ final class CatalogGeodeTests {
       pair = group(SpecimenBlockEntity.read(save(packed, pair)), firstSand + 2, Tool.BRUSH, true, firstSand + 3);
       check(java.util.Arrays.equals(pair.cuts(), single.cuts()), "wind channel changed base");
     }
+    if (kind == LayeredGeode.SUNSTONE || kind == LayeredGeode.COPAL || kind == LayeredGeode.SUNDEW) {
+      var bed = (StratifiedFormation) initial.physical.layout.bed;
+      var open = group(group(initial, 2, Tool.BRUSH, false, 0), 1, Tool.BRUSH, false, 0);
+      if (kind == LayeredGeode.SUNSTONE) {
+        for (int i = bed.keys.nextSetBit(0); i >= 0; i = bed.keys.nextSetBit(i + 1))
+          if (bed.group(i) > 3) check(!open.preview(i, UP, Tool.BRUSH).changes(), "inner petal released early");
+        for (int g = 3; g <= 6; g++) open = group(open, g, Tool.BRUSH, false, 0);
+      } else if (kind == LayeredGeode.COPAL) {
+        for (int g = 4; g <= 14; g += 2) open = group(open, g, Tool.BRUSH, false, g - 1);
+      } else {
+        var forks = group(group(open, 3, Tool.BRUSH, false, 0), 4, Tool.BRUSH, false, 0);
+        var both = group(group(forks, 5, Tool.DRILL, true, 6), 7, Tool.DRILL, true, 8);
+        for (int g = 5; g <= 8; g++) forks = group(forks, g, Tool.DRILL, false, 0);
+        check(both.activeShell() == GeodeShell.BOG && java.util.Arrays.equals(forks.cuts(), both.cuts()),
+            "fork damaged the drain");
+      }
+    }
     var first = PhysicalGeodeRoute.next(initial, 0, false);
     check(first != null, "no opening contact");
     var v = strike(be, initial, first);

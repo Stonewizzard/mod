@@ -91,7 +91,9 @@ final class PhysicalGeodeTests {
           || kind == LayeredGeode.BRINE || kind == LayeredGeode.HALITE
           || kind == LayeredGeode.SALTMARSH || kind == LayeredGeode.EVAPORITE
           || kind == LayeredGeode.RIME || kind == LayeredGeode.ICEBERG
-          || kind == LayeredGeode.SNOWFIELD || kind == LayeredGeode.PERMAFROST) {
+          || kind == LayeredGeode.SNOWFIELD || kind == LayeredGeode.PERMAFROST
+          || kind == LayeredGeode.SUNSTONE || kind == LayeredGeode.COPAL
+          || kind == LayeredGeode.ROSIN || kind == LayeredGeode.SUNDEW) {
         CatalogGeodeTests.checkFixed(h, kind);
         continue;
       }

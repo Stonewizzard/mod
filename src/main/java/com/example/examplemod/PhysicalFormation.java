@@ -190,6 +190,25 @@ abstract class PhysicalFormation {
     return new Stroke(cut.cells(), damage, risk);
   }
 
+  final Stroke grainStrike(SpecimenVolume v, int i, Direction face, Tool tool) {
+    boolean alongX = y(i) / 3 % 2 == 0;
+    if (tool != Tool.DRILL || v.material(i) != Material.ROCK ||
+        face.getAxis() != (alongX ? Direction.Axis.X : Direction.Axis.Z))
+      return v.ordinary(i, face, tool);
+    var cuts = new BitSet();
+    for (int a = 0; a < 4; a++)
+      for (int b = 0; b < 3; b++) {
+        int row = y(i) / 3 * 3 + b;
+        int j = alongX ? grid.at(x(i), row, z(i) / 4 * 4 + a) : grid.at(x(i) / 4 * 4 + a, row, z(i));
+        if (j != i && !v.visibleFrom(j, face)) continue;
+        while (v.material(j) == Material.ROCK) {
+          cuts.set(j);
+          j = v.adjacent(j, face.getOpposite());
+        }
+      }
+    return new Stroke(cuts, 0);
+  }
+
   Stroke excavate(SpecimenVolume v, int hit, Direction face, Tool tool) {
     return v.ordinary(hit, face, tool);
   }

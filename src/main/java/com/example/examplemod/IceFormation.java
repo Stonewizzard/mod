@@ -53,8 +53,19 @@ abstract class IceFormation extends StratifiedFormation {
         }
       tooth(5, 4, 4, span == 1 ? 5 : 6 * span);
       tooth(6, 12, 4, span == 1 ? 4 : 4 * span);
-      tooth(7, 4, 12, span == 1 ? 6 : span == 2 ? 12 : 15);
-      tooth(8, 12, 12, span == 1 ? 5 : span == 2 ? 8 : 21);
+      tooth(7, 4, 12, span == 1 ? 6 : span == 2 ? 12 : 18);
+      tooth(8, 12, 12, span == 1 ? 5 : span == 2 ? 8 : 18);
+      if (span == 3) {
+        // Each side of the frozen arch stays on its own tooth when the other vent opens.
+        for (int x = 10; x <= 37; x++)
+          for (int z = 33; z <= 38; z++) {
+            int reach = Math.min(x - 10, 37 - x);
+            int low = 42 - Math.max(0, 3 - reach) - (z == 34 ? (x % 7 == 0 ? 7 : x % 3) : 0);
+            for (int y = low; y <= 44 + reach / 5; y++)
+              put(x, y, z, x < 24 ? 1 : 2, false, y == 44 + reach / 5 ? 0xe2faff
+                  : y < 42 ? 0x72c8ff : 0x4788cc);
+          }
+      }
       checkKeys();
     }
 
@@ -69,7 +80,7 @@ abstract class IceFormation extends StratifiedFormation {
             int x = cx * span + dx, z = cz * span + dz;
             if (surface(x, z) == 0) continue;
             put(x, base + y, z, g, neck, neck ? 0xffd18d : y < span ? 0x915845 : 0xb67958);
-            if (y == rise - 1) ice(x, z, base + y + 1, span);
+            if (y == rise - 1 && (span < 3 || g < 7)) ice(x, z, base + y + 1, span);
           }
       }
     }
@@ -201,22 +212,7 @@ abstract class IceFormation extends StratifiedFormation {
 
     @Override
     Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-      boolean alongX = y(i) / 3 % 2 == 0;
-      if (tool != Tool.DRILL || v.material(i) != Material.ROCK ||
-          face.getAxis() != (alongX ? Direction.Axis.X : Direction.Axis.Z))
-        return v.ordinary(i, face, tool);
-      var cuts = new BitSet();
-      for (int a = 0; a < 4; a++)
-        for (int b = 0; b < 3; b++) {
-          int row = y(i) / 3 * 3 + b;
-          int j = alongX ? grid.at(x(i), row, z(i) / 4 * 4 + a) : grid.at(x(i) / 4 * 4 + a, row, z(i));
-          if (j != i && !v.visibleFrom(j, face)) continue;
-          while (v.material(j) == Material.ROCK) {
-            cuts.set(j);
-            j = v.adjacent(j, face.getOpposite());
-          }
-        }
-      return new Stroke(cuts, 0);
+      return grainStrike(v, i, face, tool);
     }
   }
 }
