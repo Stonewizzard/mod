@@ -94,7 +94,9 @@ final class PhysicalGeodeTests {
           || kind == LayeredGeode.SNOWFIELD || kind == LayeredGeode.PERMAFROST
           || kind == LayeredGeode.SUNSTONE || kind == LayeredGeode.COPAL
           || kind == LayeredGeode.ROSIN || kind == LayeredGeode.SUNDEW
-          || kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.SCORIA || kind == LayeredGeode.KILN) {
+          || kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.SCORIA || kind == LayeredGeode.KILN
+          || kind == LayeredGeode.THUNDERHEAD || kind == LayeredGeode.STORMGLASS
+          || kind == LayeredGeode.AFTERSHOCK || kind == LayeredGeode.TEMPEST) {
         CatalogGeodeTests.checkFixed(h, kind);
         continue;
       }

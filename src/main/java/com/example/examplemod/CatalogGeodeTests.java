@@ -123,6 +123,31 @@ final class CatalogGeodeTests {
             "fork damaged the drain");
       }
     }
+    if (kind == LayeredGeode.AFTERSHOCK) {
+      var ribs = group(initial, 1, Tool.HAMMER, false, 0);
+      var direct = group(ribs, 3, Tool.DRILL, true, 4);
+      direct = group(group(direct, 2, Tool.DRILL, false, 0), 5, Tool.DRILL, false, 0);
+      for (int g = 2; g <= 5; g++) ribs = group(ribs, g, Tool.DRILL, false, 0);
+      check(java.util.Arrays.equals(ribs.cuts(), direct.cuts()), "missing crossing");
+      for (int g = 6; g <= 8; g += 2) direct = group(direct, g, Tool.HAMMER, true, g + 1);
+      check(!direct.layerActive(), "locked faults");
+    }
+    if (kind == LayeredGeode.TEMPEST) {
+      var v = group(initial, 1, Tool.HAMMER, false, 0);
+      var bed = initial.physical.layout.bed;
+      for (int g = 2; g <= 12; g++) {
+        var tool = g < 6 ? Tool.DRILL : g < 10 ? Tool.BRUSH : Tool.HAMMER;
+        if (g >= 6 && g != 9 && g != 12) {
+          var keys = (BitSet) bed.parts[g + 1].clone();
+          keys.and(bed.keys);
+          int i = keys.nextSetBit(0);
+          check(v.signalPhase(i) < 0 && !v.preview(i, UP, tool).changes(), "skipped bank or note");
+        }
+        v = group(v, g, tool, false, 0);
+        if (g == 10) v = SpecimenBlockEntity.read(save(packed, v));
+      }
+      check(!v.layerActive(), "locked notes");
+    }
     if (kind == LayeredGeode.KILN) {
       var v = group(group(initial, 1, Tool.HAMMER, false, 0), 2, Tool.HAMMER, false, 0);
       var bed = v.physical.layout.bed;
@@ -153,6 +178,20 @@ final class CatalogGeodeTests {
             check(!v.preview(i, UP, next.tool()).changes(), "unexpected release from above");
       }
       v = step(v, next);
+    }
+    if (kind == LayeredGeode.THUNDERHEAD) {
+      boolean straight = false, bent = false;
+      for (int i = 0; i < v.limit(); i++) {
+        if (v.material(i) != Material.ROCK) continue;
+        if (v.visibleFrom(i, Direction.WEST)) {
+          straight = true;
+          check(v.preview(i, Direction.WEST, Tool.DRILL).equals(v.ordinary(i, Direction.WEST, Tool.DRILL)),
+              "end drill bent");
+        }
+        if (!bent && v.visibleFrom(i, UP))
+          bent = !v.preview(i, UP, Tool.DRILL).equals(v.ordinary(i, UP, Tool.DRILL));
+      }
+      check(straight && bent, "missing pole drill direction");
     }
     if (kind == LayeredGeode.HALITE) {
       boolean split = false;

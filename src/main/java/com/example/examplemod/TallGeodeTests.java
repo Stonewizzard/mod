@@ -27,8 +27,8 @@ final class TallGeodeTests {
         && stack.getHoverName().getString().startsWith("Tall "), "A distinct Creative template");
     for (int n = 1; n <= 3; n++) {
       var classic = GeodeItem.sized(LayeredGeode.STORMGLASS.template(), n);
-      check(h, !GeodeShell.freshPhysical(classic) && GeodeFootprint.of(classic).high == n,
-          "Existing Stormglass sizes keep their geometry");
+      check(h, GeodeShell.freshPhysical(classic) && !GeodeItem.tall(classic) && GeodeFootprint.of(classic).high == n,
+          "Regular Stormglass must keep a cubic footprint");
     }
     var p = h.makeMockServerPlayerInLevel();
     p.setGameMode(GameType.SURVIVAL);

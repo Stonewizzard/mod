@@ -53,11 +53,11 @@ abstract class PhysicalFormation {
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
     String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "PLAIN");
+    if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
     var named = LayeredGeode.sculpted(recipe);
     if (named != null) return named.bed(span);
     if (LayeredGeode.REEF.recipe.equals(recipe)) return ReefFormation.size(span);
     if (LayeredGeode.MOONSTONE.recipe.equals(recipe)) return MoonstoneFormation.size(span);
-    if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;
     return null;
   }
 

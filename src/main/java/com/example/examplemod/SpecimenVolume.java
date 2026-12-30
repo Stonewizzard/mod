@@ -580,7 +580,8 @@ public final class SpecimenVolume {
   public boolean brushTarget(int i, Direction face) {
     if (hardened || !exposed(i, face)) return false;
     if (physical != null) {
-      if (layerActive()) return physical.layout.bed.brushTarget(active, i);
+      if (layerActive()) return physical.layout.bed.brushTarget(active, i)
+          && preview(i, face, Tool.BRUSH).changes();
       return material(i).brushable() || material(i).relic() && ordinary(i, face, Tool.BRUSH).changes();
     }
     if (layerActive()) return layers.accepts(this, active, sequence, i, Tool.BRUSH);

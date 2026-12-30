@@ -624,7 +624,8 @@ public final class SpecimenBlockEntity extends BlockEntity {
         tool == Tool.DRILL ? 1.5F : .95F);
     if (previous.activeShell() == GeodeShell.WHISPERING)
       server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
-          SoundSource.BLOCKS, 1F, .75F + .35F * ((x(i) + 1) / 6));
+          SoundSource.BLOCKS, 1F, .75F + .35F * (previous.physical == null ? (x(i) + 1) / 6
+              : Math.round(3 * previous.signalPhase(i))));
     else if (!previous.layerActive() && challenge == RegionalChallenge.WHISPERING && y(i) >= 13)
       server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
           SoundSource.BLOCKS, 1F, switch ((x(i) - 2) / 4) {

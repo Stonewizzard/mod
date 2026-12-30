@@ -70,6 +70,10 @@ enum LayeredGeode {
           java.util.Map.entry(SCORIA, CinderFormation.Scoria::size),
           java.util.Map.entry(KILN, CinderFormation.Kiln::size),
           java.util.Map.entry(CALDERA, CalderaFormation::size),
+          java.util.Map.entry(THUNDERHEAD, LightningFormation.Thunderhead::size),
+          java.util.Map.entry(STORMGLASS, LightningFormation.Stormglass::size),
+          java.util.Map.entry(AFTERSHOCK, LightningFormation.Aftershock::size),
+          java.util.Map.entry(TEMPEST, LightningFormation.Tempest::size),
           java.util.Map.entry(METEORITE, MeteoriteFormation::size),
           java.util.Map.entry(FAIRYRING, FairyringFormation::size));
 
@@ -79,6 +83,8 @@ enum LayeredGeode {
   }
 
   static LayeredGeode namedBed(String name) {
+    if ("stormglass".equals(name)) return null;
+    if ("stormglass_regular".equals(name)) return STORMGLASS;
     for (var kind : BEDS.keySet()) if (kind.name().toLowerCase(Locale.ROOT).equals(name)) return kind;
     return null;
   }
