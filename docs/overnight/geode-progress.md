@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **47 of 65 entries complete, 139 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **50 of 65 entries complete, 148 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 17. **Current work** — Revised Brood and 18–21 in client. Test 22–31.
+**Next ID** — 20. **Current work** — Rerun revised Void, Starfall and mineral-specific strokes. Cores and Layered under test.
 
 ## Fixed sequences
 
@@ -67,9 +67,9 @@ The first four have different display and deposit names. Keep the original puzzl
 | 14 | Basalt | BASALT | verified | verified | verified |
 | 15 | Cinder | CINDER | verified | verified | verified |
 | 16 | Whispering | WHISPERING | verified | verified | verified |
-| 17 | Brood | BROOD | working | working | working |
-| 18 | Mirror | MIRROR | working | working | working |
-| 19 | Orbit | ORBIT | working | working | working |
+| 17 | Brood | BROOD | verified | verified | verified |
+| 18 | Mirror | MIRROR | verified | verified | verified |
+| 19 | Orbit | ORBIT | verified | verified | verified |
 | 20 | Void | VOID | working | working | working |
 | 21 | Starfall | STARFALL | working | working | working |
 | 22 | Reeded | REEDED | working | working | working |
@@ -89,9 +89,9 @@ These need explicit handling for their rewards or generator. Preserve their exis
 
 | ID | Geode | Identity | Ordinary | Big | Massive |
 |---|---|---|---|---|---|
-| 01 | Sandstone | Resonant Core | open | open | open |
-| 02 | Hardened | Cruncher gate, Resonant Core | open | open | open |
-| 32 | Layered | 1–3 random caps + base | open | open | open |
+| 01 | Sandstone | Resonant Core | working | working | working |
+| 02 | Hardened | Cruncher gate, Resonant Core | working | working | working |
+| 32 | Layered | 1–3 random caps + base | working | working | working |
 
 ## Fixed-height reference
 
@@ -169,3 +169,22 @@ All 20 field tests passed on rerun. Earlier run reached the 800-step test limit 
 - 15 [Cinder](geode-photos/cinder.jpg) · 270/2142/5351, first rim. Broken crown works but hides floor.
 - 16 [Whispering](geode-photos/whispering.jpg) · 192/2280/7872, three notes. Middle pipe obscures glow on Massive.
 - 17 Brood first pass · 36/244/760. Front wall blank. Recheck orange throat after 66917ce.
+
+### Regional follow-up · ede6196 gallery, da33a7c field through Orbit
+
+All 45 initial native size cases from Brood through Mycelial passed. No player verdicts. The added top-only island check found no reachable mint pocket above ordinary Void despite accessible side contacts. Reopened that row, changed the height map at 76e60d2, and queued targeted tool views. Pending entries need the complete field rerun.
+- 17 [Brood](geode-photos/brood.jpg) · 36/240/756. Orange slope is visible, slightly stair-like. West vent test and Creative stand-in only, no live Survival helper.
+- 18 [Mirror](geode-photos/mirror.jpg) · 69/117/64. Far face visibility checked. Massive top bore hides the echo.
+- 19 [Orbit](geode-photos/orbit.jpg) · 360/296/228. Side blow local, top preview combines risks. [Linked hit](geode-photos/orbit-aim.jpg) clearer from above.
+- 20 [Void](geode-photos/void.jpg) · first drill 9/24/12. Checkerboard on Big. Compact needs mint access from the top.
+- 21 [Starfall](geode-photos/starfall.jpg) · 48/456/1338. First rim masked stars. Recheck lower front.
+- 22 [Reeded](geode-photos/reeded.jpg) · 30/80/73. Regular rows, good valley on Massive.
+- 23 [Coral](geode-photos/coral.jpg) · 112/788/2583. Blue channel separates fans. Front hides rear on Massive.
+- 24 [Honeycomb](geode-photos/honeycomb.jpg) · 7/64/32. Wax wall hides pockets.
+- 25 [Tufa](geode-photos/tufa.jpg) · 39/80/60. Twin peaks stand out, small pores look striped.
+- 26 [Dripstone](geode-photos/dripstone.jpg) · 340/2440/8496. Four side hammer blows, compact necks difficult from above.
+- 27 [Bog](geode-photos/bog.jpg) · 894/3922/14860. Clear trail, large outlet.
+- 28 [Petrified](geode-photos/petrified.jpg) · 33/252/90. End grain legible, resembles lumber.
+- 29 [Fulgurite](geode-photos/fulgurite.jpg) · 28/72/41. Regular diamonds easy to follow.
+- 30 [Lodestone](geode-photos/lodestone.jpg) · 38/89/58. Clear poles, red top may mislead.
+- 31 [Mycelial](geode-photos/mycelial.jpg) · 376/2500/8036. Four pulls, most legible runners on Big.
