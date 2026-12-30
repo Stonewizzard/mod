@@ -15,7 +15,7 @@ final class BrineFormation extends StratifiedFormation {
     return BEDS[span - 1];
   }
 
-  private static Stage bend() {
+  static Stage bend() {
     return new Stage(RIVERBED, Tool.BRUSH, 1, "Brush the wide turquoise inlet for two bars or the thin end for one");
   }
 

@@ -112,7 +112,8 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                          "rime": 8, "iceberg": 6, "snowfield": 6, "permafrost": 9,
                          "sunstone": 6, "copal": 2, "rosin": 6, "sundew": 8,
                          "obsidian": 2, "scoria": 2, "kiln": 4, "aftershock": 4, "tempest": 12,
-                         "eclipse": 3, "aurora": 13, "morel": 4, "truffle": 6, "lichen": 6}.get(name, 1)
+                         "eclipse": 3, "aurora": 13, "morel": 4, "truffle": 6, "lichen": 6,
+                         "atoll": 2, "lagoon": 4, "nacre": 6}.get(name, 1)
                 cleared = 0
                 for index_in_bed in range(count):
                     target = camera("aim")

@@ -80,6 +80,9 @@ enum LayeredGeode {
           java.util.Map.entry(MOREL, GroveFormation.Morel::size),
           java.util.Map.entry(TRUFFLE, GroveFormation.Truffle::size),
           java.util.Map.entry(LICHEN, GroveFormation.Lichen::size),
+          java.util.Map.entry(ATOLL, ReefEdgeFormation.Atoll::size),
+          java.util.Map.entry(LAGOON, ReefEdgeFormation.Lagoon::size),
+          java.util.Map.entry(NACRE, ReefEdgeFormation.Nacre::size),
           java.util.Map.entry(FAIRYRING, FairyringFormation::size));
 
   static LayeredGeode sculpted(String recipe) {

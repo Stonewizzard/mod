@@ -225,4 +225,21 @@ abstract class PhysicalFormation {
       }
     return new Stroke(cuts, 0);
   }
+
+  boolean brushStone(int i) { return false; }
+
+  final Stroke mirrorStrike(SpecimenVolume v, int i, Direction face, Tool tool) {
+    var cut = v.ordinary(i, face, tool);
+    if (tool != Tool.DRILL || v.material(i) != Material.ROCK) return cut;
+    int end = grid.width() - 1;
+    int other = switch (face.getAxis()) {
+      case X -> grid.at(end - x(i), y(i), z(i));
+      case Y -> grid.at(x(i), end - y(i), z(i));
+      case Z -> grid.at(x(i), y(i), end - z(i));
+    };
+    var opposite = face.getOpposite();
+    if (v.material(other) == Material.ROCK && v.visibleFrom(other, opposite))
+      cut.cells().or(v.ordinary(other, opposite, tool).cells());
+    return cut;
+  }
 }

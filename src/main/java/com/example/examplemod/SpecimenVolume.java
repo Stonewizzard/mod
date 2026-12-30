@@ -582,7 +582,8 @@ public final class SpecimenVolume {
     if (physical != null) {
       if (layerActive()) return physical.layout.bed.brushTarget(active, i)
           && preview(i, face, Tool.BRUSH).changes();
-      return material(i).brushable() || (material(i).relic() || material(i) == Material.ROCK) && preview(i, face, Tool.BRUSH).changes();
+      return material(i).brushable() || material(i) == Material.ROCK && physical.layout.bed.brushStone(i)
+          || material(i).relic() && ordinary(i, face, Tool.BRUSH).changes();
     }
     if (layerActive()) return layers.accepts(this, active, sequence, i, Tool.BRUSH);
     var at = material(i);

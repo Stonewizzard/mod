@@ -98,7 +98,8 @@ final class PhysicalGeodeTests {
           || kind == LayeredGeode.THUNDERHEAD || kind == LayeredGeode.STORMGLASS
           || kind == LayeredGeode.AFTERSHOCK || kind == LayeredGeode.TEMPEST
           || kind == LayeredGeode.ECLIPSE || kind == LayeredGeode.AURORA
-          || kind == LayeredGeode.MOREL || kind == LayeredGeode.TRUFFLE || kind == LayeredGeode.LICHEN) {
+          || kind == LayeredGeode.MOREL || kind == LayeredGeode.TRUFFLE || kind == LayeredGeode.LICHEN
+          || kind == LayeredGeode.ATOLL || kind == LayeredGeode.LAGOON || kind == LayeredGeode.NACRE) {
         CatalogGeodeTests.checkFixed(h, kind);
         continue;
       }

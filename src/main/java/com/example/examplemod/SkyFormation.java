@@ -55,6 +55,8 @@ abstract class SkyFormation extends StratifiedFormation {
       checkKeys();
     }
 
+    @Override boolean brushStone(int i) { return island(i); }
+
     private static boolean island(int i) {
       return (x(i) / 4 + y(i) / 4 + z(i) / 4) % 2 == 0;
     }

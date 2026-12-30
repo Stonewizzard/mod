@@ -83,12 +83,14 @@ final class CatalogGeodeTests {
       faults(initial, packed, true);
       faults(initial, packed, false);
     }
-    if (kind == LayeredGeode.BRINE) {
+    if (kind == LayeredGeode.BRINE || kind == LayeredGeode.LAGOON) {
       for (boolean fast : new boolean[]{false, true}) {
         var bars = group(initial, 1, Tool.BRUSH, false, 0);
-        for (int g = 2; g <= 5; g += fast ? 2 : 1) {
+        int start = kind == LayeredGeode.LAGOON ? 3 : 2;
+        if (start == 3) bars = group(bars, 2, Tool.BRUSH, false, 0);
+        for (int g = start; g < start + 4; g += fast ? 2 : 1) {
           bars = group(bars, g, Tool.BRUSH, fast, fast ? g + 1 : 0);
-          if (g == 2) bars = SpecimenBlockEntity.read(save(packed, bars));
+          if (g == start) bars = SpecimenBlockEntity.read(save(packed, bars));
         }
         check(!bars.layerActive(), "river still capped");
       }
@@ -201,6 +203,25 @@ final class CatalogGeodeTests {
       }
       v = step(v, next);
     }
+    if (kind == LayeredGeode.MOREL) {
+      boolean deep = false, local = false;
+      for (int i = 0; i < v.limit() && !(deep && local); i++) {
+        if (v.material(i) != Material.ROCK || !v.visibleFrom(i, UP)) continue;
+        int count = v.preview(i, UP, Tool.DRILL).cells().cardinality();
+        local |= count == v.ordinary(i, UP, Tool.DRILL).cells().cardinality();
+        deep |= count > 18;
+      }
+      check(local && deep, "missing reed bore");
+    }
+    if (kind == LayeredGeode.ATOLL) {
+      var side = Direction.NORTH;
+      var expected = new BitSet();
+      for (int i = 0; i < v.limit(); i++)
+        if (v.material(i) == Material.ROCK && v.visibleFrom(i, side) && v.brushTarget(i, side))
+          expected.set(i);
+      check(!expected.isEmpty() && v.preview(expected.nextSetBit(0), side, Tool.BRUSH).cells().equals(expected),
+          "salt crossed a hidden face");
+    }
     if (kind == LayeredGeode.THUNDERHEAD) {
       boolean straight = false, bent = false;
       for (int i = 0; i < v.limit(); i++) {
@@ -228,7 +249,7 @@ final class CatalogGeodeTests {
       }
       check(split, "no reachable shale seam");
     }
-    if (kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.SCORIA) {
+    if (kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE || kind == LayeredGeode.SCORIA) {
       var face = Direction.NORTH;
       boolean extended = false;
       for (int i = 0; i < v.limit(); i++) {
@@ -236,7 +257,7 @@ final class CatalogGeodeTests {
         var expected = v.ordinary(i, face, Tool.DRILL).cells();
         var actual = v.preview(i, face, Tool.DRILL).cells();
         extended |= !actual.equals(expected);
-        if (kind == LayeredGeode.OBSIDIAN) {
+        if (kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE) {
           int far = v.at(x(i), y(i), v.width() - 1 - z(i));
           if (v.material(far) == Material.ROCK && v.visibleFrom(far, Direction.SOUTH))
             expected.or(v.ordinary(far, Direction.SOUTH, Tool.DRILL).cells());
