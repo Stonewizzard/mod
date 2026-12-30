@@ -87,7 +87,7 @@ final class CatalogGeodeTests {
       var bed = initial.physical.layout.bed;
       int nick = bed.parts[5].nextSetBit(0);
       var cut = step(initial,new PhysicalGeodeRoute(nick,Direction.NORTH,Tool.DRILL));
-      var broken = SpecimenBlockEntity.read(save(packed,cut));
+      var broken = SpecimenBlockEntity.read(save(be.packed(),cut));
       int root = bed.parts[1].nextSetBit(0);
       var pulled = step(broken,new PhysicalGeodeRoute(root,Direction.NORTH,Tool.BRUSH));
       check(pulled.material(bed.parts[9].nextSetBit(0)) == Material.ROCK,"brush crossed broken runner");
