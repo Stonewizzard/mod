@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **39 of 65 entries complete, 115 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **47 of 65 entries complete, 139 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 09. **Current work** — Recheck excavation limit and test 09–17. Mirror and Orbit underway.
+**Next ID** — 17. **Current work** — Revised Brood and 18–21 in client. Test 22–31.
 
 ## Fixed sequences
 
@@ -59,29 +59,29 @@ The first four have different display and deposit names. Keep the original puzzl
 | 06 | Mossy | WOODED | verified | verified | verified |
 | 07 | Salt | SALT | verified | verified | verified |
 | 08 | Shale | SHALE | verified | verified | verified |
-| 09 | Mica | MICA | working | working | working |
-| 10 | Faulted | FAULTED | working | working | working |
-| 11 | Frostbound | FROSTBOUND | working | working | working |
-| 12 | Riverbed | RIVERBED | working | working | working |
-| 13 | Amber | AMBER | working | working | working |
-| 14 | Basalt | BASALT | working | working | working |
-| 15 | Cinder | CINDER | working | working | working |
-| 16 | Whispering | WHISPERING | working | working | working |
+| 09 | Mica | MICA | verified | verified | verified |
+| 10 | Faulted | FAULTED | verified | verified | verified |
+| 11 | Frostbound | FROSTBOUND | verified | verified | verified |
+| 12 | Riverbed | RIVERBED | verified | verified | verified |
+| 13 | Amber | AMBER | verified | verified | verified |
+| 14 | Basalt | BASALT | verified | verified | verified |
+| 15 | Cinder | CINDER | verified | verified | verified |
+| 16 | Whispering | WHISPERING | verified | verified | verified |
 | 17 | Brood | BROOD | working | working | working |
 | 18 | Mirror | MIRROR | working | working | working |
 | 19 | Orbit | ORBIT | working | working | working |
-| 20 | Void | VOID | open | open | open |
-| 21 | Starfall | STARFALL | open | open | open |
-| 22 | Reeded | REEDED | open | open | open |
-| 23 | Coral | CORAL | open | open | open |
-| 24 | Honeycomb | HONEYCOMB | open | open | open |
-| 25 | Tufa | TUFA | open | open | open |
-| 26 | Dripstone | DRIPSTONE | open | open | open |
-| 27 | Bog | BOG | open | open | open |
-| 28 | Petrified | PETRIFIED | open | open | open |
-| 29 | Fulgurite | FULGURITE | open | open | open |
-| 30 | Lodestone | LODESTONE | open | open | open |
-| 31 | Mycelial | MYCELIAL | open | open | open |
+| 20 | Void | VOID | working | working | working |
+| 21 | Starfall | STARFALL | working | working | working |
+| 22 | Reeded | REEDED | working | working | working |
+| 23 | Coral | CORAL | working | working | working |
+| 24 | Honeycomb | HONEYCOMB | working | working | working |
+| 25 | Tufa | TUFA | working | working | working |
+| 26 | Dripstone | DRIPSTONE | working | working | working |
+| 27 | Bog | BOG | working | working | working |
+| 28 | Petrified | PETRIFIED | working | working | working |
+| 29 | Fulgurite | FULGURITE | working | working | working |
+| 30 | Lodestone | LODESTONE | working | working | working |
+| 31 | Mycelial | MYCELIAL | working | working | working |
 
 ## Special cases
 
@@ -156,3 +156,16 @@ All 20 required field tests passed. Fixed-seed native client, assisted aim in or
 - 06 [Mossy](geode-photos/mossy.jpg) · 104/688/2412. Bright ribbon directs the brush. Server Rootsnout walked to fresh ordinary.
 - 07 [Salt](geode-photos/salt.jpg) · 232/804/47. White versus blue is clearest on Massive.
 - 08 [Shale](geode-photos/shale.jpg) · 38/50/90. Coherent slope, slightly busy seams.
+
+### Regional locks · f1b5753 client, 85badd2 field
+
+All 20 field tests passed on rerun. Earlier run reached the 800-step test limit at seed 5321629152613464423 on Massive. The old failure did not log the deposit. Assisted route now hammers compacted rock when safe and reports the deposit on exhaustion. No player verdicts. Fixed-seed native gallery, assisted aim. Counts give cumulative cells at the pictured checkpoints.
+- 09 [Mica](geode-photos/mica.jpg) · 408/5020/14036, four rings. Massive front hides center.
+- 10 [Faulted](geode-photos/faulted.jpg) · 416/3192/10444, paired bridges. Big reads best.
+- 11 [Frostbound](geode-photos/frostbound.jpg) · 772/6648/32932, four horizontal bores. Small white stripe is subtle.
+- 12 [Riverbed](geode-photos/riverbed.jpg) · 352/2383/7573, two linked releases. Big valley easier than compact.
+- 13 [Amber](geode-photos/amber.jpg) · 144/944/5702, two bands, pale edge less obvious on Massive. Server rejected empty Survival release and accepted Creative stand-in. No live Sapwing tested.
+- 14 [Basalt](geode-photos/basalt.jpg) · 448/5544/17608, eight hits. Tall pillars conceal cores from ground.
+- 15 [Cinder](geode-photos/cinder.jpg) · 270/2142/5351, first rim. Broken crown works but hides floor.
+- 16 [Whispering](geode-photos/whispering.jpg) · 192/2280/7872, three notes. Middle pipe obscures glow on Massive.
+- 17 Brood first pass · 36/244/760. Front wall blank. Recheck orange throat after 66917ce.
