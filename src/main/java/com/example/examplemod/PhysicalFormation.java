@@ -52,7 +52,7 @@ abstract class PhysicalFormation {
 
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
-    String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "");
+    String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "PLAIN");
     var named = LayeredGeode.sculpted(recipe);
     if (named != null) return named.bed(span);
     if (LayeredGeode.REEF.recipe.equals(recipe)) return ReefFormation.size(span);

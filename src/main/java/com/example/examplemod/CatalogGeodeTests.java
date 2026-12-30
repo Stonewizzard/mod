@@ -93,6 +93,19 @@ final class CatalogGeodeTests {
         check(!bars.layerActive(), "river still capped");
       }
     }
+    if (kind == LayeredGeode.EVAPORITE || kind == LayeredGeode.SNOWFIELD) {
+      boolean snow = kind == LayeredGeode.SNOWFIELD;
+      var sand = initial;
+      int firstSand = snow ? 5 : 2;
+      for (int g = 1; g < firstSand; g++)
+        sand = group(sand, g, snow ? Tool.DRILL : Tool.BRUSH, false, 0);
+      var single = sand;
+      for (int g = firstSand; g < firstSand + 4; g++)
+        single = group(single, g, Tool.BRUSH, false, 0);
+      var pair = group(sand, firstSand, Tool.BRUSH, true, firstSand + 1);
+      pair = group(SpecimenBlockEntity.read(save(packed, pair)), firstSand + 2, Tool.BRUSH, true, firstSand + 3);
+      check(java.util.Arrays.equals(pair.cuts(), single.cuts()), "wind channel changed base");
+    }
     var first = PhysicalGeodeRoute.next(initial, 0, false);
     check(first != null, "no opening contact");
     var v = strike(be, initial, first);
@@ -100,7 +113,14 @@ final class CatalogGeodeTests {
     v = be.volume();
     for (int count = 1; v.layerActive(); count++) {
       check(count < 128, "unbounded opening");
-      v = step(v, PhysicalGeodeRoute.next(v, 0, false));
+      var next = PhysicalGeodeRoute.next(v, 0, false);
+      if (kind == LayeredGeode.SALTMARSH && count == 5 || kind == LayeredGeode.RIME && count == 4) {
+        check(next != null && next.side().getAxis() != Direction.Axis.Y, "expected lateral approach");
+        for (int i = 0; i < v.limit(); i++)
+          if (v.visibleFrom(i, UP))
+            check(!v.preview(i, UP, next.tool()).changes(), "unexpected release from above");
+      }
+      v = step(v, next);
     }
     if (kind == LayeredGeode.HALITE) {
       boolean split = false;
