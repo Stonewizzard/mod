@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **52 of 65 entries complete, 154 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **64 of 65 entries complete, 190 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 20. **Current work** — Recheck all regional deposits and Layered including caps, recipes and reward claims.
+**Next ID** — 32. **Current work** — Field passed. Native Layered gallery and final Creative audit pending.
 
 ## Fixed sequences
 
@@ -70,18 +70,18 @@ The first four have different display and deposit names. Keep the original puzzl
 | 17 | Brood | BROOD | verified | verified | verified |
 | 18 | Mirror | MIRROR | verified | verified | verified |
 | 19 | Orbit | ORBIT | verified | verified | verified |
-| 20 | Void | VOID | working | working | working |
-| 21 | Starfall | STARFALL | working | working | working |
-| 22 | Reeded | REEDED | working | working | working |
-| 23 | Coral | CORAL | working | working | working |
-| 24 | Honeycomb | HONEYCOMB | working | working | working |
-| 25 | Tufa | TUFA | working | working | working |
-| 26 | Dripstone | DRIPSTONE | working | working | working |
-| 27 | Bog | BOG | working | working | working |
-| 28 | Petrified | PETRIFIED | working | working | working |
-| 29 | Fulgurite | FULGURITE | working | working | working |
-| 30 | Lodestone | LODESTONE | working | working | working |
-| 31 | Mycelial | MYCELIAL | working | working | working |
+| 20 | Void | VOID | verified | verified | verified |
+| 21 | Starfall | STARFALL | verified | verified | verified |
+| 22 | Reeded | REEDED | verified | verified | verified |
+| 23 | Coral | CORAL | verified | verified | verified |
+| 24 | Honeycomb | HONEYCOMB | verified | verified | verified |
+| 25 | Tufa | TUFA | verified | verified | verified |
+| 26 | Dripstone | DRIPSTONE | verified | verified | verified |
+| 27 | Bog | BOG | verified | verified | verified |
+| 28 | Petrified | PETRIFIED | verified | verified | verified |
+| 29 | Fulgurite | FULGURITE | verified | verified | verified |
+| 30 | Lodestone | LODESTONE | verified | verified | verified |
+| 31 | Mycelial | MYCELIAL | verified | verified | verified |
 
 ## Special cases
 
@@ -203,3 +203,8 @@ All 45 initial native size cases from Brood through Mycelial passed. No player v
 - 29 [Fulgurite](geode-photos/fulgurite-aim.jpg) · Downward flash 34/59/97. Front line goes dark.
 - 30 [Lodestone](geode-photos/lodestone-aim.jpg) · Forks 87/132/156. Red poles flank the cut.
 - 32 Rolled stack probe at 4d105cd · 2250 three-sheet skylines. Each eligible top shell over each allowed base with two stress layers under it, three sizes. Every cap cleared through visible top keys and the mask stayed valid. No player verdicts.
+
+### Field checkpoint · 2e11d0a (code 4d105cd)
+
+All 20 required field tests passed in 2m37s with the core tests, the revised compact Void, revised Starfall, all ten terrain deposits and Layered. Verified IDs 20–31 with native evidence above. Starfall used a Creative Orbit ray stand-in after a blocked Survival attempt. Fulgurite stopped at the interrupted vein, and a nicked Mycelial runner left the cap for a separate brush stroke. Catalog routes use assisted aim, real placement and claim rays, and direct volume steps between selected paid hits. They do not measure unaided discovery or prove a player can finish with a single tool.
+Layered passed seven deterministic rolls and three explicit combinations per size, including the first cut through reload, all openings, and a further fresh recovery run per size. It uses the original seeded distribution, excludes four gated bases and keeps the underlying bed. The additional tag distinguishes rolls from named stacks in the save. Explicit helper-dependent custom recipes keep their legacy path.
