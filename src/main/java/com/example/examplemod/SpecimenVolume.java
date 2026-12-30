@@ -581,7 +581,8 @@ public final class SpecimenVolume {
   /** The drill, renderer and particles all follow this same boundary. */
   public boolean compacted(int i) {
     if (physical != null && !layerActive() && material(i) == Material.ROCK) {
-      if (physical.layout.bed instanceof OutcropFormation bed) return bed.compacted(i);
+      var ground = physical.layout.bed instanceof RolledFormation roll ? roll.base : physical.layout.bed;
+      if (ground instanceof OutcropFormation bed) return bed.compacted(i);
       if (pose==Pose.CORE) return false;
       if (deposit == Deposit.PLAIN)
         return x(i) < 3 || z(i) < 3 || x(i) >= width()-3 || z(i) >= width()-3 || y(i) >= height()-2;

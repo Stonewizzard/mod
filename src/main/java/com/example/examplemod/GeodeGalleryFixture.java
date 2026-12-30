@@ -215,6 +215,7 @@ public final class GeodeGalleryFixture {
     s.addProperty("physical", v.physical != null);
     if (v.physical == null) return;
     s.addProperty("kind", v.physical.layout.bed.kind);
+    s.addProperty("capsActive",v.physical.layout.bed instanceof RolledFormation bed && bed.capped(BitSet.valueOf(v.cuts())));
     s.addProperty("shells", String.join("/", v.shells().stream().map(Enum::name).toList()));
     s.addProperty("deposit", v.deposit().name());
     s.addProperty("active", v.layerActive() && v.activeShell() != null ? v.activeShell().name() : "");

@@ -76,8 +76,7 @@ public final class RegionalStudies {
           : layered(seed, base, shells.toArray(GeodeShell[]::new));
     }
     var random = new Random(seed);
-    var bases = Arrays.stream(Deposit.values()).filter(d -> d != Deposit.AMBER
-        && d != Deposit.BROOD && d != Deposit.STARFALL && d != Deposit.WOODED).toList();
+    var bases = Arrays.stream(Deposit.values()).filter(RolledFormation::eligible).toList();
     var base = bases.get(random.nextInt(bases.size()));
     var options = new ArrayList<>(List.of(GeodeShell.values()));
     options.remove(GeodeShell.LAYERED);

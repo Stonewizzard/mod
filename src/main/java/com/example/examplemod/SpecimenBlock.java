@@ -49,6 +49,7 @@ public final class SpecimenBlock extends BaseEntityBlock {
       var owner = GeodeFootprint.study(level, pos, state);
       if (owner != null && owner.volume().physical != null) {
         var bed = owner.volume().physical.layout.bed;
+        if (bed instanceof RolledFormation) return GeodeItem.sized(GeodeShell.unopenedLayered(),owner.span());
         if (bed instanceof CoreFormation core) return GeodeItem.sized(GeodeShell.core(core.hard), owner.span());
         if (bed instanceof OutcropFormation || bed instanceof MineralFormation || bed instanceof TerrainFormation)
           return GeodeItem.sized(GeodeShell.unopened(bed.deposit), owner.span());

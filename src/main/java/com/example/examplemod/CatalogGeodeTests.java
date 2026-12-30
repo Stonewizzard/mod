@@ -38,6 +38,54 @@ final class CatalogGeodeTests {
   private final BlockPos origin;
   private int span;
   private long seed;
+  private boolean rolled;
+
+  static void checkRolls(GameTestHelper h) {
+    var t=new CatalogGeodeTests(h,null);
+    t.rolled=true;
+    for (int size=1;size<=3;size++) {
+      t.span=size;
+      var recipes=new java.util.HashSet<String>();
+      for (int r=0;r<10;r++) {
+        String requested=switch (r) {
+          case 0 -> "ORBIT/SALT";
+          case 1 -> "HONEYCOMB/MICA/WHISPERING";
+          case 2 -> "TUFA/REEDED/SHALE/FROSTBOUND";
+          default -> "";
+        };
+        var item=GeodeItem.sized(GeodeShell.unopenedLayered(),size);
+        if (!requested.isEmpty()) {
+          var data=item.get(DataComponents.CUSTOM_DATA).copyTag();
+          data.putString("examplemod:layers",requested);
+          item.set(DataComponents.CUSTOM_DATA,net.minecraft.world.item.component.CustomData.of(data));
+        }
+        t.check(GeodeShell.freshPhysical(item),"excluded Layered template");
+        var rolled=GeodeShell.placed(item,net.minecraft.util.RandomSource.create(2123L+r));
+        var v=PhysicalStudy.fresh(rolled);
+        t.check(v!=null && v.physical.layout.bed instanceof RolledFormation,"wrong Layered study "+requested);
+        t.seed=v.physical.seed(0);
+        String recipe=String.join("/",v.shells().stream().map(Enum::name).toList())+"/"+v.deposit().name();
+        if (requested.isEmpty()) {
+          var original=SpecimenBlockEntity.read(RegionalStudies.layered(t.seed,""));
+          t.check(original.shells().equals(v.shells()) && original.deposit()==v.deposit()
+              && RolledFormation.eligible(v.deposit()) && v.shells().stream().distinct().count()==v.shells().size(),
+              "changed seed or repeated shell");
+          recipes.add(recipe);
+        } else t.check(recipe.equals(requested),"changed explicit stack");
+        for (int step=0;v.layerActive();step++) {
+          t.check(step<64,"unbounded "+recipe);
+          var action=PhysicalGeodeRoute.next(v,0,false);
+          t.check(action!=null,"no contact for "+recipe+" at "+v.activeShell());
+          v=t.step(v,action);
+          if (step==0) v=SpecimenBlockEntity.read(t.save(rolled,v));
+        }
+        t.save(rolled,v);
+      }
+      t.check(recipes.size()>=3,"too few unique recipes");
+      t.run(size);
+    }
+  }
+
   static void checkCores(GameTestHelper h) {
     var t = new CatalogGeodeTests(h,null);
     for (boolean hard : new boolean[]{false,true})
@@ -113,7 +161,7 @@ final class CatalogGeodeTests {
 
   private void run(int span) {
     this.span = span;
-    var template = GeodeItem.sized(kind == null ? GeodeShell.unopened(regional) : kind.template(), span);
+    var template = GeodeItem.sized(rolled ? GeodeShell.unopenedLayered() : kind == null ? GeodeShell.unopened(regional) : kind.template(), span);
     check(GeodeShell.freshPhysical(template), "fresh template excluded");
     var be = place(template);
     var initial = be.volume();
@@ -123,7 +171,7 @@ final class CatalogGeodeTests {
         && !ArtifactProfile.sealed(template), "wrong study or mutated template");
     var recipe = String.join("/", initial.shells().stream().map(Enum::name).toList())
         + "/" + initial.deposit().name();
-    check(regional != null ? recipe.equals("/" + regional.name()) : kind.recipe.equals(recipe), "changed recipe " + recipe);
+    check(rolled ? initial.physical.layout.bed instanceof RolledFormation : regional != null ? recipe.equals("/" + regional.name()) : kind.recipe.equals(recipe), "changed recipe " + recipe);
     PhysicalGeodeTests.creativePick(h, be, template);
     PhysicalGeodeTests.connected(h, initial);
     if (regional == Deposit.MYCELIAL) {

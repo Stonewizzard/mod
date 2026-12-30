@@ -152,9 +152,19 @@ public enum GeodeShell {
             || HARDENED.name().equals(data.getStringOr(UNOPENED,""))
             || OutcropFormation.enabled(data.getStringOr(UNOPENED, ""))
             || LAYERED.name().equals(data.getStringOr(UNOPENED, ""))
-        && (LayeredGeode.sculpted(recipe) != null
+        && (rollable(recipe) || LayeredGeode.sculpted(recipe) != null
             || LayeredGeode.REEF.recipe.equals(recipe) || LayeredGeode.MOONSTONE.recipe.equals(recipe)
             || GeodeItem.tall(data)));
+  }
+
+  private static boolean rollable(String recipe) {
+    if (recipe.isEmpty()) return true;
+    int slash=recipe.lastIndexOf('/');
+    if (slash<=0 || recipe.length()>80 || RegionalStudies.parseLayers(recipe.substring(0,slash)).isEmpty()
+        || LayeredGeode.sculpted(recipe)!=null || LayeredGeode.REEF.recipe.equals(recipe)
+        || LayeredGeode.MOONSTONE.recipe.equals(recipe)) return false;
+    var bed=OutcropFormation.ofDeposit(recipe.substring(slash+1),1);
+    return bed!=null && RolledFormation.eligible(bed.deposit);
   }
 
   static ItemStack placed(ItemStack source, RandomSource random) {
@@ -178,6 +188,7 @@ public enum GeodeShell {
       if (study.isEmpty()) return stack;
       data.remove(UNOPENED);
       data.remove("examplemod:layers");
+      if (rollable(recipe) && !GeodeItem.tall(data)) data.putBoolean(RolledFormation.MARKER,true);
       data.merge(study.get(DataComponents.CUSTOM_DATA).copyTag());
       stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
       LayeredGeode.display(stack, SpecimenBlockEntity.read(study));

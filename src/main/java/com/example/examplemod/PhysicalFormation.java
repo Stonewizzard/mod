@@ -53,6 +53,7 @@ abstract class PhysicalFormation {
 
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
+    if (origin.getBooleanOr(RolledFormation.MARKER,false)) return RolledFormation.load(data,span);
     if (!data.contains("Pose") && !data.contains("Crust") && !data.contains("Layers")
         && !data.contains("Deposit") && data.getIntOr("Version",0)==1)
       return CoreFormation.of(data.getBooleanOr("Hardened",false),span);
@@ -70,7 +71,7 @@ abstract class PhysicalFormation {
   // Only the sculpted beds reach this point. The two ordinary, six-pixel-deep
   // terraces need their original shallow fits to keep the full-sized blade tilted.
   final boolean widePlacement() {
-    return span > 1 || this instanceof StormglassFormation || this instanceof StratifiedFormation;
+    return span > 1 || this instanceof RolledFormation || this instanceof StormglassFormation || this instanceof StratifiedFormation;
   }
 
   /** Peel one layer for protective sand and a second for stone. A tight fit can

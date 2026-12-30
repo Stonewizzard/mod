@@ -116,6 +116,10 @@ enum LayeredGeode {
   }
 
   static void display(ItemStack stack, SpecimenVolume volume) {
+    if (volume.physical!=null && volume.physical.layout.bed instanceof RolledFormation) {
+      GeodeShell.LAYERED.display(stack);
+      return;
+    }
     if (!volume.shells().isEmpty()) {
       var recipe = String.join("/", volume.shells().stream().map(Enum::name).toList())
           + "/" + volume.deposit().name();

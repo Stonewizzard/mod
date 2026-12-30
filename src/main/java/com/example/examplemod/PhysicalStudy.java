@@ -116,10 +116,14 @@ final class PhysicalStudy {
   static SpecimenVolume read(ItemStack stack, CompoundTag data) {
     int span = GeodeItem.span(stack);
     if (data.getIntOr("Span", 0) != span) return null;
-    var bed = PhysicalFormation.of(data.getStringOr("Kind", ""), span);
-    if (bed == null || GeodeItem.tall(stack) != (bed.grid.height() > bed.grid.width())) return null;
-    var current = bed;
     var saved = data.getListOrEmpty("Finds");
+    String kind = data.getStringOr("Kind","");
+    var bed = kind.equals("layered") && !saved.isEmpty()
+        ? PhysicalFormation.fromSeal(saved.getCompoundOrEmpty(0).getCompoundOrEmpty("Seal"),span)
+        : PhysicalFormation.of(kind,span);
+    if (bed==null || !bed.kind.equals(kind)) return null;
+    if (GeodeItem.tall(stack) != (bed.grid.height() > bed.grid.width())) return null;
+    var current = bed;
     var cuts = data.getByteArray("Removed").orElse(null);
     if (cuts == null || cuts.length > bed.grid.limit() / 8) return null;
     var removed = BitSet.valueOf(cuts);
@@ -150,7 +154,7 @@ final class PhysicalStudy {
       // Nested samples may only be simple sealed finds. Never recursively parse another study.
       if (origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getIntOr("Version", 0) != 1)
         return null;
-      if (n == 0 && PhysicalFormation.fromSeal(origin, span) != current) return null;
+      if (n == 0 && !(current instanceof RolledFormation) && PhysicalFormation.fromSeal(origin, span) != current) return null;
       seal.set(DataComponents.CUSTOM_DATA, CustomData.of(origin));
       var profile = ArtifactProfile.read(seal);
       if (!ArtifactProfile.sealed(seal)

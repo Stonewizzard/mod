@@ -55,9 +55,9 @@ final class GeodeLayers {
 
   // A band borrows one distinctive action. Full-height latches and animal checks still belong to
   // the underlying geode. Every key is on the top face, so any sequence works on any skyline.
-  private record Pattern(Tool tool, String hint) {}
+  record Pattern(Tool tool, String hint) {}
 
-  private static Pattern pattern(GeodeShell shell) {
+  static Pattern pattern(GeodeShell shell) {
     return switch (shell) {
       case SANDSTONE -> new Pattern(BRUSH, "Brush the loose sand in strips");
       case HARDENED -> new Pattern(HAMMER, "Hammer the cracked edges of the hard plates");
@@ -214,7 +214,7 @@ final class GeodeLayers {
     return Math.max(7 - x, x - 8);
   }
 
-  private static int group(GeodeShell s, int x, int z) {
+  static int group(GeodeShell s, int x, int z) {
     return switch (s) {
       case SALT, BROOD, BOG, FULGURITE -> 0;
       case SANDSTONE, RIVERBED, BANDED, RIPPLED -> z / 4;
@@ -234,7 +234,7 @@ final class GeodeLayers {
     };
   }
 
-  private static boolean key(GeodeShell s, int x, int z) {
+  static boolean key(GeodeShell s, int x, int z) {
     int a = radius(x), b = radius(z);
     int u = Math.abs(2 * (x % 8) - 7), v = Math.abs(2 * (z % 8) - 7);
     return switch (s) {

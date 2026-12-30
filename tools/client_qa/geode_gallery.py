@@ -89,12 +89,15 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
     expect(screen="InGame")
     rows = []
     report = {"scope": "geode-gallery", "assisted_aim": True, "rows": rows, "pass": False}
-    for index, (entry, name) in enumerate(queue):
+    rolls = int(os.getenv("GEODE_ROLLS","1"))
+    queue = [(entry,name,r) for entry,name in queue for r in range(rolls if entry==32 else 1)]
+    for index, (entry, name, repeat) in enumerate(queue):
         if index % 8 == 0:
             chat("time set noon")
             process("xdotool", "keydown", "F3", "key", "d", "keyup", "F3")
         for span, size in enumerate(("ordinary", "big", "massive"), 1):
-            prefix = f"geode-{entry:02}-{name}-{size}-"
+            label = name if not repeat else name + str(repeat+1)
+            prefix = f"geode-{entry:02}-{label}-{size}-"
             row = {"entry": entry, "name": name, "size": size, "prefix": prefix, "pass": False}
             rows.append(row)
             try:
@@ -116,6 +119,8 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                          "atoll": 2, "lagoon": 4, "nacre": 6, "mica": 4, "faulted": 2,
                          "frostbound": 4, "riverbed": 2, "amber": 2, "basalt": 8,
                          "whispering": 3, "brood": 2, "starfall": 3, "coral": 2, "bog": 4, "dripstone": 4, "mycelial": 4}.get(name, 1)
+                if entry == 32:
+                    count = 24
                 cleared = 0
                 if entry == 2:
                     assert study["locked"], study
@@ -151,7 +156,14 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                         clean(row["worked_view"], "worked")
                     if count > 1 and after["active"] != aim["active"]:
                         clean("crown", after["active"].lower() or "opened")
-                assert count == 1 or after["active"] == {"meteorite": "CINDER", "copal": "HONEYCOMB", "kiln": "BASALT", "aftershock": "FAULTED", "amber": "AMBER", "brood": "BROOD", "starfall": "STARFALL"}.get(name, ""), after
+                    if entry == 32 and not after["capsActive"]:
+                        if after["active"]:
+                            clean("crown","opened")
+                        break
+                if entry == 32:
+                    assert not after["capsActive"], after
+                else:
+                    assert count == 1 or after["active"] == {"meteorite": "CINDER", "copal": "HONEYCOMB", "kiln": "BASALT", "aftershock": "FAULTED", "amber": "AMBER", "brood": "BROOD", "starfall": "STARFALL"}.get(name, ""), after
                 row["pass"] = True
                 print("GEODE_GALLERY_PASS", prefix, aim["tool"], aim["side"], after["cleared"], flush=True)
             except AssertionError as failure:
