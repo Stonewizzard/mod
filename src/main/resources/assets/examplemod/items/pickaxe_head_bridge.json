@@ -1,6 +1,27 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "examplemod:item/pickaxe_head_bridge"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "examplemod:wedged_iron",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/wedged_iron"
+        }
+      },
+      {
+        "when": "examplemod:bound_saddle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bound_saddle"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "examplemod:item/pickaxe_head_bridge"
+    }
   }
 }

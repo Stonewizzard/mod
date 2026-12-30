@@ -1,0 +1,59 @@
+# A split green bronze sleeve surrounds an iron spindle. One copper key presses the jaws closed.
+0 181922
+1 25232a
+2 37333a
+3 524c50
+4 706d69
+5 9c9c8d
+6 c2c4aa
+7 f2e6c3
+a 192936
+b 1c404a
+c 295652
+d 397569
+e 5d9782
+f 87b099
+g add5ad
+h d9e7b9
+A 4b2531
+B 773639
+C 994b3a
+D c76a3e
+E ec9453
+F ffc77d
+[connector 2 2]
+..............000000000000
+.............07555555555440
+............065332211112440
+...........0654332111111240
+..........06543321000001240
+.........065433210000001240
+.........065432100000012440
+.........065545555555555440
+........065433322222222210
+.......065543321111111110
+......065433321111111110
+.....0hggggggffcccbbaaa0
+....0gffeddddfc0gfedccba0
+...0feddcccbbb00ecdbcba0
+...0fedcccbba00decccbba0
+..0feedcccba00geccccba0
+.0feedcccb0000eccbbaaa0
+.0feedccb0FEDA0cbbaaa0
+0feedcccb0EDCDDDCBAaa0
+0feddccb0DECCBCCBAa10
+0fedccba0DCA00ABba10
+0eddccba0AA0edcbba0
+054feedb00edcbbba0
+055554dc00ecbbba0
+05443320..0544330
+04433210.0443310
+0322110..032210
+000000...00000
+[connector.fitted 11 8]
+...54
+...gfec0
+..ge0db0
+..dEDc0
+.dc0c0
+.5403

@@ -15,8 +15,50 @@
             "model": "examplemod:item/fittings/forged_left_tip"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_left_tip"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 0,
+            "cases": [
+              {
+                "when": "examplemod:molten_fissure",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/molten_fissure_fitted"
+                }
+              },
+              {
+                "when": "examplemod:nephrite_adze",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/nephrite_adze_fitted"
+                }
+              },
+              {
+                "when": "examplemod:knapped_obsidian",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/knapped_obsidian_fitted"
+                }
+              },
+              {
+                "when": "examplemod:amber_fern",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/amber_fern_fitted"
+                }
+              },
+              {
+                "when": "examplemod:survey_hammer",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/survey_hammer_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_left_tip"
+            }
           }
         },
         {
@@ -28,8 +70,29 @@
             "model": "examplemod:item/fittings/forged_bridge"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_bridge"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 1,
+            "cases": [
+              {
+                "when": "examplemod:wedged_iron",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/wedged_iron_fitted"
+                }
+              },
+              {
+                "when": "examplemod:bound_saddle",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/bound_saddle_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_bridge"
+            }
           }
         },
         {
@@ -41,8 +104,36 @@
             "model": "examplemod:item/fittings/forged_right_tip"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_right_tip"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 2,
+            "cases": [
+              {
+                "when": "examplemod:ice_shard",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/ice_shard_fitted"
+                }
+              },
+              {
+                "when": "examplemod:chisel_tusk",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/chisel_tusk_fitted"
+                }
+              },
+              {
+                "when": "examplemod:jasper_chisel",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/jasper_chisel_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_right_tip"
+            }
           }
         },
         {
@@ -54,8 +145,29 @@
             "model": "examplemod:item/fittings/forged_connector"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_connector"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 3,
+            "cases": [
+              {
+                "when": "examplemod:pinned_clevis",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/pinned_clevis_fitted"
+                }
+              },
+              {
+                "when": "examplemod:split_collet",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/split_collet_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_connector"
+            }
           }
         },
         {
@@ -67,8 +179,29 @@
             "model": "examplemod:item/fittings/forged_handle"
           },
           "on_false": {
-            "type": "minecraft:model",
-            "model": "examplemod:item/fittings/ancient_handle"
+            "type": "minecraft:select",
+            "property": "minecraft:custom_model_data",
+            "index": 4,
+            "cases": [
+              {
+                "when": "examplemod:antler",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/antler_fitted"
+                }
+              },
+              {
+                "when": "examplemod:linen_ash",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/linen_ash_fitted"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "examplemod:item/fittings/ancient_handle"
+            }
           }
         }
       ]

@@ -29,6 +29,7 @@ public final class PickaxeEvents {
         NeoForge.EVENT_BUS.addListener(PickaxeEvents::speed);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,PickaxeEvents::drops);
         NeoForge.EVENT_BUS.addListener(PickaxeEvents::tick);
+        NeoForge.EVENT_BUS.addListener(CreativePickaxeParts::dropped);
         NeoForge.EVENT_BUS.addListener(SharedToolEffects::anvil);
         NeoForge.EVENT_BUS.addListener(SharedToolEffects::xp);
         NeoForge.EVENT_BUS.addListener(MiningCollectionEffects::expiry);

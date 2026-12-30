@@ -3,24 +3,56 @@ package com.example.examplemod.client;
 import com.example.examplemod.*;
 import com.google.gson.JsonObject;
 import java.util.BitSet;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** Disposable test inventory and camera positions. OS clicks place, strike and collect every piece. */
 final class FittingVisualQa {
-  private static final long LEFT_SEED = 64071L, RIGHT_SEED = 82133L;
+  // Select known cosmetics for this disposable visual fixture only.
+  private static final long LEFT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_LEFT, "examplemod:molten_fissure", 64071L);
+  private static final long RIGHT_SEED = findSeed(ArtifactProfile.Find.PICKAXE_RIGHT, "examplemod:ice_shard", 82133L);
+
+  private static long findSeed(ArtifactProfile.Find find, String id, long start) {
+    if (!PickaxeFinishes.designs(find).contains(id)) id = "examplemod:bronze";
+    for (long seed = start; seed < start + 100000; seed++)
+      if (PickaxeFinishes.choose(find, seed).equals(id)) return seed;
+    throw new IllegalStateException("Missing fixture art " + id);
+  }
   private static volatile BlockPos core;
+  private static volatile BlockPos galleryOrigin;
+  private record Hand(List<String> art, int settled) {}
+  private static volatile Hand rendered;
+
+  static void watchHand() {
+    if (rendered == null) NeoForge.EVENT_BUS.addListener(FittingVisualQa::renderHand);
+    rendered = new Hand(List.of(), 0);
+  }
+
+  private static void renderHand(RenderHandEvent event) {
+    if (galleryOrigin == null || event.getHand() != InteractionHand.MAIN_HAND) return;
+    var art = event.getItemStack().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY).strings();
+    var previous = rendered;
+    // The renderer renders the previous stack during the first half of a hotbar swap.
+    boolean raised = event.getEquipProgress() < .01f && event.getSwingProgress() < .01f;
+    rendered = new Hand(art, !raised ? 0 : previous.art.equals(art) ? previous.settled + 1 : 1);
+  }
 
   private static ItemStack leftTip() {
     var crust = SpecimenVolume.Crust.BADLANDS;
@@ -52,10 +84,103 @@ final class FittingVisualQa {
     return core.offset(-4, 1, 3);
   }
 
-  static void command(ServerPlayer player, String action, AnvilSlot slot) {
+  /** A separate, labelled inspection fixture. No forced art in the Survival fitting route. */
+  private static void gallery(ServerPlayer player, AnvilSlot socket, String target, boolean cave) {
+    var origin = player.blockPosition().above(10);
+    var world = player.level();
+    for (int x = -6; x <= 6; x++) {
+      for (int y = -3; y <= 5; y++) {
+        world.setBlock(origin.offset(x, y, 4), Blocks.POLISHED_BLACKSTONE.defaultBlockState(), 3);
+        world.setBlock(origin.offset(x, y, -4), Blocks.QUARTZ_BLOCK.defaultBlockState(), 3);
+      }
+    }
+    for (int z = -3; z <= 3; z++)
+      world.setBlock(origin.offset(0, -1, z), Blocks.STONE.defaultBlockState(), 3);
+    if (cave) {
+      // A closed deepslate chamber under one soul lantern. Let ordinary block light do the work.
+      for (int x = -5; x <= 5; x++)
+        for (int y = -1; y <= 4; y++)
+          for (int z = -4; z <= 4; z++)
+            if (Math.abs(x) == 5 || Math.abs(z) == 4 || y == -1 || y == 4)
+              world.setBlock(origin.offset(x, y, z), Blocks.COBBLED_DEEPSLATE.defaultBlockState(), 3);
+      world.setBlock(origin.offset(-2, 0, -2), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+    }
+    var left = leftTip();
+    var right = rightTip();
+    var pieces = new java.util.ArrayList<ItemStack>();
+    for (var find : CreativePickaxeParts.FINDS) {
+      var seed = findSeed(find, "examplemod:bronze", 87L);
+      pieces.add(ArchaeologyContent.reward(new ExcavationStudy(
+          new ArtifactProfile(seed, 1, ArtifactProfile.Matrix.SHALE, find))));
+    }
+    var inventory = player.getInventory();
+    inventory.clearContent();
+    inventory.setItem(0, left);
+    inventory.setItem(1, right);
+    inventory.setItem(2, pieces.get(0).copy());
+    inventory.setItem(3, pieces.get(2).copy());
+    inventory.setItem(4, ArtifactQuality.assemble(pieces));
+    pieces.set(0, left);
+    inventory.setItem(5, ArtifactQuality.assemble(pieces));
+    pieces.set(2, right);
+    inventory.setItem(6, PickaxeRefit.assemble(world.registryAccess(), pieces));
+    // One candidate at a time beside the same stock and two-tip controls.
+    int extra = switch (socket) {
+      case WEST_INNER -> 0;
+      case EAST_INNER -> 2;
+      case SOUTH_OUTER -> 4;
+      case SOUTH_INNER -> 3;
+      default -> 1;
+    };
+    var find = CreativePickaxeParts.FINDS.get(extra);
+    var id = target.isEmpty() ? PickaxeFinishes.designs(find).getLast() : target;
+    if (!id.equals("examplemod:bronze")) {
+      var seed = findSeed(find, id, 87L);
+      var part = ArchaeologyContent.reward(new ExcavationStudy(
+          new ArtifactProfile(seed, 1, ArtifactProfile.Matrix.SHALE, find)));
+      pieces.set(extra, part);
+      inventory.setItem(7, part);
+      inventory.setItem(8, PickaxeRefit.assemble(world.registryAccess(), pieces));
+      // A final adjacent frame applies both hardware changes to the same pair of tips.
+      var bridge = ArtifactProfile.Find.PICKAXE_BRIDGE;
+      var handle = ArtifactProfile.Find.TOOL_HANDLE;
+      if (extra == 2 || extra == 3) {
+        // Show the candidate right tip or connector on an otherwise original tool.
+        var original = new java.util.ArrayList<>(pieces);
+        original.set(0, inventory.getItem(2).copy());
+        if (extra != 2) original.set(2, inventory.getItem(3).copy());
+        inventory.setItem(2, PickaxeRefit.assemble(world.registryAccess(), original));
+      }
+      if ((extra >= 2 && extra <= 4) && PickaxeFinishes.designs(bridge).size() > 1) {
+        var bridgeSeed = findSeed(bridge, PickaxeFinishes.designs(bridge).getLast(), 121L);
+        pieces.set(1, ArchaeologyContent.reward(new ExcavationStudy(
+            new ArtifactProfile(bridgeSeed, 1, ArtifactProfile.Matrix.SHALE, bridge))));
+        if ((extra == 2 || extra == 3) && PickaxeFinishes.designs(handle).size() > 1) {
+          inventory.setItem(3, PickaxeRefit.assemble(world.registryAccess(), pieces));
+          var handleSeed = findSeed(handle, PickaxeFinishes.designs(handle).getLast(), 188L);
+          pieces.set(4, ArchaeologyContent.reward(new ExcavationStudy(
+              new ArtifactProfile(handleSeed, 1, ArtifactProfile.Matrix.SHALE, handle))));
+        }
+        inventory.setItem(5, PickaxeRefit.assemble(world.registryAccess(), pieces));
+      }
+    }
+    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_INGOT));
+    player.setGameMode(GameType.SURVIVAL);
+    player.inventoryMenu.broadcastChanges();
+    galleryOrigin = origin.immutable();
+    player.connection.teleport(origin.getX() + .5, origin.getY(), origin.getZ() + .5, 0, 0);
+  }
+
+  static void command(ServerPlayer player, String action, AnvilSlot slot, String finish, boolean cave) {
+    if (action.equals("fitting_gallery")) {
+      gallery(player, slot, finish, cave);
+      return;
+    }
     if (action.equals("fitting_fixture")) {
+      galleryOrigin = null;
       var level = player.level();
-      core = player.blockPosition().above(5);
+      // The previous gallery walls must clear the third-person camera path.
+      core = player.blockPosition().above(9);
       for (int x = -7; x <= 7; x++)
         for (int z = -7; z <= 7; z++)
           level.setBlock(core.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
@@ -115,6 +240,29 @@ final class FittingVisualQa {
   }
 
   static void observe(Minecraft mc, JsonObject state) {
+    if (galleryOrigin != null && mc.player != null && mc.level != null) {
+      var hand = mc.player.getMainHandItem();
+      var model = hand.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+      var art = new com.google.gson.JsonArray();
+      for (var id : model.strings()) art.add(id);
+      state.add("galleryArt", art);
+      state.addProperty("galleryTick", mc.player.tickCount);
+      state.addProperty("gallerySlot", mc.player.getInventory().getSelectedSlot() + 1);
+      var view = rendered;
+      state.addProperty("gallerySettledFrames", view != null && model.strings().equals(view.art) ? view.settled : 0);
+      if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof ItemFrame frame) {
+        var mounted = new com.google.gson.JsonArray();
+        var display = frame.getItem().getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+        for (var id : display.strings()) mounted.add(id);
+        state.add("frameArt", mounted);
+      }
+      state.addProperty("galleryQuartz", mc.level.getEntitiesOfClass(ItemFrame.class,
+          mc.player.getBoundingBox().inflate(6), ItemFrame::isInvisible).size());
+      var eyes = mc.player.blockPosition().above();
+      state.addProperty("gallerySky", mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, eyes));
+      state.addProperty("galleryLight", mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, eyes));
+      return;
+    }
     if (core == null || mc.player == null || mc.level == null
         || !(mc.level.getBlockEntity(core) instanceof AncientAnvilBlockEntity be)) return;
     var held = mc.player.getMainHandItem();
@@ -170,6 +318,8 @@ final class FittingVisualQa {
         var flags = new StringBuilder();
         for (boolean forged : model.flags()) flags.append(forged ? '1' : '0');
         state.addProperty("fitFlags", flags.toString());
+        state.addProperty("fitLeftArt", model.getString(0));
+        state.addProperty("fitRightArt", model.getString(2));
       }
       state.addProperty("fitFieldTip", parts.getCompoundOrEmpty(ids.get(0)).getLongOr("Seed", -1) == LEFT_SEED);
       state.addProperty("fitTableTip", parts.getCompoundOrEmpty(ids.get(2)).getLongOr("Seed", -1) == RIGHT_SEED);

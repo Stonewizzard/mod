@@ -518,6 +518,9 @@ def run():
         process('xdotool','key','2');process('xdotool','click','3');expect(runeBuffer=4);capture('forge-runes-native-batching-template')
         print('FORGE_RUNES_NATIVE_PASS: real world gallery/workshop and native shift-right-click Batching template plus ingredient insertion',flush=True)
         (QA/'result.json').write_text(json.dumps({'pass':True,'scope':'forge-runes'},indent=2));return
+    if os.environ.get('CLIENT_QA_SCOPE') == 'appearances':
+        import appearances
+        return appearances.run(QA, WINDOW, process, native_chat_command, command, expect, capture, wait_for, physical)
     if os.environ.get('CLIENT_QA_SCOPE')=='pickaxe-fitting':
         import fitting
         return fitting.run(QA, process, native_chat_command, command, expect, capture)
