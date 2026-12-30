@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **8 of 65 entries complete, 22 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **10 of 65 entries complete, 28 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 35. **Current work** — Saltmarsh and Evaporite.
+**Next ID** — 37. **Current work** — Rime, Iceberg, Snowfield and Permafrost.
 
 ## Fixed sequences
 
@@ -16,12 +16,12 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 |---|---|---|---|---|---|
 | 33 | Brine | SALT/RIVERBED | verified | verified | verified |
 | 34 | Halite | SALT/SHALE | verified | verified | verified |
-| 35 | Saltmarsh | SALT/REEDED/BOG | working | working | working |
-| 36 | Evaporite | SALT/RIPPLED/TUFA/DESERT | working | working | working |
-| 37 | Rime | FROSTBOUND/DRIPSTONE | open | open | open |
-| 38 | Iceberg | FROSTBOUND/CORAL | open | open | open |
-| 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | open | open | open |
-| 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | open | open | open |
+| 35 | Saltmarsh | SALT/REEDED/BOG | verified | verified | verified |
+| 36 | Evaporite | SALT/RIPPLED/TUFA/DESERT | verified | verified | verified |
+| 37 | Rime | FROSTBOUND/DRIPSTONE | working | working | working |
+| 38 | Iceberg | FROSTBOUND/CORAL | working | working | working |
+| 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | working | working | working |
+| 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | working | working | working |
 | 41 | Sunstone | AMBER/MICA | open | open | open |
 | 42 | Copal | AMBER/HONEYCOMB | open | open | open |
 | 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | open | open | open |
@@ -113,3 +113,5 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 55 Meteorite · `86d6af2` field 20/20 including Caldera. [Sizes](geode-photos/meteorite.jpg) · [Assisted bridge](geode-photos/meteorite-faulted-aim.jpg) · [Cinder bed](geode-photos/meteorite-cinder.jpg). The corrected client run with the new fixed-sequence lookup passed all three sizes, five hammer strikes to Cinder at full condition each. Seven singles and the cooled and uncooled rim routes passed in server checks. Ordinary stars look crowded. No player verdict.
 - 33 Brine · `cf3919e`. [Sizes](geode-photos/brine.jpg) · [Assisted brush](geode-photos/brine-riverbed-aim.jpg). All three opened in three full-condition Survival clicks. Both the wide and thin end routes passed after reload. Big shows the terraces most clearly. Massive benefits from the overhead view. No player verdict.
 - 34 Halite · `cf3919e`. [Sizes](geode-photos/halite.jpg) · [Overhead](geode-photos/halite-crown.jpg) · [Worked](geode-photos/halite-worked.jpg). The side brush matched all three previews. The original overhead server ray struck the room ceiling on Massive, now fixed. Field 20/20 with the next two beds, including the exact shale seam checks. The hopper shapes are clearer from above than at eye height. No player verdict.
+- 35 Saltmarsh · `4a76a22`, field 20/20. [Sizes](geode-photos/saltmarsh.jpg) · [Assisted outlet](geode-photos/saltmarsh-bog-aim.jpg). All three sizes opened in eight Survival clicks. The leaf stripe points to the outlet, but the bank looks boxy on Massive. No player verdict.
+- 36 Evaporite · `4a76a22`, field 20/20. [Sizes](geode-photos/evaporite.jpg) · [Assisted crest](geode-photos/evaporite-rippled-aim.jpg) · [Pore](geode-photos/evaporite-tufa-aim.jpg). Five clicks on each size, one wear per use, full condition. Big shows off the salt flowers better than the high walls on Massive. No player verdict.
