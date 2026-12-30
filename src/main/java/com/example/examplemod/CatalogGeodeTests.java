@@ -193,6 +193,12 @@ final class CatalogGeodeTests {
       }
       check(soft && hard, "no drill contrast");
     }
+    if (regional == Deposit.WOODED) {
+      check(v.pullReady() && v.braided() && PhysicalGeodeRoute.next(v,0,false) == null, "bypassed braid");
+      be.place(save(be.packed(),v));
+      check(be.loosenBraid() && !be.volume().braided() && !be.loosenBraid(), "helper release");
+      v = be.volume();
+    }
     be = pack(be, v, 0);
     v = be.volume();
     for (int count = 1; v.layerActive(); count++) {

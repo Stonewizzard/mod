@@ -11,7 +11,7 @@ import java.util.List;
 final class OutcropFormation extends StratifiedFormation {
   private static final java.util.Map<Deposit, OutcropFormation[]> BEDS = new java.util.EnumMap<>(Deposit.class);
   static {
-    for (var deposit : List.of(Deposit.PLAIN, Deposit.ERODED, Deposit.DESERT))
+    for (var deposit : List.of(Deposit.PLAIN, Deposit.ERODED, Deposit.DESERT, Deposit.WOODED))
       BEDS.put(deposit,new OutcropFormation[]{new OutcropFormation(deposit,1),
           new OutcropFormation(deposit,2),new OutcropFormation(deposit,3)});
   }
@@ -36,12 +36,30 @@ final class OutcropFormation extends StratifiedFormation {
   private final BitSet dense = new BitSet();
 
   private OutcropFormation(Deposit deposit, int span) {
-    super(GeodeShell.regional(deposit).name().toLowerCase(java.util.Locale.ROOT),span,deposit,List.of());
+    super(GeodeShell.regional(deposit).name().toLowerCase(java.util.Locale.ROOT),span,deposit,List.of(),
+        deposit == Deposit.WOODED ? new Stage[]{
+            new Stage(MOSSY,Tool.BRUSH,1,"Brush a bright root to reveal the braid"),
+            new Stage(MOSSY,Tool.NONE,1,"Use a brush or empty hand to call a nearby Rootsnout")
+        } : new Stage[0]);
     for (int x = 0; x < grid.width(); x++)
       for (int z = 0; z < grid.width(); z++) {
         double u = (x+.5)/span-8, v = (z+.5)/span-8;
         double a = Math.abs(u), b = Math.abs(v);
         if (a+b > 12.9) continue;
+        if (deposit == Deposit.WOODED) {
+          int h = 5*span+3;
+          if (span == 2) h += (int) Math.max(0, 8 - Math.hypot(u+3,v+1)*1.6);
+          if (span == 3) h += (int) Math.max(0, 18 - Math.hypot(a-4,v-2)*4);
+          for (int y = 0; y < h; y++) {
+            if (y%6 == 5 || a >= 5 || b >= 5) dense.set(grid.at(x,y,z));
+            put(x,y,z,0,false,y%6 == 5 ? 0x512d31 : y%3 == 0 ? 0xc27045 : 0x8f4835);
+          }
+          boolean strand = Math.abs(u-1.5*Math.sin(v)) < 1 || Math.abs(v-1.5*Math.sin(u)) < 1;
+          for (int y = h; y <= h + span; y++)
+            put(x,y,z,2,true,strand ? 0xe7af58 : y == h+span ? 0x6b953a : 0x496335);
+          if (a < 1.6 || Math.abs(v + 2*Math.sin(u)) < 1)
+            for (int k = 0; k < span; k++) put(x,h+span+1+k,z,1,true,0xcded6d);
+        }
         if (deposit == Deposit.ERODED) {
           boolean lane = RegionalCover.lane(x/span,z/span);
           double r = Math.hypot(a-4.8,b-4.8);
@@ -82,7 +100,25 @@ final class OutcropFormation extends StratifiedFormation {
           }
         }
       }
+    if (deposit == Deposit.WOODED)
+      for (int x = 6*span; x < 10*span; x++)
+        for (int z = 0; z < span; z++)
+          for (int y = 3*span; y < 5*span+2; y++) {
+            int i = grid.at(x,y,z);
+            // The north fringe is pulled away with the roots.
+            if (rock.get(i) && group(i) == 0) {
+              group[i] = 1;
+              parts[1].set(i);
+              keys.set(i);
+              tint[i] = 0xcde464;
+            }
+          }
     checkKeys();
+  }
+
+  @Override Stroke preview(int stage, BitSet removed, int i, net.minecraft.core.Direction face, Tool tool) {
+    if (deposit == Deposit.WOODED && stage == 2) return new Stroke(new BitSet(),0);
+    return super.preview(stage,removed,i,face,tool);
   }
 
   boolean compacted(int i) { return dense.get(i); }

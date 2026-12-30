@@ -154,7 +154,7 @@ public final class LargeGeodeTests extends GameTestInstance {
     var be = SpecimenBlock.study(level, other);
     check(h, be != null && be.volume().braided() && be.span() == 2, "Big Mossy placement");
     check(h, ItemStack.matches(level.getBlockState(other).getCloneItemStack(other, level, false, creative),
-        new ItemStack(ExampleMod.SPECIMEN_ITEM.get())), "A version 1 specimen keeps its original pick behavior");
+        shell), "Mossy pick restores the fresh template");
     var saved = be.packed();
     creative.setItemInHand(MAIN_HAND, saved);
     creative.setShiftKeyDown(true);

@@ -297,10 +297,11 @@ public final class SpecimenVolume {
     crust = Crust.BADLANDS;
     deposit = study.layout.bed.deposit;
     pose = Pose.FLAT;
-    hardened = braided = false;
+    hardened = false;
     this.removed = removed;
     damage = 100 - study.condition();
     int stage = study.layout.bed.stage(removed);
+    braided = deposit == Deposit.WOODED && study.layout.bed instanceof OutcropFormation && stage > 0;
     active = stage == 0 ? -1 : stage;
     sequence = -1;
   }
@@ -499,6 +500,7 @@ public final class SpecimenVolume {
 
   /** Leave a four-by-three mouth opening on the north face. */
   public boolean pullReady() {
+    if (physical != null) return braided && active == 2;
     if (layerActive() || !braided || hardened) return false;
     for (int x = 6; x <= 9; x++)
       for (int y = 8; y <= 10; y++)
@@ -514,6 +516,29 @@ public final class SpecimenVolume {
    * Stop each row at the protective dust, even when the find is close to the surface. */
   SpecimenVolume loosen(Direction side) {
     if (!pullReady()) return this;
+    if (physical != null) {
+      var pulled = (BitSet) removed.clone();
+      var bed = physical.layout.bed;
+      pulled.or(bed.parts[2]);
+      var open = new SpecimenVolume(physical, pulled);
+      for (int u = 0; u < width(); u++)
+        for (int y = 0; y < height(); y++) {
+          int reach = 7 - (Math.abs(u - width()/2) + Math.abs(y - 8)) / 2;
+          if (reach <= 0) continue;
+          int i = switch (side) {
+            case EAST -> at(width()-1,y,u);
+            case WEST -> at(0,y,u);
+            case SOUTH -> at(u,y,width()-1);
+            default -> at(u,y,0);
+          };
+          while (i >= 0 && open.material(i) == Material.AIR) i = adjacent(i, side.getOpposite());
+          while (reach-- > 0 && open.material(i) == Material.ROCK) {
+            pulled.set(i);
+            i = adjacent(i,side.getOpposite());
+          }
+        }
+      return new SpecimenVolume(physical,pulled);
+    }
     var next = (BitSet) removed.clone();
     for (int i = 0; i < CELLS; i++) {
       if (material(i) == Material.ROOT || material(i) == Material.BRAID) next.set(i);
