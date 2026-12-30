@@ -33,7 +33,10 @@ abstract class SkyFormation extends StratifiedFormation {
     private static final Eclipse[] BEDS = {new Eclipse(1), new Eclipse(2), new Eclipse(3)};
     static Eclipse size(int span) { return BEDS[span - 1]; }
 
-    private Eclipse(int span) {
+    static final Eclipse FIRST = new Eclipse(3, true);
+    private Eclipse(int span) { this(span, false); }
+
+    private Eclipse(int span, boolean first) {
       super("eclipse", span, Deposit.VOID, List.of(STARFALL), stars());
       for (int x = 0; x < grid.width(); x++)
         for (int z = 0; z < grid.width(); z++) {
@@ -43,9 +46,15 @@ abstract class SkyFormation extends StratifiedFormation {
           int h = 5 * span + 3;
           if (r > 5.1 && r < 7.3)
             h += span == 1 ? 2 : span == 2 ? (int) (8 + v) : (int) (5 + 18 * Math.max(0, v / 7));
+          if (span == 3 && !first) {
+            // Two thin horns on a broken annulus frame the center from ground level.
+            double peak = Math.max(0, 1 - Math.abs(r-6.25)*.52 - Math.abs(v-2.7)*.17);
+            h = 18 + (int) (peak * (u < 0 ? 20 : 26));
+            if (v < 0 && Math.abs(u) < 2.8) h -= 9;
+          }
           for (int y = 0; y < h; y++) {
             int i = grid.at(x,y,z);
-            put(x,y,z,0,false,island(i) ? y % 4 == 3 ? 0x66fbf8 : 0x318caa
+            put(x,y,z,0,false,island(i) ? y == h-1 ? 0x64e4df : y % 4 == 3 ? 0x437ba5 : 0x263763
                 : y == h - 1 && r > 5 ? 0x9e6eda : y % 5 == 1 ? 0x453163 : 0x15152e);
           }
         }
