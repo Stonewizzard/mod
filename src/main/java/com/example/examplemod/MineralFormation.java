@@ -165,11 +165,14 @@ final class MineralFormation extends StratifiedFormation {
           boolean mouth = a > 5 && b < 2;
           int height = lip + (r < 2 ? 1 : r < 5 ? 3*span : 2*span);
           if (span == 2 && v > 3) height += 2;
-          if (span == 3 && b > 3 && a < 4) height += 3;
+          if (span == 3 && v > 3 && a < 4) height += 3;
+          boolean throat = v < -1.5 && a < 1.6 - v*.38;
+          if (throat) height = Math.max(h+1,lip+(int)((v+1.5)*span));
+          if (span == 3 && v < -3 && !throat) height -= (int)(span*(a-2));
           for (int y = h; y < height; y++) {
             int g = r < 2 && y >= lip ? 1 : mouth && y >= lip ? u < 0 ? 2 : 3 : 4;
             boolean key = g == 1 ? y == height-1 : mouth && a > 7 && y >= lip-1;
-            put(x,y,z,g,key,key ? 0xffd04f : y == height-1 ? 0xde5033 : y%4 == 0 ? 0x722c34 : 0x96382c);
+            put(x,y,z,g,key,key ? 0xffd04f : throat && (y==height-1 || a<.9) ? 0xff9634 : y == height-1 ? 0xde5033 : y%4 == 0 ? 0x722c34 : 0x96382c);
           }
         }
         if (d == Deposit.MICA) {
