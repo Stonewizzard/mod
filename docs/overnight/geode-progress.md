@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **15 of 65 entries complete, 43 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **20 of 65 entries complete, 58 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 40. **Current work** — Recheck 40, 42 and 44. Cinder under test. Lightning in development.
+**Next ID** — 44. **Current work** — Revised Sundew, lightning and sky beds under test.
 
 ## Fixed sequences
 
@@ -21,23 +21,23 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 37 | Rime | FROSTBOUND/DRIPSTONE | verified | verified | verified |
 | 38 | Iceberg | FROSTBOUND/CORAL | verified | verified | verified |
 | 39 | Snowfield | FROSTBOUND/SANDSTONE/PLAIN | verified | verified | verified |
-| 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | working | working | working |
+| 40 | Permafrost | FROSTBOUND/MOSSY/BOG/PETRIFIED | verified | verified | verified |
 | 41 | Sunstone | AMBER/MICA | verified | verified | verified |
-| 42 | Copal | AMBER/HONEYCOMB | working | working | working |
+| 42 | Copal | AMBER/HONEYCOMB | verified | verified | verified |
 | 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | verified | verified | verified |
 | 44 | Sundew | AMBER/CORAL/REEDED/BOG | working | working | working |
-| 45 | Obsidian | CINDER/MIRROR | working | working | working |
-| 46 | Scoria | CINDER/TUFA | working | working | working |
-| 47 | Kiln | CINDER/HARDENED/BASALT | working | working | working |
+| 45 | Obsidian | CINDER/MIRROR | verified | verified | verified |
+| 46 | Scoria | CINDER/TUFA | verified | verified | verified |
+| 47 | Kiln | CINDER/HARDENED/BASALT | verified | verified | verified |
 | 48 | Caldera | CINDER/BASALT/FAULTED/ERODED | verified | verified | verified |
 | 49 | Thunderhead | FULGURITE/LODESTONE | working | working | working |
 | 50 | Stormglass | FULGURITE/DESERT | working | working | working |
-| 51 | Aftershock | FULGURITE/SPIRED/FAULTED | open | open | open |
-| 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | open | open | open |
+| 51 | Aftershock | FULGURITE/SPIRED/FAULTED | working | working | working |
+| 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | working | working | working |
 | 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
-| 54 | Eclipse | STARFALL/VOID | open | open | open |
+| 54 | Eclipse | STARFALL/VOID | working | working | working |
 | 55 | Meteorite | STARFALL/FAULTED/CINDER | verified | verified | verified |
-| 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | open | open | open |
+| 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | working | working | working |
 | 57 | Morel | MYCELIAL/REEDED | open | open | open |
 | 58 | Truffle | MYCELIAL/BOG | open | open | open |
 | 59 | Lichen | MYCELIAL/MOSSY/SHALE | open | open | open |
@@ -124,3 +124,9 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 42 Copal · `29496a1`. [Initial sizes](geode-photos/copal.jpg) · [Honeycomb](geode-photos/copal-honeycomb.jpg). Two native brushes per size, six paired releases on server. Taller sizes too similar. Retest the high center. No player verdict.
 - 43 Rosin · `29496a1`, field 20/20. [Sizes](geode-photos/rosin.jpg) · [Assisted caps](geode-photos/rosin-mycelial-aim.jpg). Six brushes per size at full condition. Split trunk communicates end grain well. Tiny caps look like crosses. No player verdict.
 - 44 Sundew · `29496a1`. [Initial sizes](geode-photos/sundew.jpg) · [Assisted fork](geode-photos/sundew-reeded-aim.jpg) · [Outlet](geode-photos/sundew-bog-aim.jpg). Eight Survival strokes per size. Singles and pairs agree. Big and Massive need clearer separation. No player verdict.
+- 40 Permafrost · `21da263` in field run `e468c70`, 20/20. [Revised sizes](geode-photos/permafrost.jpg) · [Assisted drain](geode-photos/permafrost-bog-aim.jpg). Nine native strokes per size, full condition. The cleft now draws the eye down to the outlet. Ordinary gives less direction. No player verdict.
+- 44 Sundew · One low bank lost a fit in the stand-alone placement sample. Raised it on `e6c268d`. With normal side selection all 257 layouts per size fitted on Sundew, Thunderhead, regular Stormglass, Aftershock and Tempest. Most ordinary tips used the reserve search. Gameplay checks pending.
+- 42 Copal · `21da263` field 20/20 with `e468c70`. [Sizes](geode-photos/copal.jpg) · [Honeycomb](geode-photos/copal-honeycomb.jpg). Two native brushes per size at full condition. The central reservoir now stands out. Rear pockets need an elevated view. No player verdict.
+- 45 Obsidian · `e468c70`, field 20/20. [Sizes](geode-photos/obsidian.jpg) · [Overhead](geode-photos/obsidian-crown.jpg) · [One rim](geode-photos/obsidian-worked.jpg). Both assisted hammer strikes passed on each size. Server checked opposite faces. The four peaks overlap at eye level. No player verdict.
+- 46 Scoria · `e468c70`, field 20/20. [Sizes](geode-photos/scoria.jpg) · [One rim](geode-photos/scoria-worked.jpg) · [Open](geode-photos/scoria-opened.jpg). Six native hits passed and crossing channels spared the sand on server. Strong vent silhouettes, conspicuous pore grid. No player verdict.
+- 47 Kiln · `e468c70`, field 20/20. [Sizes](geode-photos/kiln.jpg) · [Assisted paired hit](geode-photos/kiln-hardened-aim.jpg) · [Basalt](geode-photos/kiln-basalt.jpg). Four native strikes per size to expose basalt, each collar independently locked until drilled. Big obscures the seam from the floor. No player verdict.
