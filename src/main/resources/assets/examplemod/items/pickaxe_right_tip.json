@@ -1,6 +1,34 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "examplemod:item/pickaxe_right_tip"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "examplemod:ice_shard",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ice_shard"
+        }
+      },
+      {
+        "when": "examplemod:chisel_tusk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/chisel_tusk"
+        }
+      },
+      {
+        "when": "examplemod:jasper_chisel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/jasper_chisel"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "examplemod:item/pickaxe_right_tip"
+    }
   }
 }

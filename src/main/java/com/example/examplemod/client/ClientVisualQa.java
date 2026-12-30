@@ -446,12 +446,15 @@ public final class ClientVisualQa {
                             if(action.equals("anvil_view")){if(close)player.connection.teleport(anvilPosition.getX()+.5,anvilPosition.getY(),anvilPosition.getZ()-2.5,0,17);else player.connection.teleport(anvilPosition.getX()-1.5,anvilPosition.getY(),anvilPosition.getZ()-2.5,-34,16);}
                             });
                         }
-                        case "fitting_fixture","fitting_hand","fitting_aim"->{
+                        case "fitting_fixture","fitting_hand","fitting_aim","fitting_gallery"->{
                             var action=command.get("action").getAsString();
+                            if(action.equals("fitting_gallery"))FittingVisualQa.watchHand();
                             var server=minecraft.getSingleplayerServer();
                             var uuid=minecraft.player.getUUID();
                             var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;
-                            server.execute(()->FittingVisualQa.command(server.getPlayerList().getPlayer(uuid),action,slot));
+                            var finish=command.has("finish")?command.get("finish").getAsString():"";
+                            boolean cave=command.has("cave")&&command.get("cave").getAsBoolean();
+                            server.execute(()->FittingVisualQa.command(server.getPlayerList().getPlayer(uuid),action,slot,finish,cave));
                         }
                         case "smithing_fixture","smithing_aim","smithing_overview","smithing_storage_aim"->{
                             var server=minecraft.getSingleplayerServer();var uuid=minecraft.player.getUUID();var action=command.get("action").getAsString();var slot=command.has("slot")?com.example.examplemod.AnvilSlot.byId(command.get("slot").getAsString()):com.example.examplemod.AnvilSlot.CENTER;

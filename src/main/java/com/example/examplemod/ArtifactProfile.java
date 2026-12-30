@@ -37,8 +37,15 @@ public record ArtifactProfile(long seed,int rarity,Matrix matrix,Find find) {
     }
     public static boolean sealed(ItemStack stack){return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty(KEY).getIntOr("Version",0)==1;}
     public void write(ItemStack stack){
+        // Every brush stroke saves this profile. Keep the exact previous seal, including
+        // pre-finish profiles, when the player resumes after a catalog update.
+        if (sealed(stack) && equals(read(stack))) return;
         var root=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();var tag=new CompoundTag();
-        tag.putInt("Version",1);tag.putLong("Seed",seed);tag.putInt("Rarity",rarity);tag.putInt("Matrix",matrix.ordinal());tag.putInt("Find",find.ordinal());root.put(KEY,tag);
+        tag.putInt("Version",1);tag.putLong("Seed",seed);tag.putInt("Rarity",rarity);tag.putInt("Matrix",matrix.ordinal());tag.putInt("Find",find.ordinal());
+        // The physical study has its own independently validated seal.
+        if (CreativePickaxeParts.FINDS.contains(find) && !stack.is(ExampleMod.SPECIMEN_ITEM.get()))
+            tag.putString(PickaxeFinishes.FIELD, PickaxeFinishes.choose(find, seed));
+        root.put(KEY,tag);
         stack.set(DataComponents.CUSTOM_DATA,CustomData.of(root));
     }
     /** Existing progressed studies retain their original footprint and score. */

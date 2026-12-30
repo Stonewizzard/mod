@@ -38,6 +38,7 @@ public final class PickaxeModifierTests {
         @Override protected MutableComponent typeDescription(){return Component.literal("Score-scaled pickaxe effects, rarity pools and random Creative acquisition");}
         @Override public void run(GameTestHelper h){
             var p=h.makeMockServerPlayerInLevel();var pos=h.absolutePos(new BlockPos(3,1,3));p.snapTo(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5);
+            PickaxeFinishTests.run(h,p);
             verifyPools(h);verifyCreative(h,p);verifyScaling(h,p,pos);verifyLoot(h,p,pos);verifyMagnet(h,p);
             System.out.println("PICKAXE_MODIFIERS_CHECK: PASS: all six rarity pools, independent per-part quality, native mining/drop hooks, fractional Fortune/Silk, smelting/XP, durability/reach, owned mined-item attraction, fresh Creative packets and stable saved rolls");h.succeed();
         }

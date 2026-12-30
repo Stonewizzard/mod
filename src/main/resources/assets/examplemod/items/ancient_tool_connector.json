@@ -1,6 +1,27 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "examplemod:item/ancient_tool_connector"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "examplemod:pinned_clevis",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/pinned_clevis"
+        }
+      },
+      {
+        "when": "examplemod:split_collet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/split_collet"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "examplemod:item/ancient_tool_connector"
+    }
   }
 }

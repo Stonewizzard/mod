@@ -36,6 +36,7 @@ public final class ArtifactQuality {
         var record=assemblyRecord(pattern,pieces);
         var root=new CompoundTag();root.put(ASSEMBLY,record);result.set(DataComponents.CUSTOM_DATA,CustomData.of(root));
         result.set(DataComponents.LORE,new ItemLore(List.of(Component.literal("Assembly score: "+formatted(record.getDoubleOr("Score",0))+"/100").withStyle(net.minecraft.ChatFormatting.GRAY))));
+        if (pattern == ReconstructionPattern.PICKAXE) PickaxeFinishes.assemble(result, record);
         PickaxeModifiers.applyToAssembly(result);
         return result;
     }

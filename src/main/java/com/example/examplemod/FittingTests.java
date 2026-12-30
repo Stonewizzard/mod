@@ -123,7 +123,7 @@ public final class FittingTests extends GameTestInstance {
     var records = tool.get(DataComponents.CUSTOM_DATA).copyTag()
         .getCompoundOrEmpty(ArtifactQuality.ASSEMBLY).getCompoundOrEmpty("Parts");
     var ids = ReconstructionPattern.PICKAXE.parts;
-    check(h, records.getCompoundOrEmpty(ids.get(0)).getStringOr("NativeFinish", "").equals("examplemod:bronze")
+    check(h, records.getCompoundOrEmpty(ids.get(0)).getStringOr("NativeFinish", "").equals(PickaxeFinishes.of(tip))
             && records.getCompoundOrEmpty(ids.get(1)).getStringOr("NativeFinish", "").equals("examplemod:forged_iron")
             && PickaxeTooltips.tool(tool).stream().anyMatch(line -> line.getString().contains("96%")),
         "Assembly preserves the original tip quality and distinguishes forged from native finish");

@@ -400,7 +400,7 @@ public final class SpecimenTests extends GameTestInstance {
             && record.getStringOr("Pose", "").equals(pose.name())
             && record.getStringOr("Crust", "").equals(crust.name())
             && record.getStringOr("ShapeId", "").equals("examplemod:pickaxe_left_tip")
-            && record.getStringOr("NativeFinish", "").equals("examplemod:bronze")
+            && record.getStringOr("NativeFinish", "").equals(SpecimenTip.sealedFinish(sample))
             && !rolls.isEmpty() && ArtifactModifiers.read(result).equals(
                 rolls.stream().map(roll -> roll.withQuality(.96)).toList())
             && ComponentWork.offers(sample).equals(ComponentWork.offers(result)),

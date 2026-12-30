@@ -17,6 +17,11 @@ final class CreativeVisualQa {
         return id.getNamespace().equals(ExampleMod.MODID) ? stack.getHoverName().getString() : "";
     }
 
+    private static String finish(ItemStack stack) {
+        var data = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+        return data == null || data.getString(0) == null ? "" : data.getString(0);
+    }
+
     static void observe(CreativeModeInventoryScreen screen, JsonObject state) {
         var page = screen.getCurrentPage();
         var tabs = new JsonObject();
@@ -50,5 +55,9 @@ final class CreativeVisualQa {
         var hotbar = new JsonArray();
         for (int i = 45; i < 54; i++) hotbar.add(label(menu.getSlot(i).getItem()));
         state.add("creativeHotbar", hotbar);
+        var art = new JsonArray();
+        for (int i = 45; i < 54; i++) art.add(finish(menu.getSlot(i).getItem()));
+        state.add("creativeFinishes", art);
+        state.addProperty("creativeCursorArt", finish(menu.getCarried()));
     }
 }

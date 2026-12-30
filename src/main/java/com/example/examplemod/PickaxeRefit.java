@@ -133,6 +133,7 @@ public final class PickaxeRefit {
     for (int i : PATTERN.slots) flags.set(i, pieces.get(i).is(ForgedFittings.item(i)));
     result.set(DataComponents.CUSTOM_MODEL_DATA,
         new CustomModelData(model.floats(), List.copyOf(flags), model.strings(), model.colors()));
+    PickaxeFinishes.assemble(result, record);
     PickaxeModifiers.applyToAssembly(result);
     return result;
   }
