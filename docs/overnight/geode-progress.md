@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **3 of 65 entries complete, 7 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **4 of 65 entries complete, 10 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 60. **Current work** — Fairyring. Field 20/20. Native gallery rerun pending.
+**Next ID** — 48. **Current work** — Caldera and Meteorite.
 
 ## Fixed sequences
 
@@ -29,19 +29,19 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 45 | Obsidian | CINDER/MIRROR | open | open | open |
 | 46 | Scoria | CINDER/TUFA | open | open | open |
 | 47 | Kiln | CINDER/HARDENED/BASALT | open | open | open |
-| 48 | Caldera | CINDER/BASALT/FAULTED/ERODED | open | open | open |
+| 48 | Caldera | CINDER/BASALT/FAULTED/ERODED | working | working | working |
 | 49 | Thunderhead | FULGURITE/LODESTONE | open | open | open |
 | 50 | Stormglass | FULGURITE/DESERT | open | open | open |
 | 51 | Aftershock | FULGURITE/SPIRED/FAULTED | open | open | open |
 | 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | open | open | open |
 | 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
 | 54 | Eclipse | STARFALL/VOID | open | open | open |
-| 55 | Meteorite | STARFALL/FAULTED/CINDER | open | open | open |
+| 55 | Meteorite | STARFALL/FAULTED/CINDER | working | working | working |
 | 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | open | open | open |
 | 57 | Morel | MYCELIAL/REEDED | open | open | open |
 | 58 | Truffle | MYCELIAL/BOG | open | open | open |
 | 59 | Lichen | MYCELIAL/MOSSY/SHALE | open | open | open |
-| 60 | Fairyring | MYCELIAL/HONEYCOMB/AMBER/ORBIT | working | working | working |
+| 60 | Fairyring | MYCELIAL/HONEYCOMB/AMBER/ORBIT | verified | verified | verified |
 | 61 | Atoll | CORAL/SALT | open | open | open |
 | 62 | Lagoon | CORAL/RIVERBED | open | open | open |
 | 63 | Nacre | CORAL/MICA/MIRROR | open | open | open |
@@ -107,3 +107,4 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 29 Dec 2026 · 60 Fairyring started from draft `6fcb6d17`. The existing sheet takes four spore pulls, six pockets and two resin bands. Try a nine-stroke route with three linked inlets and keep all twelve singles. No new player verdict. The new computer has no Minecraft cache and the NeoForge and Mojang downloads returned HTTP 403. Use the repository's real client and gameplay checks for native evidence. Preserve the references above.
 - 60 Fairyring · Isolated Java opening check with game types stubbed. Each size had 82 reachable states, 276 transitions and 9–12 brushes. All 4,096 whole-group masks per size matched the reachable states. No unsupported pieces in those states. Native Minecraft photos and field checks pending. Try the mint inlet at the front of each gold track before clearing its far pocket.
 - 29 Dec 2026 · 60 Fairyring on the prepared computer, from `4e104995`. The first field pass failed on an ordinary north ray. Starting side rays 0.8 blocks outside the footprint kept them within the test room. All 20 field tests then passed, including linked and reverse routes, reload, four-way Orbit and local side strikes, and two claim orders. The first gallery produced black frames. Discard those for visual review. The extended fixture compares the entire cumulative mask with each client preview.
+- 60 Fairyring · `60d0ef1` gallery on Minecraft 26.3. [Sizes](geode-photos/fairyring.jpg) · [Assisted inlet](geode-photos/fairyring-honeycomb-aim.jpg) · [Orbit](geode-photos/fairyring-opened.jpg). 27/27 Survival brush uses matched the full cumulative preview with one wear each. All three at 100% on opening. Assisted aim including overhead flight. The nine-brush route reads best on Big. Massive hides the mint ends behind the front ledge. Field 20/20 on the same game code. Claims and reverse order use server fixtures, not a blind player trial. No player verdict. On this computer use the prepared env.sh and Xvfb with MIT-SHM disabled for real captures.
