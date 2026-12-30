@@ -206,13 +206,13 @@ final class RegionalVisualQa {
       case "regional_star_reset" -> {
         current = origin.west(2);
         player.level().removeBlock(current, false);
-        player.getInventory().setItem(2, GeodeShell.unopened(SpecimenVolume.Deposit.STARFALL));
+        player.getInventory().setItem(2, RegionalStudies.sample(player.level().getRandom().nextLong(), SpecimenVolume.Deposit.STARFALL));
         player.inventoryMenu.broadcastChanges();
       }
       case "regional_brood_reset" -> {
         current = origin;
         player.level().removeBlock(current, false);
-        player.getInventory().setItem(1, GeodeShell.unopened(SpecimenVolume.Deposit.BROOD));
+        player.getInventory().setItem(1, RegionalStudies.sample(player.level().getRandom().nextLong(), SpecimenVolume.Deposit.BROOD));
         player.inventoryMenu.broadcastChanges();
       }
       case "regional_rosin" -> {
