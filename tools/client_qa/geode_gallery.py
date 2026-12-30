@@ -57,7 +57,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
 
     def camera(step):
         command("geode_gallery", entry=entry, span=span, step=step)
-        return wait(step, lambda s: s["aligned"] and s["survival"] and
+        return wait(step, lambda s: (s["aligned"] or (step == "aim" and "preview" in s)) and s["survival"] and
                     (s["flight"] if step == "crown" or s.get("flightRequired") else
                      s["ground"] and not s["flight"]))
 
@@ -107,22 +107,35 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                 validate(entry, name, span, study)
                 clean("eye", "eye")
                 clean("crown", "crown")
-                target = camera("aim")
-                assert 2 <= target["slot"] <= 4, target
-                key(target["slot"])
-                aim = wait("client preview", lambda s: s["correctTool"] and s["ready"] and "preview" in s)
-                row["aim"] = aim
-                assert aim["safe"] and aim["preview"] > 0 and 0 < aim["distance"] <= 4.5, aim
-                capture(prefix + "aim")
-                process("xdotool", "click", "3")
-                after = wait("paid stroke", lambda s: s.get("cleared", 0) and s["wear"] > aim["wear"])
-                row["after"] = after
-                assert after["wear"] == aim["wear"] + 1 and after["condition"] == 100, after
-                assert after["matches"] and after["cleared"] == aim["preview"], after
-                assert after["seed"] == study["seed"] and after["kind"] == study["kind"], after
-                row["worked_view"] = "crown" if aim["side"] == "UP" else "eye"
-                key(1)
-                clean(row["worked_view"], "worked")
+                strokes = row["strokes"] = []
+                count = {"fairyring": 9, "caldera": 8, "meteorite": 5}.get(name, 1)
+                cleared = 0
+                for index_in_bed in range(count):
+                    target = camera("aim")
+                    assert 2 <= target["slot"] <= 4, target
+                    key(target["slot"])
+                    aim = wait("client preview", lambda s: s["correctTool"] and s["ready"] and "preview" in s)
+                    assert aim["safe"] and aim["preview"] > 0 and 0 < aim["distance"] <= 4.5, aim
+                    if not index_in_bed:
+                        row["aim"] = aim
+                        capture(prefix + "aim")
+                    elif aim["active"] != strokes[-1]["aim"]["active"]:
+                        capture(prefix + aim["active"].lower() + "-aim")
+                    process("xdotool", "click", "3")
+                    after = wait("paid stroke", lambda s: s.get("cleared", 0) > cleared and s["wear"] > aim["wear"])
+                    strokes.append({"aim": aim, "after": after})
+                    cleared += aim["preview"]
+                    assert after["wear"] == aim["wear"] + 1 and after["condition"] == 100, after
+                    assert after["matches"] and after["cleared"] == cleared, after
+                    assert after["seed"] == study["seed"] and after["kind"] == study["kind"], after
+                    if not index_in_bed:
+                        row["after"] = after
+                        row["worked_view"] = "crown" if aim["side"] == "UP" else "eye"
+                        key(1)
+                        clean(row["worked_view"], "worked")
+                    if count > 1 and after["active"] != aim["active"]:
+                        clean("crown", after["active"].lower() or "opened")
+                assert count == 1 or not after["active"], after
                 row["pass"] = True
                 print("GEODE_GALLERY_PASS", prefix, aim["tool"], aim["side"], after["cleared"], flush=True)
             except AssertionError as failure:

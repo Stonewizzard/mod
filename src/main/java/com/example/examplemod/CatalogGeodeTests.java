@@ -189,12 +189,20 @@ final class CatalogGeodeTests {
     int i = action.cell();
     var d = action.side();
     var target = Vec3.atLowerCornerOf(origin).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
-    var eye = target.add(3.1 * d.getStepX(), 3.1 * d.getStepY(), 3.1 * d.getStepZ());
+    // Keep horizontal rays inside the GameTest walls, even on the one-block bed.
+    double distance = switch (d) {
+      case NORTH -> target.z - origin.getZ() + .8;
+      case WEST -> target.x - origin.getX() + .8;
+      case SOUTH -> origin.getZ() + span - target.z + .8;
+      case EAST -> origin.getX() + span - target.x + .8;
+      default -> 3.1;
+    };
+    var eye = target.add(distance * d.getStepX(), distance * d.getStepY(), distance * d.getStepZ());
     player.snapTo(eye.x, eye.y - player.getEyeHeight(), eye.z);
     var hit = h.getLevel().clip(new ClipContext(player.getEyePosition(), target,
         ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     check(be.target(hit) == i && hit.getDirection() == d && player.getEyePosition()
-        .distanceTo(hit.getLocation()) <= player.blockInteractionRange(), "ray failed " + action);
+        .distanceTo(hit.getLocation()) <= player.blockInteractionRange(), "ray failed " + action + " hit " + hit.getBlockPos().subtract(origin) + " " + hit.getDirection() + " cell " + be.target(hit));
     return hit;
   }
 

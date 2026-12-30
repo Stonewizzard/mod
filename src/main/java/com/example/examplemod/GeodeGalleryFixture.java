@@ -25,7 +25,7 @@ public final class GeodeGalleryFixture {
   private GeodeGalleryFixture() {}
 
   private record View(long id, Vec3 eye, Vec3 target, boolean flying, PhysicalGeodeRoute route,
-                      BitSet preview, String error) {}
+                      BitSet preview, BitSet expected, String error) {}
   private static volatile View view;
   private static BlockPos at;
   private static ItemStack template;
@@ -58,7 +58,7 @@ public final class GeodeGalleryFixture {
     var eye = origin.add(.28 * n, height, -.92 * n);
     boolean flying = false;
     PhysicalGeodeRoute aim = null;
-    BitSet preview = null;
+    BitSet preview = null, expected = null;
     if (step.equals("floor")) {
       eye = origin.add(.5, height, -1.8);
       center = origin.add(.5, 0, .5);
@@ -68,18 +68,29 @@ public final class GeodeGalleryFixture {
     } else if (step.equals("aim")) {
       var study = SpecimenBlock.study(player.level(), at);
       if (study == null || study.volume().physical == null) {
-        view = new View(id, eye, center, false, null, null, "No live physical study");
+        view = new View(id, eye, center, false, null, null, null, "No live physical study");
         return;
       }
       var v = study.volume();
-      aim = fromFloor(player, study, eye);
+      // Prefer a live linked release. The top-down camera makes the paired preview readable.
+      if (v.physical.layout.bed instanceof StratifiedFormation bed && v.layerActive()) {
+        for (int i = bed.junctions.nextSetBit(0); i >= 0; i = bed.junctions.nextSetBit(i + 1)) {
+          if (!v.visibleFrom(i, Direction.UP)) continue;
+          var tool = PhysicalGeodeRoute.reefTool(v, i, Direction.UP);
+          if (tool == Tool.NONE) continue;
+          aim = new PhysicalGeodeRoute(i, Direction.UP, tool);
+          flying = true;
+          break;
+        }
+      }
+      if (aim == null) aim = fromFloor(player, study, eye);
       if (aim == null) {
         // An axis-aligned approach can reach a high contact hidden from the north.
         aim = PhysicalGeodeRoute.next(v, 0, false);
         flying = true;
       }
       if (aim == null) {
-        view = new View(id, eye, center, false, null, null, "No assisted opening contact");
+        view = new View(id, eye, center, false, null, null, null, "No assisted opening contact");
         return;
       }
       center = faceCenter(aim.cell(), aim.side());
@@ -88,6 +99,8 @@ public final class GeodeGalleryFixture {
         eye = center.add(4.1 * d.getStepX(), 4.1 * d.getStepY(), 4.1 * d.getStepZ());
       }
       preview = v.preview(aim.cell(), aim.side(), aim.tool()).cells();
+      expected = BitSet.valueOf(v.cuts());
+      expected.or(preview);
     } else if (!step.equals("eye")) throw new IllegalArgumentException(step);
     player.getAbilities().mayfly = player.getAbilities().flying = flying;
     player.onUpdateAbilities();
@@ -96,7 +109,7 @@ public final class GeodeGalleryFixture {
     player.connection.teleport(eye.x, eye.y - height, eye.z,
         (float) Math.toDegrees(Math.atan2(-ray.x, ray.z)),
         (float) -Math.toDegrees(Math.atan2(ray.y, Math.hypot(ray.x, ray.z))));
-    view = new View(id, eye, center, flying, aim, preview, "");
+    view = new View(id, eye, center, flying, aim, preview, expected, "");
   }
 
   private static Vec3 faceCenter(int i, Direction d) {
@@ -130,7 +143,7 @@ public final class GeodeGalleryFixture {
     s.addProperty("id", camera.id());
     s.addProperty("error", camera.error());
     s.addProperty("aligned", player.getEyePosition().distanceToSqr(camera.eye()) < .0001
-        && player.getLookAngle().dot(camera.target().subtract(camera.eye()).normalize()) > .99999);
+        && player.getLookAngle().normalize().dot(camera.target().subtract(camera.eye()).normalize()) > .99999);
     s.addProperty("flight", player.getAbilities().flying);
     s.addProperty("ground", player.onGround());
     s.addProperty("survival", !player.isCreative() && !player.isSpectator());
@@ -174,7 +187,7 @@ public final class GeodeGalleryFixture {
     s.addProperty("ready", !player.getCooldowns().isOnCooldown(held));
     s.addProperty("cell", route.cell());
     s.addProperty("side", route.side().name());
-    s.addProperty("matches", BitSet.valueOf(v.cuts()).equals(camera.preview()));
+    s.addProperty("matches", BitSet.valueOf(v.cuts()).equals(camera.expected()));
     if (result instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
         && be.target(hit) == route.cell() && hit.getDirection() == route.side()) {
       var stroke = v.preview(route.cell(), route.side(), route.tool());

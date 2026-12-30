@@ -6,7 +6,7 @@ IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has thre
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 60. **Current work** — Fairyring. The native client and field checks are pending.
+**Next ID** — 60. **Current work** — Fairyring. Field 20/20. Native gallery rerun pending.
 
 ## Fixed sequences
 
@@ -106,3 +106,4 @@ These need explicit handling for their rewards or generator. Preserve their exis
 
 - 29 Dec 2026 · 60 Fairyring started from draft `6fcb6d17`. The existing sheet takes four spore pulls, six pockets and two resin bands. Try a nine-stroke route with three linked inlets and keep all twelve singles. No new player verdict. The new computer has no Minecraft cache and the NeoForge and Mojang downloads returned HTTP 403. Use the repository's real client and gameplay checks for native evidence. Preserve the references above.
 - 60 Fairyring · Isolated Java opening check with game types stubbed. Each size had 82 reachable states, 276 transitions and 9–12 brushes. All 4,096 whole-group masks per size matched the reachable states. No unsupported pieces in those states. Native Minecraft photos and field checks pending. Try the mint inlet at the front of each gold track before clearing its far pocket.
+- 29 Dec 2026 · 60 Fairyring on the prepared computer, from `4e104995`. The first field pass failed on an ordinary north ray. Starting side rays 0.8 blocks outside the footprint kept them within the test room. All 20 field tests then passed, including linked and reverse routes, reload, four-way Orbit and local side strikes, and two claim orders. The first gallery produced black frames. Discard those for visual review. The extended fixture compares the entire cumulative mask with each client preview.
