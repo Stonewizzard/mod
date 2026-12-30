@@ -40,22 +40,21 @@ abstract class PhysicalFormation {
 
   static PhysicalFormation of(String kind, int span) {
     return switch (kind) {
-      case "caldera" -> CalderaFormation.size(span);
-      case "meteorite" -> MeteoriteFormation.size(span);
-      case "fairyring" -> FairyringFormation.size(span);
       case "reef" -> ReefFormation.size(span);
       case "moonstone" -> MoonstoneFormation.size(span);
       case "stormglass" -> span == 1 ? StormglassFormation.TALL : null;
-      default -> null;
+      default -> {
+        var named = LayeredGeode.namedBed(kind);
+        yield named == null ? null : named.bed(span);
+      }
     };
   }
 
   static PhysicalFormation fromSeal(CompoundTag origin, int span) {
     var data = origin.getCompoundOrEmpty(SpecimenBlockEntity.KEY);
     String recipe = data.getStringOr("Layers", "") + "/" + data.getStringOr("Deposit", "");
-    if (LayeredGeode.CALDERA.recipe.equals(recipe)) return CalderaFormation.size(span);
-    if (LayeredGeode.METEORITE.recipe.equals(recipe)) return MeteoriteFormation.size(span);
-    if (LayeredGeode.FAIRYRING.recipe.equals(recipe)) return FairyringFormation.size(span);
+    var named = LayeredGeode.sculpted(recipe);
+    if (named != null) return named.bed(span);
     if (LayeredGeode.REEF.recipe.equals(recipe)) return ReefFormation.size(span);
     if (LayeredGeode.MOONSTONE.recipe.equals(recipe)) return MoonstoneFormation.size(span);
     if (span == 1 && GeodeItem.tall(origin)) return StormglassFormation.TALL;

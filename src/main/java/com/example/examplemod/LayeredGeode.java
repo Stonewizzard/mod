@@ -50,6 +50,30 @@ enum LayeredGeode {
     id = name().toLowerCase(Locale.ROOT) + "_geode";
   }
 
+  // One explicit opt-in list serves placement, v2 loading and Creative pick.
+  // A generated Layered template has no recipe until after the eligibility check.
+  private static final java.util.Map<LayeredGeode, java.util.function.IntFunction<PhysicalFormation>> BEDS =
+      java.util.Map.ofEntries(
+          java.util.Map.entry(BRINE, BrineFormation::size),
+          java.util.Map.entry(HALITE, HaliteFormation::size),
+          java.util.Map.entry(CALDERA, CalderaFormation::size),
+          java.util.Map.entry(METEORITE, MeteoriteFormation::size),
+          java.util.Map.entry(FAIRYRING, FairyringFormation::size));
+
+  static LayeredGeode sculpted(String recipe) {
+    for (var kind : BEDS.keySet()) if (kind.recipe.equals(recipe)) return kind;
+    return null;
+  }
+
+  static LayeredGeode namedBed(String name) {
+    for (var kind : BEDS.keySet()) if (kind.name().toLowerCase(Locale.ROOT).equals(name)) return kind;
+    return null;
+  }
+
+  PhysicalFormation bed(int span) {
+    return BEDS.get(this).apply(span);
+  }
+
   ItemStack template() {
     var stack = GeodeShell.unopenedLayered();
     var data = stack.get(DataComponents.CUSTOM_DATA).copyTag();

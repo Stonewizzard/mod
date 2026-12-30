@@ -139,8 +139,8 @@ public enum GeodeShell {
     String recipe = data.getStringOr("examplemod:layers", "");
     return !data.contains(ArtifactProfile.KEY) && !data.contains(SpecimenBlockEntity.KEY)
         && LAYERED.name().equals(data.getStringOr(UNOPENED, ""))
-        && (LayeredGeode.CALDERA.recipe.equals(recipe) || LayeredGeode.METEORITE.recipe.equals(recipe)
-            || LayeredGeode.FAIRYRING.recipe.equals(recipe) || LayeredGeode.REEF.recipe.equals(recipe) || LayeredGeode.MOONSTONE.recipe.equals(recipe)
+        && (LayeredGeode.sculpted(recipe) != null
+            || LayeredGeode.REEF.recipe.equals(recipe) || LayeredGeode.MOONSTONE.recipe.equals(recipe)
             || GeodeItem.tall(data));
   }
 

@@ -83,6 +83,16 @@ final class CatalogGeodeTests {
       faults(initial, packed, true);
       faults(initial, packed, false);
     }
+    if (kind == LayeredGeode.BRINE) {
+      for (boolean fast : new boolean[]{false, true}) {
+        var bars = group(initial, 1, Tool.BRUSH, false, 0);
+        for (int g = 2; g <= 5; g += fast ? 2 : 1) {
+          bars = group(bars, g, Tool.BRUSH, fast, fast ? g + 1 : 0);
+          if (g == 2) bars = SpecimenBlockEntity.read(save(packed, bars));
+        }
+        check(!bars.layerActive(), "river still capped");
+      }
+    }
     var first = PhysicalGeodeRoute.next(initial, 0, false);
     check(first != null, "no opening contact");
     var v = strike(be, initial, first);
@@ -91,6 +101,19 @@ final class CatalogGeodeTests {
     for (int count = 1; v.layerActive(); count++) {
       check(count < 128, "unbounded opening");
       v = step(v, PhysicalGeodeRoute.next(v, 0, false));
+    }
+    if (kind == LayeredGeode.HALITE) {
+      boolean split = false;
+      for (int i = 0; i < v.limit() && !split; i++) {
+        if (!v.visibleFrom(i, UP) || v.material(i) != Material.ROCK || (y(i) + x(i) / 3) % 3 != 0) continue;
+        var strike = v.preview(i, UP, Tool.HAMMER);
+        int plane = y(i) + x(i) / 3;
+        for (int j = 0; j < v.limit(); j++)
+          check(strike.cells().get(j) == (v.material(j) == Material.ROCK && y(j) + x(j) / 3 == plane),
+              "shale seam crossed layers");
+        split = strike.cells().cardinality() > 1;
+      }
+      check(split, "no reachable shale seam");
     }
     var opened = save(be.packed(), v);
     // Both orders use exactly the same seals, transforms, opened bed and initial condition.
@@ -197,13 +220,14 @@ final class CatalogGeodeTests {
     int i = action.cell();
     var d = action.side();
     var target = Vec3.atLowerCornerOf(origin).add((x(i) + .5) / SIZE, (y(i) + .5) / SIZE, (z(i) + .5) / SIZE);
-    // Keep horizontal rays inside the GameTest walls, even on the one-block bed.
+    // Keep the ray origin inside the GameTest walls, even on the one-block bed.
     double distance = switch (d) {
       case NORTH -> target.z - origin.getZ() + .8;
       case WEST -> target.x - origin.getX() + .8;
       case SOUTH -> origin.getZ() + span - target.z + .8;
       case EAST -> origin.getX() + span - target.x + .8;
-      default -> 3.1;
+      case UP -> origin.getY() + span - target.y + .8;
+      case DOWN -> throw new IllegalArgumentException("No underside approach");
     };
     var eye = target.add(distance * d.getStepX(), distance * d.getStepY(), distance * d.getStepZ());
     player.snapTo(eye.x, eye.y - player.getEyeHeight(), eye.z);
@@ -270,7 +294,7 @@ final class CatalogGeodeTests {
 
   private void faults(SpecimenVolume initial, ItemStack item, boolean pairs) {
     var v = initial;
-    var bed = (FaultBasin) v.physical.layout.bed;
+    var bed = (StratifiedFormation) v.physical.layout.bed;
     boolean impact = kind == LayeredGeode.METEORITE;
     int first = impact ? 4 : 7;
     for (int g = 1; g < first; g++) {
@@ -308,7 +332,7 @@ final class CatalogGeodeTests {
   }
 
   private SpecimenVolume group(SpecimenVolume v, int g, Tool tool, boolean link, int also) {
-    var bed = (FaultBasin) v.physical.layout.bed;
+    var bed = (StratifiedFormation) v.physical.layout.bed;
     var expected = (BitSet) bed.parts[g].clone();
     if (also != 0) expected.or(bed.parts[also]);
     for (int i = bed.parts[g].nextSetBit(0); i >= 0; i = bed.parts[g].nextSetBit(i + 1)) {
