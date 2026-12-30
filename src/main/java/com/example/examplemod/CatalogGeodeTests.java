@@ -123,6 +123,13 @@ final class CatalogGeodeTests {
             "fork damaged the drain");
       }
     }
+    if (kind == LayeredGeode.LICHEN) {
+      var single = initial;
+      for (int g = 1; g <= 4; g++) single = group(single, g, Tool.BRUSH, false, 0);
+      var pairs = group(group(single, 5, Tool.BRUSH, true, 6), 7, Tool.BRUSH, true, 8);
+      for (int g = 5; g <= 8; g++) single = group(single, g, Tool.BRUSH, false, 0);
+      check(java.util.Arrays.equals(single.cuts(), pairs.cuts()), "root pair crossed shale");
+    }
     if (kind == LayeredGeode.AFTERSHOCK) {
       var ribs = group(initial, 1, Tool.HAMMER, false, 0);
       var direct = group(ribs, 3, Tool.DRILL, true, 4);
@@ -208,7 +215,7 @@ final class CatalogGeodeTests {
       }
       check(straight && bent, "missing pole drill direction");
     }
-    if (kind == LayeredGeode.HALITE) {
+    if (kind == LayeredGeode.HALITE || kind == LayeredGeode.LICHEN) {
       boolean split = false;
       for (int i = 0; i < v.limit() && !split; i++) {
         if (!v.visibleFrom(i, UP) || v.material(i) != Material.ROCK || (y(i) + x(i) / 3) % 3 != 0) continue;

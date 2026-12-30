@@ -75,15 +75,6 @@ final class HaliteFormation extends StratifiedFormation {
 
   @Override
   Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-    int seam = y(i) + x(i) / 3;
-    if (tool != Tool.HAMMER || seam % 3 != 0 || v.material(i) != Material.ROCK)
-      return v.ordinary(i, face, tool);
-    var cuts = new BitSet();
-    for (int x = 0; x < grid.width(); x++)
-      for (int z = 0; z < grid.width(); z++) {
-        int j = grid.at(x, seam - x / 3, z);
-        if (v.material(j) == Material.ROCK) cuts.set(j);
-      }
-    return new Stroke(cuts, 0);
+    return shaleStrike(v, i, face, tool);
   }
 }
