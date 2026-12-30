@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **26 of 65 entries complete, 76 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **30 of 65 entries complete, 88 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 54. **Current work** — Revised Eclipse, grove and coral galleries. Regional clay beds in development.
+**Next ID** — 61. **Current work** — Recheck all three fan shapes and the first six regional entries.
 
 ## Fixed sequences
 
@@ -35,12 +35,12 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 51 | Aftershock | FULGURITE/SPIRED/FAULTED | verified | verified | verified |
 | 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | verified | verified | verified |
 | 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
-| 54 | Eclipse | STARFALL/VOID | working | working | working |
+| 54 | Eclipse | STARFALL/VOID | verified | verified | verified |
 | 55 | Meteorite | STARFALL/FAULTED/CINDER | verified | verified | verified |
 | 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | verified | verified | verified |
-| 57 | Morel | MYCELIAL/REEDED | working | working | working |
-| 58 | Truffle | MYCELIAL/BOG | working | working | working |
-| 59 | Lichen | MYCELIAL/MOSSY/SHALE | working | working | working |
+| 57 | Morel | MYCELIAL/REEDED | verified | verified | verified |
+| 58 | Truffle | MYCELIAL/BOG | verified | verified | verified |
+| 59 | Lichen | MYCELIAL/MOSSY/SHALE | verified | verified | verified |
 | 60 | Fairyring | MYCELIAL/HONEYCOMB/AMBER/ORBIT | verified | verified | verified |
 | 61 | Atoll | CORAL/SALT | working | working | working |
 | 62 | Lagoon | CORAL/RIVERBED | working | working | working |
@@ -55,10 +55,10 @@ The first four have different display and deposit names. Keep the original puzzl
 |---|---|---|---|---|---|
 | 03 | Banded | PLAIN | working | working | working |
 | 04 | Spired | ERODED | working | working | working |
-| 05 | Rippled | DESERT | open | open | open |
-| 06 | Mossy | WOODED | open | open | open |
-| 07 | Salt | SALT | open | open | open |
-| 08 | Shale | SHALE | open | open | open |
+| 05 | Rippled | DESERT | working | working | working |
+| 06 | Mossy | WOODED | working | working | working |
+| 07 | Salt | SALT | working | working | working |
+| 08 | Shale | SHALE | working | working | working |
 | 09 | Mica | MICA | open | open | open |
 | 10 | Faulted | FAULTED | open | open | open |
 | 11 | Frostbound | FROSTBOUND | open | open | open |
@@ -137,3 +137,9 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 52 Tempest · `101ae0d` field 20/20. [Sizes](geode-photos/tempest.jpg) · [Bank](geode-photos/tempest-riverbed-aim.jpg) · [Pipes](geode-photos/tempest-whispering-aim.jpg). Twelve assisted hits each, skips rejected. Strong wave on Massive. Small pipes crowded. Pitch logic reviewed without an audio audition. No player verdict.
 - 54 Eclipse · `06f1208` field 20/20. [Initial sizes](geode-photos/eclipse.jpg) · [After three hammer hits](geode-photos/eclipse-opened.jpg). Nine hits total. Checkerboard dominates and taller silhouettes look alike. Retest revised horns. No player verdict.
 - 56 Aurora · `06f1208` field 20/20. [Sizes](geode-photos/aurora.jpg) · [Poles](geode-photos/aurora-lodestone-aim.jpg) · [Vents](geode-photos/aurora-frostbound-aim.jpg). Thirteen assisted hits per size. Vertical vent miss free, lateral hits successful. Big shows its ribbons well, Massive hides a low star. No player verdict.
+- 54 Eclipse · `940d79a`, field 20/20. [Horns](geode-photos/eclipse.jpg) · [Islands](geode-photos/eclipse-opened.jpg). Three native strikes per size. Quieter sides, front star framed. Ordinary is still busy. No player verdict.
+- 57 Morel · `1ef91b8`, field 20/20. [Sizes](geode-photos/morel.jpg) · [Reeds](geode-photos/morel-opened.jpg). Four assisted brushes per size. Deep and local bores available. Big shows the stems best, one hidden on Massive. No player verdict.
+- 58 Truffle · `1ef91b8`, field 20/20. [Sizes](geode-photos/truffle.jpg) · [Outlet](geode-photos/truffle-bog-aim.jpg). Six native strokes per size. Widening path points to the outlet. Largest lobes resemble peaks. No player verdict.
+- 59 Lichen · `1ef91b8`, field 20/20. [Sizes](geode-photos/lichen.jpg) · [Junctions](geode-photos/lichen-mossy-aim.jpg) · [Shale](geode-photos/lichen-opened.jpg). Six assisted brushes per size. Eight singles and full tilted sheets verified. Mint junctions could stand out more. No player verdict.
+- 61 Atoll and 62 Lagoon · `a1b5152` native 3/3 each with two and four brushes. Server checked salt faces and both river routes. Detached ends on larger fans. Recheck both after fixing the shared branching rule. No player verdict.
+- 63 Nacre · `a1b5152`. Six assisted brush strokes per size and reflected drill checks passed. Both fans converge over the pearl. Recheck the branching rule. No player verdict.
