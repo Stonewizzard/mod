@@ -47,6 +47,14 @@ public final class ClientVisualQa {
                     commandId=id;
                     switch(command.get("action").getAsString()){
                         case "operator_items" -> minecraft.options.operatorItemsTab().set(command.get("enabled").getAsBoolean());
+                        case "lab_fixture","lab_panel","lab_key","lab_place","lab_detail","lab_rail","lab_overview","lab_brush","lab_pickup","lab_shade",
+                             "lab_scope","lab_mixed","lab_left","lab_right","lab_pair","lab_room","lab_take","lab_take_right",
+                             "lab_locator","lab_install","lab_switch","lab_sight","lab_angle","lab_cover","lab_uncover","lab_bench" -> {
+                            var action=command.get("action").getAsString();
+                            var server=minecraft.getSingleplayerServer();
+                            var uuid=minecraft.player.getUUID();
+                            server.execute(()->LabVisualQa.command(server.getPlayerList().getPlayer(uuid),action));
+                        }
                         case "survey_fixture","survey_top","survey_north","survey_east","survey_drill","survey_pickup","survey_overview","survey_shade"->{
                             var action=command.get("action").getAsString();
                             var server=minecraft.getSingleplayerServer();
@@ -572,6 +580,7 @@ public final class ClientVisualQa {
             SpecimenVisualQa.observe(minecraft,state);
             GeodeGalleryFixture.observe(minecraft.player, minecraft.hitResult, state);
             SurveyStandVisualQa.observe(minecraft,state);
+            LabVisualQa.observe(minecraft,state);
             if(ForgeRuneVisualQa.patternCore!=null&&minecraft.level!=null&&minecraft.player!=null){
                 var restored=minecraft.level.getBlockEntity(ForgeRuneVisualQa.patternCore);
                 state.addProperty("patternPlayerClear",minecraft.level.noCollision(minecraft.player,minecraft.player.getBoundingBox()));
