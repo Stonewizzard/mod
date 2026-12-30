@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **24 of 65 entries complete, 70 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **26 of 65 entries complete, 76 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 52. **Current work** — Tempest, Eclipse and Aurora photos. Grove and coral checks next.
+**Next ID** — 54. **Current work** — Revised Eclipse, grove and coral galleries. Regional clay beds in development.
 
 ## Fixed sequences
 
@@ -33,11 +33,11 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 49 | Thunderhead | FULGURITE/LODESTONE | verified | verified | verified |
 | 50 | Stormglass | FULGURITE/DESERT | verified | verified | verified |
 | 51 | Aftershock | FULGURITE/SPIRED/FAULTED | verified | verified | verified |
-| 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | working | working | working |
+| 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | verified | verified | verified |
 | 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
 | 54 | Eclipse | STARFALL/VOID | working | working | working |
 | 55 | Meteorite | STARFALL/FAULTED/CINDER | verified | verified | verified |
-| 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | working | working | working |
+| 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | verified | verified | verified |
 | 57 | Morel | MYCELIAL/REEDED | working | working | working |
 | 58 | Truffle | MYCELIAL/BOG | working | working | working |
 | 59 | Lichen | MYCELIAL/MOSSY/SHALE | working | working | working |
@@ -53,8 +53,8 @@ The first four have different display and deposit names. Keep the original puzzl
 
 | ID | Geode | Identity | Ordinary | Big | Massive |
 |---|---|---|---|---|---|
-| 03 | Banded | PLAIN | open | open | open |
-| 04 | Spired | ERODED | open | open | open |
+| 03 | Banded | PLAIN | working | working | working |
+| 04 | Spired | ERODED | working | working | working |
 | 05 | Rippled | DESERT | open | open | open |
 | 06 | Mossy | WOODED | open | open | open |
 | 07 | Salt | SALT | open | open | open |
@@ -134,3 +134,6 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 49 Thunderhead · `101ae0d`, field 20/20. [Sizes](geode-photos/thunderhead.jpg) · [Fork](geode-photos/thunderhead-crown.jpg) · [Worked](geode-photos/thunderhead-worked.jpg). Single assisted hit each. Bent top and straight end verified. Gold looks like a ridge head on. No player verdict.
 - 50 Stormglass · `101ae0d`, field 20/20. [Sizes](geode-photos/stormglass.jpg) · [Overhead](geode-photos/stormglass-crown.jpg) · [Worked](geode-photos/stormglass-worked.jpg). Single assisted hit each. Tall kept its marker and separate recovery test. Big shows the lean best. Gold blends with Massive sand. No player verdict.
 - 51 Aftershock · `101ae0d`, field 20/20. [Sizes](geode-photos/aftershock.jpg) · [Assisted crossing](geode-photos/aftershock-spired-aim.jpg) · [Faults](geode-photos/aftershock-faulted.jpg). One hammer and three drills per size. Four single drills exposed the same plate mask. The X needs a higher view on Massive. No player verdict.
+- 52 Tempest · `101ae0d` field 20/20. [Sizes](geode-photos/tempest.jpg) · [Bank](geode-photos/tempest-riverbed-aim.jpg) · [Pipes](geode-photos/tempest-whispering-aim.jpg). Twelve assisted hits each, skips rejected. Strong wave on Massive. Small pipes crowded. Pitch logic reviewed without an audio audition. No player verdict.
+- 54 Eclipse · `06f1208` field 20/20. [Initial sizes](geode-photos/eclipse.jpg) · [After three hammer hits](geode-photos/eclipse-opened.jpg). Nine hits total. Checkerboard dominates and taller silhouettes look alike. Retest revised horns. No player verdict.
+- 56 Aurora · `06f1208` field 20/20. [Sizes](geode-photos/aurora.jpg) · [Poles](geode-photos/aurora-lodestone-aim.jpg) · [Vents](geode-photos/aurora-frostbound-aim.jpg). Thirteen assisted hits per size. Vertical vent miss free, lateral hits successful. Big shows its ribbons well, Massive hides a low star. No player verdict.
