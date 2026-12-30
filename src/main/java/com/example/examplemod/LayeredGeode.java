@@ -75,6 +75,8 @@ enum LayeredGeode {
           java.util.Map.entry(AFTERSHOCK, LightningFormation.Aftershock::size),
           java.util.Map.entry(TEMPEST, LightningFormation.Tempest::size),
           java.util.Map.entry(METEORITE, MeteoriteFormation::size),
+          java.util.Map.entry(ECLIPSE, SkyFormation.Eclipse::size),
+          java.util.Map.entry(AURORA, SkyFormation.Aurora::size),
           java.util.Map.entry(FAIRYRING, FairyringFormation::size));
 
   static LayeredGeode sculpted(String recipe) {

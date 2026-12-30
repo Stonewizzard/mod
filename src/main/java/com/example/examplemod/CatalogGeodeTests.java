@@ -171,7 +171,22 @@ final class CatalogGeodeTests {
     for (int count = 1; v.layerActive(); count++) {
       check(count < 128, "unbounded opening");
       var next = PhysicalGeodeRoute.next(v, 0, false);
-      if (kind == LayeredGeode.SALTMARSH && count == 5 || kind == LayeredGeode.RIME && count == 4) {
+      if (kind == LayeredGeode.AURORA && count == 9) {
+        var bed = v.physical.layout.bed;
+        for (int i = bed.keys.nextSetBit(0); i >= 0; i = bed.keys.nextSetBit(i + 1)) {
+          if (bed.group(i) < 10 || !v.visibleFrom(i, UP)) continue;
+          var miss = new PhysicalGeodeRoute(i, UP, Tool.DRILL);
+          var drill = new ItemStack(ExampleMod.ARCHAEOLOGY_DRILL.get());
+          player.setItemInHand(MAIN_HAND, drill);
+          be.place(save(be.packed(), v));
+          int previous = be.strokes();
+          for (int t = 0; t < 20; t++) player.getCooldowns().tick();
+          be.interact(player, MAIN_HAND, aim(be, miss));
+          check(be.strokes() == previous && drill.getDamageValue() == 0, "top drill paid for side vent");
+          break;
+        }
+      }
+      if (kind == LayeredGeode.AURORA && count == 9 || kind == LayeredGeode.SALTMARSH && count == 5 || kind == LayeredGeode.RIME && count == 4) {
         check(next != null && next.side().getAxis() != Direction.Axis.Y, "expected lateral approach");
         for (int i = 0; i < v.limit(); i++)
           if (v.visibleFrom(i, UP))
