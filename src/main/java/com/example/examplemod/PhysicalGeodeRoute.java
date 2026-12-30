@@ -128,6 +128,10 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
           shortest = distance;
           Tool tool = v.material(surface) == Material.ROCK ? (v.brushTarget(surface, direction) ? Tool.BRUSH : Tool.DRILL)
               : chip && v.score(find) == 100 && v.material(surface) == Material.DUST ? Tool.HAMMER : Tool.BRUSH;
+          if (tool == Tool.DRILL && v.compacted(surface)) {
+            var blow = v.preview(surface, direction, Tool.HAMMER);
+            if (blow.changes() && blow.riskMask() == 0) tool = Tool.HAMMER;
+          }
           best = new PhysicalGeodeRoute(surface, direction, tool);
         }
       }
@@ -153,6 +157,8 @@ public record PhysicalGeodeRoute(int cell, Direction side, Tool tool) {
         for (int j = v.adjacent(start, d); j >= 0; j = v.adjacent(j, d))
           if (v.material(j) != Material.AIR) outer = j;
         if (v.material(outer) == Material.DRIFT) return new PhysicalGeodeRoute(outer, d, Tool.BRUSH);
+        if (v.compacted(outer) && v.preview(outer,d,Tool.HAMMER).riskMask() == 0)
+          return new PhysicalGeodeRoute(outer,d,Tool.HAMMER);
         if (v.material(outer) == Material.ROCK) return new PhysicalGeodeRoute(outer, d, v.brushTarget(outer, d) ? Tool.BRUSH : Tool.DRILL);
       }
     }

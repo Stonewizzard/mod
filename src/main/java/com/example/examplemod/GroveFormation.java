@@ -49,28 +49,12 @@ abstract class GroveFormation extends StratifiedFormation {
       checkKeys();
     }
 
-    private static boolean reed(int x, int z) {
-      return (x % 4 == 1 || x % 4 == 2) && (z % 4 == 1 || z % 4 == 2);
-    }
-
     @Override String hint(int stage) {
       return stage > 0 ? super.hint(stage) : "Drill a golden reed from above for a deep bore";
     }
 
     @Override Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-      if (tool != Tool.DRILL || face != Direction.UP || v.material(i) != Material.ROCK || !reed(x(i),z(i)))
-        return v.ordinary(i,face,tool);
-      var cut = new BitSet();
-      for (int x = x(i)/4*4; x < x(i)/4*4 + 4; x++)
-        for (int z = z(i)/4*4; z < z(i)/4*4 + 4; z++) {
-          int j = grid.at(x,y(i),z);
-          if (!v.visibleFrom(j,face)) continue;
-          while (v.material(j) == Material.ROCK) {
-            cut.set(j);
-            j = v.adjacent(j, Direction.DOWN);
-          }
-        }
-      return new Stroke(cut,0);
+      return reedStrike(v,i,face,tool);
     }
   }
 

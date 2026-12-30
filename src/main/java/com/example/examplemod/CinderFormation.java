@@ -87,22 +87,12 @@ abstract class CinderFormation extends StratifiedFormation {
       checkKeys();
     }
 
-    private static boolean pore(int i) {
-      return (x(i) % 5 / 2 == 1 ? 1 : 0) + (y(i) % 5 / 2 == 1 ? 1 : 0)
-          + (z(i) % 5 / 2 == 1 ? 1 : 0) >= 2;
-    }
-
     @Override String hint(int stage) {
       return stage > 0 ? super.hint(stage) : "Drill a dark pore for crossing channels";
     }
 
     @Override Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-      var cut = v.ordinary(i, face, tool);
-      int hub = v.adjacent(i, face.getOpposite());
-      if (tool == Tool.DRILL && v.material(i) == Material.ROCK && pore(i) && v.material(hub) == Material.ROCK)
-        for (var side : Direction.values())
-          for (int j = hub; v.material(j) == Material.ROCK; j = v.adjacent(j, side)) cut.cells().set(j);
-      return cut;
+      return poreStrike(v,i,face,tool);
     }
   }
 

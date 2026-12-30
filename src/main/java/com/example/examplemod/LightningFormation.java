@@ -74,21 +74,7 @@ abstract class LightningFormation extends StratifiedFormation {
     }
 
     @Override Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-      var cut = v.ordinary(i, face, tool);
-      if (tool != Tool.DRILL || face.getAxis() == Direction.Axis.X || v.material(i) != Material.ROCK) return cut;
-      var turn = x(i) < 8 * span ? Direction.WEST : Direction.EAST;
-      for (int a = -1; a <= 1; a++)
-        for (int b = -1; b <= 1; b++) {
-          int j = face.getAxis() == Direction.Axis.Y ? grid.at(x(i)+a,y(i),z(i)+b)
-              : grid.at(x(i)+a,y(i)+b,z(i));
-          if (j < 0 || !v.visibleFrom(j, face)) continue;
-          for (int n = 0; n < 2 && v.material(j) == Material.ROCK; n++) j = v.adjacent(j, face.getOpposite());
-          while (v.material(j) == Material.ROCK) {
-            cut.cells().set(j);
-            j = v.adjacent(j, turn);
-          }
-        }
-      return cut;
+      return poleStrike(v,i,face,tool);
     }
   }
 

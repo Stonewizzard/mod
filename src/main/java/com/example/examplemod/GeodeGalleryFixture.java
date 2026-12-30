@@ -83,6 +83,10 @@ public final class GeodeGalleryFixture {
           break;
         }
       }
+      if (aim == null && v.deposit() == SpecimenVolume.Deposit.ORBIT && !v.layerActive()) {
+        aim = PhysicalGeodeRoute.moonstone(v);
+        flying = aim != null;
+      }
       if (aim == null) aim = fromFloor(player, study, eye);
       if (aim == null) {
         // An axis-aligned approach can reach a high contact hidden from the north.

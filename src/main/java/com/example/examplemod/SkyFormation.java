@@ -66,25 +66,12 @@ abstract class SkyFormation extends StratifiedFormation {
 
     @Override boolean brushStone(int i) { return island(i); }
 
-    private static boolean island(int i) {
-      return (x(i) / 4 + y(i) / 4 + z(i) / 4) % 2 == 0;
-    }
-
     @Override String hint(int stage) {
       return stage > 0 ? super.hint(stage) : "Brush turquoise islands • Drill the dark gaps";
     }
 
     @Override Stroke excavate(SpecimenVolume v, int i, Direction face, Tool tool) {
-      if (v.material(i) != Material.ROCK || !island(i)) return v.ordinary(i,face,tool);
-      var cut = new BitSet();
-      if (tool == Tool.BRUSH)
-        for (int x = x(i) / 4 * 4; x < x(i) / 4 * 4 + 4; x++)
-          for (int y = y(i) / 4 * 4; y < y(i) / 4 * 4 + 4; y++)
-            for (int z = z(i) / 4 * 4; z < z(i) / 4 * 4 + 4; z++) {
-              int cell = grid.at(x,y,z);
-              if (v.material(cell) == Material.ROCK) cut.set(cell);
-            }
-      return new Stroke(cut,0);
+      return islandStrike(v,i,face,tool);
     }
   }
 

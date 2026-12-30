@@ -115,7 +115,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                          "eclipse": 3, "aurora": 13, "morel": 4, "truffle": 6, "lichen": 6,
                          "atoll": 2, "lagoon": 4, "nacre": 6, "mica": 4, "faulted": 2,
                          "frostbound": 4, "riverbed": 2, "amber": 2, "basalt": 8,
-                         "whispering": 3, "brood": 2}.get(name, 1)
+                         "whispering": 3, "brood": 2, "starfall": 3}.get(name, 1)
                 cleared = 0
                 for index_in_bed in range(count):
                     target = camera("aim")
@@ -142,7 +142,7 @@ def run(qa, process, chat, command, expect, capture, wait_for, *, in_game=False)
                         clean(row["worked_view"], "worked")
                     if count > 1 and after["active"] != aim["active"]:
                         clean("crown", after["active"].lower() or "opened")
-                assert count == 1 or after["active"] == {"meteorite": "CINDER", "copal": "HONEYCOMB", "kiln": "BASALT", "aftershock": "FAULTED", "amber": "AMBER", "brood": "BROOD"}.get(name, ""), after
+                assert count == 1 or after["active"] == {"meteorite": "CINDER", "copal": "HONEYCOMB", "kiln": "BASALT", "aftershock": "FAULTED", "amber": "AMBER", "brood": "BROOD", "starfall": "STARFALL"}.get(name, ""), after
                 row["pass"] = True
                 print("GEODE_GALLERY_PASS", prefix, aim["tool"], aim["side"], after["cleared"], flush=True)
             except AssertionError as failure:

@@ -322,7 +322,7 @@ final class CatalogGeodeTests {
       }
       check(split, "no reachable shale seam");
     }
-    if (kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE || kind == LayeredGeode.SCORIA) {
+    if (regional == Deposit.MIRROR || kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE || kind == LayeredGeode.SCORIA) {
       var face = Direction.NORTH;
       boolean extended = false;
       for (int i = 0; i < v.limit(); i++) {
@@ -330,7 +330,7 @@ final class CatalogGeodeTests {
         var expected = v.ordinary(i, face, Tool.DRILL).cells();
         var actual = v.preview(i, face, Tool.DRILL).cells();
         extended |= !actual.equals(expected);
-        if (kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE) {
+        if (regional == Deposit.MIRROR || kind == LayeredGeode.OBSIDIAN || kind == LayeredGeode.NACRE) {
           int far = v.at(x(i), y(i), v.width() - 1 - z(i));
           if (v.material(far) == Material.ROCK && v.visibleFrom(far, Direction.SOUTH))
             expected.or(v.ordinary(far, Direction.SOUTH, Tool.DRILL).cells());
@@ -341,6 +341,7 @@ final class CatalogGeodeTests {
       }
       check(extended, "missing lateral drill effect");
     }
+    if (regional == Deposit.ORBIT) orbit(v);
     var opened = save(be.packed(), v);
     // Both orders use exactly the same seals, transforms, opened bed and initial condition.
     for (int order = 0; order < initial.findCount(); order++) {
@@ -515,7 +516,7 @@ final class CatalogGeodeTests {
         saved = true;
       }
     }
-    throw h.assertionException(kind + " unbounded dig at " + span + " seed " + seed);
+    throw h.assertionException((regional == null ? kind : regional) + " remaining " + v.grains(n) + " unbounded dig at " + span + " seed " + seed);
   }
 
   private void faults(SpecimenVolume initial, ItemStack item, boolean pairs) {

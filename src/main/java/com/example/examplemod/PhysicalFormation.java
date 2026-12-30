@@ -253,4 +253,73 @@ abstract class PhysicalFormation {
         if (v.material(j) == Material.ROCK && (j == i || v.visibleFrom(j, face))) cut.set(j);
     return new Stroke(cut,0);
   }
+
+  static boolean island(int i) {
+    return (x(i) / 4 + y(i) / 4 + z(i) / 4) % 2 == 0;
+  }
+
+  final Stroke islandStrike(SpecimenVolume v, int i, Direction face, Tool tool) {
+    if (v.material(i) != Material.ROCK || !island(i)) return v.ordinary(i,face,tool);
+    var cut = new BitSet();
+    if (tool == Tool.BRUSH)
+      for (int x = x(i) / 4 * 4; x < x(i) / 4 * 4 + 4; x++)
+        for (int y = y(i) / 4 * 4; y < y(i) / 4 * 4 + 4; y++)
+          for (int z = z(i) / 4 * 4; z < z(i) / 4 * 4 + 4; z++) {
+            int cell = grid.at(x,y,z);
+            if (v.material(cell) == Material.ROCK) cut.set(cell);
+          }
+    return new Stroke(cut,0);
+  }
+
+  static boolean reed(int x, int z) {
+    return (x % 4 == 1 || x % 4 == 2) && (z % 4 == 1 || z % 4 == 2);
+  }
+
+  final Stroke reedStrike(SpecimenVolume v, int i, Direction face, Tool tool) {
+    if (tool != Tool.DRILL || face != Direction.UP || v.material(i) != Material.ROCK || !reed(x(i),z(i)))
+      return v.ordinary(i,face,tool);
+    var cut = new BitSet();
+    for (int x = x(i)/4*4; x < x(i)/4*4 + 4; x++)
+      for (int z = z(i)/4*4; z < z(i)/4*4 + 4; z++) {
+        int j = grid.at(x,y(i),z);
+        if (!v.visibleFrom(j,face)) continue;
+        while (v.material(j) == Material.ROCK) {
+          cut.set(j);
+          j = v.adjacent(j, Direction.DOWN);
+        }
+      }
+    return new Stroke(cut,0);
+  }
+
+  static boolean pore(int i) {
+    return (x(i) % 5 / 2 == 1 ? 1 : 0) + (y(i) % 5 / 2 == 1 ? 1 : 0)
+        + (z(i) % 5 / 2 == 1 ? 1 : 0) >= 2;
+  }
+
+  final Stroke poreStrike(SpecimenVolume v, int i, Direction face, Tool tool) {
+    var cut = v.ordinary(i, face, tool);
+    int hub = v.adjacent(i, face.getOpposite());
+    if (tool == Tool.DRILL && v.material(i) == Material.ROCK && pore(i) && v.material(hub) == Material.ROCK)
+      for (var side : Direction.values())
+        for (int j = hub; v.material(j) == Material.ROCK; j = v.adjacent(j, side)) cut.cells().set(j);
+    return cut;
+  }
+
+  final Stroke poleStrike(SpecimenVolume v, int i, Direction face, Tool tool) {
+    var cut = v.ordinary(i, face, tool);
+    if (tool != Tool.DRILL || face.getAxis() == Direction.Axis.X || v.material(i) != Material.ROCK) return cut;
+    var turn = x(i) < 8 * span ? Direction.WEST : Direction.EAST;
+    for (int a = -1; a <= 1; a++)
+      for (int b = -1; b <= 1; b++) {
+        int j = face.getAxis() == Direction.Axis.Y ? grid.at(x(i)+a,y(i),z(i)+b)
+            : grid.at(x(i)+a,y(i)+b,z(i));
+        if (j < 0 || !v.visibleFrom(j, face)) continue;
+        for (int n = 0; n < 2 && v.material(j) == Material.ROCK; n++) j = v.adjacent(j, face.getOpposite());
+        while (v.material(j) == Material.ROCK) {
+          cut.cells().set(j);
+          j = v.adjacent(j, turn);
+        }
+      }
+    return cut;
+  }
 }

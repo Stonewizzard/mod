@@ -12,7 +12,8 @@ final class MineralFormation extends StratifiedFormation {
   private static final java.util.Map<Deposit,MineralFormation[]> BEDS = new java.util.EnumMap<>(Deposit.class);
   static {
     for (var deposit : List.of(Deposit.MICA,Deposit.FAULTED,Deposit.FROSTBOUND,Deposit.RIVERBED,
-        Deposit.AMBER,Deposit.BASALT,Deposit.CINDER,Deposit.WHISPERING,Deposit.BROOD))
+        Deposit.AMBER,Deposit.BASALT,Deposit.CINDER,Deposit.WHISPERING,Deposit.BROOD,
+        Deposit.MIRROR,Deposit.ORBIT,Deposit.VOID,Deposit.STARFALL))
       BEDS.put(deposit,new MineralFormation[]{new MineralFormation(deposit,1),
           new MineralFormation(deposit,2),new MineralFormation(deposit,3)});
   }
@@ -32,6 +33,9 @@ final class MineralFormation extends StratifiedFormation {
     var mica = new Stage(MICA,Tool.BRUSH,1,"Brush the bright ring from the outside in");
     var bank = BrineFormation.bend();
     return switch (d) {
+      case MIRROR, ORBIT, VOID -> new Stage[0];
+      case STARFALL -> new Stage[]{new Stage(STARFALL,Tool.HAMMER,3,"Hammer the three linked stars"),
+          new Stage(STARFALL,Tool.NONE,1,"Orbit ray ready • Creative empty hand stands in")};
       case MICA -> new Stage[]{mica,mica,mica,mica};
       case FAULTED -> new Stage[]{new Stage(FAULTED,Tool.HAMMER,4,"Hammer a gold key or a glowing bridge")};
       case FROSTBOUND -> new Stage[]{new Stage(FROSTBOUND,Tool.DRILL,4,"Drill the four bubbles horizontally")};
@@ -57,6 +61,52 @@ final class MineralFormation extends StratifiedFormation {
         double a = Math.abs(u), b = Math.abs(v), r = Math.hypot(a,b);
         if (a+b > 12.8) continue;
         int h = 5*span+3;
+        if (d == Deposit.MIRROR) {
+          if (span > 1 && r > 7.9) continue;
+          double rim = Math.max(0,1-Math.abs(r-6)/2);
+          h += span == 1 ? (int)(4*rim) : span == 2 ? (int)(rim*(5+10*a/6))
+              : (int)(rim*(a > 2 ? 12 + 12*b/6 : 0));
+          for (int y = 0; y < h; y++) {
+            boolean glass = r < 4 || b >= 6 && a < 2 || a >= 6 && b < 2;
+            put(x,y,z,0,false,glass ? y%6 == 2 ? 0xb2ffff : 0x3895ad
+                : y == h-1 ? 0xe4cdff : y%6 == 2 ? 0x9958b8 : 0x423267);
+          }
+        }
+        if (d == Deposit.ORBIT) {
+          if (span > 1 && r > 7.9) continue;
+          boolean halo = r > 5.25 && r < 7.25;
+          if (r < 3) h += (int)((3-r)*span*1.6);
+          if (halo) h += span == 1 ? 2 : span == 2 ? (a < 1 || b < 1 ? 0 : 9)
+              : (int)(4+17*Math.pow(Math.cos(2*Math.atan2(u,v)),2));
+          for (int y = 0; y < h; y++)
+            put(x,y,z,0,false,y == h-1 && r < 2 ? 0x87ffef : halo && y == h-1 ? 0xf5baff
+                : y%6 == 0 ? 0xb064cd : halo ? 0x79359d : 0x332451);
+        }
+        if (d == Deposit.VOID) {
+          int dx = x/4, dz = z/4;
+          int lift = span == 1 ? (dx+dz)%2 : span == 2 ? Math.abs(dx-dz)/2 :
+              Math.min(6,Math.max(0,Math.abs(dx-5)+Math.abs(dz-5)-3));
+          h += 4*lift;
+          for (int y = 0; y < h; y++) {
+            int i = grid.at(x,y,z);
+            put(x,y,z,0,false,island(i) ? y%4 == 3 ? 0xadffdc : 0x579a99
+                : y%4 == 3 ? 0x67467b : 0x271e42);
+          }
+        }
+        if (d == Deposit.STARFALL) {
+          if (span > 1 && r > 7.9) continue;
+          rock(x,z,h,0x242240,0x413d75);
+          double north = Math.hypot(u,v+4), south = Math.hypot(a-4,v-3);
+          int g = north < south ? 1 : u < 0 ? 2 : 3;
+          double delta = g == 1 ? a : Math.abs(a-4), along = g == 1 ? Math.abs(v+4) : Math.abs(v-3);
+          int roof = h + span + (int)(span==1 ? r*.3 : span==2 ? Math.max(0,6-v) : Math.max(0,(r-3)*3));
+          boolean line = Math.abs(a-(v+4)*4/7)<.45 && v<3 || Math.abs(v-3)<.45 && a<4;
+          for (int y = h; y < roof; y++)
+            put(x,y,z,4,true,y == roof-1 && line ? 0x66beff : y%4 == 0 ? 0x704598 : 0x41346d);
+          if (delta+along < 2.6 && Math.min(delta,along)<.88)
+            for (int k = 0; k < span + (int)(span*Math.max(0,2-delta-along)); k++)
+              put(x,roof+k,z,g,true,k < span ? 0xffb349 : 0xfffbaa);
+        }
         if (d == Deposit.AMBER) {
           if (span > 1 && r > 7.8) continue;
           rock(x,z,h,0x7a3635,0x9d4931);
@@ -230,16 +280,38 @@ final class MineralFormation extends StratifiedFormation {
   }
 
   @Override float phase(SpecimenVolume v,int i,int stage) {
+    if (deposit == Deposit.ORBIT) return orbitPhase(v,i);
     if (deposit == Deposit.WHISPERING && stage > 0)
       for (int g = 1; g < group(i); g++)
         if (v.material(parts[g].nextSetBit(0)) != Material.AIR) return -1;
     return super.phase(v,i,stage);
   }
 
+  @Override boolean brushStone(int i) { return deposit == Deposit.VOID && island(i); }
+
+  @Override String hint(int stage) {
+    return switch (deposit) {
+      case MIRROR -> "Drill opposite exposed faces together";
+      case ORBIT -> "Hammer the top for echoes • Side blows stay local";
+      case VOID -> "Brush mint islands • Drill the dark gaps";
+      default -> super.hint(stage);
+    };
+  }
+
+  @Override Stroke excavate(SpecimenVolume v,int i,Direction face,Tool tool) {
+    return switch (deposit) {
+      case MIRROR -> mirrorStrike(v,i,face,tool);
+      case ORBIT -> orbitStrike(v,i,face,tool);
+      case VOID -> islandStrike(v,i,face,tool);
+      default -> v.ordinary(i,face,tool);
+    };
+  }
+
   boolean ready(SpecimenVolume v) {
     if (!v.layerActive()) return false;
     var removed = BitSet.valueOf(v.cuts());
     return switch (deposit) {
+      case STARFALL -> gone(removed,1) && gone(removed,2) && gone(removed,3);
       case AMBER -> gone(removed,1) && gone(removed,2);
       case BROOD -> gone(removed,1) && (gone(removed,2) || gone(removed,3));
       default -> false;
