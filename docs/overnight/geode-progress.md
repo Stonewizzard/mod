@@ -1,12 +1,12 @@
 # Geode progress · 65 Creative entries
 
-IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **20 of 65 entries complete, 58 of 193 size cases complete**.
+IDs are one-based Creative positions at `6fcb6d17`. Each ordinary entry has three sizes. Tall has its own single footprint. The verified count is **24 of 65 entries complete, 70 of 193 size cases complete**.
 
 **Suggested route** — 60 Fairyring → 48 Caldera → 55 Meteorite. Finish the other open fixed sequences in table order, then 03–31, 01–02 and 32. Skip completed entries. If blocked by an unresolved mechanic, log it and take the next independent entry. Revisit blocked rows before claiming completion.
 
 Use **open**, **working**, **blocked** or **verified** for each size. Verified requires in-game evidence and gameplay checks. A player decision is recorded separately. After each entry append the tested commit, test results, photo location, honest assessment and any player response in the log below. Update the next ID so the following chat can resume.
 
-**Next ID** — 44. **Current work** — Revised Sundew, lightning and sky beds under test.
+**Next ID** — 52. **Current work** — Tempest, Eclipse and Aurora photos. Grove and coral checks next.
 
 ## Fixed sequences
 
@@ -25,26 +25,26 @@ The last word in the layer sequence is the deposit. See `LayeredGeode.java` for 
 | 41 | Sunstone | AMBER/MICA | verified | verified | verified |
 | 42 | Copal | AMBER/HONEYCOMB | verified | verified | verified |
 | 43 | Rosin | AMBER/MYCELIAL/PETRIFIED | verified | verified | verified |
-| 44 | Sundew | AMBER/CORAL/REEDED/BOG | working | working | working |
+| 44 | Sundew | AMBER/CORAL/REEDED/BOG | verified | verified | verified |
 | 45 | Obsidian | CINDER/MIRROR | verified | verified | verified |
 | 46 | Scoria | CINDER/TUFA | verified | verified | verified |
 | 47 | Kiln | CINDER/HARDENED/BASALT | verified | verified | verified |
 | 48 | Caldera | CINDER/BASALT/FAULTED/ERODED | verified | verified | verified |
-| 49 | Thunderhead | FULGURITE/LODESTONE | working | working | working |
-| 50 | Stormglass | FULGURITE/DESERT | working | working | working |
-| 51 | Aftershock | FULGURITE/SPIRED/FAULTED | working | working | working |
+| 49 | Thunderhead | FULGURITE/LODESTONE | verified | verified | verified |
+| 50 | Stormglass | FULGURITE/DESERT | verified | verified | verified |
+| 51 | Aftershock | FULGURITE/SPIRED/FAULTED | verified | verified | verified |
 | 52 | Tempest | FULGURITE/FROSTBOUND/RIVERBED/WHISPERING | working | working | working |
 | 53 | Moonstone | STARFALL/ORBIT | verified | verified | verified |
 | 54 | Eclipse | STARFALL/VOID | working | working | working |
 | 55 | Meteorite | STARFALL/FAULTED/CINDER | verified | verified | verified |
 | 56 | Aurora | STARFALL/MICA/LODESTONE/FROSTBOUND | working | working | working |
-| 57 | Morel | MYCELIAL/REEDED | open | open | open |
-| 58 | Truffle | MYCELIAL/BOG | open | open | open |
-| 59 | Lichen | MYCELIAL/MOSSY/SHALE | open | open | open |
+| 57 | Morel | MYCELIAL/REEDED | working | working | working |
+| 58 | Truffle | MYCELIAL/BOG | working | working | working |
+| 59 | Lichen | MYCELIAL/MOSSY/SHALE | working | working | working |
 | 60 | Fairyring | MYCELIAL/HONEYCOMB/AMBER/ORBIT | verified | verified | verified |
-| 61 | Atoll | CORAL/SALT | open | open | open |
-| 62 | Lagoon | CORAL/RIVERBED | open | open | open |
-| 63 | Nacre | CORAL/MICA/MIRROR | open | open | open |
+| 61 | Atoll | CORAL/SALT | working | working | working |
+| 62 | Lagoon | CORAL/RIVERBED | working | working | working |
+| 63 | Nacre | CORAL/MICA/MIRROR | working | working | working |
 | 64 | Reef | CORAL/SALT/DRIPSTONE/BASALT | verified | verified | verified |
 
 ## Regional deposits
@@ -130,3 +130,7 @@ These need explicit handling for their rewards or generator. Preserve their exis
 - 45 Obsidian · `e468c70`, field 20/20. [Sizes](geode-photos/obsidian.jpg) · [Overhead](geode-photos/obsidian-crown.jpg) · [One rim](geode-photos/obsidian-worked.jpg). Both assisted hammer strikes passed on each size. Server checked opposite faces. The four peaks overlap at eye level. No player verdict.
 - 46 Scoria · `e468c70`, field 20/20. [Sizes](geode-photos/scoria.jpg) · [One rim](geode-photos/scoria-worked.jpg) · [Open](geode-photos/scoria-opened.jpg). Six native hits passed and crossing channels spared the sand on server. Strong vent silhouettes, conspicuous pore grid. No player verdict.
 - 47 Kiln · `e468c70`, field 20/20. [Sizes](geode-photos/kiln.jpg) · [Assisted paired hit](geode-photos/kiln-hardened-aim.jpg) · [Basalt](geode-photos/kiln-basalt.jpg). Four native strikes per size to expose basalt, each collar independently locked until drilled. Big obscures the seam from the floor. No player verdict.
+- 44 Sundew · `e6c268d` with field run `06f1208`, 20/20. [Sizes](geode-photos/sundew.jpg) · [Assisted drill](geode-photos/sundew-reeded-aim.jpg) · [Outlet](geode-photos/sundew-bog-aim.jpg). Eight native hits each, clear height change. Lower fork and drain compete for attention. No player verdict.
+- 49 Thunderhead · `101ae0d`, field 20/20. [Sizes](geode-photos/thunderhead.jpg) · [Fork](geode-photos/thunderhead-crown.jpg) · [Worked](geode-photos/thunderhead-worked.jpg). Single assisted hit each. Bent top and straight end verified. Gold looks like a ridge head on. No player verdict.
+- 50 Stormglass · `101ae0d`, field 20/20. [Sizes](geode-photos/stormglass.jpg) · [Overhead](geode-photos/stormglass-crown.jpg) · [Worked](geode-photos/stormglass-worked.jpg). Single assisted hit each. Tall kept its marker and separate recovery test. Big shows the lean best. Gold blends with Massive sand. No player verdict.
+- 51 Aftershock · `101ae0d`, field 20/20. [Sizes](geode-photos/aftershock.jpg) · [Assisted crossing](geode-photos/aftershock-spired-aim.jpg) · [Faults](geode-photos/aftershock-faulted.jpg). One hammer and three drills per size. Four single drills exposed the same plate mask. The X needs a higher view on Massive. No player verdict.
