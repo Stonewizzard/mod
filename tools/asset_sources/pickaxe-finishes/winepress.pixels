@@ -1,0 +1,51 @@
+# Two round-headed iron pegs secure the cheek of a dark red winepress.
+0 3b1e32
+3 8b2f42
+5 d46766
+6 ee9b7c
+C 48485f
+E 8193a4
+G d0dfd8
+c 6b3833
+e b96d40
+g eaae6a
+[left_tip 2 3]
+...........000000000000000
+..........0gggggggeeeeeecc0
+.........0gggggeeeeecccccc0
+........0gggeecccccccccccc0
+.......0geecccccccccccccc0
+......0geeecc000000000000
+.....0geeecc0
+....0geeccc0
+...0ggeccc000000
+..0ggeccc06655530
+.0ggeccc066555330
+0ggeccc06555533330
+000000065553333330
+065555555300033330
+0655533330GGE03330
+0555333330EEC03330
+0533333330CCC0330
+0300033333000330
+00GGE0333333330
+00EEC033333330
+00CCC03333330
+030003333330
+03333333330
+0333333330
+000000000
+[left_tip.fitted 1 2]
+......0gggee
+.....0geeccc
+....0gecc000
+...0gecc0000
+..0gecc6530
+.0ge006530
+000655003
+065330GE
+053330C
+0GE330
+0CC30
+0330
+000

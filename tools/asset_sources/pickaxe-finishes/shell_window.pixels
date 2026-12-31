@@ -1,0 +1,51 @@
+# A band of white shell covers part of a green glass pane set in a steel head.
+0 142235
+3 226570
+5 51b9af
+6 95e1d0
+C 48485f
+E 8193a4
+G d0dfd8
+d 976b4c
+f d0ac75
+h fff3cd
+[right_tip 4 3]
+..00000000000000000000
+.0GGGGGGGGGEEEEEEEEECC0
+0GGGGGEEEEEECCCCCCCCCC0
+0GGEEEECCCCCCCCCCCCCCC0
+0EECCCCCCC000000000000
+0ECCC00000G06665530
+0CCC0...0GE06555330
+0000....0GE05533330
+........0GE05333330
+........0GE03333330
+........0GE03333330
+........0GE03330000000
+........0GE0000hhhhhff0
+........000hhhhhhfffdd0
+......00hhhhhfffddd000
+....00hhhhfffddd000
+...0hhhfffddd000530
+...0fffddd000EE0330
+...0ddd000GEECC0330
+....000..0EECCC0330
+.........0ECCCC0330
+.........0ECCCC000
+.........0ECCC0
+.........0CCCC0
+..........0000
+[right_tip.fitted 20 2]
+..0GGGEEECC
+..EEECCCCCC
+.ECC0065530
+.CC0GE05330
+000.GE03330
+....GE03000
+....000hhf0
+...0hhfdd00
+..0hdd0C30
+..000ECC30
+.....ECC30
+.....CC00
+.....00

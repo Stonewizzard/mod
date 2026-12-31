@@ -1,0 +1,49 @@
+# A slate-backed shell has a raised blue spine and two copper ribs curling under its chin.
+0 141524
+2 2f3b4c
+4 556d7f
+6 93b5bf
+c 38316b
+e 58699a
+g 8fd4cd
+C 903537
+E da7844
+G ffb874
+[bridge 2 2]
+........000000000000
+........000000000000
+......006666664444442200
+......006666664444442200
+....006644ggggeeee44442200
+....006644ggggeeee44442200
+..00664422eecccccc44222200
+..00664422eecccccc44222200
+..00442200eecc00ee000000
+..00442200eecc00ee000000
+..00000000eeccccee000000
+..00000000eeccccee000000
+00GGEEEEEEeeccccEEEEEEEECC00
+00GGEEEEEEeeccccEEEEEEEECC00
+00EECCCCCCeeccccCCCCCCCCCC00
+00EECCCCCCeeccccCCCCCCCCCC00
+0000000000eecccc0000000000
+0000000000eecccc0000000000
+....00GGEEeeccccEEEECC00
+....00GGEEeeccccEEEECC00
+....00CCCCeeccccCCCCCC00
+....00CCCCeeccccCCCCCC00
+......0000eecc22000000
+......0000eecc22000000
+........00cc2200
+........00cc2200
+..........0000
+..........0000
+[bridge.fitted 13 1]
+..6.ee4..
+064gee442
+422ecc222
+GGEeccEE
+ECCeccCC
+0GEeccE
+..CecCC
+...cc0

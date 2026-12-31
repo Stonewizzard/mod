@@ -591,6 +591,265 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/connector/fen_hinge"
         }
+      },
+      {
+        "when": "examplemod:shale_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/shale_fork"
+        }
+      },
+      {
+        "when": "examplemod:oil_lamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/oil_lamp"
+        }
+      },
+      {
+        "when": "examplemod:stair_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/stair_pin"
+        }
+      },
+      {
+        "when": "examplemod:altar_clasp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/altar_clasp"
+        }
+      },
+      {
+        "when": "examplemod:vexillum",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/vexillum"
+        }
+      },
+      {
+        "when": "examplemod:ermine_latch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/ermine_latch"
+        }
+      },
+      {
+        "when": "examplemod:red_pennon",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/red_pennon"
+        }
+      },
+      {
+        "when": "examplemod:field_boss",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/field_boss"
+        }
+      },
+      {
+        "when": "examplemod:rime_collar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/rime_collar"
+        }
+      },
+      {
+        "when": "examplemod:snow_blade",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/snow_blade"
+        }
+      },
+      {
+        "when": "examplemod:antler_key",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/antler_key"
+        }
+      },
+      {
+        "when": "examplemod:sleigh_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/sleigh_pin"
+        }
+      },
+      {
+        "when": "examplemod:choir_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/choir_hook"
+        }
+      },
+      {
+        "when": "examplemod:belaying_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/belaying_pin"
+        }
+      },
+      {
+        "when": "examplemod:oyster_clip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/oyster_clip"
+        }
+      },
+      {
+        "when": "examplemod:rope_thimble",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/rope_thimble"
+        }
+      },
+      {
+        "when": "examplemod:clevis_shoe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/clevis_shoe"
+        }
+      },
+      {
+        "when": "examplemod:chain_dog",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/chain_dog"
+        }
+      },
+      {
+        "when": "examplemod:kentledge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/kentledge"
+        }
+      },
+      {
+        "when": "examplemod:wood_cramp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/wood_cramp"
+        }
+      },
+      {
+        "when": "examplemod:strap_end",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/strap_end"
+        }
+      },
+      {
+        "when": "examplemod:scarab_amber",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/scarab_amber"
+        }
+      },
+      {
+        "when": "examplemod:tooth_stop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/tooth_stop"
+        }
+      },
+      {
+        "when": "examplemod:tar_wedge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/tar_wedge"
+        }
+      },
+      {
+        "when": "examplemod:shell_spur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/shell_spur"
+        }
+      },
+      {
+        "when": "examplemod:peridot_box",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/peridot_box"
+        }
+      },
+      {
+        "when": "examplemod:rose_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/rose_pin"
+        }
+      },
+      {
+        "when": "examplemod:fire_opal",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/fire_opal"
+        }
+      },
+      {
+        "when": "examplemod:sapphire_crook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/sapphire_crook"
+        }
+      },
+      {
+        "when": "examplemod:mail_links",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/mail_links"
+        }
+      },
+      {
+        "when": "examplemod:vambrace",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/vambrace"
+        }
+      },
+      {
+        "when": "examplemod:bevor",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/bevor"
+        }
+      },
+      {
+        "when": "examplemod:scale_lace",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/scale_lace"
+        }
+      },
+      {
+        "when": "examplemod:glaziers_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/glaziers_hook"
+        }
+      },
+      {
+        "when": "examplemod:foiled_topaz",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/foiled_topaz"
+        }
+      },
+      {
+        "when": "examplemod:water_glass",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/water_glass"
+        }
+      },
+      {
+        "when": "examplemod:garnet_lozenge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/garnet_lozenge"
+        }
       }
     ],
     "fallback": {

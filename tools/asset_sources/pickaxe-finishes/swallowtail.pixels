@@ -1,0 +1,49 @@
+# A swallowtail of red enamel is riveted to a bevelled silver bridge with a high golden stop.
+0 112138
+2 3e5068
+4 7b96ab
+6 d5edf2
+c 7f182e
+e dd382f
+g f8a14b
+C 724326
+E c59227
+G ffd77a
+[bridge 2 2]
+........000000
+........000000
+........00GGEE00
+........00GGEE00
+0000000000EECC000000000000
+0000000000EECC000000000000
+0066664444444444444444442200
+0066664444444444444444442200
+0044222222222222222222222200
+0044222222222222222222222200
+0000000000GGEECC0000000000
+0000000000GGEECC0000000000
+....00ggeeeeeeeeeeeeeecc00
+....00ggeeeeeeeeeeeeeecc00
+....00eecccccceeeecccc00
+....00eecccccceeeecccc00
+....00eecc000000eecc00
+....00eecc000000eecc00
+....00eecc00..00cccc00
+....00eecc00..00cccc00
+....00eecc00....0000
+....00eecc00....0000
+....00eecc00
+....00eecc00
+....00cc00
+....00cc00
+....0000
+....0000
+[bridge.fitted 13 1]
+...GE...6
+6644EC442
+422222222
+0geGEeec
+0eccccec
+.ec00ec
+..c00cc
+...0ec

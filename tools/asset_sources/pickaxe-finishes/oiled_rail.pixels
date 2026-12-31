@@ -1,0 +1,62 @@
+# A sliding steel bolster rides over the middle of a heavy red oak shaft. One side flares against the palm.
+0 18161f
+3 9c2d30
+4 c84436
+5 ed6643
+a 212234
+b 383747
+c 595768
+d 768095
+e aabec8
+A 291f2a
+B 432d35
+C 6a3e36
+D 96583d
+E c78050
+[handle 4 2]
+................000000
+................000000
+..............00DDCC00
+..............00DDCC00
+............00443300
+............00443300
+..........00443300
+..........00443300
+..........00443300
+..........00443300
+........00ddddccbb00
+........00ddddccbb00
+........00ddccccbb00
+........00ddccccbb00
+......00ccaabb00
+......00ccaabb00
+....00ddccccbb00
+....00ddccccbb00
+..00ddddccbb00
+..00ddddccbb00
+..00443300
+..00443300
+00443300
+00443300
+00DDCC00
+00DDCC00
+00000000
+00000000
+[handle.fitted 4 14]
+........EDC0
+.......05430
+......05430
+.....05430
+....0edcba0
+....0dccba0
+....0cabb0
+....0baab0
+...0dcbb0
+...0ddcbba0
+...0eeddcb0
+...05430
+..05430
+.05430
+0EDC0
+0CBA0
+.000

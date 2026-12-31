@@ -1,0 +1,49 @@
+# Crimson bindings lash a broad mattock blade to a shaft that rises in a sweeping curve.
+0 191924
+3 4c4d54
+5 9da099
+6 cbcbba
+C 771b2e
+E c33931
+G ff9650
+c 6b3833
+e b96d40
+g eaae6a
+[left_tip 2 4]
+.......................0000
+....................000gggc0
+.................000gggeecc0
+.............0000gggeeeccc0
+.........0000gggggeeccc000
+.......00ggggeeecccc000
+......0ggggeeeeecc00
+.....0gggeeeccc000
+....0ggeeecc000
+...0geecc000
+..0gcc000
+.0gcc0
+0gec0
+0cc00000
+0GGGEEEC0
+0GEEECCC000000000
+0ECCCCCC0666555530
+000000006655553330
+0655555555553333330
+0555555333333333330
+0333333333333333330
+0333333333333333330
+0333333333333333330
+0000000000000000000
+[left_tip.fitted 1 2]
+........00gg
+.....00geecc
+...0ggeccc00
+..0ggcc00000
+.0gecc00000
+0gcc0
+0GGEC0
+0ECC0000
+0000653
+065533
+05333
+0000

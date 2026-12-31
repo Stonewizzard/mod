@@ -591,6 +591,237 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/right_tip/snuffer"
         }
+      },
+      {
+        "when": "examplemod:green_glaive",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/green_glaive"
+        }
+      },
+      {
+        "when": "examplemod:knucklebone",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/knucklebone"
+        }
+      },
+      {
+        "when": "examplemod:opal_lentil",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/opal_lentil"
+        }
+      },
+      {
+        "when": "examplemod:rootsaw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/rootsaw"
+        }
+      },
+      {
+        "when": "examplemod:umbra_scale",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/umbra_scale"
+        }
+      },
+      {
+        "when": "examplemod:cinnamon_clamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/cinnamon_clamp"
+        }
+      },
+      {
+        "when": "examplemod:ink_bob",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ink_bob"
+        }
+      },
+      {
+        "when": "examplemod:ivory_fold",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ivory_fold"
+        }
+      },
+      {
+        "when": "examplemod:marl_point",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/marl_point"
+        }
+      },
+      {
+        "when": "examplemod:charcoal_tusk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/charcoal_tusk"
+        }
+      },
+      {
+        "when": "examplemod:dusk_axe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/dusk_axe"
+        }
+      },
+      {
+        "when": "examplemod:grasshopper",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/grasshopper"
+        }
+      },
+      {
+        "when": "examplemod:shell_window",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/shell_window"
+        }
+      },
+      {
+        "when": "examplemod:guild_dolly",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/guild_dolly"
+        }
+      },
+      {
+        "when": "examplemod:pearl_knife",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/pearl_knife"
+        }
+      },
+      {
+        "when": "examplemod:twin_fuse",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/twin_fuse"
+        }
+      },
+      {
+        "when": "examplemod:splintered_lip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/splintered_lip"
+        }
+      },
+      {
+        "when": "examplemod:tempest_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/tempest_hook"
+        }
+      },
+      {
+        "when": "examplemod:wheelwright",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/wheelwright"
+        }
+      },
+      {
+        "when": "examplemod:copper_basin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/copper_basin"
+        }
+      },
+      {
+        "when": "examplemod:cormorant",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/cormorant"
+        }
+      },
+      {
+        "when": "examplemod:quartz_sash",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/quartz_sash"
+        }
+      },
+      {
+        "when": "examplemod:turban_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/turban_shell"
+        }
+      },
+      {
+        "when": "examplemod:cloud_spark",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/cloud_spark"
+        }
+      },
+      {
+        "when": "examplemod:jade_return",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/jade_return"
+        }
+      },
+      {
+        "when": "examplemod:orange_pearl",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/orange_pearl"
+        }
+      },
+      {
+        "when": "examplemod:coral_cliff",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/coral_cliff"
+        }
+      },
+      {
+        "when": "examplemod:gear_segment",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/gear_segment"
+        }
+      },
+      {
+        "when": "examplemod:inlaid_slate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/inlaid_slate"
+        }
+      },
+      {
+        "when": "examplemod:amethyst_arc",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/amethyst_arc"
+        }
+      },
+      {
+        "when": "examplemod:chalk_star",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/chalk_star"
+        }
+      },
+      {
+        "when": "examplemod:diving_rod",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/diving_rod"
+        }
+      },
+      {
+        "when": "examplemod:strata_mace",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/strata_mace"
+        }
       }
     ],
     "fallback": {

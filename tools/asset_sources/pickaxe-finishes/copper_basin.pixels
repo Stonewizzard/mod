@@ -1,0 +1,50 @@
+# A lipped copper basin with a dark rim is fixed beneath a white metal beam by a single peg.
+0 261822
+3 b24b36
+5 e89852
+6 febd73
+C 48485f
+E 8193a4
+G d0dfd8
+c 373743
+e 757674
+g cbcbba
+[right_tip 2 4]
+......00000000000000000
+.....0GGGGGGGEEEEEEECC0
+....0GGGGEEEEEECCCCCCC0
+...0GGGEEEECCCCCCCCCC0
+..0GGEEECCC0000000000
+.0GECCCC000....0gg0
+0GEC0000.......0ge0
+0CC0...........0ge0
+000............0ge0
+...............0ec0
+..............0gecc0
+............00geeccc00
+......0000000000ec0000000
+.....0GGGGEEEEEEEEEEEECCC0
+....0GEEECCCCCCCCCCCCCCCC0
+....00000000000000000000000
+....065555555555555553333330
+....06555555553333333333300
+.....0555553333333333330
+.....0533333333333333330
+......03333333333333330
+.......033333333333330
+........0333333333330
+.........00000000000
+[right_tip.fitted 20 2]
+..0GGGEEEE0
+..GEECCCC0
+.ECC00ge0
+.C0...ec0
+00....ec0
+......ec0
+...000ec000
+..0GGEEECCC
+..000000000
+..065555533
+...0533330
+....03330
+....0000

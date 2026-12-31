@@ -1,0 +1,45 @@
+# Two plates of bone tipped with rusty red meet at a narrow joint of blue slate.
+0 301b28
+2 725355
+4 bda486
+6 ecd7b3
+c 671926
+e b1312e
+g fb8551
+C 2f3b4c
+E 556d7f
+G 93b5bf
+[connector 3 3]
+..000000000000
+..000000000000
+00ggggeeeeeecc00
+00ggggeeeeeecc00
+00eecccccccccc00
+00eecccccccccc00
+0000000044222200
+0000000044222200
+....00664422000000
+....00664422000000
+....00444400GGEECC00
+....00444400GGEECC00
+....004422GGEECCCC000000
+....004422GGEECCCC000000
+....002222GGEECC4444442200
+....002222GGEECC4444442200
+......0000EECCCC4422222200
+......0000EECCCC4422222200
+........00ggeecccc222200
+........00ggeecccc222200
+......00ggeecccc000000
+......00ggeecccc000000
+......00eecccc00
+......00eecccc00
+........000000
+........000000
+[connector.fitted 11 8]
+...ge
+..ecc42
+..0422
+.42GEC0
+.22EC42
+.0gec22

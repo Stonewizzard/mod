@@ -1,0 +1,45 @@
+# A rusty copper binding keeps a white flint edge in a red feather-shaped bed.
+0 261322
+3 9d202f
+5 e65d3b
+6 ff9650
+D 976b4c
+F d0ac75
+H fff3cd
+c 853339
+e d36b39
+g febd73
+[left_tip 2 6]
+......................0000
+....................00ggge0
+..................00gggeec0
+................00gggeec00
+..............00gggeec00
+............00gggeec00
+..........00gggeec00
+........00650gec00
+......0066553000
+....006655333300
+..00665533330HH0
+006655333300HHFF0
+0655333300HHFFDD0
+05333300HHFFDD00
+033300HHFFDD00
+0000HHFFDD00
+..0HFFDD00
+..0FFD00
+..0DD0
+..000
+[left_tip.fitted 1 2]
+.........0gg
+.......00gec
+.....00geecc
+...00650cc00
+.0065533000
+065533H0
+05330HF0
+030HFD0
+00HFD0
+.0FD0
+.0D0
+.00

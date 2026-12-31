@@ -1,0 +1,46 @@
+# A red glass pin slips through a peach copper sheath with a bent end and a square silver cap.
+0 231530
+2 781b40
+4 ce4663
+c 814f53
+e c38a75
+g fbd4ad
+C 3e5068
+E 7b96ab
+G d5edf2
+[connector 4 2]
+....0000000000
+....0000000000
+..00GGGGGGEECC00
+..00GGGGGGEECC00
+..00EECCCCCCCC00
+..00EECCCCCCCC00
+....0044220000
+....0044220000
+....00442200
+....00442200
+....00442200000000000000
+....00442200000000000000
+..00ggeeeeeeeeeeeeeecc00
+..00ggeeeeeeeeeeeeeecc00
+..00eecccccccccccccc00
+..00eecccccccccccccc00
+..00eecc004422000000
+..00eecc004422000000
+..00eecccc00442200
+..00eecccc00442200
+....00cccc0044222200
+....00cccc0044222200
+......00000044222200
+......00000044222200
+............00222200
+............00222200
+..............0000
+..............0000
+[connector.fitted 11 8]
+....G
+..GECCC
+.ge0420
+.eeeeeec
+.ec0420
+.cc042

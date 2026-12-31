@@ -1,0 +1,46 @@
+# A red lozenge slides into opposing notches in two long bronze keys.
+0 210e23
+2 681738
+4 e62b47
+6 ff9995
+c 6a4030
+e b78044
+g f4ce71
+[connector 4 1]
+..............0000000000
+..............0000000000
+............00ggggeeee00
+............00ggggeeee00
+..........00ggeecccc00
+..........00ggeecccc00
+........0000eecc0000
+........0000eecc0000
+......006644eecc00
+......006644eecc00
+....00664444eecc00
+....00664444eecc00
+..00664444442200
+..00664444442200
+..0044222222442200
+..0044222222442200
+..00222222442200
+..00222222442200
+..00ggggeecc222200
+..00ggggeecc222200
+..00ggeecccc0000
+..00ggeecccc0000
+00ggeecccc0000
+00ggeecccc0000
+00eecccc00
+00eecccc00
+00cccc00
+00cccc00
+..0000
+..0000
+[connector.fitted 11 8]
+...ge
+...ec00
+..6442
+.644242
+.42222
+ggecc
