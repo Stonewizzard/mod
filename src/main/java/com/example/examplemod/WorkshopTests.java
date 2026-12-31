@@ -41,7 +41,7 @@ public final class WorkshopTests extends GameTestInstance {
   private final String scenario;
 
   public static void register(RegisterGameTestsEvent event) {
-    for (var name : new String[] {"workshop_shapes", "workshop_controls", "workshop_arrays", "workshop_builder"}) {
+    for (var name : new String[] {"workshop_construction", "workshop_shapes", "workshop_controls", "workshop_arrays", "workshop_builder"}) {
       var env = event.registerEnvironment(Identifier.parse("examplemod:" + name + "_env"));
       event.registerTest(Identifier.parse("examplemod:" + name), new WorkshopTests(
           new TestData<>(env, Level.OVERWORLD, Identifier.parse("examplemod:empty_drop_test"),
@@ -60,6 +60,7 @@ public final class WorkshopTests extends GameTestInstance {
   @Override
   public void run(GameTestHelper h) {
     switch (scenario) {
+      case "workshop_construction" -> WorkshopConstructionTests.run(h, builderSpace(h));
       case "workshop_builder" -> builder(h);
       case "workshop_shapes" -> shapes(h);
       case "workshop_controls" -> {

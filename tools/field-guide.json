@@ -2255,7 +2255,7 @@
         "title": "Build",
         "paragraphs": [
           "Clear an area eight blocks wide, four deep and five high. Facing the build from the front, place the rune in the second row, fifth from the left.",
-          "With both hands empty, sneak-use the rune for Grafting Engine hints. Tap it for the next block. Face the same way to place all fittings. Sneak when building against a fitting or the rune. The two sluices run from left to right. The finished frame forms automatically."
+          "With both hands empty, tap the unfinished Rune of Transfer while standing to switch from Transfer Forge to Grafting Engine. Hold Shift and right-click the rune to place one block at a time from your inventory. The finished frame forms automatically."
         ]
       },
       {
@@ -2274,6 +2274,54 @@
     ],
     "recipes": [
       "transfer_rune"
+    ]
+  },
+  {
+    "id": "alloy_foundry",
+    "category": "STATIONS",
+    "title": "Alloy Foundry",
+    "icon": "examplemod:melting_rune",
+    "links": [
+      "ruined_ancient_forge",
+      "ancient_anvil"
+    ],
+    "keywords": "guardian lava casting crucible Runestone Runeglass Rune of Melting",
+    "sections": [
+      {
+        "title": "Materials",
+        "paragraphs": [
+          "Place one Rune of Melting. Carry 124 Runestone, five Runic Sluices, two Runic Intakes, three clear Runeglass, three Red Runeglass and one Blue Runeglass."
+        ]
+      },
+      {
+        "title": "Place the rune",
+        "paragraphs": [
+          "Clear a space 11 blocks wide, five deep and five high. Face the footprint from the front. Place the rune in the bottom layer, sixth block from the left and second row from the front."
+        ]
+      },
+      {
+        "title": "Build",
+        "paragraphs": [
+          "Stand in front with both hands empty. Hold Shift and right-click the rune to place one block at a time from your inventory. Keep aiming at the rune. Its front closes last. The completed frame chimes."
+        ]
+      },
+      {
+        "title": "Cast",
+        "paragraphs": [
+          "Pour lava into the mouth and water into the right basin. Place a cast on the mould, load the centre crucible, then sneak-use it empty-handed. Each completed batch uses one bucket of each liquid. The mouth holds ten buckets."
+        ]
+      },
+      {
+        "title": "Recipes",
+        "paragraphs": [
+          "Use the Ingot Cast for the ruined forge alloy and artifact recycling. Use the Block Cast for Ancient Crystals and a diamond block. Use the Connector Cast with one Ancient Ingot and one copper ingot for an Artificial Tool Connector."
+        ]
+      }
+    ],
+    "recipes": [
+      "melting_rune",
+      "runic_intake",
+      "runic_sluice"
     ]
   }
 ]

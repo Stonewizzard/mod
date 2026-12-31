@@ -169,7 +169,7 @@ public final class WorkshopBlock extends BaseEntityBlock {
         || !server.mayInteract(player, pos)
         || player.distanceToSqr(Vec3.atCenterOf(pos)) > 64) return InteractionResult.FAIL;
     if (controller instanceof WorkshopBlockEntity workshop)
-      workshop.use(server, operator, hand,
+      workshop.useRune(server, operator, hand,
           workshop.kind() == WorkshopKind.GRAFTING ? WorkshopPort.FRAME : WorkshopPort.TARGET);
     else if (server.getBlockState(pos).is(WorkshopContent.FRAME.get()))
       WorkshopFrameBlock.operate(server, pos, operator, hand, hit);

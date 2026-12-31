@@ -68,6 +68,7 @@ The visual direction draws on familiar mod guidebook category browsing, with ori
 - [Rune of Grand Pattern](#forge-rune-grand-pattern) — Stations
 - [Rune of Mutation](#forge-rune-mutation) — Stations
 - [Grafting Engine](#grafting-engine) — Stations
+- [Alloy Foundry](#alloy-foundry) — Stations
 
 - All 120 modifiers: generated in the in-game Modifiers category from the same definitions and tuning values used by gameplay. See also [the complete modifier table](PICKAXE_MODIFIERS.md).
 
@@ -921,7 +922,7 @@ Gather one Rune of Transfer, 58 Runestone, six clear Runeglass, two Runic Sluice
 
 Clear an area eight blocks wide, four deep and five high. Facing the build from the front, place the rune in the second row, fifth from the left.
 
-With both hands empty, sneak-use the rune for Grafting Engine hints. Tap it for the next block. Face the same way to place all fittings. Sneak when building against a fitting or the rune. The two sluices run from left to right. The finished frame forms automatically.
+With both hands empty, tap the unfinished Rune of Transfer while standing to switch from Transfer Forge to Grafting Engine. Hold Shift and right-click the rune to place one block at a time from your inventory. The finished frame forms automatically.
 
 Place a revealed, unlocked donor on the left rails and the receiving part on the right. With both hands empty, tap the left key to choose a compatible modifier and the right key to preview it.
 
@@ -930,3 +931,23 @@ Sneak-use the right key within 15 seconds to confirm. The donor is consumed when
 Use a stone pickaxe or better to mine a front base block and recover the materials. Repair the frame to resume a paused job. To switch stations, empty the rune first. Mining the rune returns the parts it holds.
 
 Craft transfer rune: grid rows .G. / CKC / RAR. A dot means an empty cell. G = any runeglass; K = hopper; A = ancient ingot; C = copper ingot; R = runestone.
+
+<a id="alloy-foundry"></a>
+
+## Alloy Foundry
+
+Place one Rune of Melting. Carry 124 Runestone, five Runic Sluices, two Runic Intakes, three clear Runeglass, three Red Runeglass and one Blue Runeglass.
+
+Clear a space 11 blocks wide, five deep and five high. Face the footprint from the front. Place the rune in the bottom layer, sixth block from the left and second row from the front.
+
+Stand in front with both hands empty. Hold Shift and right-click the rune to place one block at a time from your inventory. Keep aiming at the rune. Its front closes last. The completed frame chimes.
+
+Pour lava into the mouth and water into the right basin. Place a cast on the mould, load the centre crucible, then sneak-use it empty-handed. Each completed batch uses one bucket of each liquid. The mouth holds ten buckets.
+
+Use the Ingot Cast for the ruined forge alloy and artifact recycling. Use the Block Cast for Ancient Crystals and a diamond block. Use the Connector Cast with one Ancient Ingot and one copper ingot for an Artificial Tool Connector.
+
+Craft melting rune: grid rows .G. / CKC / RAR. A dot means an empty cell. G = any runeglass; K = magma block; A = ancient ingot; C = copper ingot; R = runestone.
+
+Craft runic intake: grid rows C.C / .C. / .R.. A dot means an empty cell. C = copper ingot; R = runestone.
+
+Craft runic sluice: grid rows C.C / RRR. A dot means an empty cell. C = copper ingot; R = runestone.

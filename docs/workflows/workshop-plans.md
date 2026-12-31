@@ -2,7 +2,9 @@
 
 [In-game gallery](#minecraft-gallery) · [Operating instructions](workshop-controls.md) · [Soul Willow and tool repair](workshop-arrays.md)
 
-Place the central rune facing you. Use it to see the next missing block and its coordinates. Face the same way to place all fittings, including the sideways sluices. Sneak while placing a block against a control. The frame forms automatically when complete. The Runestone and Runeglass take the shape of the workshop. The rune becomes its work surface. Watch for white sparks and listen for a chime. Breaking the frame returns the remaining blocks to their original form. If an apparently correct block is flagged, check its orientation.
+Place the central rune facing you and carry the required blocks in your inventory. With both hands empty, **Shift-right-click the unfinished rune** to place one block. Hold to repeat while aiming at it. The rune orients fittings and sluices, skips correct blocks and reports missing materials or obstructions. Leave room in front of you. Fill the Restoration Bath’s water sources manually after building its walls.
+
+A standing empty-hand click shows a building hint. On a Rune of Transfer or Rune of Resonance it also switches layouts. Check the selected name before building. For manual placement, face the same way you faced when placing the rune. Sneak while placing a block against a control. The frame forms automatically when complete. The Runestone and Runeglass take the shape of the workshop. The rune becomes its work surface. Watch for white sparks and listen for a chime. Breaking the frame returns the remaining blocks to their original form. If an apparently correct block is flagged, check its orientation.
 
 Each drawing shows one layer from above. **Start at layer 0 with the front edge at the bottom**. Leave a walkway in front for operating the controls. Remove temporary supports before the final test. The patterns rotate with the rune.
 
@@ -26,7 +28,21 @@ If a frame breaks, rebuild the missing section to resume the batch. Mining the c
 
 Use the **Rune of Melting**. Leave an **11 × 5 footprint, five blocks tall**, with room to walk in front. The rune is the middle block of the second row from the front. Stand at the front and face the back wall when placing the rune, intakes and sluices.
 
-Gather 124 Runestone, five Runic Sluices, two Runic Intakes, three clear Runeglass, three red Runeglass, one blue Runeglass and one Rune of Melting. Put the five sluices end to end, parallel to the front. The underscores reserve the travel path for the hoist. Remove temporary supports from those spaces.
+| Required block | Count | Use |
+| --- | ---: | --- |
+| Rune of Melting | 1 | Place by hand to start |
+| Runestone | 124 | Frame and supports |
+| Runic Sluice | 5 | Overhead rail |
+| Runic Intake | 2 | Furnace and quench basin |
+| Runeglass (clear) | 3 | Centre row |
+| Red Runeglass | 3 | Furnace side |
+| Blue Runeglass | 1 | Quench side |
+
+The rune places 138 blocks and leaves the Runestone directly in front of it until last. If building by hand, put the five sluices end to end, parallel to the front. The underscores reserve the travel path for the hoist. Remove temporary supports from those spaces.
+
+**Crafting from scratch.** Gather 133 Runestone, 16 glass, 10 copper ingots, one Ancient Ingot, one magma block, one red dye and one blue dye. Reserve 124 Runestone for the frame. Use the other nine for the rune (two), intakes (two), a batch of six sluices (three) and two batches of eight clear Runeglass (two).
+
+Dye eight Runeglass red. Keep three red for the frame. Combine the other five red with three clear around the blue dye to make eight blue. The rune takes one Runeglass of any colour. The extra sluice and spare glass can stay in your inventory.
 
 ```text
 Layer 0        Layer 1        Layer 2
@@ -111,7 +127,7 @@ Layer 0   Layer 1   Layer 2   Layer 3   Layer 4
 
 **Creative placement.** Search for **Grafting Engine** or use `/give @s examplemod:grafting_engine`. Stand outside an empty space eight blocks wide, four deep and five high. Right-click the ground at the front center to place the entire working machine facing you. Use the [Universal Test Component](workshop-controls.md#preview-a-cycle-in-creative) on either rail to see the motion, or load real components for an extraction.
 
-**Survival assembly.** Use the **Rune of Transfer** and the [same materials as Cinderstamp](#transfer-forge). Allow **8 × 4 blocks, five blocks tall**. Facing the front, place the rune in the second row, fifth block from the left. With both hands empty, sneak-use the rune to switch building hints between Forge and Engine. Tap for the next block. The complete frame determines which station forms.
+**Survival assembly.** Use the **Rune of Transfer** and the [same materials as Cinderstamp](#transfer-forge). Allow **8 × 4 blocks, five blocks tall**. Facing the front, place the rune in the second row, fifth block from the left. With both hands empty, tap the rune while standing to switch between Forge and Engine. Shift-right-click to build the selected layout. The complete frame determines which station forms.
 
 Keep the gap between the two pedestals clear. The dial goes on the left, the valve on the right and the intake directly behind the dial. Align the two sluices left to right. Build the small glass arch from the sides toward the middle.
 
