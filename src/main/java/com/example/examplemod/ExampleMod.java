@@ -187,6 +187,7 @@ public class ExampleMod {
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
                 output.accept(AncientAnvilContent.IRON_FORGE_HAMMER.get());
                 output.accept(AncientAnvilContent.RUNESTONE_ITEM.get());
+                FunctionalRunestones.ITEMS.forEach(item -> output.accept(item.get()));
                 output.accept(AncientAnvilContent.CANOPY_KEYSTONE_ITEM.get());
                 ForgeRunes.ITEMS.values().forEach(i->output.accept(i.get()));
                 RuneglassContent.ITEMS.values().forEach(i->output.accept(i.get()));
@@ -324,6 +325,7 @@ public class ExampleMod {
         ForgeRunes.register();
         WindwellContent.register();
         LabContent.register();
+        FunctionalRunestones.register();
         RuneglassContent.register();
         AscenderContent.register();
         WorkshopContent.register();

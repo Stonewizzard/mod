@@ -1,6 +1,22 @@
 {
   "replace": false,
   "values": [
-    "examplemod:runestone"
+    "examplemod:runestone",
+    "examplemod:runestone_of_heat",
+    "examplemod:runestone_of_frost",
+    "examplemod:runestone_of_flow",
+    "examplemod:runestone_of_motion",
+    "examplemod:runestone_of_separation",
+    "examplemod:runestone_of_infusion",
+    "examplemod:runestone_of_transformation",
+    "examplemod:runestone_of_dissolution",
+    "examplemod:runestone_of_containment",
+    "examplemod:runestone_of_focus",
+    "examplemod:runestone_of_amplification",
+    "examplemod:runestone_of_convergence",
+    "examplemod:runestone_of_attunement",
+    "examplemod:runestone_of_renewal",
+    "examplemod:runestone_of_purification",
+    "examplemod:runestone_of_insight"
   ]
 }
