@@ -235,10 +235,21 @@ final class PhysicalGeodeTests {
         new BuriedTip.Transform(14.456442657501174, 13.724720879035116, 22.960930529064882,
             5.3788851481222, .031584076634878736, 5.407136143833125)
     };
-    SpecimenBlockEntity.write(item, PhysicalStudy.fresh(item));
+    var fresh = PhysicalStudy.fresh(item);
+    SpecimenBlockEntity.write(item, fresh);
+    identical(h, fresh, SpecimenBlockEntity.read(item));
     var root = item.get(DataComponents.CUSTOM_DATA).copyTag();
     var finds = root.getCompoundOrEmpty(SpecimenBlockEntity.KEY).getListOrEmpty("Finds");
-    for (int n = 0; n < 2; n++) finds.getCompoundOrEmpty(n).put("Transform", old[n].save());
+    // These transforms were saved with bronze silhouettes. The same seed can now
+    // draw blades that do not fit those locations, so restore the matching seals too.
+    for (int n = 0; n < 2; n++) {
+      var find = finds.getCompoundOrEmpty(n);
+      var seal = find.getCompoundOrEmpty("Seal").getCompoundOrEmpty("examplemod:sealed_tip");
+      check(h, seal.contains("FinishEdition"), "Expected a sealed tip in the Reef fixture");
+      seal.putInt("FinishEdition", 1);
+      seal.putString(PickaxeFinishes.FIELD, PickaxeFinishes.ORIGINAL);
+      find.put("Transform", old[n].save());
+    }
     item.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
     var restored = SpecimenBlockEntity.read(item);
     for (int n = 0; n < 2; n++)
