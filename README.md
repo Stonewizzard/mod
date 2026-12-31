@@ -20,7 +20,9 @@ Open **Ancient Discoveries: Geodes** to browse all 64 placeable excavation geode
 
 In a Creative world with commands enabled, switch on **Options → Controls → Operator Items Tab**. Open the inventory and look for **Ancient Discoveries Testing** on the tab with the pickaxe icon. On a server, you need operator permissions.
 
-This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the Reconstruction Table, the vault Ancient Geode, Cold Vault Seal, Sculk Collection Collar, seven one-piece tool heads, blades and tips, the six Ancient Artifact rarities and 26 samples. Scroll down one row to see all six Scaling Test Pickaxes, 15 Random Test parts and five Ancient Test parts. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
+Take a **Random Test Pickaxe** from the testing tab for a complete, refittable level 1 tool. Each fresh copy rolls five Unique-tier parts with independent appearances, modifiers and scores from 0 to 100. Moving it between slots keeps the same rolls.
+
+This tab holds [eight older workstations](docs/workflows/cleanup-review.md), the Reconstruction Table, the vault Ancient Geode, Cold Vault Seal, Sculk Collection Collar, seven one-piece tool heads, blades and tips, the six Ancient Artifact rarities and 27 samples. Scroll down one row to see all six Scaling Test Pickaxes, 15 Random Test parts and five Ancient Test parts. The Ascender, Scaling Randomizer and Workshop Builder remain in **Ancient Discoveries**. The [Strength Vise](docs/STRENGTH_VISE.md) and [Casting Bench](docs/CASTING_BENCH.md) still have Survival recipes.
 
 ## Sniffer Head
 

@@ -4,6 +4,7 @@ import com.example.examplemod.ArtifactProfile.Find;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -31,6 +32,16 @@ public final class CreativePickaxeParts {
     for (var find : FINDS)
       for (int score : new int[] {0, 50, 100}) result.add(template(find, score));
     return result;
+  }
+
+  static ItemStack pickaxeTemplate() {
+    var stack = new ItemStack(ArchaeologyContent.PICKAXE.get());
+    CustomData.update(DataComponents.CUSTOM_DATA, stack, root -> root.putBoolean(PENDING, true));
+    stack.set(DataComponents.ITEM_NAME, Component.literal("Random Test Pickaxe"));
+    stack.set(DataComponents.LORE, new ItemLore(List.of(
+        Component.literal("Rolls five Unique parts when placed in inventory"),
+        Component.literal("Random finishes, modifiers and scores from 0 to 100"))));
+    return stack;
   }
 
   static ItemStack plain(Item item) {
@@ -109,12 +120,32 @@ public final class CreativePickaxeParts {
     return true;
   }
 
+  /** Use the anvil path so every rolled component can be recovered by refitting. */
+  static boolean acquire(ItemStack stack, RandomSource random, HolderLookup.Provider registries) {
+    if (!PickaxeProgression.supports(stack)) return materialize(stack, random);
+    var custom = stack.get(DataComponents.CUSTOM_DATA);
+    if (custom == null || !custom.contains(PENDING) || custom.contains(ArtifactQuality.ASSEMBLY)
+        || !custom.copyTag().getBooleanOr(PENDING, false)) return false;
+
+    var pieces = new ArrayList<ItemStack>();
+    for (var find : FINDS) {
+      var piece = template(find, random.nextInt(101));
+      materialize(piece, random);
+      pieces.add(piece);
+    }
+    var tool = PickaxeRefit.assemble(registries, pieces);
+    if (tool.isEmpty()) return false;
+    // The inventory owns this stack. Replace its template name, lore and pending data together.
+    stack.applyComponents(tool.getComponents());
+    return true;
+  }
+
   /** Q directly over a catalog entry skips both the cursor and inventory. */
   static void dropped(EntityJoinLevelEvent event) {
     if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity drop)) return;
     var stack = drop.getItem();
-    if (!(stack.getItem() instanceof AncientComponentItem)) return;
+    if (!(stack.getItem() instanceof AncientComponentItem) && !PickaxeProgression.supports(stack)) return;
     var copy = stack.copy();
-    if (materialize(copy, drop.getRandom())) drop.setItem(copy);
+    if (acquire(copy, drop.getRandom(), drop.level().registryAccess())) drop.setItem(copy);
   }
 }

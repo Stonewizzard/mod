@@ -101,6 +101,7 @@ final class PickaxeFinishTests {
               && !ArtifactModifiers.read(template).isEmpty() && ArtifactQuality.score(template) == 50,
           "Cosmetics must not consume or replace a gameplay roll");
     }
+    completedPickaxe(h, player);
     var stack = CreativePickaxeParts.plain(ReconstructionContent.LEFT.get());
     new ServerboundSetCreativeModeSlotPacket(-1, stack).handle(player.connection);
     var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3),
@@ -110,6 +111,44 @@ final class PickaxeFinishTests {
     drops.getFirst().discard();
     player.getInventory().clearContent();
     player.setGameMode(GameType.SURVIVAL);
+  }
+
+  private static void completedPickaxe(GameTestHelper h, ServerPlayer player) {
+    var display = CreativePickaxeParts.pickaxeTemplate();
+    var inventory = player.getInventory();
+    for (int slot : List.of(36, 37))
+      new ServerboundSetCreativeModeSlotPacket(slot, display.copy()).handle(player.connection);
+    NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+    var tool = inventory.getItem(0);
+    var other = inventory.getItem(1);
+    check(h, render(display).isEmpty() && PickaxeRefit.refittable(tool) && PickaxeRefit.refittable(other)
+            && !ItemStack.matches(tool, other) && render(tool).size() == 5
+            && !tool.get(DataComponents.CUSTOM_DATA).contains(CreativePickaxeParts.PENDING)
+            && tool.getHoverName().equals(new ItemStack(ArchaeologyContent.PICKAXE.get()).getHoverName())
+            && PickaxeProgression.read(tool).equals(new PickaxeProgression.State(1, 0, 0)),
+        "Fresh test pickaxes must independently roll into completed level-one tools");
+    var saved = roundTrip(h, tool);
+    inventory.setItem(9, saved);
+    inventory.setItem(0, ItemStack.EMPTY);
+    NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+    check(h, ItemStack.matches(tool, inventory.getItem(9)), "Moving a complete tool rerolled it");
+    for (int i : ReconstructionPattern.PICKAXE.slots) {
+      var find = CreativePickaxeParts.FINDS.get(i);
+      var incoming = CreativePickaxeParts.template(find, 100);
+      CreativePickaxeParts.materialize(incoming, player.getRandom());
+      var swap = PickaxeRefit.swap(player.registryAccess(), saved, incoming);
+      check(h, swap != null && PickaxeRefit.slot(swap.returned()) == i
+              && PickaxeFinishes.designs(find).contains(render(saved).get(i))
+              && render(saved).get(i).equals(PickaxeFinishes.of(swap.returned()))
+              && !ArtifactModifiers.read(swap.returned()).isEmpty(),
+          "Missing random finish or gameplay rolls on fitted " + find);
+    }
+    new ServerboundSetCreativeModeSlotPacket(-1, display.copy()).handle(player.connection);
+    var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3),
+        drop -> drop.getItem().is(ArchaeologyContent.PICKAXE.get()));
+    check(h, drops.size() == 1 && PickaxeRefit.refittable(drops.getFirst().getItem()),
+        "Dropping a test pickaxe directly from the catalog must complete it");
+    drops.getFirst().discard();
   }
 
   private static ItemStack field(GameTestHelper h, Find find, String id, int pixel, int x, int y) {
