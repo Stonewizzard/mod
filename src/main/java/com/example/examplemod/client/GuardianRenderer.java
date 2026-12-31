@@ -61,7 +61,7 @@ final class GuardianRenderer {
   }
 
   static void submit(PoseStack poses, SubmitNodeCollector collector, int phase, float progress,
-      int light, boolean hot, boolean cold, ItemStackRenderState target, ItemStackRenderState donor,
+      int light, int lavaBuckets, boolean cold, ItemStackRenderState target, ItemStackRenderState donor,
       ItemStackRenderState third, ItemStackRenderState castItem, boolean finished, int design, float valveAge, float previousAge, ValveClock.Pause pauses) {
     var valve = new Valve(false, valveAge, previousAge, pauses);
     float scale = GuardianFoundryModel.SCALE;
@@ -69,8 +69,7 @@ final class GuardianRenderer {
     var pose = GuardianFoundryModel.pose(phase, progress);
     float t = pose.time(), x = pose.x(), y = pose.y(), tilt = pose.tilt(), dip = pose.dip();
     for (var layer : GuardianFoundryModel.layers(design)) {
-      if (layer.part() == GuardianFoundryModel.Part.WATER && !cold
-          || layer.part() == GuardianFoundryModel.Part.LAVA && !hot) continue;
+      if (layer.part() == GuardianFoundryModel.Part.WATER && !cold) continue;
       poses.pushPose();
       switch (layer.part()) {
         case TRAY -> poses.translate(0,-dip,0);
@@ -95,6 +94,14 @@ final class GuardianRenderer {
       WorkshopRenderer.display(poses, collector, third, light, x, y+9, 7*mass);
     }
     var m = new WorkshopLayers(design, 0);
+    // The grille protects a recessed tank. Only the liquid surface moves.
+    if (lavaBuckets > 0) {
+      float surface = 8 + 12F * lavaBuckets / WorkshopProcess.LAVA_CAPACITY;
+      m.material("lava_still");
+      m.glow(0xffffff, -55,8,10.5F, -29,surface,10.95F);
+      m.material("metal");
+      m.glow(0xffcf54, -55,surface-.25F,10.4F, -29,surface,10.5F);
+    }
     {
 
       float glow=ease(t,3.53F,4.12F)-ease(t,5.88F,6.62F);

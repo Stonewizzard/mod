@@ -23,7 +23,9 @@ public final class WorkshopProcess {
   public ItemStack cold = ItemStack.EMPTY;
   public ItemStack cast = ItemStack.EMPTY, third = ItemStack.EMPTY;
   public ItemStack lavaAdditive = ItemStack.EMPTY, waterAdditive = ItemStack.EMPTY;
-  public boolean lava, water, cooled;
+  public static final int LAVA_CAPACITY = 10;
+  public int lavaBuckets;
+  public boolean water, cooled;
   public int fluid, ticks, duration, phase, choice;
   // A completed Spindle repair stays sealed even during subsequent paid passes.
   public boolean cocoon;
@@ -47,7 +49,8 @@ public final class WorkshopProcess {
     } else if (be.kind() == WorkshopKind.FOUNDRY) {
       p.target = new ItemStack(AncientAnvilContent.INGOT.get());
       p.donor = new ItemStack(Items.COPPER_INGOT);
-      p.lava = p.water = true;
+      p.lavaBuckets = LAVA_CAPACITY;
+      p.water = true;
       p.cast = new ItemStack(FoundryCasts.CONNECTOR.get());
       p.start(MELT, 100);
     } else if (be.kind() == WorkshopKind.STILL && port == WorkshopPort.DONOR) {
@@ -399,7 +402,9 @@ public final class WorkshopProcess {
   private String bath(ServerPlayer player, InteractionHand hand, boolean left) {
     var held = player.getItemInHand(hand);
     var bucket = left ? Items.LAVA_BUCKET : Items.WATER_BUCKET;
-    boolean full = left ? lava : water;
+    int amount = left ? lavaBuckets : water ? 1 : 0;
+    int capacity = left ? LAVA_CAPACITY : 1;
+    boolean draining = held.is(Items.BUCKET);
     var additive = left ? lavaAdditive : waterAdditive;
     // Old saves retained physical buckets. Return them once, even after a legacy pour.
     var legacy = left ? hot : cold;
@@ -414,20 +419,23 @@ public final class WorkshopProcess {
     } else if (!left && held.isEmpty() && !cast.isEmpty()) {
       player.setItemInHand(hand, cast);
       cast = ItemStack.EMPTY;
-    } else if ((!full && held.is(bucket)) || (full && held.is(Items.BUCKET) && additive.isEmpty())) {
+    } else if (held.is(bucket) || draining) {
+      if (!draining && amount >= capacity) return left ? "Lava full • " + lavaLevel() : "Water basin full";
+      if (draining && amount == 0) return left ? "No lava in the furnace" : "Water basin empty";
+      if (draining && !additive.isEmpty()) return "Remove the additive with an empty hand first";
       if (!player.getAbilities().instabuild) {
-        var returned = new ItemStack(full ? bucket : Items.BUCKET);
+        var returned = new ItemStack(draining ? bucket : Items.BUCKET);
         held.shrink(1);
         if (held.isEmpty()) player.setItemInHand(hand, returned);
         else if (!player.addItem(returned)) player.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
             player.level(), player.getX(), player.getY(), player.getZ(), returned));
       }
-      if (left) lava = !full;
-      else water = !full;
-      var sound = full ? (left ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL)
+      if (left) lavaBuckets += draining ? -1 : 1;
+      else water = !draining;
+      var sound = draining ? (left ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL)
           : (left ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY);
       player.level().playSound(null, player.blockPosition(), sound, SoundSource.BLOCKS, 1, 1);
-    } else if (full && !held.isEmpty() && additive.isEmpty()) {
+    } else if (amount > 0 && !held.isEmpty() && additive.isEmpty()) {
       if (left) lavaAdditive = held.copyWithCount(1);
       else waterAdditive = held.copyWithCount(1);
       if (!FoundryRecipe.compatible(this)) {
@@ -437,7 +445,11 @@ public final class WorkshopProcess {
       }
       held.shrink(1);
     }
-    return foundryHint();
+    return left ? lavaLevel() + " • " + foundryHint() : foundryHint();
+  }
+
+  private String lavaLevel() {
+    return "Lava " + lavaBuckets + "/" + LAVA_CAPACITY;
   }
 
   public boolean finished() {
@@ -448,7 +460,7 @@ public final class WorkshopProcess {
     if (phase == MELT) return "Melting";
     if (phase == QUENCH) return "Quenching";
     if (finished()) return "Lift the casting on the right";
-    if (!lava) return "Pour lava on the left";
+    if (lavaBuckets == 0) return "Pour lava into the guardian’s mouth";
     if (!water) return "Pour water on the right";
     if (cast.isEmpty()) return "Place a cast on the right-hand mould";
     if (FoundryRecipe.ready(this) == null) return "Add the recipe ingredients";
@@ -497,6 +509,8 @@ public final class WorkshopProcess {
       if (phase == QUENCH) {
         target = new ItemStack(recipe.result(), recipe.count());
         donor = third = lavaAdditive = waterAdditive = ItemStack.EMPTY;
+        // Charge only when the result is committed, including after a paused or reloaded pour.
+        lavaBuckets--;
         water = false;
         cooled = true;
         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .65F, 1.1F);

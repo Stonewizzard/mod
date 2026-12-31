@@ -209,7 +209,13 @@ final class WorkshopFrameBlock extends Block {
       return;
     }
     int x = cell.x();
-    WorkshopPort port = x <= -2 ? WorkshopPort.HOT : x >= 2 ? WorkshopPort.COLD : WorkshopPort.TARGET;
+    if (part.plan.guardian() && x <= -2) {
+      if (hit != null && WorkshopControls.pick(part.plan, origin, front, hit.getLocation()) == WorkshopPort.HOT)
+        be.use(level, player, hand, WorkshopPort.HOT);
+      else AnvilWork.message(player, "Use the guardian’s mouth for lava and additives");
+      return;
+    }
+    WorkshopPort port = x >= 2 ? WorkshopPort.COLD : WorkshopPort.TARGET;
     be.use(level, player, hand, port);
   }
 

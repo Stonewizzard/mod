@@ -444,10 +444,7 @@ def run(qa, process, native_chat_command, command, expect, capture, wait_for, pr
     aim('cold')
     use()
     expect(shopHandEmpty=False)
-    key(1)
-    aim('hot')
-    use()
-    expect(shopHot=False, shopHandEmpty=False)
+    expect(shopHot=False, shopLavaBuckets=0, wyrmBuckets=2)
 
     command('shop_press')
     expect(shopScene='shop_press', shopFormed=False, shopKind='STILL')

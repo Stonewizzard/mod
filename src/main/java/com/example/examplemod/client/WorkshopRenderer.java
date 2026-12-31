@@ -90,7 +90,7 @@ public final class WorkshopRenderer
   private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice,
       MoonfallMotion moon, float valveAge, float previousValveAge, ValveClock.Pause pauses,
       float time, float progress, float rightPull, float level,
-      boolean hot, boolean cold, boolean cocoon, int light) {}
+      int lavaBuckets, boolean cold, boolean cocoon, int light) {}
 
   public static final class State extends BlockEntityRenderState {
     private Frame frame;
@@ -166,7 +166,7 @@ public final class WorkshopRenderer
           valve == null ? ValveClock.SETTLED : valve.previousAge(),
           valve == null ? null : valve.pauses(), now % 65536 + partial,
           t, tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
-          p.lava, p.water, p.cocoon, light);
+          p.lavaBuckets, p.water, p.cocoon, light);
     }
 
     private static float tug(float age) {
@@ -267,7 +267,7 @@ public final class WorkshopRenderer
       return;
     }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
-      GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
+      GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.lavaBuckets, f.cold,
           s.target, s.donor, s.third, s.cast, s.finished, f.design, f.valveAge, f.previousValveAge, f.pauses);
       poses.popPose();
       return;
@@ -336,7 +336,7 @@ public final class WorkshopRenderer
     }
     var layers = new WorkshopLayers(f.design, f.choice, f.progress);
     layers.wrapped = f.cocoon;
-    layers.model(f.kind, f.layout, f.hot, f.cold, f.time, f.phase > 0, s.revealAfterLock);
+    layers.model(f.kind, f.layout, f.lavaBuckets > 0, f.cold, f.time, f.phase > 0, s.revealAfterLock);
     layers.submit(poses, collector, f.light);
     if ((f.kind == WorkshopKind.TRANSFER || f.kind == WorkshopKind.UNVEILER) && f.layout == 1
         || f.kind == WorkshopKind.INFLUENCE && f.layout == 0 && f.design == 0
@@ -397,7 +397,7 @@ public final class WorkshopRenderer
       float t = f.progress;
       boolean melting = f.phase == WorkshopProcess.MELT;
       boolean quenching = f.phase == WorkshopProcess.QUENCH;
-      if (f.hot) pool(-80, 27, 2.5F, MAGMA);
+      if (f.lavaBuckets > 0) pool(-80, 27, 2.5F, MAGMA);
       if (f.cold) pool(80, 27, 2.5F, WATER);
       if (melting || quenching) {
         int rate = 1;

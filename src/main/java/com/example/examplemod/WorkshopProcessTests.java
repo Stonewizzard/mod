@@ -40,9 +40,9 @@ public final class WorkshopProcessTests {
     NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
     try {
       load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
-      check(h, p.getMainHandItem().is(Items.BUCKET) && foundry.lava, "Lava returns its bucket");
+      check(h, p.getMainHandItem().is(Items.BUCKET) && foundry.lavaBuckets == 1, "Lava returns its bucket");
       tap(foundry, p, HOT, false);
-      check(h, p.getMainHandItem().is(Items.LAVA_BUCKET) && !foundry.lava, "Recover lava with a bucket");
+      check(h, p.getMainHandItem().is(Items.LAVA_BUCKET) && foundry.lavaBuckets == 0, "Recover lava with a bucket");
       tap(foundry, p, HOT, false);
       load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
       check(h, p.getMainHandItem().is(Items.BUCKET) && foundry.water, "Water returns its bucket");
@@ -51,6 +51,16 @@ public final class WorkshopProcessTests {
     }
     check(h, sounds.equals(List.of(SoundEvents.BUCKET_EMPTY_LAVA, SoundEvents.BUCKET_FILL_LAVA,
         SoundEvents.BUCKET_EMPTY_LAVA, SoundEvents.BUCKET_EMPTY)), "One placement or pickup sound per bucket");
+    for (int i = 2; i <= 10; i++) {
+      load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
+      check(h, foundry.lavaBuckets == i && p.getMainHandItem().is(Items.BUCKET), "Fill to " + i);
+    }
+    load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
+    check(h, foundry.lavaBuckets == 10 && p.getMainHandItem().is(Items.LAVA_BUCKET), "Reject eleventh bucket");
+    for (int i = 9; i >= 5; i--) {
+      load(foundry, p, HOT, new ItemStack(Items.BUCKET));
+      check(h, foundry.lavaBuckets == i && p.getMainHandItem().is(Items.LAVA_BUCKET), "Drain to " + i);
+    }
     load(foundry, p, TARGET, new ItemStack(AncientAnvilContent.INGOT.get()));
     load(foundry, p, TARGET, new ItemStack(Items.COPPER_INGOT, 3));
     check(h, p.getMainHandItem().getCount() == 2, "One metal each");
@@ -66,9 +76,12 @@ public final class WorkshopProcessTests {
     check(h, foundry.phase == WorkshopProcess.QUENCH && foundry.ticks == 80, "Automatic quench");
     tap(foundry, p, COLD, false);
     check(h, p.getMainHandItem().isEmpty(), "No early output");
-    advance(h, foundry, 80);
+    advance(h, foundry, 79);
+    check(h, foundry.lavaBuckets == 5, "No lava charged before completion");
+    advance(h, foundry, 1);
+    check(h, foundry.lavaBuckets == 4, "Charge one bucket at completion");
     tap(foundry, p, COLD, false);
-    check(h, p.getMainHandItem().is(ForgedFittings.item(3)) && foundry.lava && !foundry.water
+    check(h, p.getMainHandItem().is(ForgedFittings.item(3)) && foundry.lavaBuckets == 4 && !foundry.water
         && foundry.donor.isEmpty() && foundry.target.isEmpty(), "One connector, paid water");
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
     tap(foundry, p, COLD, false);
@@ -84,7 +97,7 @@ public final class WorkshopProcessTests {
     tap(foundry, p, TARGET, true);
     advance(h, foundry, 180);
     check(h, foundry.finished() && foundry.target.is(AncientAnvilContent.INGOT.get())
-        && foundry.target.getCount() == 4 && foundry.third.isEmpty(), "Forge alloy in any order");
+        && foundry.target.getCount() == 4 && foundry.lavaBuckets == 3 && foundry.third.isEmpty(), "Forge alloy in any order");
     tap(foundry, p, COLD, false);
     load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
     load(foundry, p, TARGET, new ItemStack(ExampleMod.ANCIENT_ARTIFACT.get()));

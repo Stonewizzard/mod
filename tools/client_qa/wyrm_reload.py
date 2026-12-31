@@ -47,7 +47,7 @@ def cast(qa, wave, mark, command, expect, capture, wait_for, key, finish_clip, t
         if moving:
             mark('release', shopTicks=left, **fields)
         mark('resume', wyrmFrozen=False, shopPhase=2)
-        expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False, shopHot=True,
+        expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False, shopLavaBuckets={"wet": 2, "dry": 1, "flow": 0}[test],
                shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
         time.sleep(.7)
     clip = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset)

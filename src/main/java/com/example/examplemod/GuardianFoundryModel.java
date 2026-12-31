@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 public final class GuardianFoundryModel {
   public static final float SCALE = 1;
 
-  public enum Part { FIXED, WATER, LAVA, TRAY, TROLLEY, HOIST, BUCKET }
+  public enum Part { FIXED, WATER, TRAY, TROLLEY, HOIST, BUCKET }
   public record Layer(Part part, String texture, Consumer<WorkshopGeometry> draw) {}
 
   private record Skin(Part part, String texture) {}
@@ -109,7 +109,7 @@ public final class GuardianFoundryModel {
     box(ROCK, -58,22,8, -26,26,18);
     pair(BONE, 13,26,8, 16,31,11);
     box("nether_bricks", -60,5,12, -24,22,18);
-    lit(0xf36c22, -55,8,11, -29,20,12);
+    box("coal_block", -55,8,11, -29,20,12);
     for (int x = -54; x < -27; x += 6) box(ROCK,x,7,9,x+3,21,11);
     pair(ROCK,16,5,8,23,14,12);
     // Two dark rails with a glowing seam held in blackstone vertebrae.
@@ -167,13 +167,8 @@ public final class GuardianFoundryModel {
       box(pin,x,4,-13,x+3,5,-8);
       if (x>0) box(pin,x,4,8,x+3,5,13);
     }
-    // The hot intake on the left and the quench pit on the right share no walls with
-    // their rims. Keeping the four corner joints butt-ended avoids coincident faces.
-    box(lining,-75,0,-6,-55,5,6);
-    box(beam,-71,5,-5,-57,12,7);
-    box(band,-72,12,-6,-56,14,8);
-    rim(lining,-71,14,-5,-57,17,7,2);
-    box(IRON,-69,9,-6,-59,12,-5);
+    // Continue the cheek down to the plinth over the original intake cell.
+    box("polished_basalt_side",-68,5,6,-61,26,8);
     box(lining,58,0,-15,79,6,0);
     box(beam,60,6,-4,68,60,0);
     // Fixed collar on the quench post, including the front frame cell.
@@ -194,8 +189,6 @@ public final class GuardianFoundryModel {
     box(beam,-26,52,14,-18,62,15);
     box(lining,-26,62,9,-16,66,15);
 
-    part=Part.LAVA;
-    box("lava_still",-69,14,-3,-59,16,5);
     part=Part.WATER;
     add("water_still", new Box(0x479cdf,32,10,-8,54,16,8));
 
@@ -289,15 +282,15 @@ public final class GuardianFoundryModel {
   }
 
   static void bounds(WorkshopGeometry g, int design) {
-    bounds(g, design, WorkshopProcess.IDLE, 0, false, false);
+    bounds(g, design, WorkshopProcess.IDLE, 0, false);
   }
 
-  static void bounds(WorkshopGeometry g, int design, int phase, float progress, boolean hot, boolean cold) {
+  static void bounds(WorkshopGeometry g, int design, int phase, float progress, boolean cold) {
     var p = pose(phase, progress);
     suspension(g, p);
     for (var entry : WYRM.entrySet()) {
       var part = entry.getKey().part;
-      if (part == Part.WATER && !cold || part == Part.LAVA && !hot) continue;
+      if (part == Part.WATER && !cold) continue;
       for (Box b : entry.getValue()) {
         switch (part) {
           case TRAY -> g.box(0, b.x,b.y-p.dip,b.z, b.X,b.Y-p.dip,b.Z);

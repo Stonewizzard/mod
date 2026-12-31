@@ -597,7 +597,35 @@ public final class WorkshopTests extends GameTestInstance {
     var chain = level.getBlockState(shaft);
     if (chain.getShape(level, shaft).toAabbs().size() < 2)
       throw h.assertionException("Missing suspension in the open shaft " + front);
-    batch.lava = batch.water = true;
+    var operator = WorkshopProcessTests.survival(h);
+    var approach = pos.relative(front, 2).relative(front.getClockWise(), 3);
+    operator.snapTo(approach.getX() + .5, approach.getY(), approach.getZ() + .5);
+    operator.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LAVA_BUCKET));
+    tapFrame(level, pos, front, operator, -64, 12, 5);
+    if (batch.lavaBuckets != 0 || !operator.getMainHandItem().is(Items.LAVA_BUCKET))
+      throw h.assertionException("Former basin still accepts lava " + front);
+    var throat = Vec3.atBottomCenterOf(pos).relative(front.getClockWise(), 42 / 16.0)
+        .add(0, 31 / 16.0, 0);
+    var hit = level.clip(new net.minecraft.world.level.ClipContext(throat.relative(front, 2),
+        throat.relative(front.getOpposite(), 2), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+        net.minecraft.world.level.ClipContext.Fluid.NONE, operator));
+    if (aimedControl(be, hit) != WorkshopPort.HOT)
+      throw h.assertionException("Mouth not reachable " + front + " " + hit);
+    WorkshopBlock.interact(level, hit.getBlockPos(), operator, InteractionHand.MAIN_HAND, hit);
+    if (batch.lavaBuckets != 1 || !operator.getMainHandItem().is(Items.BUCKET))
+      throw h.assertionException("Mouth failed to receive lava " + front);
+    batch.lavaAdditive = new ItemStack(Items.BLAZE_ROD);
+    operator.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    WorkshopBlock.interact(level, hit.getBlockPos(), operator, InteractionHand.MAIN_HAND, hit);
+    if (!batch.lavaAdditive.isEmpty() || !operator.getMainHandItem().is(Items.BLAZE_ROD))
+      throw h.assertionException("Mouth failed to return the staged additive " + front);
+    var oldTank = be.getUpdateTag(level.registryAccess());
+    oldTank.remove("LavaBuckets");
+    oldTank.putBoolean("Lava", true);
+    be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), oldTank));
+    if (batch.lavaBuckets != 1) throw h.assertionException("Lost pre-tank lava");
+    batch.lavaBuckets = 7;
+    batch.water = true;
     batch.target = new ItemStack(AncientAnvilContent.INGOT.get());
     batch.donor = new ItemStack(Items.COPPER_INGOT);
     batch.phase = WorkshopProcess.MELT;
@@ -617,7 +645,7 @@ public final class WorkshopTests extends GameTestInstance {
     Runnable reload = () -> be.loadAdditional(TagValueInput.create(
         ProblemReporter.DISCARDING, level.registryAccess(), tag));
     reload.run();
-    if (be.layout() != 1 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
+    if (be.layout() != 1 || batch.lavaBuckets != 7 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
     level.removeBlock(gap, false);
     if (front == Direction.NORTH) {
       quenchSounds(h, be);
@@ -625,7 +653,7 @@ public final class WorkshopTests extends GameTestInstance {
     }
     for (int i = 0; i < 82; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (!be.formed() || !batch.finished() || batch.target.getCount() != 1 || !batch.donor.isEmpty()
-        || batch.water || !batch.lava || !batch.cast.is(FoundryCasts.CONNECTOR.get()))
+        || batch.water || batch.lavaBuckets != 6 || !batch.cast.is(FoundryCasts.CONNECTOR.get()))
       throw h.assertionException("Resume exactly one casting");
     var intake = pattern.cells.stream().filter(c -> c.symbol() == 'h').findFirst().orElseThrow();
     var at = intake.at(pos, front);

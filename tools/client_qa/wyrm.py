@@ -94,7 +94,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             assert returned['shopTicks'] < left
             note('returned', returned)
             expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False,
-                   shopHot=True, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
+                   shopLavaBuckets=2-index, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
             time.sleep(.7)
         streams = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset)
         assert any(s['codec_type'] == 'audio' for s in streams)
@@ -108,7 +108,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     process('xdotool', 'keydown', 'F3', 'key', 'd', 'keyup', 'F3')
     command('shop_guardian')
     expect(shopScene='shop_guardian', shopKind='FOUNDRY', shopFormed=False)
-    mark('stock', wyrmWater=3, wyrmLava=1, wyrmBuckets=0, wyrmConnectors=0)
+    mark('stock', wyrmWater=3, wyrmLava=3, wyrmBuckets=0, wyrmConnectors=0)
     key(8)
     aim('gap')
     use()
@@ -119,7 +119,11 @@ def run(qa, process, chat, command, expect, capture, wait_for):
     for index, (angle, water) in enumerate((('low', 2), ('mouth', 5), ('mould', 6))):
         first = index == 0
         name = 'workshop-wyrm-' + angle
-        load(1, 'hot', 'minecraft:lava_bucket', 1, shopHot=True, wyrmLava=0)
+        if first:
+            for n in range(3):
+                if n:
+                    mark('spare' + str(n), wyrmHand='minecraft:lava_bucket')
+                load(1, 'hot', 'minecraft:lava_bucket', 1, shopHot=True, wyrmLava=2-n, shopLavaBuckets=n+1)
         load(water, 'cold', 'minecraft:water_bucket', 1, shopCold=True, wyrmWater=2-index)
         load(3, 'crucible', 'examplemod:ancient_ingot', 3-index, shopTarget=True)
         load(4, 'crucible', 'minecraft:copper_ingot', 3-index, shopDonor=True)
@@ -159,21 +163,17 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                     assert not state['wyrmFinished'] and state['wyrmConnectors'] == index, state
                     capture(name + '-' + label, 0)
                 expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False,
-                       shopHot=True, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
+                       shopLavaBuckets=2-index, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
                 capture(name + '-done', .75)
             key('F1')
             video = qa / 'captures' / ('workshop-live-wyrm-' + angle + '.mp4')
             clips[angle] = finish_clip(video, wave, offset)
         recover(7 + index, 'result', 'examplemod:forged_connector',
                 shopTarget=False, wyrmFinished=False, wyrmConnectors=index+1)
-        key(1)
-        aim('hot')
-        expect(wyrmHand='minecraft:bucket', wyrmColdEmpty=True, wyrmBuckets=index+2)
-        use()
-        expect(wyrmHand='minecraft:lava_bucket', shopHot=False, wyrmLava=1)
-    expect(wyrmConnectors=3, wyrmBuckets=3, wyrmWater=0, wyrmLava=1, shopTarget=False, shopDonor=False)
+        expect(wyrmColdEmpty=True, wyrmBuckets=index+4, shopLavaBuckets=2-index)
+    expect(wyrmConnectors=3, wyrmBuckets=6, wyrmWater=0, wyrmLava=0, shopTarget=False, shopDonor=False)
     capture('workshop-wyrm-final-inventory-hud', .45)
     result = {'pass': True, 'scope': 'wyrm', 'clips': clips, 'connectors': 3,
-              'emptyBuckets': 3, 'lavaBuckets': 1}
+              'emptyBuckets': 6, 'lavaBuckets': 0}
     (qa / 'result.json').write_text(json.dumps(result, indent=2))
     print('WYRM_NATIVE_PASS', result, flush=True)
