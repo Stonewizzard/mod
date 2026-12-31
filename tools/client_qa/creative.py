@@ -34,7 +34,9 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
         for name in (MOD, "Functional Blocks", "Ingredients", "Natural Blocks") + (() if enabled else ("Search Items",)):
             entries = contents[name]
             assert not MOVED.intersection(entries), name
-            assert not any(item.startswith(SAMPLES) for item in entries), name
+            samples = [item for item in entries if item.startswith(SAMPLES)]
+            assert samples == (["Random Test Pickaxe"] if name in (MOD, "Search Items") else []), name
+        assert contents["Search Items"].count("Random Test Pickaxe") == 1
         for name in (MOD, "Functional Blocks"):
             assert {"Ascender", "Scaling Randomizer", "Archaeology Table", "Strata Imager", "Comparison Microscope", "Surface Locator"}.issubset(contents[name]), name
         for name in (MOD, "Ingredients"):
@@ -73,6 +75,15 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
     normal = inventory(False)
     select(normal, MOD)
     capture("creative-public")
+    index = normal["creativeContents"][MOD].index("Random Test Pickaxe")
+    assert index < 45
+    point(normal, 17 + 18 * (index % 9), 26 + 18 * (index // 9))
+    capture("creative-public-pickaxe")
+    key("7")
+    wait_for(lambda s: s.get("creativeHotbar", [])[6:7] == ["Restored Ancient Pickaxe"]
+             and s["creativeFinishes"][6], "rolled pickaxe with operator items disabled")
+    point(normal, 17 + 6 * 18, 120)
+    capture("creative-public-rolled")
     point(normal, 90, 54, "click", "--repeat", "24", "--delay", "100", "5")
     process("xdotool", "mousemove", "--window", window, "5", "5")
     bottom = wait_for(lambda s: "Scaling Randomizer" in s.get("creativeGrid", []), "last rows of public tab")
