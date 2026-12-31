@@ -1,0 +1,63 @@
+# A small ammonite is preserved on a limestone bar with a fluted iron heel.
+0 2c1e2a
+1 4b3337
+2 735041
+3 9d6f50
+4 c29060
+5 e3b176
+6 f3d899
+7 fff1c9
+a 231926
+b 3d2a32
+c 624a47
+d 887363
+e ab9981
+f d2bd94
+g e9d7ad
+h fef3cc
+A 18172b
+B 23213d
+C 303752
+D 385077
+E 4d709b
+F 759bc0
+G b7d9e3
+H f6fbf1
+[bridge 1 2]
+........000000000000
+........000000000000
+......00ggggeeeeeeee00
+......00ggggeeeeeeee00
+....00ggeeeebbbbbbbbee00
+....00ggeeeebbbbbbbbee00
+..0000eebbbbggggeebbee0000
+..0000eebbbbggggeebbee0000
+006644eebbbbggbbbbbbee441100
+006644eebbbbggbbbbbbee441100
+004444eeeebbbbbbbbbbee44111100
+004444eeeebbbbbbbbbbee44111100
+00441100eeeeggeeeeee0011111100
+00441100eeeeggeeeeee0011111100
+0011111100000000000011110000
+0011111100000000000011110000
+0000000000GGEEEEEE000000
+0000000000GGEEEEEE000000
+........00EEBBBBBBBB00
+........00EEBBBBBBBB00
+........00EEEEGGEEEE00
+........00EEEEGGEEEE00
+......00GGEEBBBBBBBB00
+......00GGEEBBBBBBBB00
+......00BBBBBBBB0000
+......00BBBBBBBB0000
+........00000000
+........00000000
+[bridge.fitted 13 1]
+...ggffe
+654feddc4
+433gcgdc3
+332ecbd2
+221ddcb1
+1GFFEDC
+..EEDCA
+...DCB

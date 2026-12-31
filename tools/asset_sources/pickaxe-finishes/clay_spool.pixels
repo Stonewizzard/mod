@@ -1,0 +1,60 @@
+# Red earthenware flanges hold a broad wrap of indigo cloth. The solid ash core projects just past the lower flange.
+0 18161f
+1 152543
+2 263e74
+3 325d98
+4 408cc7
+a 461d2b
+b 732432
+c 9c2d30
+d c84436
+e ed6643
+C a78268
+D d2a679
+E ddc993
+[handle 6 2]
+..........000000
+..........000000
+........00DDCC00
+........00DDCC00
+........00DDCC00
+........00DDCC00
+....00ddddcccccc00
+....00ddddcccccc00
+....00ddccccccbb00
+....00ddccccccbb00
+......0022221100
+......0022221100
+......0033221100
+......0033221100
+......0033221100
+......0033221100
+....0033221100
+....0033221100
+....0022221100
+....0022221100
+00ddddddcccccc00
+00ddddddcccccc00
+00ccbbbbbbbbcc00
+00ccbbbbbbbbcc00
+....00DDCC00
+....00DDCC00
+....00000000
+....00000000
+[handle.fitted 4 14]
+........EDC0
+.......0EDC0
+......0EDC0
+....0edddccbb0
+...0dccbbbaa0
+....0443220
+....0443220
+...0443220
+...0443220
+..0443220
+..0443220
+0edddccbb0
+0dccbbbaa0
+..0EDC0
+.0EDC0
+.0000

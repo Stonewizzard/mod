@@ -1,0 +1,47 @@
+# A heavy brass key holds a dark timber spacer behind a silver striking plate.
+0 321924
+2 904d2c
+4 d99939
+6 ffdc8a
+c 2b202f
+e 614043
+g a57768
+C 3e5068
+E 7b96ab
+G d5edf2
+[connector 2 2]
+............00000000000000
+............00000000000000
+..........00GGGGEEEEEEEECC00
+..........00GGGGEEEEEEEECC00
+........00GGEECCCCCCCC00CC00
+........00GGEECCCCCCCC00CC00
+........00GGGGEEEECCCCCCCC00
+........00GGGGEEEECCCCCCCC00
+........00ggeecc0000000000
+........00ggeecc0000000000
+......00ggeecc000000
+......00ggeecc000000
+....00ggeecc00664400
+....00ggeecc00664400
+..00ggeecc0066442200
+..00ggeecc0066442200
+00ggeecc0066442200
+00ggeecc0066442200
+00eecc0066442200
+00eecc0066442200
+0000000044222200
+0000000044222200
+..006644442200
+..006644442200
+..0044222200
+..0044222200
+..00000000
+..00000000
+[connector.fitted 11 8]
+...GG
+..GECCC
+..geCC
+.gec064
+.ec064
+.06420

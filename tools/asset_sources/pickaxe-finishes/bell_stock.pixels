@@ -1,0 +1,51 @@
+# An upright pin of blued iron drives through a bronze bell suspended in a fork of dark cherrywood.
+0 2b1920
+2 62302a
+4 b15d37
+6 e5ad5c
+c 6a4030
+e b78044
+g f4ce71
+C 303752
+E 4d709b
+G b7d9e3
+[bridge 2 1]
+..........00000000
+..........00000000
+..........00GGEE00
+..........00GGEE00
+000000000000EECC000000000000
+000000000000EECC000000000000
+006644442200EECC006644442200
+006644442200EECC006644442200
+004422222200EECC002222222200
+004422222200EECC002222222200
+00442200ggggeeeeeeeecc00
+00442200ggggeeeeeeeecc00
+00220000eecccccccccccc00
+00220000eecccccccccccc00
+000000ggeeeeeeeeeeeeeecc00
+000000ggeeeeeeeeeeeeeecc00
+....00eecc222222cccceecc00
+....00eecc222222cccceecc00
+..00ggeeeeeeeeeeeeeeeeeecc00
+..00ggeeeeeeeeeeeeeeeeeecc00
+..00cccccccccccccccccccccc00
+..00cccccccccccccccccccccc00
+....000000000000GGEECC0000
+....000000000000GGEECC0000
+..............00EECC00
+..............00EECC00
+..............00EECC00
+..............00EECC00
+................0000
+................0000
+[bridge.fitted 13 1]
+6...GE..6
+6422GE442
+420gEEec2
+42geec02
+4gecccec
+2ecccce
+..ECC00
+...CC0

@@ -1,0 +1,60 @@
+# A brass hoop draws a cut sandstone lintel down onto a weathered red sling.
+0 2c1e2a
+1 4b3337
+2 735041
+3 9d6f50
+4 c29060
+5 e3b176
+6 f3d899
+7 fff1c9
+a 260f24
+b 431129
+c 731731
+d a52538
+e c9374a
+f e34855
+g fb7460
+A 321924
+B 623127
+C 904d2c
+D b56d34
+E d99939
+F f6c454
+G ffdc8a
+H fff5ba
+[bridge 2 3]
+................00000000
+................00000000
+..............00GGEEEE00
+..............00GGEEEE00
+........000000GGEEBB000000
+........000000GGEEBB000000
+....0000666644GGEE0044444400
+....0000666644GGEE0044444400
+..006644444400EEBB4444111100
+..006644444400EEBB4444111100
+006644111100EEBB1111000000
+006644111100EEBB1111000000
+0011110000GGEEBB00ggeeee00
+0011110000GGEEBB00ggeeee00
+..0000ggeeGGEEBBggeebb00
+..0000ggeeGGEEBBggeebb00
+......00eeeeeeeebbbb00
+......00eeeeeeeebbbb00
+........00bbbbbb0000
+........00bbbbbb0000
+........00GGEEEE00
+........00GGEEEE00
+........00BB00BB00
+........00BB00BB00
+........0000000000
+........0000000000
+[bridge.fitted 13 1]
+.....GFE
+66544FED4
+5432FED33
+322EDC22
+1fedCfed
+.dcedcb
+..0Fed0
+...FEC

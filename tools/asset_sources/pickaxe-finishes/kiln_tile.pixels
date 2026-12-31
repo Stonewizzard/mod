@@ -1,0 +1,61 @@
+# A covering of white and blue fired tiles protects the face of a flared copper chisel.
+0 261822
+1 542435
+2 853339
+3 b24b36
+4 d36b39
+5 e89852
+6 febd73
+7 fddfa3
+A 121427
+B 191e3d
+C 273870
+D 3057a1
+E 4c7fc7
+F 74abdd
+G a4d8e5
+H e2fff6
+a 211e2b
+b 322f42
+c 48485f
+d 606982
+e 8193a4
+f a8b9bf
+g d0dfd8
+h fef9df
+[left_tip 3 4]
+.................0000
+................066550
+...............06655330
+.............0066553330
+............0665533000000
+...........06655330GGGGEE0
+..........066553300GGEECC0
+.........0665530hg0GEEECC0
+........0655530hgg0EEECC0
+..000000655530hggg0EECC0
+.066666555530hgggf0CCC0
+066555533330ggggff0CC0
+0655533000000000000000
+0555330GGGGGEEE0hgggf0
+055330GGGEEEEEC0gggff0
+053330GGEEEECCC0ggff0
+033330EEEECCCCC0gff0
+033330EECCCCCCC0ff0
+.03330000000000000
+..0333333333330
+...0333333330
+....0333330
+.....00000
+[left_tip.fitted 1 2]
+.........075
+.......07543
+......0750GF
+.....075g0ED
+.0000540gdc0
+075540Ged0
+06430DCB0
+0542gdB0
+0431000
+.0320
+..00

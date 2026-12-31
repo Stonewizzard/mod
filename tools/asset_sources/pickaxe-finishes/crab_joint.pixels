@@ -1,0 +1,60 @@
+# A pair of red coral hinges keeps a notched jade tongue in its seat.
+0 2b1123
+1 5e1b2e
+2 902637
+3 b63c3d
+4 e9604d
+5 f88765
+6 ffb08b
+7 ffd1a2
+a 102030
+b 193943
+c 215352
+d 2b7a6b
+e 46a188
+f 6fc699
+g a6dfaf
+h daf3c4
+A 321924
+B 623127
+C 904d2c
+D b56d34
+E d99939
+F f6c454
+G ffdc8a
+[connector 2 2]
+..................00000000
+..................00000000
+................00ggeeee00
+................00ggeeee00
+..............00ggeeeebb00
+..............00ggeeeebb00
+....0000000000ggeeeebb00
+....0000000000ggeeeebb00
+..00664444441100eebb0000
+..00664444441100eebb0000
+..004444111100eebb0000
+..004444111100eebb0000
+..0011111100ggee0000664400
+..0011111100ggee0000664400
+....000000ggeebb006644441100
+....000000ggeebb006644441100
+......00ggeeeebb004411111100
+......00ggeeeebb004411111100
+....00ggeeGGEEBB0011111100
+....00ggeeGGEEBB0011111100
+..00ggeeeebbbbbb00000000
+..00ggeeeebbbbbb00000000
+00ggeeeebb000000
+00ggeeeebb000000
+00eebbbb00
+00eebbbb00
+00000000
+00000000
+[connector.fitted 11 8]
+....g
+..0edcb0
+.65Edca0
+.43e6640
+..0d4D20
+.fec210

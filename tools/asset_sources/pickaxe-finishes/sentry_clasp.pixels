@@ -1,0 +1,63 @@
+# A slotted iron guard flares over two jade fingers hinged on a bright copper bar.
+0 102030
+1 193943
+2 215352
+3 2b7a6b
+4 46a188
+5 6fc699
+6 a6dfaf
+7 daf3c4
+a 112138
+b 28344c
+c 3e5068
+d 55738e
+e 7b96ab
+f a5c3cc
+g d5edf2
+h fffff2
+A 37182b
+B 662531
+C 903537
+D b65438
+E da7844
+F f19a58
+G ffb874
+H fff0b6
+[connector 2 1]
+..........000000......000000
+..........000000......000000
+........00ggee00....00ggee00
+........00ggee00....00ggee00
+......00ggeeee00..00ggeeee00
+......00ggeeee00..00ggeeee00
+....00ggeeeeee0000ggeeeebb00
+....00ggeeeeee0000ggeeeebb00
+..00ggeeeeeebb00ggeeeebbbb00
+..00ggeeeeeebb00ggeeeebbbb00
+..00eeeebbbbbb00bbbbbbbb00
+..00eeeebbbbbb00bbbbbbbb00
+..00bbbbbbbbbb00bbbbbb00
+..00bbbbbbbbbb00bbbbbb00
+..000000000000000000000000
+..000000000000000000000000
+00GGGGGGEEEEEEEEEEEEEEEEBB00
+00GGGGGGEEEEEEEEEEEEEEEEBB00
+00EEBBBBBBBBBBBBBBBBBBBBBB00
+00EEBBBBBBBBBBBBBBBBBBBBBB00
+..000066444400000066440000
+..000066444400000066440000
+..006644441100..00664400
+..006644441100..00664400
+006644441100....00441100
+006644441100....00441100
+0044111100......001100
+0044111100......001100
+00000000........0000
+00000000........0000
+[connector.fitted 11 8]
+....h
+..gfedc
+.0EDCCC
+.065054
+.54032
+.43210

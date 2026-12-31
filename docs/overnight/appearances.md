@@ -6,15 +6,31 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
-| Ancient Pickaxe Left Tip | 6 | None |
-| Ancient Pickaxe Head Bridge | 3 | None |
-| Ancient Pickaxe Right Tip | 4 | None |
-| Ancient Tool Connector | 3 | None |
-| Ancient Tool Handle | 3 | None |
+| Ancient Pickaxe Left Tip | 200 | None |
+| Ancient Pickaxe Head Bridge | 200 | None |
+| Ancient Pickaxe Right Tip | 200 | None |
+| Ancient Tool Connector | 200 | None |
+| Ancient Tool Handle | 200 | None |
 
-Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. The fourteen new appearances allow 648 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. Edition 10 adds **Gilt Yoke** for the bridge, **Flanged Socket** for the connector and **Sharkskin Crook** for the handle. Edition 10 allowed 1,536 combinations. The separate forged iron items do not count. The catalog has reached 200 designs for every component. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
-To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has six equally likely choices on the left, four on the right, and three each for the handle, connector and bridge. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each design in its slot has the same chance of appearing. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+
+### Current pool
+
+Edition 17 has 1,000 live components including bronze, allowing 320,000,000,000 combinations. The additions since edition 10 are cosmetic. The artist and a second reviewer inspected the loose and fitted items in a disposable Minecraft client. The trials used prepared inventories, mixed assemblies, daylight and cave lighting. Tip reviews also used fully exposed Reef specimens with simulated excavation. The table counts only approved designs. The ordered lists in `pickaxe_finish_editions.json` preserve the pools used for earlier discoveries.
+
+### Inventory review
+
+Use the 32 × 32 loose item for inventory, drops and the exposed tip art. Inspect it separately from the fitted layer. In particular, Murex Shell uses stepped pink ribs and Gilt Yoke has square brass straps. Their fitted layers retain the same shape and colors. Watch for disconnected shadows and letter-shaped outlines at hotbar size. Check the brass and stone boundaries in both hands and against the dark wall.
+
+The client checks cover the individual pieces and selected assemblies. The joint test covers every combination with the native masks. In first person, some lower grips and the outermost right edges extend outside the viewport. The existing Amber Fern tip can also leave a small visible opening against some bridge shoulders in the angled view, including Bound Saddle.
+
+### Edition 10 hardware
+
+The Gilt Yoke has two brass straps across a blue steel arch. The red wedge on the Flanged Socket sits between the arch and the brass ferrule on the Sharkskin Crook. Follow the two pins down the teal grip to the curved blackwood heel. Each piece can appear independently. Earlier sealed finds keep their original appearance pools.
+
+For the three-piece comparison, set `QA_FINISHES=examplemod:gilt_yoke,examplemod:flanged_socket,examplemod:sharkskin_crook` on the appearances client run below. In `fixture-frames-flanged_socket.png`, compare the connector on a bronze tool, with the mixed tips, and finally with both new neighbors. The loose items use the existing Creative entries.
 
 ### Check the Reconstruction Table preview
 

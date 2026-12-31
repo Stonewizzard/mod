@@ -1,0 +1,49 @@
+# A broad slab of nickel carries a single square of turquoise above a projecting oak shoe.
+0 1f202c
+3 626476
+5 9aa3a9
+6 bfc7c0
+C 1c4a55
+E 378b89
+G 95e1d0
+c 6b3833
+e b96d40
+g eaae6a
+[left_tip 2 4]
+...................0000000
+.................00ggggeec0
+..............000gggeeeccc0
+...........000gggeeeccc000
+........0006660eeccc000
+.....000666655500000000
+..0006665555533333333330
+006665555333333333333330
+055553333333300000333330
+0533333333330GGGE0333330
+0333333333330GEEE0333330
+0333333333330EEEC0333330
+0333333333330ECCC0333330
+033333333333300000333330
+00000000000000000000000
+.....0ggggeeeeeccc0
+.....0geeeeecccccc0
+.....0eeeccccccccc0
+.....0cccccccccccc0
+....0000000000000000
+...0gggggeeeeeeccccc0
+...0geeeeeeccccccccc0
+...0eeeecccccccccccc0
+...00000000000000000
+[left_tip.fitted 1 2]
+.........0gg
+.......00gec
+....00065ec0
+.00066553330
+0653330GE30
+0333330EC
+00000000
+..0gec0
+..0ecc
+.00000
+.ggec
+.000

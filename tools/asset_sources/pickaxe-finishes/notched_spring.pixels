@@ -1,0 +1,56 @@
+# A flat spring of steel bridges two iron pins set into a pale wood handle. A cutout at the heel lets the spring bend.
+0 18161f
+3 595768
+5 aabec8
+c 90756a
+d c8a881
+e ead6ae
+C b56a35
+D df9a44
+E f9c461
+[handle 8 2]
+..........000000
+..........000000
+........00DDCC00
+........00DDCC00
+......00eecc00
+......00eecc00
+....00eecc000000
+....00eecc000000
+..00eecc33333300
+..00eecc33333300
+00eecc33553300
+00eecc33553300
+00eecc33553300
+00eecc33553300
+00eecc33553300
+00eecc33553300
+00eecc33553300
+00eecc33553300
+00eecc33333300
+00eecc33333300
+..00eecc000000
+..00eecc000000
+....00eecc00
+....00eecc00
+......00DDCC00
+......00DDCC00
+......00000000
+......00000000
+[handle.fitted 6 14]
+......EDC0
+.....0edc0
+....0edc0
+...0edc000
+..0edc3330
+.0edc3530
+0edc3530
+0edc3530
+0edc3530
+0edc3530
+0edc3330
+.0edc000
+..0edc0
+...0edc0
+....0EDC0
+....00000

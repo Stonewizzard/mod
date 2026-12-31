@@ -1,0 +1,45 @@
+# A pair of split reeds crosses a marbled stone socket under a short iron ferrule.
+0 1b1c25
+2 34504c
+4 5d8b7c
+6 9fdfbd
+c 735041
+e c29060
+g f3d899
+C 3e5068
+E 7b96ab
+G d5edf2
+[connector 3 3]
+........000000000000
+........000000000000
+........00GGGGEEEEEE00
+........00GGGGEEEEEE00
+........00EECCCCCCCC00
+........00EECCCCCCCC00
+....000000GGEEEEEECC0000
+....000000GGEEEEEECC0000
+..00664444GGEECC44220000
+..00664444GGEECC44220000
+00664444220000eeeecc442200
+00664444220000eeeecc442200
+004444222200eeeecc00442200
+004444222200eeeecc00442200
+00gggg2222eeeecc00442200
+00gggg2222eeeecc00442200
+00eecccceeeeccee442200
+00eecccceeeeccee442200
+00222200ggeeeeeeeecc00
+00222200ggeeeeeeeecc00
+..0000ggeeeecc000000
+..0000ggeeeecc000000
+....00eecccc00
+....00eecccc00
+......000000
+......000000
+[connector.fitted 11 8]
+...GG
+..GEEEC
+.642gec
+.42gec4
+.gecc2
+.0ecc0

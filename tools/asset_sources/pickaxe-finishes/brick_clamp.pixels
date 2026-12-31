@@ -1,0 +1,44 @@
+# A hinged iron plate folds around a brick spacer with a notch through its top edge.
+0 2c1827
+2 833d3a
+4 c77552
+6 ffbf7b
+c 38384a
+e 71798e
+g bec9cd
+[connector 5 2]
+..............00000000
+..............00000000
+............00gggggg00
+............00gggggg00
+......00000000eecccc00
+......00000000eecccc00
+....006644442200eecc00
+....006644442200eecc00
+..00664400220000eecc00
+..00664400220000eecc00
+0066444422002244eecc00
+0066444422002244eecc00
+0044444422222222eecc00
+0044444422222222eecc00
+0022222222222200eecc00
+0022222222222200eecc00
+0000000000000000eecc00
+0000000000000000eecc00
+00ggggggeeeeeeeeeecc00
+00ggggggeeeeeeeeeecc00
+00eecccccccccccccccc00
+00eecccccccccccccccc00
+00000000000000000000
+00000000000000000000
+00ggee00
+00ggee00
+000000
+000000
+[connector.fitted 11 8]
+....g
+..6442ec
+.42002ec
+.42222ec
+.ggeeeec
+.ccc

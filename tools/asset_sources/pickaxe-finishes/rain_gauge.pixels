@@ -1,0 +1,51 @@
+# A tall blue cup on a nicked oak rod catches rain under a copper rim.
+0 161734
+2 254776
+4 409acb
+6 b4e3f5
+c 48242b
+e 80453a
+g d18d5c
+C 903537
+E da7844
+G ffb874
+[bridge 4 1]
+....00000000000000
+....00000000000000
+....00GGGGEEEEEECC00
+....00GGGGEEEEEECC00
+....00EECCCCCCCCCC00
+....00EECCCCCCCCCC00
+....00664444442200
+....00664444442200
+....00442200222200
+....00442200222200
+....00442200222200
+....00442200222200
+....00442200222200
+....00442200222200
+....00222222222200000000
+....00222222222200000000
+0000002222222200ggeecc00
+0000002222222200ggeecc00
+00ggggeeeeeeeeeecccc00
+00ggggeeeeeeeeeecccc00
+00eecccccccccc000000
+00eecccccccccc000000
+00000000eecc00
+00000000eecc00
+......00eecc00
+......00eecc00
+......00cccc00
+......00cccc00
+......000000
+......000000
+[bridge.fitted 13 1]
+..GGEEC..
+..ECCCC..
+004442200
+00420220
+00420220
+2222222
+geeeccc
+...ecc

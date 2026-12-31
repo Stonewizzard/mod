@@ -1,0 +1,54 @@
+# A broad iron face and a blue steel tip are set at opposing angles across a copper knee.
+0 211e2b
+3 606982
+5 a8b9bf
+6 d0dfd8
+C 273870
+E 4c7fc7
+G a4d8e5
+c 853339
+e d36b39
+g febd73
+[right_tip 3 2]
+.........000000000000000
+........06666555555333330
+.......066555533333333330
+......0665553333333333330
+.....06655333333333333330
+....065533333333333333330
+...065533333300000000000
+..06553333300gggggeeecc0
+.0655333300gggeeeeccccc0
+0655333300gggeeeccccc00
+05333330.0geeccccc000
+0333330..0geccc000
+000000..00ccc00
+.......0GG000
+......0GGEECC0
+.....0GGEEECCC0
+......0GGEEECCC0
+.......0GGEEECCC0
+........0GGEEECCC0
+.........0GGEEECCC0
+..........0GGEEECCC0
+...........0GGEEECCC0
+............0GGEEECCC0
+.............0GGEEECCC0
+..............0GEEECC0
+...............0ECCC0
+................0000
+[right_tip.fitted 20 2]
+..066555333
+..653333333
+.5333333330
+.33000gggec
+0000ggeecc0
+...0gecc00
+...0cc00
+...0000
+...0GEC0
+....0GEC0
+.....0GEC0
+......0GEC0
+.......0EC0
+........00

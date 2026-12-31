@@ -1,0 +1,47 @@
+# Pink rock salt forms a narrow shelf over two blocks of slate bound with narrow bronze keys.
+0 291a2e
+2 6b4962
+4 ab8aa0
+6 e8ced0
+c 2f3b4c
+e 556d7f
+g 93b5bf
+C 6a4030
+E b78044
+G f4ce71
+[bridge 3 3]
+..............0000000000
+..............0000000000
+..........0000664444442200
+..........0000664444442200
+........006644442222222200
+........006644442222222200
+00000000664444222200000000
+00000000664444222200000000
+0066664444222222ggggeeee00
+0066664444222222ggggeeee00
+00442222220000ggeecccccc00
+00442222220000ggeecccccc00
+0022220000ggeecccc0000cc00
+0022220000ggeecccc0000cc00
+000000ggggeecccc00GGGGEE00
+000000ggggeecccc00GGGGEE00
+00GGGGEEEECCcc0000EECCCC00
+00GGGGEEEECCcc0000EECCCC00
+00EECCCCCCCC00ggeeeecc00
+00EECCCCCCCC00ggeeeecc00
+00000000000000eecccc00
+00000000000000eecccc00
+............00cccc00
+............00cccc00
+..............0000
+..............0000
+[bridge.fitted 13 1]
+.....644.
+...064222
+064420gec
+4220gecc
+2geecGGE
+GEEC0CC
+CC0gecc
+...ecc

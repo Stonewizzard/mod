@@ -1,0 +1,47 @@
+# A braided rush strap holds a narrow bone bar across a chipped blue stone.
+0 142133
+2 224b6e
+4 3496ac
+6 95d6e0
+c 384231
+e 718741
+g b5ca71
+C 6b4f4b
+E b79679
+G f3d99d
+[bridge 1 3]
+........00000000......00000000
+........00000000......00000000
+......00ggggee00......00ggee00
+......00ggggee00......00ggee00
+......00eeeecc00000000ggeecc00
+......00eeeecc00000000ggeecc00
+..000000cceeeeeeggeeeeeecc00
+..000000cceeeeeeggeeeeeecc00
+00GGGGGGEEeeeecccceeeeEECC00
+00GGGGGGEEeeeecccceeeeEECC00
+00EECCCCCCeecccceeeeCCCCCC00
+00EECCCCCCeecccceeeeCCCCCC00
+0000000000cceeeecccc00000000
+0000000000cceeeecccc00000000
+....006666eecceeee00442200
+....006666eecceeee00442200
+....004422cccceeee00222200
+....004422cccceeee00222200
+....00222200eeeecc002200
+....00222200eeeecc002200
+....00000000cccc000000
+....00000000cccc000000
+..........00eecc00
+..........00eecc00
+............0000
+............0000
+[bridge.fitted 13 1]
+.ge...gee
+eecgeegec
+GGEeceeEC
+CECcecCC
+640eec42
+.42ce22
+...ec22
+...cc0

@@ -1,0 +1,47 @@
+# A red pointer turns on a two part bronze shoulder beneath a dark steel lip.
+0 2e1127
+2 7f182e
+4 dd382f
+6 f8a14b
+c 6a4030
+e b78044
+g f4ce71
+C 272337
+E 50506a
+G 9687a4
+[connector 4 2]
+......000000000000000000
+......000000000000000000
+......00GGGGEEEEEEEECC00
+......00GGGGEEEEEEEECC00
+......00EECCCCCCCC0000
+......00EECCCCCCCC0000
+00000000442200000000
+00000000442200000000
+00664444442200
+00664444442200
+00222222222200000000
+00222222222200000000
+0000004422ggeeeeeecc00
+0000004422ggeeeeeecc00
+....002200eecccccccc00
+....002200eecccccccc00
+....000000cccc000000
+....000000cccc000000
+........00cccc00
+........00cccc00
+......00eecc00
+......00eecc00
+....00eecc00
+....00eecc00
+....00cccc00
+....00cccc00
+....000000
+....000000
+[connector.fitted 11 8]
+...GE
+..0ECC0
+.644200
+.022gec
+..0eccc
+.0ecc

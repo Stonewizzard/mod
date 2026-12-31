@@ -1,0 +1,56 @@
+# Thick chalky quartz crosses an old copper beam with a turned-down iron tongue.
+0 37182b
+1 662531
+2 903537
+3 b65438
+4 da7844
+5 f19a58
+6 ffb874
+7 fff0b6
+a 212038
+b 3b3456
+c 675484
+d 927aa4
+e b89ab6
+f dfbdc5
+g f5e0dc
+h fff9df
+A 191725
+B 292835
+C 38384a
+D 505367
+E 71798e
+F 96a5b1
+G bec9cd
+[bridge 2 5]
+....000000............0000
+....000000............0000
+..00ggggeebb0000000066444400
+..00ggggeebb0000000066444400
+0066ggeeeebb4444444444111100
+0066ggeeeebb4444444444111100
+004444eeeebb44111111110000
+004444eeeebb44111111110000
+00111100ggee44110066444400
+00111100ggee44110066444400
+..0000bbbbeeggee4444111100
+..0000bbbbeeggee4444111100
+......00bbbbeegg00111100
+......00bbbbeegg00111100
+......00EEEEbbeegg0000
+......00EEEEbbeegg0000
+....00GGEEEE00bbgggg00
+....00GGEEEE00bbgggg00
+....00EEBBBB0000eebb00
+....00EEBBBB0000eebb00
+......000000....0000
+......000000....0000
+[bridge.fitted 13 1]
+.gfe..765
+76ged5443
+54dfe3322
+32cged43
+21d0ged3
+.0cFEed
+.0EDCCd
+...DCB

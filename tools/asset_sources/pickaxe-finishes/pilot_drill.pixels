@@ -1,0 +1,50 @@
+# A short spiral pilot drill sits below a blue steel wing and one copper bolt.
+0 211e2b
+3 606982
+5 a8b9bf
+6 d0dfd8
+C 273870
+E 4c7fc7
+G a4d8e5
+c 853339
+e d36b39
+f e89852
+g febd73
+[right_tip 3 3]
+...........0000000
+..........0GGGEEECC0000
+.........0GGEEECCCCCCCC00
+........0GGEEECCCCCCCCCCC0
+.......0GEEECCCCCCC0000000
+..00000GEEECC000000
+.0ggfee0EECC0
+0ggfeec0ECC0
+0gfeecc0CC0
+0eeeccc0C000000
+0eeccc00066555330
+0cccc0.06555533330
+00000..055333333330
+.......03333300000
+.......00000065550
+.........066555330
+........065553330
+.......065533330
+.......053333300
+.......0333000
+.......00006530
+..........06530
+..........0530
+..........030
+..........00
+[right_tip.fitted 20 2]
+....00GEE00
+..0gGECCCC0
+.gecEC00000
+.eccC0
+00006550
+...053330
+...03000
+...00650
+....0530
+....030
+....00

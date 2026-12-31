@@ -1,0 +1,51 @@
+# Two iron plates overlap a steep blue blade and come to a long joined point.
+0 121427
+3 3057a1
+5 74abdd
+6 a4d8e5
+C 48485f
+E 8193a4
+G d0dfd8
+[left_tip 2 2]
+...................0000000
+..................0GGGGEEE0
+.................0GGEEECCC0
+................0GGEECCC00
+...............0GEECCC00
+..............0GEECC00
+.............0GECC00
+............0GEC00
+...........0GEC000000
+..........0GEC06665530
+.........0GEC06555330
+........0GEC06553330
+.......0GEC06553330
+......0GEC06553330
+.....0GEC06553330000
+....0GEC06553330GGEE0
+...0GEC06553330GEECC0
+..0GEC06553330GEECC0
+.0GEC06553330GEECC0
+0GEC06553330GEECC0
+0EC06553000GEECC0
+0C000000GGGEEECC0
+00GGGGGGEECCCC00
+.0GEEECCCC0000
+.033330GECCC0
+.00000GCCC00
+....0CCC00
+....0000
+[left_tip.fitted 1 2]
+..........GG
+.........0GE
+.......00GEC
+......0GEC00
+.....0GE000
+....0GE05
+...0GE05
+..0GE05
+.0GE053
+0GE05G
+0GEE0
+0CCG
+.00

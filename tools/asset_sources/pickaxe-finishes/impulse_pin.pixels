@@ -1,0 +1,47 @@
+# A redstone button bears against the short silver pin of a timber latch.
+0 260f24
+2 731731
+4 c9374a
+6 fb7460
+c 6e3932
+e a4663b
+g e1a563
+C 3e5068
+E 7b96ab
+G d5edf2
+[connector 4 2]
+..........000000000000
+..........000000000000
+........0066444444442200
+........0066444444442200
+......006644442222222200
+......006644442222222200
+......004422222222220000
+......004422222222220000
+........000000000000
+........000000000000
+......00GGEEEEEECC00
+......00GGEEEEEECC00
+....00GGEECCCCCC00
+....00GGEECCCCCC00
+..00GGEECC0000000000
+..00GGEECC0000000000
+00ggeeeeeecccccccccc00
+00ggeeeeeecccccccccc00
+00eecccccccccccccc00
+00eecccccccccccccc00
+000000000000000000
+000000000000000000
+....00GGEEEECC00
+....00GGEEEECC00
+....00CCCCCC00
+....00CCCCCC00
+......000000
+......000000
+[connector.fitted 11 8]
+...64
+..64422
+.042220
+.GGEC0
+.geeec0
+.cCC0

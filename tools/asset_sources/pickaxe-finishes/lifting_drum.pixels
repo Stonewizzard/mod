@@ -1,0 +1,49 @@
+# A windlass of dark spruce turns between plated cheeks with a pale hemp line paying out below.
+0 100f1b
+2 2b202f
+4 614043
+6 a57768
+c 904d2c
+e d99939
+g ffdc8a
+C 766273
+E c7a88a
+G f7e7ca
+[bridge 1 2]
+....00000000
+....00000000
+....00ggee00....000000000000
+....00ggee00....000000000000
+....00eecc00000000ggggggeecc00
+....00eecc00000000ggggggeecc00
+....00eecc00444444444400eecc00
+....00eecc00444444444400eecc00
+000000eecc00GGEEEE442200eecc00
+000000eecc00GGEEEE442200eecc00
+006644eecc00EECCCC442200eecc00
+006644eecc00EECCCC442200eecc00
+002222eecc00GGEEEE442200eecc00
+002222eecc00GGEEEE442200eecc00
+000000eecc00EECCCC222200eecc00
+000000eecc00EECCCC222200eecc00
+....00eecc00EECC00000000eecc00
+....00eecc00EECC00000000eecc00
+....00000000EECC00....000000
+....00000000EECC00....000000
+..........00EECC00
+..........00EECC00
+..........00EECC00
+..........00EECC00
+..........00CCCC00
+..........00CCCC00
+............0000
+............0000
+[bridge.fitted 13 1]
+.ge...gee
+.ec000ecc
+6ecGE42ec
+2ecEC42e
+0ecGE22e
+.ecEC0c
+..0CC00
+...CC0

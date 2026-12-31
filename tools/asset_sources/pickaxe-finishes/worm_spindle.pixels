@@ -1,0 +1,45 @@
+# An iron spiral wraps a red wooden spindle above a wide dark iron foot.
+0 112138
+2 3e5068
+4 7b96ab
+6 d5edf2
+c 672133
+e a8383f
+g e77551
+C 33323f
+E 666470
+G a29eaa
+[connector 4 3]
+..............0000000000
+..............0000000000
+..........0000ggggeecc00
+..........0000ggggeecc00
+........00664444442200
+........00664444442200
+......0066442222222200
+......0066442222222200
+....00ggee2222000000
+....00ggee2222000000
+..00ggeecc006644442200
+..00ggeecc006644442200
+..00eecc006644222200
+..00eecc006644222200
+..00cccc004422220000
+..00cccc004422220000
+....000000eecc0000
+....000000eecc0000
+....0000ggeeeecc00
+....0000ggeeeecc00
+..00GGGGEEEEEEEECC00
+..00GGGGEEEEEEEECC00
+..00EECCCCCCCCCCCC00
+..00EECCCCCCCCCCCC00
+..0000000000000000
+..0000000000000000
+[connector.fitted 11 8]
+....g
+..06442
+..4220c
+.gec642
+.ec220
+GEEECC

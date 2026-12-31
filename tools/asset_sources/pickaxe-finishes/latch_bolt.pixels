@@ -1,0 +1,43 @@
+# A pointed copper tongue backs into a compact iron case with a square blue tab underneath.
+0 37182b
+2 903537
+4 da7844
+6 ffb874
+c 38384a
+e 71798e
+g bec9cd
+C 2c2a6a
+E 364fb6
+G 6fa7ed
+[connector 3 4]
+000000000000000000
+000000000000000000
+00ggggeeeeeeeeeecc00
+00ggggeeeeeeeeeecc00
+00eecccccccccccccc000000
+00eecccccccccccccc000000
+00eecc00006666444444442200
+00eecc00006666444444442200
+00eecc00004444444422222200
+00eecc00004444444422222200
+00eecc000022222222222200
+00eecc000022222222222200
+00eecc0000000000000000
+00eecc0000000000000000
+00ggeeeeeeeeeeeecc00
+00ggeeeeeeeeeeeecc00
+00cccccccccccccc0000
+00cccccccccccccc0000
+00000000GGGGEEEECC00
+00000000GGGGEEEECC00
+......00EECCCCCC00
+......00EECCCCCC00
+......0000000000
+......0000000000
+[connector.fitted 11 8]
+....g
+...eccc
+.ec0644
+.ec2220
+0eecccc
+00GEEC

@@ -1,0 +1,47 @@
+# A stepped growth of sculk sits in a hollow of grey iron with a short bone lip.
+0 08131e
+2 163749
+4 12777a
+6 36d1b3
+c 38384a
+e 71798e
+g bec9cd
+C 624a47
+E ab9981
+G e9d7ad
+[bridge 1 3]
+............00000000
+............00000000
+..........0066442200
+..........0066442200
+........0066442200
+........0066442200
+........0044220000......0000
+........0044220000......0000
+........00442200......00GGEE00
+........00442200......00GGEE00
+0000000044222200....00GGEE2200
+0000000044222200....00GGEE2200
+00ggggeecc4422220000GGEECC2200
+00ggggeecc4422220000GGEECC2200
+00eecccccc22222222GGEECC222200
+00eecccccc22222222GGEECC222200
+000000eecc22222222CCCC222200
+000000eecc22222222CCCC222200
+....00eeeeeecccccccc222200
+....00eeeeeecccccccc222200
+....0000cceeeeeeeecccc00
+....0000cceeeeeeeecccc00
+......00000000cccccc00
+......00000000cccccc00
+............00000000
+............00000000
+[bridge.fitted 13 1]
+...64..GE
+gg.42..EC
+gec22.GEC
+ec222GEC
+0ecc2EC2
+.eeecc2
+..0cec2
+...0cc

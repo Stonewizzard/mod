@@ -1,0 +1,49 @@
+# A black wedge of pitch braces two pale bone splinters with a bright ochre tongue.
+0 161522
+2 33323f
+4 666470
+6 a29eaa
+c 624a47
+e ab9981
+g e9d7ad
+C 785031
+E ba8a30
+G f6d06d
+[connector 4 1]
+................00000000
+................00000000
+..............00ggeecc00
+..............00ggeecc00
+....000000..00ggeecc00
+....000000..00ggeecc00
+..00ggee0000ggeecc00
+..00ggee0000ggeecc00
+..00eecc00ggeecc00
+..00eecc00ggeecc00
+..00eecc00eecc00
+..00eecc00eecc00
+..006666444444442200
+..006666444444442200
+..004422222222222200
+..004422222222222200
+....0044444422000000
+....0044444422000000
+....006644442200
+....006644442200
+....0044444422000000
+....0044444422000000
+....0000GGGGEEEEEEEE00
+....0000GGGGEEEEEEEE00
+....00GGEECCCCCCCCCC00
+....00GGEECCCCCCCCCC00
+....00CCCC0000000000
+....00CCCC0000000000
+......0000
+......0000
+[connector.fitted 11 8]
+...ge
+..gecc0
+.geec0
+.644420
+..4222
+GGEECC

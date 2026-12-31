@@ -1,0 +1,62 @@
+# A broken field brush lends its handle to a new pick. A few stiff bristles still flare out under the copper collar.
+0 18161f
+2 432d35
+4 96583d
+5 c78050
+b 722c2b
+c 9b432f
+d c46c3a
+e e99854
+C 95714e
+D b89860
+E deba7f
+F f4d69e
+J 595768
+K 768095
+L aabec8
+[handle 2 2]
+....................000000
+....................000000
+..................00KKJJ00
+..................00KKJJ00
+................00442200
+................00442200
+..............00442200
+..............00442200
+............00442200
+............00442200
+..........00442200
+..........00442200
+........00442200
+........00442200
+......00ddddcc00
+......00ddddcc00
+....00ddddcccc00
+....00ddddcccc00
+..00EEEEDDDDCC00
+..00EEEEDDDDCC00
+00EEEEDDCCDDCC00
+00EEEEDDCCDDCC00
+00EEDDCCDDCCCC00
+00EEDDCCDDCCCC00
+00CCCC00CCCC00
+00CCCC00CCCC00
+000000..000000
+000000..000000
+[handle.fitted 1 14]
+...........LKJ0
+..........05420
+.........05420
+........05420
+.......05420
+......05420
+.....05420
+....0edcc0
+...0eddcc0
+..0ddcccb0
+.0FEEDDCC0
+0EEEDCDCC0
+0EEDCDDCC0
+0EDC0CCC0
+0DC0.CC0
+000..000

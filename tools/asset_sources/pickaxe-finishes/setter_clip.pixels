@@ -1,0 +1,47 @@
+# A brass clip bites into the underside of a green tile and returns as an iron hook.
+0 102030
+2 215352
+4 46a188
+6 a6dfaf
+c 6a4030
+e b78044
+g f4ce71
+C 474856
+E 82878a
+G d2d0b6
+[connector 3 2]
+..........00000000000000
+..........00000000000000
+........006644444444442200
+........006644444444442200
+........002222222222222200
+........002222222222222200
+........00ggee0000000000
+........00ggee0000000000
+........00eecc00
+........00eecc00
+........00eecc00
+........00eecc00
+0000000000eecc000000
+0000000000eecc000000
+00GGGGEE00eeeecccc00
+00GGGGEE00eeeecccc00
+00EECCCC000000cccc00
+00EECCCC000000cccc00
+00CCCCCCCCCC00cccc00
+00CCCCCCCCCC00cccc00
+00000000CC0000cccc00
+00000000CC0000cccc00
+....00ggeeeecccc00
+....00ggeeeecccc00
+....00cccccccc00
+....00cccccccc00
+....0000000000
+....0000000000
+[connector.fitted 11 8]
+...64
+..02222
+..0ec00
+.GEecc0
+.EC00c
+.0gecc

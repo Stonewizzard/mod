@@ -1,0 +1,64 @@
+# A collar of gray granite rides between two copper stops on a straight cedar handle. The lower grip bends toward the heel.
+0 18161f
+2 432d35
+4 96583d
+5 c78050
+a 383038
+b 554953
+c 7e706c
+d 9f948b
+e bcb5a8
+B 722c2b
+C 9b432f
+D c46c3a
+E e99854
+I 383747
+J 595768
+K 768095
+[handle 8 2]
+........000000
+........000000
+......00KKJJ00
+......00KKJJ00
+......00442200
+......00442200
+......00442200
+......00442200
+....00DDCCBB00
+....00DDCCBB00
+..00ddccbbbbaa00
+..00ddccbbbbaa00
+..00ddccddbbaa00
+..00ddccddbbaa00
+..00ddccccbbaa00
+..00ddccccbbaa00
+....00DDCCBB00
+....00DDCCBB00
+......00442200
+......00442200
+....00442200
+....00442200
+..00442200
+..00442200
+00KKJJ00
+00KKJJ00
+00000000
+00000000
+[handle.fitted 3 14]
+.........KJI0
+........05420
+.......05420
+......05420
+.....0EDCB0
+....0edccba0
+....0ddcbba0
+...0eddcdba0
+...0dccbba0
+...0dccbba0
+....0EDCB0
+....05420
+...05420
+..05420
+.05420
+0KJI0
+0000

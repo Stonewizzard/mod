@@ -1,0 +1,45 @@
+# A dark clasp with a hinged brass ear grips a green crystal stop.
+0 13202d
+2 275555
+4 5faf90
+6 b5edbb
+c 272337
+e 50506a
+g 9687a4
+C 904d2c
+E d99939
+G ffdc8a
+[connector 5 3]
+......00000000
+......00000000
+......00ggggeecc00
+......00ggggeecc00
+......00eecccccc00
+......00eecccccc00
+......00cccc0000
+......00cccc0000
+....0000cccc00000000
+....0000cccc00000000
+..00ggggeecc00GGEECC00
+..00ggggeecc00GGEECC00
+00ggeecccccc00EECCCC00
+00ggeecccccc00EECCCC00
+00cccc00000000EECCCC00
+00cccc00000000EECCCC00
+0000006644442200000000
+0000006644442200000000
+....004422222200
+....004422222200
+....004422222200
+....004422222200
+....0022222200
+....0022222200
+....00000000
+....00000000
+[connector.fitted 11 8]
+...ge
+..0eccc
+..ge0GE
+.gec0EC
+.cc642C
+.0422

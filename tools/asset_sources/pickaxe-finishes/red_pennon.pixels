@@ -1,0 +1,45 @@
+# A tapered red tongue is caught in a fork of brass above a short iron spur.
+0 2e1127
+2 7f182e
+4 dd382f
+6 f8a14b
+c 6a4030
+e b78044
+g f4ce71
+C 474856
+E 82878a
+G d2d0b6
+[connector 3 3]
+..................00000000
+..................00000000
+................00ggeeee00
+................00ggeeee00
+..00000000000000ggeecccc00
+..00000000000000ggeecccc00
+00664444444400ggee000000
+00664444444400ggee000000
+00442222222200eecc00442200
+00442222222200eecc00442200
+00442200000000eecc00442200
+00442200000000eecc00442200
+00222200ggggggee0000442200
+00222200ggggggee0000442200
+00000000eecccccccccc222200
+00000000eecccccccccc222200
+......00eecc000000000000
+......00eecc000000000000
+..0000ggeecc00
+..0000ggeecc00
+00GGGGEEEECC00
+00GGGGEEEECC00
+00EECCCC0000
+00EECCCC0000
+00000000
+00000000
+[connector.fitted 11 8]
+....g
+..642ge
+.42gecc
+.4200ec
+.0ge0c
+.ECC0

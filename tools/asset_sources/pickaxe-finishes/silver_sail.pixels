@@ -1,0 +1,51 @@
+# A tall silver sail on a brass stem is braced by a narrow band of blued steel.
+0 211e2b
+3 606982
+5 a8b9bf
+6 d0dfd8
+C 8f462c
+E d88a35
+G ffd879
+c 273870
+e 4c7fc7
+g a4d8e5
+[right_tip 4 3]
+................0000
+............0000GGGE0
+........0000GGGEEEEC0
+....0000GGGEEECCC000
+0000GGGEEECCC000
+0GEEECCCC000........000
+0ECCC000...........06530
+00000.............065530
+..0GG0...........0655330
+..0GE0..........06553330
+..0GE0.........065533330
+..0GE0........0655333330
+..0GE0.......06553333330
+..0GE0......06553333330
+..0EE0.....065533333330
+..0EE0....065533333330
+..0EC0...0655333333330
+..0EC0000655333333330
+..0EC0gg000000000000
+..0ECC0gggggggeeeeec0
+..0ECC0ggggeeeeeeccc0
+..0ECC0eeeecccccccc0
+..0ECC0000000000000
+..0ECC0
+..0000
+[right_tip.fitted 20 2]
+..0GGGEE
+..GECCC0
+.ECC00
+.C00G...660
+.000G..6650
+...0G..6530
+...0G065530
+...0E053330
+...0E53330
+...0C00000
+...0Cggeec
+...0Ceecc0
+...000000

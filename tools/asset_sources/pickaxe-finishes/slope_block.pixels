@@ -1,0 +1,60 @@
+# A tapered block of blue slate sits along the outer face of a green grip. A pale cut runs across the underside.
+0 18161f
+2 2e455c
+3 41617d
+4 5d87a2
+5 80b6c3
+a 1b3130
+b 285045
+c 448361
+d 78ae70
+B 383747
+C 595768
+D 768095
+[handle 6 2]
+..........000000
+..........000000
+........00ccbb00
+........00ccbb00
+........00ccbb00
+........00ccbb00
+........00ccbb00
+........00ccbb00
+......00cccc443300
+......00cccc443300
+....00cccc44332200
+....00cccc44332200
+..00cccc4433332200
+..00cccc4433332200
+00cccc444433332200
+00cccc444433332200
+00cccc333333332200
+00cccc333333332200
+00cccc33332200
+00cccc33332200
+00ddcc3300
+00ddcc3300
+00ccbb00
+00ccbb00
+00ccbb00
+00ccbb00
+00000000
+00000000
+[handle.fitted 4 14]
+........dcba
+.......0dca0
+......0dca0
+.....0dcb00
+....0dc5430
+...0dc54430
+..0dcb54430
+.0dcb543320
+0dcb5433320
+0dcb4433320
+0dcb443320
+0dcb43320
+0dcb430
+0dcb0
+0dcb0
+0DCB0
+.000

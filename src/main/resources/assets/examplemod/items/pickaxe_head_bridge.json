@@ -17,6 +17,1385 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/bridge/bound_saddle"
         }
+      },
+      {
+        "when": "examplemod:gilt_yoke",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/gilt_yoke"
+        }
+      },
+      {
+        "when": "examplemod:slate_cradle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/slate_cradle"
+        }
+      },
+      {
+        "when": "examplemod:furnace_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/furnace_rail"
+        }
+      },
+      {
+        "when": "examplemod:cobalt_brace",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cobalt_brace"
+        }
+      },
+      {
+        "when": "examplemod:kelp_hitch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/kelp_hitch"
+        }
+      },
+      {
+        "when": "examplemod:brickwork_arch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/brickwork_arch"
+        }
+      },
+      {
+        "when": "examplemod:limestone_bed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/limestone_bed"
+        }
+      },
+      {
+        "when": "examplemod:mill_clamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/mill_clamp"
+        }
+      },
+      {
+        "when": "examplemod:lyre_frame",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lyre_frame"
+        }
+      },
+      {
+        "when": "examplemod:tower_key",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/tower_key"
+        }
+      },
+      {
+        "when": "examplemod:brine_girder",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/brine_girder"
+        }
+      },
+      {
+        "when": "examplemod:plaited_block",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/plaited_block"
+        }
+      },
+      {
+        "when": "examplemod:porcelain_lintel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/porcelain_lintel"
+        }
+      },
+      {
+        "when": "examplemod:canted_oak",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/canted_oak"
+        }
+      },
+      {
+        "when": "examplemod:garnet_slide",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/garnet_slide"
+        }
+      },
+      {
+        "when": "examplemod:garniture",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/garniture"
+        }
+      },
+      {
+        "when": "examplemod:white_seam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/white_seam"
+        }
+      },
+      {
+        "when": "examplemod:fox_wedge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/fox_wedge"
+        }
+      },
+      {
+        "when": "examplemod:whale_bone_arch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/whale_bone_arch"
+        }
+      },
+      {
+        "when": "examplemod:cedar_splice",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cedar_splice"
+        }
+      },
+      {
+        "when": "examplemod:river_keel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/river_keel"
+        }
+      },
+      {
+        "when": "examplemod:dune_truss",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/dune_truss"
+        }
+      },
+      {
+        "when": "examplemod:maple_toggle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/maple_toggle"
+        }
+      },
+      {
+        "when": "examplemod:bronze_swell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bronze_swell"
+        }
+      },
+      {
+        "when": "examplemod:cinder_vault",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cinder_vault"
+        }
+      },
+      {
+        "when": "examplemod:jack_post",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/jack_post"
+        }
+      },
+      {
+        "when": "examplemod:coral_prongs",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/coral_prongs"
+        }
+      },
+      {
+        "when": "examplemod:scallop_seat",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/scallop_seat"
+        }
+      },
+      {
+        "when": "examplemod:antimony_saddle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/antimony_saddle"
+        }
+      },
+      {
+        "when": "examplemod:aquifer_block",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/aquifer_block"
+        }
+      },
+      {
+        "when": "examplemod:fluorite_sill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/fluorite_sill"
+        }
+      },
+      {
+        "when": "examplemod:horn_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/horn_hook"
+        }
+      },
+      {
+        "when": "examplemod:counterpoise",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/counterpoise"
+        }
+      },
+      {
+        "when": "examplemod:pyrite_housing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/pyrite_housing"
+        }
+      },
+      {
+        "when": "examplemod:twin_rivet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/twin_rivet"
+        }
+      },
+      {
+        "when": "examplemod:cobalt_dovetail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cobalt_dovetail"
+        }
+      },
+      {
+        "when": "examplemod:hairpin_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/hairpin_rail"
+        }
+      },
+      {
+        "when": "examplemod:starling_beam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/starling_beam"
+        }
+      },
+      {
+        "when": "examplemod:obsidian_trellis",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/obsidian_trellis"
+        }
+      },
+      {
+        "when": "examplemod:keelson",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/keelson"
+        }
+      },
+      {
+        "when": "examplemod:mint_clasp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/mint_clasp"
+        }
+      },
+      {
+        "when": "examplemod:rubble_tie",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rubble_tie"
+        }
+      },
+      {
+        "when": "examplemod:kiln_bearing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/kiln_bearing"
+        }
+      },
+      {
+        "when": "examplemod:crane_beam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/crane_beam"
+        }
+      },
+      {
+        "when": "examplemod:mangrove_staple",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/mangrove_staple"
+        }
+      },
+      {
+        "when": "examplemod:hawser_cleat",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/hawser_cleat"
+        }
+      },
+      {
+        "when": "examplemod:basalt_wing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/basalt_wing"
+        }
+      },
+      {
+        "when": "examplemod:warped_skein",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/warped_skein"
+        }
+      },
+      {
+        "when": "examplemod:cinnabar_arch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cinnabar_arch"
+        }
+      },
+      {
+        "when": "examplemod:magma_cradle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/magma_cradle"
+        }
+      },
+      {
+        "when": "examplemod:blaze_frame",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/blaze_frame"
+        }
+      },
+      {
+        "when": "examplemod:vellum_stop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/vellum_stop"
+        }
+      },
+      {
+        "when": "examplemod:wax_tablet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/wax_tablet"
+        }
+      },
+      {
+        "when": "examplemod:armillary",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/armillary"
+        }
+      },
+      {
+        "when": "examplemod:quill_rest",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/quill_rest"
+        }
+      },
+      {
+        "when": "examplemod:geode_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/geode_rail"
+        }
+      },
+      {
+        "when": "examplemod:load_stone",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/load_stone"
+        }
+      },
+      {
+        "when": "examplemod:lap_weld",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lap_weld"
+        }
+      },
+      {
+        "when": "examplemod:calcite_fan",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/calcite_fan"
+        }
+      },
+      {
+        "when": "examplemod:barbican",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/barbican"
+        }
+      },
+      {
+        "when": "examplemod:ashlar_tie",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ashlar_tie"
+        }
+      },
+      {
+        "when": "examplemod:cane_stretch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cane_stretch"
+        }
+      },
+      {
+        "when": "examplemod:ebony_trammel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ebony_trammel"
+        }
+      },
+      {
+        "when": "examplemod:harrow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/harrow"
+        }
+      },
+      {
+        "when": "examplemod:ploughshare",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ploughshare"
+        }
+      },
+      {
+        "when": "examplemod:floodgate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/floodgate"
+        }
+      },
+      {
+        "when": "examplemod:sill_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sill_hook"
+        }
+      },
+      {
+        "when": "examplemod:prismarine_hood",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/prismarine_hood"
+        }
+      },
+      {
+        "when": "examplemod:rain_chain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rain_chain"
+        }
+      },
+      {
+        "when": "examplemod:bell_stock",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bell_stock"
+        }
+      },
+      {
+        "when": "examplemod:prayer_slat",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/prayer_slat"
+        }
+      },
+      {
+        "when": "examplemod:needle_beam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/needle_beam"
+        }
+      },
+      {
+        "when": "examplemod:bridge_of_reeds",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bridge_of_reeds"
+        }
+      },
+      {
+        "when": "examplemod:ballast",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ballast"
+        }
+      },
+      {
+        "when": "examplemod:skiff_rib",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/skiff_rib"
+        }
+      },
+      {
+        "when": "examplemod:relay_bar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/relay_bar"
+        }
+      },
+      {
+        "when": "examplemod:torch_stand",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/torch_stand"
+        }
+      },
+      {
+        "when": "examplemod:piston_cradle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/piston_cradle"
+        }
+      },
+      {
+        "when": "examplemod:chime_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/chime_rail"
+        }
+      },
+      {
+        "when": "examplemod:bog_grate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bog_grate"
+        }
+      },
+      {
+        "when": "examplemod:peat_stack",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/peat_stack"
+        }
+      },
+      {
+        "when": "examplemod:rush_weave",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rush_weave"
+        }
+      },
+      {
+        "when": "examplemod:willow_crook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/willow_crook"
+        }
+      },
+      {
+        "when": "examplemod:gate_crown",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/gate_crown"
+        }
+      },
+      {
+        "when": "examplemod:offering_shelf",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/offering_shelf"
+        }
+      },
+      {
+        "when": "examplemod:censer_arm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/censer_arm"
+        }
+      },
+      {
+        "when": "examplemod:raven_wing",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/raven_wing"
+        }
+      },
+      {
+        "when": "examplemod:swallowtail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/swallowtail"
+        }
+      },
+      {
+        "when": "examplemod:keep_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/keep_plate"
+        }
+      },
+      {
+        "when": "examplemod:chevron_stay",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/chevron_stay"
+        }
+      },
+      {
+        "when": "examplemod:jack_banner",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/jack_banner"
+        }
+      },
+      {
+        "when": "examplemod:ice_window",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ice_window"
+        }
+      },
+      {
+        "when": "examplemod:frost_buckle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/frost_buckle"
+        }
+      },
+      {
+        "when": "examplemod:split_glacier",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/split_glacier"
+        }
+      },
+      {
+        "when": "examplemod:muskox_bow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/muskox_bow"
+        }
+      },
+      {
+        "when": "examplemod:bollard",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bollard"
+        }
+      },
+      {
+        "when": "examplemod:capstan",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/capstan"
+        }
+      },
+      {
+        "when": "examplemod:tide_gate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/tide_gate"
+        }
+      },
+      {
+        "when": "examplemod:trestle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/trestle"
+        }
+      },
+      {
+        "when": "examplemod:saw_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/saw_rail"
+        }
+      },
+      {
+        "when": "examplemod:sheave",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sheave"
+        }
+      },
+      {
+        "when": "examplemod:lifting_drum",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lifting_drum"
+        }
+      },
+      {
+        "when": "examplemod:ammonite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ammonite"
+        }
+      },
+      {
+        "when": "examplemod:amber_fault",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/amber_fault"
+        }
+      },
+      {
+        "when": "examplemod:trilobite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/trilobite"
+        }
+      },
+      {
+        "when": "examplemod:reed_print",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/reed_print"
+        }
+      },
+      {
+        "when": "examplemod:tourmaline",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/tourmaline"
+        }
+      },
+      {
+        "when": "examplemod:azurite_break",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/azurite_break"
+        }
+      },
+      {
+        "when": "examplemod:opal_bit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/opal_bit"
+        }
+      },
+      {
+        "when": "examplemod:stone_tripod",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/stone_tripod"
+        }
+      },
+      {
+        "when": "examplemod:pauldron",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/pauldron"
+        }
+      },
+      {
+        "when": "examplemod:gorget",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/gorget"
+        }
+      },
+      {
+        "when": "examplemod:lamellar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lamellar"
+        }
+      },
+      {
+        "when": "examplemod:sallet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sallet"
+        }
+      },
+      {
+        "when": "examplemod:rose_light",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rose_light"
+        }
+      },
+      {
+        "when": "examplemod:mullion",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/mullion"
+        }
+      },
+      {
+        "when": "examplemod:green_transom",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/green_transom"
+        }
+      },
+      {
+        "when": "examplemod:sundial_frame",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sundial_frame"
+        }
+      },
+      {
+        "when": "examplemod:davit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/davit"
+        }
+      },
+      {
+        "when": "examplemod:sector",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sector"
+        }
+      },
+      {
+        "when": "examplemod:spirit_level",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/spirit_level"
+        }
+      },
+      {
+        "when": "examplemod:staff_gauge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/staff_gauge"
+        }
+      },
+      {
+        "when": "examplemod:foresight",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/foresight"
+        }
+      },
+      {
+        "when": "examplemod:pinion",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/pinion"
+        }
+      },
+      {
+        "when": "examplemod:ratchet_bed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ratchet_bed"
+        }
+      },
+      {
+        "when": "examplemod:lantern_gear",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lantern_gear"
+        }
+      },
+      {
+        "when": "examplemod:camshaft",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/camshaft"
+        }
+      },
+      {
+        "when": "examplemod:raven_glass",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/raven_glass"
+        }
+      },
+      {
+        "when": "examplemod:biting_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/biting_plate"
+        }
+      },
+      {
+        "when": "examplemod:purple_fault",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/purple_fault"
+        }
+      },
+      {
+        "when": "examplemod:scoria_cradle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/scoria_cradle"
+        }
+      },
+      {
+        "when": "examplemod:boar_tusk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/boar_tusk"
+        }
+      },
+      {
+        "when": "examplemod:bison_brow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bison_brow"
+        }
+      },
+      {
+        "when": "examplemod:brow_tine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/brow_tine"
+        }
+      },
+      {
+        "when": "examplemod:jawbone",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/jawbone"
+        }
+      },
+      {
+        "when": "examplemod:ward_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ward_plate"
+        }
+      },
+      {
+        "when": "examplemod:barrel_bolt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/barrel_bolt"
+        }
+      },
+      {
+        "when": "examplemod:lock_body",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lock_body"
+        }
+      },
+      {
+        "when": "examplemod:drop_bar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/drop_bar"
+        }
+      },
+      {
+        "when": "examplemod:ironwood_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ironwood_fork"
+        }
+      },
+      {
+        "when": "examplemod:stone_pith",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/stone_pith"
+        }
+      },
+      {
+        "when": "examplemod:drift_root",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/drift_root"
+        }
+      },
+      {
+        "when": "examplemod:log_saddle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/log_saddle"
+        }
+      },
+      {
+        "when": "examplemod:rock_salt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rock_salt"
+        }
+      },
+      {
+        "when": "examplemod:tin_vein",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/tin_vein"
+        }
+      },
+      {
+        "when": "examplemod:copper_reef",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/copper_reef"
+        }
+      },
+      {
+        "when": "examplemod:cinnabar_lode",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cinnabar_lode"
+        }
+      },
+      {
+        "when": "examplemod:pontoon",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/pontoon"
+        }
+      },
+      {
+        "when": "examplemod:skeg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/skeg"
+        }
+      },
+      {
+        "when": "examplemod:ferry_chain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ferry_chain"
+        }
+      },
+      {
+        "when": "examplemod:wharf_post",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/wharf_post"
+        }
+      },
+      {
+        "when": "examplemod:sennit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sennit"
+        }
+      },
+      {
+        "when": "examplemod:linen_roll",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/linen_roll"
+        }
+      },
+      {
+        "when": "examplemod:tie_beam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/tie_beam"
+        }
+      },
+      {
+        "when": "examplemod:flax_brush",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/flax_brush"
+        }
+      },
+      {
+        "when": "examplemod:echo_ear",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/echo_ear"
+        }
+      },
+      {
+        "when": "examplemod:shriek_bed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/shriek_bed"
+        }
+      },
+      {
+        "when": "examplemod:murk_pillar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/murk_pillar"
+        }
+      },
+      {
+        "when": "examplemod:vein_lock",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/vein_lock"
+        }
+      },
+      {
+        "when": "examplemod:glass_calipers",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/glass_calipers"
+        }
+      },
+      {
+        "when": "examplemod:star_geode",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/star_geode"
+        }
+      },
+      {
+        "when": "examplemod:rose_sleeve",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rose_sleeve"
+        }
+      },
+      {
+        "when": "examplemod:violet_pair",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/violet_pair"
+        }
+      },
+      {
+        "when": "examplemod:comet_bowl",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/comet_bowl"
+        }
+      },
+      {
+        "when": "examplemod:nova_wheel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/nova_wheel"
+        }
+      },
+      {
+        "when": "examplemod:crater_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/crater_plate"
+        }
+      },
+      {
+        "when": "examplemod:night_steps",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/night_steps"
+        }
+      },
+      {
+        "when": "examplemod:shuttle_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/shuttle_rail"
+        }
+      },
+      {
+        "when": "examplemod:spindle_tree",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/spindle_tree"
+        }
+      },
+      {
+        "when": "examplemod:silk_press",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/silk_press"
+        }
+      },
+      {
+        "when": "examplemod:fishplate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/fishplate"
+        }
+      },
+      {
+        "when": "examplemod:switch_stand",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/switch_stand"
+        }
+      },
+      {
+        "when": "examplemod:guard_chair",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/guard_chair"
+        }
+      },
+      {
+        "when": "examplemod:buffer_beam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/buffer_beam"
+        }
+      },
+      {
+        "when": "examplemod:tide_pool",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/tide_pool"
+        }
+      },
+      {
+        "when": "examplemod:pearl_column",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/pearl_column"
+        }
+      },
+      {
+        "when": "examplemod:kelp_cleat",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/kelp_cleat"
+        }
+      },
+      {
+        "when": "examplemod:reef_balcony",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/reef_balcony"
+        }
+      },
+      {
+        "when": "examplemod:comb_stay",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/comb_stay"
+        }
+      },
+      {
+        "when": "examplemod:split_plinth",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/split_plinth"
+        }
+      },
+      {
+        "when": "examplemod:corbel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/corbel"
+        }
+      },
+      {
+        "when": "examplemod:keystone",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/keystone"
+        }
+      },
+      {
+        "when": "examplemod:coping_tile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/coping_tile"
+        }
+      },
+      {
+        "when": "examplemod:mortar_stand",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/mortar_stand"
+        }
+      },
+      {
+        "when": "examplemod:still_neck",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/still_neck"
+        }
+      },
+      {
+        "when": "examplemod:retort_arm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/retort_arm"
+        }
+      },
+      {
+        "when": "examplemod:bowl_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bowl_hook"
+        }
+      },
+      {
+        "when": "examplemod:gale_box",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/gale_box"
+        }
+      },
+      {
+        "when": "examplemod:rain_gauge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/rain_gauge"
+        }
+      },
+      {
+        "when": "examplemod:storm_hood",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/storm_hood"
+        }
+      },
+      {
+        "when": "examplemod:vane_axle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/vane_axle"
+        }
+      },
+      {
+        "when": "examplemod:organ_pipes",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/organ_pipes"
+        }
+      },
+      {
+        "when": "examplemod:sound_board",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sound_board"
+        }
+      },
+      {
+        "when": "examplemod:reed_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/reed_plate"
+        }
+      },
+      {
+        "when": "examplemod:harp_post",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/harp_post"
+        }
+      },
+      {
+        "when": "examplemod:sun_diadem",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sun_diadem"
+        }
+      },
+      {
+        "when": "examplemod:moon_seal",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/moon_seal"
+        }
       }
     ],
     "fallback": {

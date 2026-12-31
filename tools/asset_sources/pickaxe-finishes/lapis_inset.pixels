@@ -1,0 +1,47 @@
+# A flat chip of lapis sits in a brass bezel with one long and one short retaining prong.
+0 151334
+2 282679
+4 3956bf
+6 73bcfd
+c 904d2c
+e d99939
+g ffdc8a
+C 3e5068
+E 7b96ab
+G d5edf2
+[connector 2 2]
+00000000........0000000000
+00000000........0000000000
+00gggg00......00GGEEEEEECC00
+00gggg00......00GGEEEEEECC00
+00eecc00000000EECCCCCCCC00
+00eecc00000000EECCCCCCCC00
+00eecc006666664444220000
+00eecc006666664444220000
+00eecc0044444444222200
+00eecc0044444444222200
+00eecc0022222222222200
+00eecc0022222222222200
+00eecc0000000000000000
+00eecc0000000000000000
+00eeeecccccccccccc0000
+00eeeecccccccccccc0000
+00ccccccccccccccggee00
+00ccccccccccccccggee00
+0000000000....00eecc00
+0000000000....00eecc00
+..............00eecc00
+..............00eecc00
+..............00eecc00
+..............00eecc00
+..............00cccc00
+..............00cccc00
+................0000
+................0000
+[connector.fitted 11 8]
+....G
+...gECCC
+..e64442
+.ec42222
+.eccccc
+.cc0ece

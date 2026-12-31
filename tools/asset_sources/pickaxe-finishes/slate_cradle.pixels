@@ -1,0 +1,62 @@
+# Pale steel staples clasp a hewn slate crosspiece around a carved bone stem.
+0 161223
+1 272335
+2 353147
+3 514d68
+4 74718a
+5 918a9c
+6 c0bcca
+a 191725
+b 292835
+c 38384a
+d 505367
+e 71798e
+f 96a5b1
+g bec9cd
+h fbf2d6
+A 261b26
+B 462d38
+C 6b4f4b
+D 917364
+E b79679
+F ddbd8d
+G f3d99d
+H fff1c7
+[bridge 1 2]
+..........0000000000
+..........0000000000
+....00000000GGEEEE00
+....00000000GGEEEE00
+....00gggg00EEBBBB00000000
+....00gggg00EEBBBB00000000
+..0000ggee00000000ggeebb00
+..0000ggee00000000ggeebb00
+006644ggee66444444ggeebb441100
+006644ggee66444444ggeebb441100
+004411ggee44110044ggeebb441100
+004411ggee44110044ggeebb441100
+004411eebb11111111ggeebb111100
+004411eebb11111111ggeebb111100
+001111eebb00000000eebbbb0000
+001111eebb00000000eebbbb0000
+000000eeeebbbbbbbbeebb0000
+000000eeeebbbbbbbbeebb0000
+....00bbbbbbbbbbbbbb00
+....00bbbbbbbbbbbbbb00
+......0000GGGGEEEE0000
+......0000GGGGEEEE0000
+........00EEEEBB00
+........00EEEEBB00
+........00EEBBBB00
+........00EEBBBB00
+..........000000
+..........000000
+[bridge.fitted 13 1]
+...GF
+0hg550fe0
+5gf443ge3
+3ge222fe
+2ed111dc
+..0cddc
+...FEDB
+...EDC

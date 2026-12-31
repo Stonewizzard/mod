@@ -1,0 +1,51 @@
+# A double step cut into a square copper lip keeps a dark blue iron wedge in place.
+0 261822
+3 b24b36
+5 e89852
+6 febd73
+C 273870
+E 4c7fc7
+G a4d8e5
+c 373743
+e 757674
+g cbcbba
+[left_tip 2 4]
+...............00000000000
+..............0gggggeeeccc0
+.............0gggeeeeccccc0
+............0ggeeeccccccc0
+...........0geecccc000000
+..........0gecc0000
+.........0gcc00
+....00000gcc0
+...0666650c0
+..066555300
+.066555330
+0655553330
+05553333300000
+053333333333330
+033333333333330
+033333333333330
+033333333333330000
+0333333333333333330
+0000000000000000000
+0GGGGGGGEEEEEEECCC0
+0GGGEEEEEECCCCCCCC0
+0EEEECCCCCCCCCCCC0
+0CCCCCCCCCCCCCCC0
+0000000000000000
+[left_tip.fitted 1 2]
+........00gg
+......00ggee
+....00gecc00
+...0gecc0000
+..0gcc00000
+.0650
+065330
+05333000
+0333333
+000000
+0GGEC
+0EEC
+0CC
+00

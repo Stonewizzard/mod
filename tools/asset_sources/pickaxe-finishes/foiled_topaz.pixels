@@ -1,0 +1,47 @@
+# An angled topaz is trapped inside a folded silver strip with a short brass tang beneath.
+0 331829
+2 943e2a
+4 e67d1c
+6 ffcc4e
+c 3e5068
+e 7b96ab
+g d5edf2
+C 904d2c
+E d99939
+G ffdc8a
+[connector 3 2]
+..........00000000000000
+..........00000000000000
+........00ggggeeeeeeeecc00
+........00ggggeeeeeeeecc00
+......00ggeecccccccc000000
+......00ggeecccccccc000000
+....00ggeecc00664444442200
+....00ggeecc00664444442200
+..00ggeecc00664444222200
+..00ggeecc00664444222200
+00ggeecc00664444220000
+00ggeecc00664444220000
+00eecc004422222200
+00eecc004422222200
+00eecc002222220000
+00eecc002222220000
+00eecc0000000000
+00eecc0000000000
+00eeccGGGGEEEECC00
+00eeccGGGGEEEECC00
+00ccccEECCCCCCCC00
+00ccccEECCCCCCCC00
+00000000EECCCC00
+00000000EECCCC00
+........00EECC00
+........00EECC00
+........00000000
+........00000000
+[connector.fitted 11 8]
+...ge
+..geccc
+.gec644
+.ec0422
+.ec0GEC
+c0ECC

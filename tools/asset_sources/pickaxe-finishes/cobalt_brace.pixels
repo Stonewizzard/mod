@@ -1,0 +1,61 @@
+# A cobalt collar straddles the recessed edge of a silvered iron beam. A square brass pin secures its left cheek.
+0 112138
+1 28344c
+2 3e5068
+3 55738e
+4 7b96ab
+5 a5c3cc
+6 d5edf2
+7 fffff2
+a 151334
+b 211952
+c 282679
+d 343991
+e 3956bf
+f 4789df
+g 73bcfd
+h cccdff
+A 321924
+B 623127
+C 904d2c
+D b56d34
+E d99939
+F f6c454
+G ffdc8a
+H fff5ba
+[bridge 1 3]
+00000000............00000000
+00000000............00000000
+0066441100000000000066444400
+0066441100000000000066444400
+00441100ggggggeeeeeebb441100
+00441100ggggggeeeeeebb441100
+00444400eeeebbbbbbbbee44111100
+00444400eeeebbbbbbbbee44111100
+00GGEE00eebbbb000000ee11111100
+00GGEE00eebbbb000000ee11111100
+00EEBB00eeeebb000000ee111100
+00EEBB00eeeebb000000ee111100
+00441100ggeeeeeebbbbbb110000
+00441100ggeeeeeebbbbbb110000
+0011110000bbbbbbbbbbbb0000
+0011110000bbbbbbbbbbbb0000
+0000000000ggggggeeee00
+0000000000ggggggeeee00
+........00eebbbbbbbb00
+........00eebbbbbbbb00
+........00GGGGEEEEBB00
+........00GGGGEEEEBB00
+........00EEBBBBBB00
+........00EEBBBBBB00
+..........00000000
+..........00000000
+[bridge.fitted 13 1]
+65....65
+54hgfed54
+3Ggfedb33
+2Dedccb2
+431hgfc3
+.21bbba
+...FDCA
+...EDC

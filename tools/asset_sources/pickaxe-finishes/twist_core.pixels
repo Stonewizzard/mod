@@ -1,0 +1,60 @@
+# A twisted bronze spindle with bright blue spiral cuts sits between two narrow silver caps.
+0 24151f
+1 46272a
+2 6a4030
+3 8c5837
+4 b78044
+5 dca85a
+6 f4ce71
+7 fff0a7
+c 303752
+d 385077
+e 4d709b
+f 759bc0
+g b7d9e3
+h f6fbf1
+A 112138
+B 28344c
+C 3e5068
+D 55738e
+E 7b96ab
+F a5c3cc
+G d5edf2
+[connector 1 1]
+..................0000000000
+..................0000000000
+................00GGEEEEEEBB00
+................00GGEEEEEEBB00
+..............00GGEEEEBBBB00
+..............00GGEEEEBBBB00
+............0000BBBBBB0000
+............0000BBBBBB0000
+..........00664444441100
+..........00664444441100
+........00ggeeeecc0000
+........00ggeeeecc0000
+......00ggeeeecc441100
+......00ggeeeecc441100
+....00ggeecc44441100
+....00ggeecc44441100
+....00eecc44110000
+....00eecc44110000
+..00664411ggeeee00
+..00664411ggeeee00
+..004411ggeecc00
+..004411ggeecc00
+..0000ggeecc00
+..0000ggeecc00
+00GGGGEEEEBB00
+00GGGGEEEEBB00
+00EEBBBBBB00
+00EEBBBBBB00
+0000000000
+0000000000
+[connector.fitted 11 8]
+...GF
+..65432
+..54gfe
+.53fed2
+.4fd321
+.EDDCB0

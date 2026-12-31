@@ -1,0 +1,56 @@
+# An emerald spike hangs from a heavy iron pivot with a square copper axle.
+0 0f2131
+3 196b4b
+5 66bf6c
+6 a5db8b
+C 48485f
+E 8193a4
+G d0dfd8
+c 853339
+e d36b39
+g febd73
+[right_tip 4 2]
+........000000000000000
+.....000GGGGGGEEEEECCCC0
+..000GGGEEEEEECCCCCCCCC0
+00GGGEEEEECCCCCC0000000
+0GEEEECCCC00000GGEEECC0
+0ECCCC0000....0GGEEECC0
+0CCC00........0GGEEECC0
+000........0000000EECC0
+..........0gggggee0ECC0
+.........0gggeeeee0ECC0
+.........0geeeeccc0ECC0
+.........0eecccccc0ECC0
+.........0cccccccc0ECC0
+..........00000000EECC0
+...........0GGGEEEECCC0
+...........0GEEECCCCCC0
+............0000000000
+............065553330
+...........065333330
+..........065333330
+.........065333330
+........065333330
+.......065333330
+......06533300
+.....0653300
+....053300
+...03300
+...000
+[right_tip.fitted 20 2]
+..00GGGEEEC
+..GEEECCCC0
+.ECCC00GEC0
+.C00000GEC0
+00000000000
+....0000GEC
+...0ggge0EC
+...0gecc0EC
+...00000EEC
+....GECCCCC
+.....06530
+....06530
+...06530
+...0330
+...00

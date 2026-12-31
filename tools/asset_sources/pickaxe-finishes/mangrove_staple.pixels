@@ -1,0 +1,49 @@
+# A long copper staple pins two squared mangrove blocks onto a slab of mossy stone.
+0 231324
+2 551637
+4 a62e3c
+6 ed7358
+c 903537
+e da7844
+g ffb874
+C 39372e
+E 797348
+G c8ca73
+[bridge 1 2]
+......000000000000000000
+......000000000000000000
+......00ggggeeeeeeeeeecc00
+......00ggggeeeeeeeeeecc00
+......00eecc00000000eecc00
+......00eecc00000000eecc00
+00000000eecc00000000eecc00
+00000000eecc00000000eecc00
+00664444eecc44220000eecc000000
+00664444eecc44220000eecc000000
+00444444eecc44220044eecc444400
+00444444eecc44220044eecc444400
+00002222eecc22220022eecc222200
+00002222eecc22220022eecc222200
+....0000eecc00000000eecc000000
+....0000eecc00000000eecc000000
+......00eeccGGEEEECCCCCC00
+......00eeccGGEEEECCCCCC00
+......00ccccEECCCCCC0000
+......00ccccEECCCCCC0000
+......000000CCCC0000
+......000000CCCC0000
+........00EEEE00
+........00EEEE00
+........00CCCC00
+........00CCCC00
+..........0000
+..........0000
+[bridge.fitted 13 1]
+.ggeeeec
+.ec444ec0
+6ec420ec2
+4ec220ec
+2ccECCcc
+.GEECCC
+..EECCC
+...CCC

@@ -1,0 +1,48 @@
+# An angular slate broadhead has a silver arris, a short tang and a clipped barb.
+0 191924
+3 4c4d54
+C 48485f
+E 8193a4
+G d0dfd8
+d b86532
+f f0b84f
+g ffd879
+[left_tip 2 3]
+.....................00000
+....................0ggfff0
+...................0ggffdd0
+..................0ggffdd0
+.................0ggffdd0
+............00000ggffdd0
+...........0GGGEE0fddd0
+..........0GGEEECC0dd0
+.........0GGEEECC3300
+........0GGEEECC33330
+.......0GGEEECC3333330
+......0GGEEECC333333330
+.....0GGEEECC33333333330
+....0GGEEECC333333300000
+...0GGEEECC33333330
+..0GGEEECC33333330
+.0GGEEECC33333330
+0GGEEECC33333330
+0GEEECC33333330
+0EEECC33333330
+0EECC33333300
+0ECC3333300
+0CC333300
+0333300
+03300
+000
+[left_tip.fitted 1 2]
+.........0gf
+........0gfd
+.....000gfdd
+....0GEE0330
+...0GEC03300
+..0GEC030
+.0GEC0330
+0GEC030
+0EC0330
+0C0330
+0000

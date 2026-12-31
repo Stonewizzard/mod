@@ -1,0 +1,43 @@
+# A red steel needle cuts across a pale blue iron point with two flared arms.
+0 261322
+3 9d202f
+5 e65d3b
+6 ff9650
+C 273870
+E 4c7fc7
+G a4d8e5
+[left_tip 2 5]
+....................0000000
+..................006655530
+................0066553330
+..............00665533300
+..........00.0655533300
+.........0GG065553300
+.........0GG0653330
+.........0GG053330
+.........0GE0533000000000
+.........0GE0330GGGEEECC0
+........0GG000GGEEECCC00
+.......0GGGGGGGEEECC00
+......0GGGEEEECCCC00
+.....0GGEEECCCCC00
+....0GEEECCCCCC0
+...0GEECC0CCCC0
+..0GEECC00CCC0
+.0GECC00.0CC0
+0GEC00...0C0
+0CC0.....00
+000
+[left_tip.fitted 1 2]
+.........065
+.......00653
+.....0065533
+....0G053300
+....0G03000
+....0G0GGG
+...0GGGEC
+..0GEECC
+.0GECCC
+0GEC0C
+0EC
+00

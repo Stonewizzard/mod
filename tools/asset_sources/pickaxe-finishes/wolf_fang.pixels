@@ -1,0 +1,45 @@
+# A wolf tooth hangs from the underside of a red iron collar with a hooked black stop.
+0 24172a
+2 715d6b
+4 b9a799
+6 e6decb
+c 59172e
+e 95253a
+g d44a42
+C 272337
+E 50506a
+G 9687a4
+[connector 2 3]
+00000000000000000000000000
+00000000000000000000000000
+00ggggeeeeeeeeeeeeeeeeeecc00
+00ggggeeeeeeeeeeeeeeeeeecc00
+00eecccccccccccccccccceecc00
+00eecccccccccccccccccceecc00
+00000000000000000000GGEECC00
+00000000000000000000GGEECC00
+......00664444442200EECC00
+......00664444442200EECC00
+......00442222222200CCCC00
+......00442222222200CCCC00
+......00442222000000
+......00442222000000
+....006644442200
+....006644442200
+....0044222200
+....0044222200
+....00442200
+....00442200
+..0066442200
+..0066442200
+..00222200
+..00222200
+..000000
+..000000
+[connector.fitted 11 8]
+....g
+..geeeec
+.eccccEC
+..6420C
+.04222
+.420

@@ -1,0 +1,45 @@
+# A blue salt block is cut to receive an iron brace with a bronze heel.
+0 142133
+2 224b6e
+4 3496ac
+6 95d6e0
+c 38384a
+e 71798e
+g bec9cd
+C 6a4030
+E b78044
+G f4ce71
+[connector 4 3]
+0000000000000000
+0000000000000000
+006644444444442200
+006644444444442200
+004422222222222200
+004422222222222200
+002222000000002200
+002222000000002200
+000000ggggeecc2200
+000000ggggeecc2200
+....00eecccccc2200
+....00eecccccc2200
+....00eecc22220000
+....00eecc22220000
+....00eecc220000000000
+....00eecc220000000000
+....00eecc00GGGGEEEECC00
+....00eecc00GGGGEEEECC00
+....00eeccccEECCCCCC00
+....00eeccccEECCCCCC00
+....00ccccccCCCC0000
+....00ccccccCCCC0000
+......00eecc0000
+......00eecc0000
+......000000
+......000000
+[connector.fitted 11 8]
+...64
+..42222
+.ggec02
+.ec0220
+.ec0GEE
+0eccCC

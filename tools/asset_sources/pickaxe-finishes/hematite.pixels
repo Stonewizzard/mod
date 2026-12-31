@@ -1,0 +1,45 @@
+# A smooth piece of red ironstone presses against a folded black lip and a pale tin rim.
+0 231324
+2 551637
+4 a62e3c
+6 ed7358
+c 272337
+e 50506a
+g 9687a4
+C 474856
+E 82878a
+G d2d0b6
+[connector 3 3]
+......00000000000000000000
+......00000000000000000000
+....0066664444444444222200
+....0066664444444444222200
+..0066442222222222222200
+..0066442222222222222200
+0066442222000000000000
+0066442222000000000000
+004422220000ggggeecc00
+004422220000ggggeecc00
+0022220000ggeecccccc00
+0022220000ggeecccccc00
+00000000ggeeeecc0000
+00000000ggeeeecc0000
+....00ggeeccccGGEECC00
+....00ggeeccccGGEECC00
+....00eecc00GGEECC00
+....00eecc00GGEECC00
+....00cccc00EECC00
+....00cccc00EECC00
+......000000EECC00
+......000000EECC00
+..........00CC00
+..........00CC00
+..........0000
+..........0000
+[connector.fitted 11 8]
+....6
+...64422
+.642222
+.42geec
+0ec0GEC
+cc0EC0

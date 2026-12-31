@@ -1,0 +1,49 @@
+# A short iron shutter slides against a blue channel and a long copper foot.
+0 211e2b
+3 606982
+5 a8b9bf
+6 d0dfd8
+C 273870
+E 4c7fc7
+G a4d8e5
+c 853339
+e d36b39
+g febd73
+[left_tip 2 4]
+..................00000000
+................00ggggeeee0
+..............00gggeeeccc0
+............00gggeeeccc00
+..........00gggeeeccc00
+........00gggeeeccc00
+......00gggeeeccc00
+....000ggeecccc00
+...066500eccc00
+..0655530000000000
+.06553330GGGEEECCC0
+065533330GGEEECCCC0
+053333330EEECCCCCC0
+053333330000000000
+053333330
+053333330
+033333330
+033333330
+000000000000000000000
+0gggggggggggggeeeeeeec0
+0gggggggggeeeeeccccccc0
+0eeeeeeeeeeccccccccc00
+0ccccccccccccccccc00
+000000000000000000
+[left_tip.fitted 1 2]
+........00gg
+......00ggee
+....00ggeecc
+..00geecc000
+.06500GGEE0
+065330000
+0530
+0330
+0330
+000000
+0geec
+0000

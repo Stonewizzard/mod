@@ -1,0 +1,47 @@
+# A red sandstone saddle straddles two short pieces of fossil wood cut at different angles.
+0 2c1827
+2 833d3a
+4 c77552
+6 ffbf7b
+c 2f3b4c
+e 556d7f
+g 93b5bf
+C 943e2a
+E e67d1c
+G ffcc4e
+[bridge 2 3]
+0000000000000000
+0000000000000000
+00ggggggeeeeeecc0000000000
+00ggggggeeeeeecc0000000000
+00eeccccccee0066444444442200
+00eeccccccee0066444444442200
+00eecc0000ggeecc222222222200
+00eecc0000ggeecc222222222200
+00eecc00ggeecc00ggeeeecc00
+00eecc00ggeecc00ggeeeecc00
+00cccc00eecc0000eeccccee00
+00cccc00eecc0000eeccccee00
+0000GGGGeecc00ggee00ccee00
+0000GGGGeecc00ggee00ccee00
+00GGEECCcccc00eecccceeee00
+00GGEECCcccc00eecccceeee00
+00CCCC00000000cccccccccc00
+00CCCC00000000cccccccccc00
+000000006644444422220000
+000000006644444422220000
+....0066442222222200
+....0066442222222200
+....00222222220000
+....00222222220000
+......00000000
+......00000000
+[bridge.fitted 13 1]
+geeec..64
+eccce0642
+ec00gec22
+ccGeceec
+GECeecce
+CC06442
+..42220
+...220

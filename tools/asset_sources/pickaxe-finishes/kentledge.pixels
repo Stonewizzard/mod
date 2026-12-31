@@ -1,0 +1,47 @@
+# A square lead counterweight hangs from a narrow iron arm with a yellow strap over the lip.
+0 18172b
+2 303752
+4 4d709b
+6 b7d9e3
+c 474856
+e 82878a
+g d2d0b6
+C 724326
+E c59227
+G ffd77a
+[connector 3 2]
+................00000000
+................00000000
+..............00ggggee00
+..............00ggggee00
+............00ggeecc00
+............00ggeecc00
+..........00ggeecc00
+..........00ggeecc00
+........00ggeecc0000
+........00ggeecc0000
+....0000ggeecc00GGEE00
+....0000ggeecc00GGEE00
+..00ggeecccc0000EECC00
+..00ggeecccc0000EECC00
+00ggeecccc000000EECC000000
+00ggeecccc000000EECC000000
+00cccc0066664444EECC442200
+00cccc0066664444EECC442200
+0000000044222222EECC442200
+0000000044222222EECC442200
+......0044220000EECC442200
+......0044220000EECC442200
+......0044222222EECC222200
+......0044222222EECC222200
+......0022222222CCCC222200
+......0022222222CCCC222200
+........0000000000000000
+........0000000000000000
+[connector.fitted 11 8]
+...ge
+...eccG
+...ecEC
+.6444EC
+.4222EC
+.222CC

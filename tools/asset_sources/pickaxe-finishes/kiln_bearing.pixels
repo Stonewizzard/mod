@@ -1,0 +1,59 @@
+# A copper half sleeve crosses a ceramic spindle held between two oiled iron stops.
+0 191725
+1 292835
+2 38384a
+3 505367
+4 71798e
+5 96a5b1
+6 bec9cd
+7 fbf2d6
+a 2c1827
+b 562635
+c 833d3a
+d a8503f
+e c77552
+f dd935a
+g ffbf7b
+h ffdf9b
+A 24151f
+B 46272a
+C 6a4030
+D 8c5837
+E b78044
+F dca85a
+G f4ce71
+H fff0a7
+[bridge 1 4]
+........000000000000
+........000000000000
+......00ggggggeeeeee00
+......00ggggggeeeeee00
+....00ggeeeeeeeebbbbbb00
+....00ggeeeeeeeebbbbbb00
+....00eeeebbbbbbbbbbbb00
+....00eeeebbbbbbbbbbbb00
+000000eebb0000000000bb000000
+000000eebb0000000000bb000000
+0066441100GGGGEEEEEE0011444400
+0066441100GGGGEEEEEE0011444400
+0044111100EEBBBBBBBB0011111100
+0044111100EEBBBBBBBB0011111100
+001111110000000000000011111100
+001111110000000000000011111100
+000000ggeeeeeeeeeeeebb000000
+000000ggeeeeeeeeeeeebb000000
+......00eeeeeebbbbbbbb00
+......00eeeeeebbbbbbbb00
+......00eebbbbbbbbbb00
+......00eebbbbbbbbbb00
+........000000000000
+........000000000000
+[bridge.fitted 13 1]
+...hgf
+65gfedc32
+54fedcb32
+43GFFED2
+32DCBB11
+.10edcb
+.10dcba
+...baa

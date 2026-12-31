@@ -1,0 +1,53 @@
+# An iron drop hangs from a brass cranked arm with a dark wooden key.
+0 281a2b
+3 b86532
+5 f0b84f
+6 ffd879
+C 48485f
+E 8193a4
+G d0dfd8
+c 6b3833
+e b96d40
+f ce8a52
+g eaae6a
+[right_tip 3 3]
+.....000000000000000
+....0ggffee0555555530
+...0ggfeecc0555333330
+..0gfeecccc0333333330
+.0gfeeccccc0000005530
+0gfeeccc000.....06530
+0feeccc0........06530
+0eeccc0.........06530
+0cccc0..........06530
+00000...........06530
+................06530
+................06530
+................06530
+................06530
+..............000553000
+.............0GGGGEEEECC0
+............0GGGEEEECCCC0
+...........0GGEEEECCCCCCC0
+..........0GGEEECCCCCCCCC0
+..........0GEEECCCCCCCCCC0
+..........0EEECCCCCCCCCCC0
+...........0ECCCCCCCCCCC0
+............0CCCCCCCCCC0
+.............0CCCCCCCC0
+..............0EEECCC0
+...............000000
+[right_tip.fitted 20 2]
+..0gfe05530
+..fec055330
+.ecc0000530
+.cc0....530
+.00....0530
+.......0530
+......0530
+.....00E00
+....0GEEC0
+....0EECC0
+....0ECCC0
+.....0CC0
+......00

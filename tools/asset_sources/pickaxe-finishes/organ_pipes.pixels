@@ -1,0 +1,47 @@
+# Two pipes of different lengths stand in a low box of dark oak fitted with a red key.
+0 24151f
+2 6a4030
+4 b78044
+6 f4ce71
+c 48242b
+e 80453a
+g d18d5c
+C 551637
+E a62e3c
+G ed7358
+[bridge 3 3]
+....00000000
+....00000000
+....0066442200
+....0066442200
+....00442200
+....00442200
+....00442200....0000000000
+....00442200....0000000000
+....00442200....0066442200
+....00442200....0066442200
+....00442200....00442200
+....00442200....00442200
+000000442200000000442200
+000000442200000000442200
+00gggg2222eeeeeecc222200
+00gggg2222eeeeeecc222200
+00eecccccccccccccceeeecc00
+00eecccccccccccccceeeecc00
+00cccc00GGGGEEEECCcccccc00
+00cccc00GGGGEEEECCcccccc00
+00000000EECCCCCCCC000000
+00000000EECCCCCCCC000000
+........00EECC00
+........00EECC00
+........00000000
+........00000000
+[bridge.fitted 13 1]
+..64.....
+..42...64
+0e4200042
+ge22eec2
+eccccccc
+ccGGEEC
+..0ECCC
+...0CC

@@ -1,0 +1,44 @@
+# A tapered wedge of turquoise fits a tall gold socket cut with one side notch.
+0 121e32
+2 154966
+4 119eab
+6 73efd5
+c 904d2c
+e d99939
+g ffdc8a
+[connector 4 2]
+........0000000000
+........0000000000
+........00ggggeecc00
+........00ggggeecc00
+........00eecccc000000
+........00eecccc000000
+........00eecc00ggeecc00
+........00eecc00ggeecc00
+....000000eecc00eecccc00
+....000000eecc00eecccc00
+..00664444eecc00eecccc00
+..00664444eecc00eecccc00
+0066442222eecc00cccc00
+0066442222eecc00cccc00
+0044222222eecc000000
+0044222222eecc000000
+0044222222eeggeecc00
+0044222222eeggeecc00
+0022222200eecccccc00
+0022222200eecccccc00
+0000220000cccc0000
+0000220000cccc0000
+....00eecccccc00
+....00eecccccc00
+....00eecccc00
+....00eecccc00
+....00000000
+....00000000
+[connector.fitted 11 8]
+...ge
+..0ecce
+.64e0ec
+.22e0ec
+..0egge
+.0eccc

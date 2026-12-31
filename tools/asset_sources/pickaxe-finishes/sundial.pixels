@@ -1,0 +1,43 @@
+# A thin triangular gnomon rises from a brass strike plate rimmed in dark iron.
+0 281a2b
+3 b86532
+5 f0b84f
+6 ffd879
+C 48485f
+E 8193a4
+G d0dfd8
+c 1c4a55
+g 95e1d0
+[left_tip 3 5]
+.............000
+............0ggc0
+...........0ggcc0
+..........0ggccc0
+.........0ggcccc0
+........0ggccccc0
+.......0ggcccccc0
+......0ggccccccc0
+.....0ggcccccccc0
+....0ggccccccccc0
+...0ggcccccccccc0
+..0ggccccccccccc000000000
+.0ggcccccccccccc0655555330
+.0000000000000006555333330
+06555555555555555333333330
+0555553333333333333333330
+000000000000000000000000
+0GGGGGGGGEEEEEEEEECC0
+0GGGEEEEEEEECCCCCCCC0
+0EEEEEECCCCCCCCCCCCC0
+.0000000000000000000
+[left_tip.fitted 1 1]
+....0gc0
+...0gcc00655
+..0ggcc05533
+.0ggccc53333
+0ggccc533330
+06555553330
+000000000
+0GGGEEECC
+0EEECCCC
+0000000

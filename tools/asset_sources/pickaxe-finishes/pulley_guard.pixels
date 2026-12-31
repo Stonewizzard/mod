@@ -1,0 +1,49 @@
+# A forked red guard closes over a grey stone pulley on a small black tongue.
+0 231324
+2 551637
+4 a62e3c
+6 ed7358
+c 53474b
+e 83736b
+g c1b397
+C 272337
+E 50506a
+G 9687a4
+[connector 5 1]
+....00000000..00000000
+....00000000..00000000
+....00664400..00664400
+....00664400..00664400
+....004422000000442200
+....004422000000442200
+....004422222222442200
+....004422222222442200
+....000000000000000000
+....000000000000000000
+..00ggggggeeeeeeee00
+..00ggggggeeeeeeee00
+00ggeeeeccccccccccee00
+00ggeeeeccccccccccee00
+00eeeecccc0000ccccee00
+00eeeecccc0000ccccee00
+00eecccccccccccccccc00
+00eecccccccccccccccc00
+00cceeeecccccccccc00
+00cceeeecccccccccc00
+..0000000000000000
+..0000000000000000
+..00GGEECC00
+..00GGEECC00
+00GGEEEE00
+00GGEEEE00
+00EECC00
+00EECC00
+..0000
+..0000
+[connector.fitted 11 8]
+...64
+...42242
+.0geeee0
+.ecc0cc
+.ccccc
+.GEC

@@ -1,0 +1,49 @@
+# A dark iron half-disc sits proud of a terracotta head with a short wooden tongue.
+0 241729
+3 a95a42
+5 e29569
+6 f6b87e
+C 373743
+E 757674
+G cbcbba
+c 6b3833
+e b96d40
+g eaae6a
+[left_tip 3 4]
+....................00000
+..................00gggee0
+................00gggeecc0
+..............00gggeccc00
+............00gggeccc00
+.......00000gggeccc00
+.....00666655eccc00
+....0666555553000
+...0665553333330
+..065555333333330
+.06555333333333330
+.05533333555333330
+.05333333530033330
+.03333330000000330
+..033300GGGGGEE0030
+...030GGGGEEEECCC0
+....0GGEEEECCCCCC0
+...0GEEEECCCCCCCC0
+..0GEEECCCCCCCCC0
+.0GEEECCCCCCCCC0
+0GEEECCCCCCCCC0
+0EEECCCCCCCC00
+0CCCCCCCC000
+000000000
+[left_tip.fitted 1 2]
+.........0gg
+......000gge
+....00655ecc
+..0065533300
+.0655333330
+.05333330
+.0330000
+..0GGEC
+.0GECC
+0GECC
+0ECC
+000

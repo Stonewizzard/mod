@@ -1,0 +1,49 @@
+# A brass winding arm lifts a violet stone above a small iron foot.
+0 1c1525
+2 573678
+4 a875ce
+6 e7b9fc
+c 6a4030
+e b78044
+g f4ce71
+C 38384a
+E 71798e
+G bec9cd
+[connector 2 1]
+....0000000000
+....0000000000
+....006644442200
+....006644442200
+....004422222200
+....004422222200
+....002222222200
+....002222222200
+....0000ggeecc000000000000
+....0000ggeecc000000000000
+....00ggeeeeeeeeeeeecccc00
+....00ggeeeeeeeeeeeecccc00
+....00eecccc00000000cccc00
+....00eecccc00000000cccc00
+....00eecccc00....00ggeecc00
+....00eecccc00....00ggeecc00
+....00eecccc00....00cccccc00
+....00eecccc00....00cccccc00
+....00eecccc00......000000
+....00eecccc00......000000
+000000eecccc000000
+000000eecccc000000
+00GGGGEEEECCCCCCCC0000
+00GGGGEEEECCCCCCCC0000
+00EECCCCCCCCCCCCCCEECC00
+00EECCCCCCCCCCCCCCEECC00
+00CCCCCCCCCCCC00000000
+00CCCCCCCCCCCC00000000
+00000000000000
+00000000000000
+[connector.fitted 11 8]
+...64
+..42220
+.0geeee
+..ec0cc
+.0ec0c
+0GEEC

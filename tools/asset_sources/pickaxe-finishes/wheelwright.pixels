@@ -1,0 +1,54 @@
+# A square copper socket locks a beech paddle into a toothed iron shoe.
+0 221626
+3 895036
+5 ce8a52
+6 eaae6a
+C 48485f
+E 8193a4
+G d0dfd8
+c 853339
+e d36b39
+g febd73
+[right_tip 6 2]
+........000000000
+.......0ggggeeecc0
+......0gggeeeeccc0
+.....0ggeeeeecccc0
+....0ggeeeccccccc0
+...0geecc00000000
+..0gecc00....06550
+.0gcc00.....065530
+0cc00......0655330
+000.......06553330
+.........065533330
+........065533330
+.......0655333000
+......06553330ggg0
+.....06553330geec0
+....06553330geecc0
+...0655333000000000
+.000000000GGGGEEEEC0
+0GGGGGGGGGEEEECCCCC0
+0GGEEEEEECCCCCCCCCC0
+0EECCCCCCCCCCCCCCC0
+0CCCCCCCCCCCCCCCC0
+00000000000000000
+0GG0....0GG0..0GG0
+0EC0....0EC0..0EC0
+0CC0....0CC0..0CC0
+000.....000...000
+[right_tip.fitted 20 2]
+..0gggeeec0
+..geeeeecc0
+.ec00000000
+.c0...05530
+00...065530
+....065530
+...065530
+..06553ge0
+..05530ec0
+.0GGGEEEE0
+.0ECCCCCC0
+.0CC000CC0
+...G..G..G0
+...0..0..00

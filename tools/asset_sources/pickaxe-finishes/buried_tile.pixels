@@ -1,0 +1,65 @@
+# A corner of patterned tile shows through the mud packed around a leather grip. The glaze survives along one edge.
+0 18161f
+3 95714e
+4 b89860
+5 deba7f
+b 263e74
+c 325d98
+d 408cc7
+e 55bcda
+A 291f2a
+B 432d35
+C 6a3e36
+D 96583d
+E c78050
+H 40132f
+I 701c36
+J a4213b
+K d0383e
+L f55940
+[handle 6 2]
+..............000000
+..............000000
+............00DDCC00
+............00DDCC00
+..........00DDCC00
+..........00DDCC00
+........00DDCC00
+........00DDCC00
+......00DDCC00
+......00DDCC00
+....0055DDCC00
+....0055DDCC00
+..00555533333300
+..00555533333300
+005555ddddcccc00
+005555ddddcccc00
+004444ddKKHHcc00
+004444ddKKHHcc00
+003333ddKKHHcc00
+003333ddKKHHcc00
+003333ddcccccc00
+003333ddcccccc00
+..00DD333300
+..00DD333300
+..00DDCC00
+..00DDCC00
+..00000000
+..00000000
+[handle.fitted 4 14]
+........EDC0
+.......0EDC0
+......0EDC0
+.....0EDC0
+....0EDC0
+...0EDC0
+..055DC0
+.05543330
+0554eddcb0
+043edKLcb0
+033ddJIcb0
+033dcccb0
+0ED3330
+0DCB0
+0CBA0
+0000

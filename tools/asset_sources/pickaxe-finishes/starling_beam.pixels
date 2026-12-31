@@ -1,0 +1,62 @@
+# A carved spar of dark oak crosses a pale ash block with a pair of oblique silver lashings.
+0 211421
+1 351d27
+2 48242b
+3 5e3230
+4 80453a
+5 a96547
+6 d18d5c
+7 f8c580
+a 2c1e2a
+b 4b3337
+c 735041
+d 9d6f50
+e c29060
+f e3b176
+g f3d899
+h fff1c9
+B 28344c
+C 3e5068
+D 55738e
+E 7b96ab
+F a5c3cc
+G d5edf2
+H fffff2
+[bridge 1 2]
+..............0000
+..............0000
+............00GG00
+............00GG00
+........0000GGEE00000000
+........0000GGEE00000000
+......00ggGGEE00ggeeeeee00
+......00ggGGEE00ggeeeeee00
+....0000GGEE00eeeeeebb0000
+....0000GGEE00eeeeeebb0000
+..0066GGEE006644444444440000
+..0066GGEE006644444444440000
+0066GGEE0044444444444444441100
+0066GGEE0044444444444444441100
+0044EE001111111111111111111100
+0044EE001111111111111111111100
+001100000000000000GGEE000000
+001100000000000000GGEE000000
+..00..00ggeeeebbGGEE00
+..00..00ggeeeebbGGEE00
+......00eeeebbGGEE00
+......00eeeebbGGEE00
+........00bbGGEE00
+........00bbGGEE00
+..........00EE00
+..........00EE00
+............00
+............00
+[bridge.fitted 13 1]
+...HG
+hgGFeddcb
+76FED44GF
+5FED43GF
+3EE32GF2
+hgfeGFd
+0edGFcb
+...FCB

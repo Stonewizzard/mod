@@ -1,0 +1,54 @@
+# A plated seed pod of striped iron swings from a thin green spur.
+0 1a222f
+3 375e39
+5 82ab4c
+6 bfd569
+C 48485f
+E 8193a4
+G d0dfd8
+c 8f462c
+e d88a35
+g ffd879
+[right_tip 4 2]
+.............000000000
+..........0006665553330
+.......000666555533330
+....00066655533333000
+.00066655553333000
+06655553333000030
+05553333000..06530
+03330000......06530
+0000...........05330
+.............0000330
+...........00GGEE000
+..........0GGEEECCEC0
+.........0GGEECC0GEC0
+........0GGEECC00GEC0
+.......0GGEECC0g0ECC0
+......0GGEECC0gg0ECC0
+.....0GEEECC0gg0GEC0
+....0GEEECC0ge0GEC0
+...0GEEECC0ee0GEC0
+..0GEECCC0ec0GEC0
+..0EECCC0cc0GEC0
+..0ECCC0cc0EEC0
+..0CCC0cc0EEC0
+...0C0000ECC0
+...00GGEECC0
+....0ECCC00
+.....0000
+[right_tip.fitted 20 2]
+..006665533
+..655533300
+.553000330
+.330..0530
+000...0533
+.....00EE0
+....0GECCC
+...0GEC0EC
+...0ECg0EC
+...0CgeEC0
+...0CeEC0
+...0CEC0
+...0EC0
+....00

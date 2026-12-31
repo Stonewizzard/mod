@@ -1,0 +1,63 @@
+# A smooth white weight and a grooved jasper roller balance on a curved bar of bronze.
+0 24151f
+1 46272a
+2 6a4030
+3 8c5837
+4 b78044
+5 dca85a
+6 f4ce71
+7 fff0a7
+a 291a2e
+b 473045
+c 6b4962
+d 88677d
+e ab8aa0
+f cda8af
+g e8ced0
+h fff1e8
+A 260f24
+B 431129
+C 731731
+D a52538
+E c9374a
+F e34855
+G fb7460
+H ffaf7c
+[bridge 1 2]
+....................00000000
+....................00000000
+..................00GGEEEEEE00
+..................00GGEEEEEE00
+..0000000000....00GGEEBBEEBB00
+..0000000000....00GGEEBBEEBB00
+00ggggggeeee00..00EEEEBBEEBB00
+00ggggggeeee00..00EEEEBBEEBB00
+00ggeeeeeebb000000EEEEBBEEBB00
+00ggeeeeeebb000000EEEEBBEEBB00
+00eeeeeebbbb006644BBBBBBBB00
+00eeeeeebbbb006644BBBBBBBB00
+00bbbbbbbbbb00444400000000
+00bbbbbbbbbb00444400000000
+..0000000000004444111100
+..0000000000004444111100
+0000664444444444111100
+0000664444444444111100
+00111111111111110000
+00111111111111110000
+..000000000066441100
+..000000000066441100
+..........0011441100
+..........0011441100
+..........00111100
+..........00111100
+............0000
+............0000
+[bridge.fitted 13 1]
+.hg....HG
+hgfd65GFE
+ffed54FDC
+dccb33ED
+655432DC
+..322ED
+...0FED
+...CBA

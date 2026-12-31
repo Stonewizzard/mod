@@ -1,0 +1,62 @@
+# A wooden scale from a shelf fungus grows across a dark oak grip. Its ribbed underside curls around the grain.
+0 18161f
+2 2b2431
+3 47323f
+4 674953
+5 915252
+a 301d3d
+b 522849
+c 853863
+d a9537c
+e d7788e
+B 805950
+C a78268
+D d2a679
+E ddc993
+F f1e1b6
+[handle 6 2]
+..............000000
+..............000000
+............00DDCC00
+............00DDCC00
+..........00442200
+..........00442200
+........00442200
+........00442200
+......004422000000
+......004422000000
+....004422ddddcc00
+....004422ddddcc00
+..00ddddddccccbb00
+..00ddddddccccbb00
+00ddddccccccbb00
+00ddddccccccbb00
+00FFFFEEEEDDCC00
+00FFFFEEEEDDCC00
+..00000044220000
+..00000044220000
+....00442200
+....00442200
+..00442200
+..00442200
+00442200
+00442200
+00000000
+00000000
+[handle.fitted 4 14]
+........EDC0
+.......05420
+......05420
+.....05420
+....0542000
+...0542edcc0
+..0eddcccba0
+.0eddcccba0
+0ddcccbbb0
+0FEEDDCCB0
+.000FEED00
+...04320
+..05420
+.05420
+05420
+0000
