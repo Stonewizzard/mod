@@ -1,0 +1,52 @@
+# A narrow black chisel slips into the blunt end of a bronze split socket.
+0 1c1829
+3 504565
+5 9c82a0
+6 a697ba
+D b86532
+F f0b84f
+G ffd879
+[right_tip 6 2]
+.........0000
+.......00GGFF0
+.....00GGFFFD0
+...00GGFFFDDD0
+.00GGFFFDDDDD0
+0GGFFFDDDDDDD0
+0GFFDDD000DDD0
+0FFFDD05530DD0
+0FDDDD05530DD0
+0DDDDD05530DD0
+0DDDDD05530DD0
+0DDDDD05530DD0
+0DDDD00000DDD0
+.0000GGFFDDDD0
+....0GFFDDDD0
+....0FFDDD00
+....0DDD00
+....00000
+.....065330
+......065330
+.......065330
+........065530
+.........065530
+..........065530
+...........0655530
+............0555530
+.............033330
+..............0000
+[right_tip.fitted 20 2]
+..0GGFFD0
+..GFD0DD0
+.FFD05DD0
+.DDD03DD0
+0DDD03DD0
+...00GFD0
+...0FD00
+...000
+....0530
+.....0530
+......0530
+.......0530
+........030
+.........00

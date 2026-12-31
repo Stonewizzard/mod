@@ -22,30 +22,35 @@ E b79679
 F ddbd8d
 G f3d99d
 H fff1c7
-[bridge 2 4]
-...........000000
-..........0HGGGFF0
-..........0FEDDDD0
-....00000.0FEDDCC0.00000
-...0hgfed00EDCCBB00gfedc0
-.000hgfea555544443agfedc000
-0655hfea6555555444agfedc5430
-0544gfea4433322222agfedc4430
-0433gfea3222344332agfedc3320
-0322gea32223333211afedcb2210
-0211edb12222222111aedcb11110
-.011ddb00111110000adcb10000
-..0000.0bc0000cbba0000
-.......0dffeedddcb0
-........0eddcbbaa0
-........0GFEDCCCB0
-........0GFECDDCB0
-........0GFEDDDCB0
-.........0FFEEED0
-.........0DCAABD0
-.........0CAAAAB0
-..........0BBBB0
-...........0000
+[bridge 1 2]
+..........0000000000
+..........0000000000
+....00000000GGEEEE00
+....00000000GGEEEE00
+....00gggg00EEBBBB00000000
+....00gggg00EEBBBB00000000
+..0000ggee00000000ggeebb00
+..0000ggee00000000ggeebb00
+006644ggee66444444ggeebb441100
+006644ggee66444444ggeebb441100
+004411ggee44110044ggeebb441100
+004411ggee44110044ggeebb441100
+004411eebb11111111ggeebb111100
+004411eebb11111111ggeebb111100
+001111eebb00000000eebbbb0000
+001111eebb00000000eebbbb0000
+000000eeeebbbbbbbbeebb0000
+000000eeeebbbbbbbbeebb0000
+....00bbbbbbbbbbbbbb00
+....00bbbbbbbbbbbbbb00
+......0000GGGGEEEE0000
+......0000GGGGEEEE0000
+........00EEEEBB00
+........00EEEEBB00
+........00EEBBBB00
+........00EEBBBB00
+..........000000
+..........000000
 [bridge.fitted 13 1]
 ...GF
 0hg550fe0

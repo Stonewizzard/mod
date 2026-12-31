@@ -1,0 +1,53 @@
+# A spiral of brown sandstone winds over a pale quartz core with an iron end cap.
+0 241729
+3 a95a42
+5 e29569
+6 f6b87e
+D 976b4c
+F d0ac75
+G ecd598
+c 48485f
+e 8193a4
+g d0dfd8
+[left_tip 2 2]
+...................000000
+..................0gggeee0
+.................0gggeeecc0
+................0gggeeeccc0
+...............0gggeeeccc0
+...........0000ggggeeccc0
+..........066650ggeeecc0
+.........06655550eeecc0
+.........065555330ccc0
+.........055533333000
+........0GG03333333300
+.......0GGFF0333333330
+......0GGFFF0003333330
+.....0GGFFF0000660000
+....0GGFFF0000065550
+...0GGFFFDD000065530
+...0GFFFDD065555530
+...0FFFDDD055555330
+...0FFDDDD033333330
+...0FDDD00GG000000
+..00DDD0GGGFFF0
+..06550GGFFFDD0
+.065330FFFDDD0
+.053330FDDD00
+053330DD000
+03330000
+0000
+[left_tip.fitted 1 2]
+........0gge
+.....000geec
+....06550ecc
+....05333000
+...0GF03300
+..0GFF000
+.0GFD0550
+.0FDD330
+.0DD000
+.053D0
+05300
+030
+00

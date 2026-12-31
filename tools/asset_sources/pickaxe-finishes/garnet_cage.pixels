@@ -1,0 +1,47 @@
+# A square-cut garnet is trapped between two offset iron bars in a brass saddle.
+0 261322
+3 9d202f
+5 e65d3b
+6 ff9650
+C 48485f
+E 8193a4
+G d0dfd8
+c 8f462c
+e d88a35
+g ffd879
+[left_tip 3 4]
+....................00000
+..................00ggeee0
+................00ggeeecc0
+..............00ggeeecccc0
+............00ggeeecccc00
+..........00ggeeecccc00
+........00GGeeeeccc00
+......00GGEEC0ccc00
+....00GGEECC50000
+..00GGEECC6555553000
+.0GGEECC6555553333330
+0GGEECC65553333333330
+0GEECC655533333333330
+0EECC65533333333300000
+0ECC655333333330GGEEE0
+0CC053333333300GGEECC0
+0000533333300GGEECCC0
+...03333300GGEECCC00
+...033300GGEECCC00
+...0000GGEECCC00
+......0EECCC00
+......0CCC00
+......0000
+[left_tip.fitted 1 2]
+.........0ge
+.......00gec
+...0000Ggecc
+.0GGGGEC0cc0
+0GGEC655300
+0GEC553330
+0EC5330G0
+0C030GE0
+.00GEC0
+...0CC
+...00

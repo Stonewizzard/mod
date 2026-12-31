@@ -1,4 +1,4 @@
-# A narrow basalt beak juts out below two square iron pins in a red enamel sleeve.
+# A steel ferrule joins a narrow basalt beak to a red enamel sleeve.
 0 191924
 1 282734
 2 373743
@@ -20,26 +20,31 @@ d 606982
 e 8193a4
 g d0dfd8
 h fef9df
-[left_tip 2 6]
-................000000
-...............0GFFEDC000
-..............0FEDDCCBBAA00
-.............0GEegDCBBehDCB0
-...........00GFEdcCCCBcaBBA0
-.........0060FEDDCCBBBBAAA00
-.......007540EDCCBBAABBAA0
-......0754330EDCBBAAA0000
-....006543210DCBAA000
-...0754432210BBA00
-..0654332211000
-.06543221100
-.054322100
-05432210
-0543210
-043210
-04310
-0420
-050
+[left_tip 2 3]
+.................000000000
+................0GGEEEEEEE0
+...............0GGEEECCCC0
+..............0GGEEECCCC0
+.............0GEEEECCCC0
+............0gggEEECCC0
+...........0ggeeeEECC0
+..........0660eeeeeC0
+.........066550ccc00
+........0665553000
+.......0665553330
+......0665553330
+.....0665553330
+....0665553330
+...0665553300
+..066555330
+.066555330
+.06555330
+06555330
+0555330
+055330
+05330
+0330
+030
 00
 [left_tip.fitted 1 2]
 ......0FFED0

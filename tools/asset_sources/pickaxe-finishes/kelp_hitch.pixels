@@ -22,29 +22,37 @@ D 55738e
 E 7b96ab
 F a5c3cc
 G d5edf2
-[bridge 1 5]
-.........000000000
-........0hggfffeee0
-.......0gfedccbbbaa0
-......0gfdcbbaaaaccb0
-......0fecba00000bbb0
-.00000gfea0766655adca000000
-076650gfda05433320dba0765550
-054330geda05433320dba05433210
-043220edca04332210cba04332110
-032210dcca03221110cba03221110
-021110ccba02111110cba02111110
-.00000ccba00000000cba0000000
-.....0GFFFEEEEDDDDCCB0
-.....0FEDDCCCCCCBBBBA0
-.....0EDBAAAAgfeccaaa0
-.....0DCBAAA0gfeccaaa0
-.....0GFFEED0gedccaba0
-.....0EDDCCC0edcbbaaa0
-......0000000edcba000
-............0dcba0
-............0cba0
-.............000
+[bridge 1 1]
+..............0000000000
+..............0000000000
+........000000ggggeeeeee00
+........000000ggggeeeeee00
+......00ggggeeeebbbbeeee00
+......00ggggeeeebbbbeeee00
+....00ggeeeebb000000eebb00
+....00ggeeeebb000000eebb00
+000000eebb0066441100eebb0000
+000000eebb0066441100eebb0000
+006644eebb0044441100eebb441100
+006644eebb0044441100eebb441100
+004444eebb1111111100eebb441100
+004444eebb1111111100eebb441100
+001111eebb0000000000eebb111100
+001111eebb0000000000eebb111100
+000000eebb0000000000eebb000000
+000000eebb0000000000eebb000000
+..00GGGGGGEEEEEEEEEEBBBB00
+..00GGGGGGEEEEEEEEEEBBBB00
+..00EEBBBBBBBBBBBBeebb00
+..00EEBBBBBBBBBBBBeebb00
+....00000000ggeebbbb00
+....00000000ggeebbbb00
+..........00eebbbb00
+..........00eebbbb00
+..........00bbbb00
+..........00bbbb00
+............0000
+............0000
 [bridge.fitted 13 1]
 .hgggfee
 76gf43da6

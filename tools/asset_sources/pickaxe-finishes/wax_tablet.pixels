@@ -1,0 +1,49 @@
+# A heavy square of scarlet wax with a recessed corner plugs a short oak plank.
+0 281822
+2 6e3932
+4 a4663b
+6 e1a563
+c 681738
+e e62b47
+g ff9995
+C 272337
+E 50506a
+G 9687a4
+[bridge 1 2]
+......000000000000
+......000000000000
+....00ggggeeeeeeee00
+....00ggggeeeeeeee00
+....00ggeeeeeeeecc00
+....00ggeeeeeeeecc00
+....00eeeecccceecc00
+....00eeeecccceecc00
+000000eeeecc00eecc000000000000
+000000eeeecc00eecc000000000000
+006644eeeeccccccee664444442200
+006644eeeeccccccee664444442200
+004444eeeeeeeeeeee222222222200
+004444eeeeeeeeeeee222222222200
+002222cccccccccccc0000000000
+002222cccccccccccc0000000000
+000000000000000000000000
+000000000000000000000000
+..00GGEEEEEEEEEEEEEEEE00
+..00GGEEEEEEEEEEEEEEEE00
+..00EECCCCCCCCCCCCCC00
+..00EECCCCCCCCCCCCCC00
+..00000000GGEEEECC00
+..00000000GGEEEECC00
+........00EECCCCCC00
+........00EECCCCCC00
+..........00000000
+..........00000000
+[bridge.fitted 13 1]
+..ggeee..
+64geecee4
+44ee00ce4
+22eecce2
+02ccccc0
+GGEEEEC
+..CCCCC
+...EEC

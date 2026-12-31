@@ -1,0 +1,49 @@
+# A flattened oak wedge drives a green bronze tang through an iron loop.
+0 281822
+2 6e3932
+4 a4663b
+6 e1a563
+c 215352
+e 46a188
+g a6dfaf
+C 38384a
+E 71798e
+G bec9cd
+[connector 2 1]
+....................00000000
+....................00000000
+..................00ggeeee00
+..................00ggeeee00
+............000000ggeecccc00
+............000000ggeecccc00
+..........00GGEE00eecccc00
+..........00GGEE00eecccc00
+........00GGEECC00eecc00
+........00GGEECC00eecc00
+......00GGEECC00006644440000
+......00GGEECC00006644440000
+....00GGEECC0066444444442200
+....00GGEECC0066444444442200
+..00GGEECC006644442222220000
+..00GGEECC006644442222220000
+..00EECC0066442222000000
+..00EECC0066442222000000
+..00CCCC004422000000
+..00CCCC004422000000
+....0000eecc00
+....0000eecc00
+....00ggeecc00
+....00ggeecc00
+..00ggeecc00
+..00ggeecc00
+00ggeecc00
+00ggeecc00
+00000000
+00000000
+[connector.fitted 11 8]
+....g
+...geec
+..GEecc
+.GE64442
+.EC4222
+.eec

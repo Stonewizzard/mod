@@ -1,0 +1,51 @@
+# Lichen creeps across a low grate of bog iron held above a short alder pin.
+0 22252d
+2 3c4c54
+4 798887
+6 b5c5ac
+c 384231
+e 718741
+g b5ca71
+C 62302a
+E b15d37
+G e5ad5c
+[bridge 1 1]
+................00000000
+................00000000
+..............00ggeeee00000000
+..............00ggeeee00000000
+....0000000000ggeecccceeeeee00
+....0000000000ggeecccceeeeee00
+..00ggee66664444eecccccccccc00
+..00ggee66664444eecccccccccc00
+00ggeeeecc004422220022222200
+00ggeeeecc004422220022222200
+00cccccccc000000000022000000
+00cccccccc000000000022000000
+00eecc0000664444444444442200
+00eecc0000664444444444442200
+00cccc0000222222222222222200
+00cccc0000222222222222222200
+..000000000000000000000000
+..000000000000000000000000
+....00GGEEEEEEEEEECC00
+....00GGEEEEEEEEEECC00
+....00EECCCCCCCCCCCC00
+....00EECCCCCCCCCCCC00
+....00000000GGEECC00
+....00000000GGEECC00
+..........00EECCCC00
+..........00EECCCC00
+..........00CCCC00
+..........00CCCC00
+............0000
+............0000
+[bridge.fitted 13 1]
+..g.gge..
+gg664ecec
+ec222cc20
+cc420220
+04244444
+..GEEEC
+..ECCCC
+...ECC

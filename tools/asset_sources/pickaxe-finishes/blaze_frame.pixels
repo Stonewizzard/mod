@@ -1,0 +1,49 @@
+# A compact brass ladder bolts down a slab of black ash wood at either end.
+0 211421
+2 48242b
+4 80453a
+6 d18d5c
+c 904d2c
+e d99939
+g ffdc8a
+C 272337
+E 50506a
+G 9687a4
+[bridge 1 2]
+....00000000....00000000
+....00000000....00000000
+....00gggg00....00ggee00
+....00gggg00....00ggee00
+....00eecc00000000eecc000000
+....00eecc00000000eecc000000
+000000eecceeeecceeeecc44442200
+000000eecceeeecceeeecc44442200
+006644eecccccccccceecc44222200
+006644eecccccccccceecc44222200
+004422eecc00000000eecc22222200
+004422eecc00000000eecc22222200
+002222eecceeeecceeeecc00000000
+002222eecceeeecceeeecc00000000
+000000eecccccccccceecc00
+000000eecccccccccceecc00
+....00eecc00000000eecc00
+....00eecc00000000eecc00
+....00eecc00GGEEEEeecc00
+....00eecc00GGEEEEeecc00
+....00eecc00EECCCCeecc00
+....00eecc00EECCCCeecc00
+....00eecc00000000eecc00
+....00eecc00000000eecc00
+....00cccc00......000000
+....00cccc00......000000
+......0000
+......0000
+[bridge.fitted 13 1]
+.ge....ge
+6eceeecce
+4ec0000ec
+2eceeeec
+0ec000ec
+.ecGEEC
+.ccECCC
+...CCC

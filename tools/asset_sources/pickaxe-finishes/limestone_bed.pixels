@@ -23,27 +23,35 @@ E 4d709b
 F 759bc0
 G b7d9e3
 H f6fbf1
-[bridge 2 6]
-...........00000000
-.........00hgggfffe0
-........0hgfeddddeef0
-.......0gfedcbbaacde0
-.000000hfeca0fedcbdd000000
-0765550gecb0gedcbbdc0655540
-0543330feca0edcbbbec0544320
-0433220edca0dcccbdda0433210
-03222110edcaaaaccdd03221110
-022111110edddddcba0211111110
-.011111110aaaaa0bbaa1111110
-..000000000000000000000000
-........0HGFFFEDDDCB0
-........0GFEEEDCCCBA0
-........0FEDCCCCCBAA0
-........0EDCCBBBBBAA0
-........0DCCBBAAABBA0
-.........0CCBBBAABA0
-..........0BBAAAAA0
-...........0000000
+[bridge 1 2]
+........000000000000
+........000000000000
+......00ggggeeeeeeee00
+......00ggggeeeeeeee00
+....00ggeeeebbbbbbbbee00
+....00ggeeeebbbbbbbbee00
+..0000eebbbbggggeebbee0000
+..0000eebbbbggggeebbee0000
+006644eebbbbggbbbbbbee441100
+006644eebbbbggbbbbbbee441100
+004444eeeebbbbbbbbbbee44111100
+004444eeeebbbbbbbbbbee44111100
+00441100eeeeggeeeeee0011111100
+00441100eeeeggeeeeee0011111100
+0011111100000000000011110000
+0011111100000000000011110000
+0000000000GGEEEEEE000000
+0000000000GGEEEEEE000000
+........00EEBBBBBBBB00
+........00EEBBBBBBBB00
+........00EEEEGGEEEE00
+........00EEEEGGEEEE00
+......00GGEEBBBBBBBB00
+......00GGEEBBBBBBBB00
+......00BBBBBBBB0000
+......00BBBBBBBB0000
+........00000000
+........00000000
 [bridge.fitted 13 1]
 ...ggffe
 654feddc4

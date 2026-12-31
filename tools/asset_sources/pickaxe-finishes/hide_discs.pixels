@@ -1,0 +1,75 @@
+# Alternating discs of yellow and dark oak-tanned hide are pressed tight between two steel washers.
+0 18161f
+3 8b4b34
+4 ba663b
+5 e79251
+6 fbba73
+7 ffe0a0
+a 291f2a
+b 432d35
+c 6a3e36
+d 96583d
+e c78050
+A 212234
+B 383747
+C 595768
+D 768095
+E aabec8
+F d5e3df
+J b56a35
+K df9a44
+M ffe497
+1 231824
+8 5a3026
+9 91502c
+f c67c3a
+g dc9b47
+h 4f5661
+i 8a93a2
+[handle 8 2]
+..........111111
+..........111111
+........11iihh11
+........11iihh11
+........11998811
+........11998811
+........11998811
+........11998811
+......11iiiihh11
+......11iiiihh11
+......11gggg9911
+......11gggg9911
+......1188888811
+......1188888811
+....11ffff9911
+....11ffff9911
+....1199888811
+....1199888811
+..11gggg9911
+..11gggg9911
+..1199888811
+..1199888811
+ffffff9911
+ffffff9911
+iihhhhhh11
+iihhhhhh11
+11111111
+11111111
+[handle.fitted 6 14]
+......FDC0
+......0BA0
+......0eca0
+......0eda0
+.....0FECA0
+....0765430
+....0dcbaa0
+...0765430
+...0ecbaa0
+..0765430
+..0ecbaa0
+.0765430
+.0ecbaa0
+0765430
+0FDCBA0
+.0MKJ0
+.0000

@@ -1,0 +1,47 @@
+# Two diagonal leather tabs close over a white shell disc with an iron barb.
+0 212038
+2 675484
+4 b89ab6
+6 f5e0dc
+c 48242b
+e 80453a
+g d18d5c
+C 38384a
+E 71798e
+G bec9cd
+[connector 4 2]
+............0000000000
+............0000000000
+..........00GGGGEEEECC00
+..........00GGGGEEEECC00
+........0000EECCCCCC0000
+........0000EECCCCCC0000
+......00664400000000
+......00664400000000
+....0066444444220000
+....0066444444220000
+..0066444422ggggee00
+..0066444422ggggee00
+0066444422ggeeeeeecc00
+0066444422ggeeeeeecc00
+00444422ggeecccccccc00
+00444422ggeecccccccc00
+004422ggeecc0022442200
+004422ggeecc0022442200
+0022ggeecc000044442200
+0022ggeecc000044442200
+00ggeecc000000442200
+00ggeecc000000442200
+00eecc0000..00222200
+00eecc0000..00222200
+000000......00442200
+000000......00442200
+............000000
+............000000
+[connector.fitted 11 8]
+...GE
+..6ECC0
+.6442ge
+.42gecc
+.geeec2
+.cc0
