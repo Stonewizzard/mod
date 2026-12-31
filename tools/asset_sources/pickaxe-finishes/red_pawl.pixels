@@ -1,0 +1,60 @@
+# A red iron pawl closes on a sharply toothed brass rack.
+0 281324
+1 541831
+2 802334
+3 a33045
+4 cb4440
+5 ec6e46
+6 fd9a54
+7 ffc174
+a 331829
+b 57222b
+c 943e2a
+d be5a22
+e e67d1c
+f f9a727
+g ffcc4e
+h fff29d
+A 191725
+B 292835
+C 38384a
+D 505367
+E 71798e
+F 96a5b1
+G bec9cd
+[connector 2 2]
+....................000000
+....................000000
+..................00ggee00
+..................00ggee00
+................00ggeeee00
+................00ggeeee00
+..............00ggeeeebb0000
+..............00ggeeeebb0000
+............00eeeeeeeeeebb00
+............00eeeeeeeeeebb00
+..........00eeeeeebb000000
+..........00eeeeeebb000000
+........00eeeebbbb0000
+........00eeeebbbb0000
+..00000000eeeebbbbeeee00
+..00000000eeeebbbbeeee00
+0066444444bbeeeeeebb00
+0066444444bbeeeeeebb00
+004444GGEE00bbbbbb00
+004444GGEE00bbbbbb00
+004411EEBB11110000
+004411EEBB11110000
+0011111111111100
+0011111111111100
+..0000EEEE0000
+..0000EEEE0000
+......0000
+......0000
+[connector.fitted 11 8]
+...hg
+..gfecc0
+..fedc
+.654dcb
+.43GFec
+.32DC10

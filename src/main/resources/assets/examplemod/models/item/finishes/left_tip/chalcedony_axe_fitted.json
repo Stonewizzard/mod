@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "examplemod:item/finishes/left_tip/chalcedony_axe_fitted"
+  },
+  "display": {
+    "gui": {
+      "translation": [
+        -0.01,
+        0.01,
+        0
+      ]
+    }
+  }
+}

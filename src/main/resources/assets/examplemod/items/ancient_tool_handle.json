@@ -94,6 +94,174 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/handle/kingfisher_inlay"
         }
+      },
+      {
+        "when": "examplemod:lacquer_scale",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/lacquer_scale"
+        }
+      },
+      {
+        "when": "examplemod:cane_splice",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/cane_splice"
+        }
+      },
+      {
+        "when": "examplemod:moonstone_pommel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/moonstone_pommel"
+        }
+      },
+      {
+        "when": "examplemod:olive_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/olive_fork"
+        }
+      },
+      {
+        "when": "examplemod:coral_stem",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/coral_stem"
+        }
+      },
+      {
+        "when": "examplemod:silk_knot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/silk_knot"
+        }
+      },
+      {
+        "when": "examplemod:lathe_turning",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/lathe_turning"
+        }
+      },
+      {
+        "when": "examplemod:galena_bar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/galena_bar"
+        }
+      },
+      {
+        "when": "examplemod:rime_splinter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/rime_splinter"
+        }
+      },
+      {
+        "when": "examplemod:brimstone_burl",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/brimstone_burl"
+        }
+      },
+      {
+        "when": "examplemod:damask_cuff",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/damask_cuff"
+        }
+      },
+      {
+        "when": "examplemod:fired_clay",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/fired_clay"
+        }
+      },
+      {
+        "when": "examplemod:ivory_tilt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ivory_tilt"
+        }
+      },
+      {
+        "when": "examplemod:fox_mantle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/fox_mantle"
+        }
+      },
+      {
+        "when": "examplemod:bell_heel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/bell_heel"
+        }
+      },
+      {
+        "when": "examplemod:lock_lever",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/lock_lever"
+        }
+      },
+      {
+        "when": "examplemod:cinnabar_staff",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/cinnabar_staff"
+        }
+      },
+      {
+        "when": "examplemod:shepherds_heel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/shepherds_heel"
+        }
+      },
+      {
+        "when": "examplemod:kneed_walnut",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/kneed_walnut"
+        }
+      },
+      {
+        "when": "examplemod:ram_horn",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ram_horn"
+        }
+      },
+      {
+        "when": "examplemod:marlinspike",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/marlinspike"
+        }
+      },
+      {
+        "when": "examplemod:bone_dovetail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/bone_dovetail"
+        }
+      },
+      {
+        "when": "examplemod:pumice_palm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/pumice_palm"
+        }
+      },
+      {
+        "when": "examplemod:hickory_splint",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/hickory_splint"
+        }
       }
     ],
     "fallback": {

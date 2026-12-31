@@ -1,0 +1,53 @@
+# Two turned horn lips keep a heavy, crossed red hide binding from slipping.
+0 191725
+a 281324
+b 541831
+c 802334
+d a33045
+e cb4440
+f ec6e46
+g fd9a54
+A 261b26
+B 462d38
+C 6b4f4b
+D 917364
+E b79679
+F ddbd8d
+G f3d99d
+H fff1c7
+[connector 2 2]
+..................00000000
+..................00000000
+................00GGGGEEEE00
+................00GGGGEEEE00
+..............00GGEEEEBBBB00
+..............00GGEEEEBBBB00
+............00GGEEBBBBBB00
+............00GGEEBBBBBB00
+..........00ggggbbbb0000
+..........00ggggbbbb0000
+........00ggeebbggee00
+........00ggeebbggee00
+......00eebbbbggeebb00
+......00eebbbbggeebb00
+....00eebbbbggeebb00
+....00eebbbbggeebb00
+..00ggbbbbggeebb00
+..00ggbbbbggeebb00
+..00ggeeeeeebb00
+..00ggeeeeeebb00
+00GGGGEEEEBB0000
+00GGGGEEEEBB0000
+00EEBBBBBBEEEE00
+00EEBBBBBBEEEE00
+00EEBBBBEEEE00
+00EEBBBBEEEE00
+..0000000000
+..0000000000
+[connector.fitted 11 8]
+...HG
+..0FEDD0
+..gfeaC0
+.gecec0
+.gfcca
+.FEED

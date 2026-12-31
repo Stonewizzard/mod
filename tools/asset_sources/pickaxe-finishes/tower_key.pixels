@@ -1,0 +1,60 @@
+# Two bright iron jaws support a stepped brass key with a blued iron tongue.
+0 191725
+1 292835
+2 38384a
+3 505367
+4 71798e
+5 96a5b1
+6 bec9cd
+7 fbf2d6
+a 321924
+b 623127
+c 904d2c
+d b56d34
+e d99939
+f f6c454
+g ffdc8a
+h fff5ba
+A 18172b
+B 23213d
+C 303752
+D 385077
+E 4d709b
+F 759bc0
+G b7d9e3
+[bridge 1 3]
+............000000
+............000000
+..........00gggggg00
+..........00gggggg00
+........00ggeeeeeebb00
+........00ggeeeeeebb00
+........00eeeebbeebb00
+........00eeeebbeebb00
+..0000..00eeeeGGeebb00..0000
+..0000..00eeeeGGeebb00..0000
+0066440000eeGGEEGGbb0000664400
+0066440000eeGGEEGGbb0000664400
+00444444bbeeGGEEbb444444441100
+00444444bbeeGGEEbb444444441100
+0044111100bbEEBBbb001111111100
+0044111100bbEEBBbb001111111100
+..00000000111111110000000000
+..00000000111111110000000000
+........00GGGGGGEEEE00
+........00GGGGGGEEEE00
+..........00EEBBBB00
+..........00EEBBBB00
+..........0011111100
+..........0011111100
+............000000
+............000000
+[bridge.fitted 13 1]
+..hgged
+43gfeed54
+43feEcc43
+21eFDcd3
+11cECB11
+0GFEDCC
+.EDCCBA
+...CBC

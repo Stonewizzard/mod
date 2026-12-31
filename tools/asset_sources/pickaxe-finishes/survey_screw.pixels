@@ -1,0 +1,55 @@
+# Two broad hexagonal bronze nuts grip a deeply threaded iron bolt.
+0 112138
+1 28344c
+2 3e5068
+3 55738e
+4 7b96ab
+5 a5c3cc
+6 d5edf2
+7 fffff2
+a 24151f
+b 46272a
+c 6a4030
+d 8c5837
+e b78044
+f dca85a
+g f4ce71
+h fff0a7
+[connector 1 1]
+..........000000000000000000
+..........000000000000000000
+........00ggggeeeeeeeeeeeebb00
+........00ggggeeeeeeeeeeeebb00
+........00eebbbb000000bbbbbb00
+........00eebbbb000000bbbbbb00
+........00eeeeeeeebbbbbbbbbb00
+........00eeeeeeeebbbbbbbbbb00
+..........00bbbbbbbbbbbbbb00
+..........00bbbbbbbbbbbbbb00
+..........0000000000000000
+..........0000000000000000
+........00664444444400
+........00664444444400
+........001111111100
+........001111111100
+......00664444440000
+......00664444440000
+..0000001111000000
+..0000001111000000
+00ggggeeeebbbbbb00
+00ggggeeeebbbbbb00
+00eebbbbbbbbbb00
+00eebbbbbbbbbb00
+..000044110000
+..000044110000
+..00441100
+..00441100
+..000000
+..000000
+[connector.fitted 11 8]
+...76
+..0hgfeb
+..0dcba0
+..65432
+.hggfed0
+.ebbcba0

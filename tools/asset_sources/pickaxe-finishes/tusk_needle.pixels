@@ -1,0 +1,59 @@
+# Two dark steel wire wraps reinforce a long, slender mammoth ivory needle.
+0 211a2d
+1 422938
+2 745147
+3 976b4c
+4 b78c61
+5 d0ac75
+6 ecd598
+7 fff3cd
+A 191924
+B 282734
+C 373743
+D 4c4d54
+E 757674
+F 9da099
+G cbcbba
+H e5e7d3
+[left_tip 2 2]
+...................00000
+.................006655500
+...............006655555330
+..............0665555553330
+.............0665553333300
+............0GGGGGEEECCC0
+...........0GGGEEEEECCCC0
+..........0GGEEEECCCCC00
+.........0GEEECCCCCC00
+........0EEECCCCCC0060
+........0ECCCCCC006550
+.........0000000655530
+.......00GGGGEE0GEECC0
+......0GGGEEEEE0EECC0
+.....0GGEEEECCCCCCC0
+....0GGEEECCCCCCC00
+...0GGEECCCCCCC00
+...0EECCCCCC000
+...0CCCC0000650
+...00000665550
+..066665555330
+..06555533300
+..055533300
+..0553300
+..03300
+..030
+..00
+[left_tip.fitted 1 2]
+........0765
+......0765FE
+.....0754ECD
+....0GFECEB0
+...0GFEBBA0
+..0FEAA540
+.0GEB0540
+0GEA0540
+0BA0530
+.00540
+.0540
+.040
+.00

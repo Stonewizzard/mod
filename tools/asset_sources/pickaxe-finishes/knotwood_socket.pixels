@@ -1,0 +1,61 @@
+# A square-cut driftwood socket slides into an iron cap with a heavy rope binding.
+0 281822
+1 432631
+2 6e3932
+3 834a34
+4 a4663b
+5 bc8543
+6 e1a563
+7 f7ce8b
+a 191725
+b 292835
+c 38384a
+d 505367
+e 71798e
+f 96a5b1
+g bec9cd
+h fbf2d6
+A 2c1e2a
+B 4b3337
+C 735041
+D 9d6f50
+E c29060
+F e3b176
+G f3d899
+H fff1c9
+[connector 1 2]
+..............00000000000000
+..............00000000000000
+............00ggggggeeeeeebb00
+............00ggggggeeeeeebb00
+..........00ggeeeebbbbbbbbbb00
+..........00ggeeeebbbbbbbbbb00
+........00ggeebb000000000000
+........00ggeebb000000000000
+......00000000006644441100
+......00000000006644441100
+....00GGGGGGEE0044441100
+....00GGGGGGEE0044441100
+..00EEEEBBBBGGEEEE1100
+..00EEEEBBBBGGEEEE1100
+00GGGGEEEEBBBBBBGGEE00
+00GGGGEEEEBBBBBBGGEE00
+00EEBBBB00EEEEBBBB00
+00EEBBBB00EEEEBBBB00
+..0000664400EEBB00
+..0000664400EEBB00
+....004444110000
+....004444110000
+..0066441100
+..0066441100
+..00111100
+..00111100
+....0000
+....0000
+[connector.fitted 11 8]
+...hg
+...edcba
+..654321
+.GFEEED
+.HGFECB
+.4321DB

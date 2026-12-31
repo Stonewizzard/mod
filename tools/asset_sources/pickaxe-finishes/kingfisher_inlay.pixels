@@ -1,9 +1,7 @@
 # Two long strips of honey wood frame a run of polished green scales along the grip.
 0 18161f
-1 3c2931
 2 6b483c
 3 95714e
-4 b89860
 5 deba7f
 6 f4d69e
 7 fff1c8
@@ -19,40 +17,46 @@ C b56a35
 D df9a44
 E f9c461
 F ffe497
-I 383747
 J 595768
-K 768095
 L aabec8
 M d5e3df
+8 1f222a
+9 945a33
+g d19646
+h e8c072
+i 234e3d
+j 428948
+k 83bc67
+l 5b6876
 [handle 6 2]
-.............00000
-............0MLKJI0
-...........0KKJJI0
-..........0754310
-.........0754310
-........0754310
-.......0754310
-......0754310
-.....0754310
-....0FEECA0
-...0ECAABA0
-...076fdb30
-..076ecba30
-.076dbedb30
-.076afedb30
-.076fecab30
-076edbde30
-076dcaed30
-076aceca30
-076fedba30
-076ecbdb30
-076dafea30
-076deedb30
-076cea430
-076ba430
-0FEDDCA0
-0CAABA0
-.00000
+............888888
+............888888
+..........88llll88
+..........88llll88
+........88gg9988
+........88gg9988
+......88gg9988
+......88gg9988
+....88gg9988
+....88gg9988
+..88hhiigg9988
+..88hhiigg9988
+..88hhkkjj9988
+..88hhkkjj9988
+..88hhjjii9988
+..88hhjjii9988
+88hhiigg9988
+88hhiigg9988
+88hhkkjj9988
+88hhkkjj9988
+88hhjjii9988
+88hhjjii9988
+88hhiigg9988
+88hhiigg9988
+88gggggg9988
+88gggggg9988
+8888888888
+8888888888
 [handle.fitted 6 14]
 ......MLJ0
 .....07530

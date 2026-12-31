@@ -1,0 +1,57 @@
+# A chipped arch of black glass grips a glowing copper plug beneath a strip of green bronze.
+0 12101e
+1 1c182b
+2 272337
+3 37344d
+4 50506a
+5 706784
+a 331829
+b 57222b
+c 943e2a
+d be5a22
+e e67d1c
+f f9a727
+g ffcc4e
+h fff29d
+A 102030
+B 193943
+C 215352
+D 2b7a6b
+E 46a188
+F 6fc699
+G a6dfaf
+H daf3c4
+[bridge 2 4]
+..........0000000000
+..........0000000000
+........00GGGGEEEEEE00
+........00GGGGEEEEEE00
+....000000EEBBBBBBBB0000
+....000000EEBBBBBBBB0000
+..005544440000000011111100
+..005544440000000011111100
+005544111111ggeeee0011111100
+005544111111ggeeee0011111100
+0044110000ggeeeebb0011001100
+0044110000ggeeeebb0011001100
+00110000ggeeeeeebb0011000000
+00110000ggeeeeeebb0011000000
+000000ggeeeeeebbbb0000
+000000ggeeeeeebbbb0000
+......00bbbbbbbb0000
+......00bbbbbbbb0000
+......00GGGGEEEEBB00
+......00GGGGEEEEBB00
+........00EEBBBB00
+........00EEBBBB00
+........0000000000
+........0000000000
+[bridge.fitted 13 1]
+..GFFED
+00EDCBB00
+432211123
+321hfe12
+21gfdc11
+10fdba1
+0edcba0
+...EDB

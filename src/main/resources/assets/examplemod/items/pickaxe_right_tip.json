@@ -115,6 +115,153 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/right_tip/wolf_jaw"
         }
+      },
+      {
+        "when": "examplemod:delta_auger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/delta_auger"
+        }
+      },
+      {
+        "when": "examplemod:red_pincer",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/red_pincer"
+        }
+      },
+      {
+        "when": "examplemod:ripple_edge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ripple_edge"
+        }
+      },
+      {
+        "when": "examplemod:sunstone_lance",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/sunstone_lance"
+        }
+      },
+      {
+        "when": "examplemod:torch_spade",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/torch_spade"
+        }
+      },
+      {
+        "when": "examplemod:heart_quartz",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/heart_quartz"
+        }
+      },
+      {
+        "when": "examplemod:ochre_scoop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ochre_scoop"
+        }
+      },
+      {
+        "when": "examplemod:peacock_spall",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/peacock_spall"
+        }
+      },
+      {
+        "when": "examplemod:rail_splitter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/rail_splitter"
+        }
+      },
+      {
+        "when": "examplemod:slate_lamella",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/slate_lamella"
+        }
+      },
+      {
+        "when": "examplemod:trident_comb",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/trident_comb"
+        }
+      },
+      {
+        "when": "examplemod:trilobite_poll",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/trilobite_poll"
+        }
+      },
+      {
+        "when": "examplemod:violet_druse",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/violet_druse"
+        }
+      },
+      {
+        "when": "examplemod:bog_oak_hammer",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/bog_oak_hammer"
+        }
+      },
+      {
+        "when": "examplemod:copal_spike",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/copal_spike"
+        }
+      },
+      {
+        "when": "examplemod:emerald_quill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/emerald_quill"
+        }
+      },
+      {
+        "when": "examplemod:gyrfalcon",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/gyrfalcon"
+        }
+      },
+      {
+        "when": "examplemod:ice_drop",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ice_drop"
+        }
+      },
+      {
+        "when": "examplemod:carmine_pick",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/carmine_pick"
+        }
+      },
+      {
+        "when": "examplemod:dragon_chisel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/dragon_chisel"
+        }
+      },
+      {
+        "when": "examplemod:sunburst_adze",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/sunburst_adze"
+        }
       }
     ],
     "fallback": {

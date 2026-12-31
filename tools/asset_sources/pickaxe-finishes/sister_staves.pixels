@@ -1,53 +1,51 @@
 # Matched elm staves sandwich a narrow greenwood core. Two notched iron bands compress the bundle.
 0 18161f
-2 62312f
-3 8b4b34
 4 ba663b
 5 e79251
 6 fbba73
-7 ffe0a0
-a 1b3130
-b 285045
 d 78ae70
 e a6d580
-f d2eb93
 A 212234
 B 383747
 C 595768
 D 768095
 E aabec8
 F d5e3df
-G f7f3db
-[handle 9 2]
-........00000
-.......0GFEDC0
-.......0EDCAC0
-.......0BAAAA0
-.......074f420
-.......065e520
-.......065e520
-......0GFEDDC0
-......0EBACBA0
-......0CAAAAA0
-......075e520
-......074e520
-.....064f530
-.....064e530
-....074d530
-....074d530
-...074d530
-...075e520
-..075d520
-.0GFEDDC0
-.0EBACBA0
-.0CAAAAA0
-.075e520
-.064e420
-064f420
-064f420
-054e420
-044ba20
-.00000
+1 201d29
+9 b47a43
+c dfad63
+g 3c7340
+h 3d485e
+i 748696
+[handle 6 2]
+........11111111
+........11111111
+......11iiiiiihh11
+......11iiiiiihh11
+......11ccgg9911
+......11ccgg9911
+......11ccgg9911
+......11ccgg9911
+......11ccgg9911
+......11ccgg9911
+....11iiiiiihh11
+....11iiiiiihh11
+....11ccgg9911
+....11ccgg9911
+....11ccgg9911
+....11ccgg9911
+..11ccgg9911
+..11ccgg9911
+..11iiiiiihh11
+..11iiiiiihh11
+..11ccgg9911
+..11ccgg9911
+11ccgg9911
+11ccgg9911
+11ccgg9911
+11ccgg9911
+1111111111
+1111111111
 [handle.fitted 6 14]
 ......FEC0
 ......0DCA0

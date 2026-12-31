@@ -1,0 +1,55 @@
+# A slim canopy of blued steel hinges onto a braced wooden base with two gold nails.
+0 18172b
+1 23213d
+2 303752
+3 385077
+4 4d709b
+5 759bc0
+6 b7d9e3
+7 f6fbf1
+a 281822
+b 432631
+c 6e3932
+d 834a34
+e a4663b
+f bc8543
+g e1a563
+h f7ce8b
+D be5a22
+E e67d1c
+F f9a727
+G ffcc4e
+[connector 1 3]
+..............00000000000000
+..............00000000000000
+............006666444444441100
+............006666444444441100
+..........006644111111111100
+..........006644111111111100
+........006644111100000000
+........006644111100000000
+....00006644111100
+....00006644111100
+......0044111100
+......0044111100
+..0000GGEE11000000000000
+..0000GGEE11000000000000
+00ggeeEEDD00GGEEEEEE00
+00ggeeEEDD00GGEEEEEE00
+00eeeebb0000EEDDDD00
+00eeeebb0000EEDDDD00
+00eeeeeebbbb00000000
+00eeeeeebbbb00000000
+00eebbbbggeeeeeebb00
+00eebbbbggeeeeeebb00
+00bbbb00eeeebbbb00
+00bbbb00eeeebbbb00
+000000..00000000
+000000..00000000
+[connector.fitted 11 8]
+....6
+...54321
+.6544430
+.43fee10
+.3GdcG0
+.5432

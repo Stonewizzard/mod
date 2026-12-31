@@ -52,6 +52,216 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/connector/vented_yoke"
         }
+      },
+      {
+        "when": "examplemod:jade_ferrule",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/jade_ferrule"
+        }
+      },
+      {
+        "when": "examplemod:offset_cotter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/offset_cotter"
+        }
+      },
+      {
+        "when": "examplemod:draw_chain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/draw_chain"
+        }
+      },
+      {
+        "when": "examplemod:smoky_bail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/smoky_bail"
+        }
+      },
+      {
+        "when": "examplemod:river_rocker",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/river_rocker"
+        }
+      },
+      {
+        "when": "examplemod:shear_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/shear_pin"
+        }
+      },
+      {
+        "when": "examplemod:folded_tab",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/folded_tab"
+        }
+      },
+      {
+        "when": "examplemod:iron_tongs",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/iron_tongs"
+        }
+      },
+      {
+        "when": "examplemod:lantern_spring",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/lantern_spring"
+        }
+      },
+      {
+        "when": "examplemod:quill_basket",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/quill_basket"
+        }
+      },
+      {
+        "when": "examplemod:red_pawl",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/red_pawl"
+        }
+      },
+      {
+        "when": "examplemod:rawhide_spool",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/rawhide_spool"
+        }
+      },
+      {
+        "when": "examplemod:flint_clamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/flint_clamp"
+        }
+      },
+      {
+        "when": "examplemod:pitch_bands",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/pitch_bands"
+        }
+      },
+      {
+        "when": "examplemod:rose_latch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/rose_latch"
+        }
+      },
+      {
+        "when": "examplemod:tidal_claw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/tidal_claw"
+        }
+      },
+      {
+        "when": "examplemod:mulberry_peg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/mulberry_peg"
+        }
+      },
+      {
+        "when": "examplemod:split_tusk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/split_tusk"
+        }
+      },
+      {
+        "when": "examplemod:knotwood_socket",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/knotwood_socket"
+        }
+      },
+      {
+        "when": "examplemod:pearl_jaws",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/pearl_jaws"
+        }
+      },
+      {
+        "when": "examplemod:reef_spike",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/reef_spike"
+        }
+      },
+      {
+        "when": "examplemod:salt_crimp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/salt_crimp"
+        }
+      },
+      {
+        "when": "examplemod:survey_screw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/survey_screw"
+        }
+      },
+      {
+        "when": "examplemod:dogleg_spanner",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/dogleg_spanner"
+        }
+      },
+      {
+        "when": "examplemod:canopy_clip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/canopy_clip"
+        }
+      },
+      {
+        "when": "examplemod:octagon_lock",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/octagon_lock"
+        }
+      },
+      {
+        "when": "examplemod:crab_joint",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/crab_joint"
+        }
+      },
+      {
+        "when": "examplemod:twist_core",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/twist_core"
+        }
+      },
+      {
+        "when": "examplemod:flint_nail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/flint_nail"
+        }
+      },
+      {
+        "when": "examplemod:rose_quartz_bite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/rose_quartz_bite"
+        }
       }
     ],
     "fallback": {

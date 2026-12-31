@@ -122,6 +122,160 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/left_tip/murex_shell"
         }
+      },
+      {
+        "when": "examplemod:fan_palm",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/fan_palm"
+        }
+      },
+      {
+        "when": "examplemod:garnet_leaf",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/garnet_leaf"
+        }
+      },
+      {
+        "when": "examplemod:malachite_rasp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/malachite_rasp"
+        }
+      },
+      {
+        "when": "examplemod:storm_flint",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/storm_flint"
+        }
+      },
+      {
+        "when": "examplemod:tiger_eye",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/tiger_eye"
+        }
+      },
+      {
+        "when": "examplemod:glass_drawknife",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/glass_drawknife"
+        }
+      },
+      {
+        "when": "examplemod:honeycomb_bit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/honeycomb_bit"
+        }
+      },
+      {
+        "when": "examplemod:meteoric_knife",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/meteoric_knife"
+        }
+      },
+      {
+        "when": "examplemod:sawfish_rostrum",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/sawfish_rostrum"
+        }
+      },
+      {
+        "when": "examplemod:honey_tamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/honey_tamp"
+        }
+      },
+      {
+        "when": "examplemod:iron_sole",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/iron_sole"
+        }
+      },
+      {
+        "when": "examplemod:nacre_plane",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/nacre_plane"
+        }
+      },
+      {
+        "when": "examplemod:ward_bit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/ward_bit"
+        }
+      },
+      {
+        "when": "examplemod:wyvern_tooth",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/wyvern_tooth"
+        }
+      },
+      {
+        "when": "examplemod:brass_clacker",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/brass_clacker"
+        }
+      },
+      {
+        "when": "examplemod:carbon_drill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/carbon_drill"
+        }
+      },
+      {
+        "when": "examplemod:carved_slate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/carved_slate"
+        }
+      },
+      {
+        "when": "examplemod:chalcedony_axe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/chalcedony_axe"
+        }
+      },
+      {
+        "when": "examplemod:copper_spur",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/copper_spur"
+        }
+      },
+      {
+        "when": "examplemod:elytron",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/elytron"
+        }
+      },
+      {
+        "when": "examplemod:kiln_tile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/kiln_tile"
+        }
+      },
+      {
+        "when": "examplemod:tusk_needle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/tusk_needle"
+        }
       }
     ],
     "fallback": {

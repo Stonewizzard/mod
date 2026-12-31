@@ -1,0 +1,53 @@
+# A bent brass cotter slides down a long groove cut in the dark wooden collar.
+0 211421
+1 351d27
+2 48242b
+3 5e3230
+4 80453a
+5 a96547
+6 d18d5c
+7 f8c580
+a 321924
+b 623127
+c 904d2c
+d b56d34
+e d99939
+f f6c454
+g ffdc8a
+h fff5ba
+[connector 2 2]
+..................00000000
+..................00000000
+................00ggggee00
+................00ggggee00
+..............00ggeeee00
+..............00ggeeee00
+............00ggeeee00
+............00ggeeee00
+..........00ggeeee00000000
+..........00ggeeee00000000
+........00ggeeee006644444400
+........00ggeeee006644444400
+......00ggeeeebb004411111100
+......00ggeeeebb004411111100
+....006644ggeeee0011111100
+....006644ggeeee0011111100
+..0066444411eeeeeebb0000
+..0066444411eeeeeebb0000
+00664411110000ggeebb4400
+00664411110000ggeebb4400
+004411110000ggeebb441100
+004411110000ggeebb441100
+0044111100ggeebb111100
+0044111100ggeebb111100
+00111100ggeebb111100
+00111100ggeebb111100
+..000000bbbb000000
+..000000bbbb000000
+[connector.fitted 11 8]
+...hg
+..gfecc
+.0feaa65
+.54dcb43
+.53cb321
+.3cba10
