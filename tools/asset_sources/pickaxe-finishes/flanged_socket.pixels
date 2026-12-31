@@ -1,0 +1,58 @@
+# A red hardwood wedge locks a blued steel socket above a flared brass rim.
+0 171423
+1 252334
+2 30354c
+3 434e69
+4 617393
+5 8da4be
+6 c4d5da
+7 f4f1de
+a 42222b
+b 763632
+c a66336
+d cc9146
+e eab857
+f ffdb80
+g fff4c2
+A 3e1728
+B 711e32
+C 9c2f38
+D c1443b
+E e36545
+F ffa367
+[connector 2 2]
+..................0000000
+.................076666550
+................0754443330
+...............07543222230
+............00065432112230
+...........076555555432230
+..........0654433334543220
+.........06322211123454320
+.........03211000012345320
+.........0106543210123430
+........0655443211001230
+.......05543322110AAAAAAAA0
+......05443322110AFFEDDDDA0
+.....05443322210AFEDCCBBBA0
+....05443322110AEEDCCBBBAA0
+...0aaaaaaaaa0AEDCBBAAAA0
+..0gfffeeeeddcaCCBAA210
+.0gfeeddccccddaAA11210
+0gffcbaaaaaaadda11210
+0feca0000000acdd0120
+0eca000000000acd020
+0eda000011100acc00
+0dca001222320acb0
+0bdcbaaaaaaacdbb0
+.0bcddeeddccbbb0
+..0abbbbbbbbaa0
+...0aaaaaaaaa0
+....000000000
+[connector.fitted 11 8]
+...65
+..642310
+.5420FEA
+.531DCBA
+.gfdc10
+0dca10

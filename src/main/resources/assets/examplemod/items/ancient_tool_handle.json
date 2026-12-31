@@ -17,6 +17,13 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/handle/linen_ash"
         }
+      },
+      {
+        "when": "examplemod:sharkskin_crook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/sharkskin_crook"
+        }
       }
     ],
     "fallback": {

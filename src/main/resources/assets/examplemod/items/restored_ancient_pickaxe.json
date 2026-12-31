@@ -87,6 +87,13 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/bridge/bound_saddle_fitted"
                 }
+              },
+              {
+                "when": "examplemod:gilt_yoke",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/gilt_yoke_fitted"
+                }
               }
             ],
             "fallback": {
@@ -162,6 +169,13 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/connector/split_collet_fitted"
                 }
+              },
+              {
+                "when": "examplemod:flanged_socket",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/flanged_socket_fitted"
+                }
               }
             ],
             "fallback": {
@@ -195,6 +209,13 @@
                 "model": {
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/handle/linen_ash_fitted"
+                }
+              },
+              {
+                "when": "examplemod:sharkskin_crook",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/sharkskin_crook_fitted"
                 }
               }
             ],

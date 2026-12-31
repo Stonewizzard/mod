@@ -10,7 +10,8 @@
   "pickaxe_head_bridge": [
     "examplemod:bronze",
     "examplemod:wedged_iron",
-    "examplemod:bound_saddle"
+    "examplemod:bound_saddle",
+    "examplemod:gilt_yoke"
   ],
   "pickaxe_right_tip": [
     "examplemod:bronze",
@@ -21,11 +22,13 @@
   "ancient_tool_connector": [
     "examplemod:bronze",
     "examplemod:pinned_clevis",
-    "examplemod:split_collet"
+    "examplemod:split_collet",
+    "examplemod:flanged_socket"
   ],
   "ancient_tool_handle": [
     "examplemod:bronze",
     "examplemod:antler",
-    "examplemod:linen_ash"
+    "examplemod:linen_ash",
+    "examplemod:sharkskin_crook"
   ]
 }

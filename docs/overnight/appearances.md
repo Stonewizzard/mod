@@ -7,14 +7,20 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
 | Ancient Pickaxe Left Tip | 6 | None |
-| Ancient Pickaxe Head Bridge | 3 | None |
+| Ancient Pickaxe Head Bridge | 4 | None |
 | Ancient Pickaxe Right Tip | 4 | None |
-| Ancient Tool Connector | 3 | None |
-| Ancient Tool Handle | 3 | None |
+| Ancient Tool Connector | 4 | None |
+| Ancient Tool Handle | 4 | None |
 
-Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. The fourteen new appearances allow 648 combinations with the original parts. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. Edition 10 adds **Gilt Yoke** for the bridge, **Flanged Socket** for the connector and **Sharkskin Crook** for the handle. The 17 additions and original bronze parts allow 1,536 combinations. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
-To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has six equally likely choices on the left, four on the right, and three each for the handle, connector and bridge. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has six equally likely choices for the left tip and four each for the right tip, bridge, connector and handle. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+
+### Edition 10 hardware
+
+The Gilt Yoke has two brass straps across a blue steel arch. The red wedge on the Flanged Socket sits between the arch and the brass ferrule on the Sharkskin Crook. Follow the two pins down the teal grip to the curved blackwood heel. Each piece can appear independently. Earlier sealed finds keep their original appearance pools.
+
+For the three-piece comparison, set `QA_FINISHES=examplemod:gilt_yoke,examplemod:flanged_socket,examplemod:sharkskin_crook` on the appearances client run below. In `fixture-frames-flanged_socket.png`, compare the connector on a bronze tool, with the mixed tips, and finally with both new neighbors. The loose items use the existing Creative entries.
 
 ### Check the Reconstruction Table preview
 

@@ -17,6 +17,13 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/connector/split_collet"
         }
+      },
+      {
+        "when": "examplemod:flanged_socket",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/flanged_socket"
+        }
       }
     ],
     "fallback": {

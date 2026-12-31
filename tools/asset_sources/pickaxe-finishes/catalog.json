@@ -77,6 +77,18 @@
     {
       "id": "examplemod:survey_hammer",
       "description": "A flat, chamfered steel poll, worn on the leading face, seats in a brass collar."
+    },
+    {
+      "id": "examplemod:gilt_yoke",
+      "description": "Two brass straps clamp a bowed bar of blue steel to a flared shaft socket."
+    },
+    {
+      "id": "examplemod:flanged_socket",
+      "description": "A red hardwood wedge locks a blued steel socket above a flared brass rim."
+    },
+    {
+      "id": "examplemod:sharkskin_crook",
+      "description": "A bent blackwood haft with a blue-green sharkskin grip, brass pins and a swept palm stop."
     }
   ],
   "editions": [
@@ -234,6 +246,35 @@
       "connector": [
         "examplemod:pinned_clevis",
         "examplemod:split_collet"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure",
+        "examplemod:nephrite_adze",
+        "examplemod:knapped_obsidian",
+        "examplemod:amber_fern",
+        "examplemod:survey_hammer"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard",
+        "examplemod:chisel_tusk",
+        "examplemod:jasper_chisel"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron",
+        "examplemod:bound_saddle",
+        "examplemod:gilt_yoke"
+      ],
+      "handle": [
+        "examplemod:antler",
+        "examplemod:linen_ash",
+        "examplemod:sharkskin_crook"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis",
+        "examplemod:split_collet",
+        "examplemod:flanged_socket"
       ]
     }
   ],

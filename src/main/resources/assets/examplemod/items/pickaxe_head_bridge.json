@@ -17,6 +17,13 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/bridge/bound_saddle"
         }
+      },
+      {
+        "when": "examplemod:gilt_yoke",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/gilt_yoke"
+        }
       }
     ],
     "fallback": {
