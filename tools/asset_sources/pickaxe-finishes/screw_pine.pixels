@@ -1,0 +1,54 @@
+# A gold spiral bites across the blue iron core of a square tapered auger.
+0 132335
+3 255773
+5 5495ac
+6 8fbcc2
+C 8f462c
+E d88a35
+G ffd879
+c 6b3833
+e b96d40
+g eaae6a
+[left_tip 2 2]
+.....................00000
+...................00gggee0
+.................00gggeecc0
+...............00gggeecc00
+.............00gggeecc00
+...........00650eecc00
+.........00665550c00
+.......006655333000
+.....006655333300G0
+...006655333300GGE0
+..06555333300GGEE00
+..055333300GGEECCC0
+..0333300GEEECC330
+..03300GGEECC3330
+..000GEEECC33330
+.0GGEECC3333330
+0GEECC33330000
+0ECC333300GGE0
+00033300GGEE0
+.03300GGEECC0
+.000GGEECC30
+0GEEEC33330
+0EEC333300
+0C333300
+033300
+0300
+00
+[left_tip.fitted 1 2]
+.........0gg
+.......00gec
+.....00650cc
+...006553000
+.0065330GE0
+065330GE3
+0330GEC3
+00GEC33
+0EC3300
+0330GE
+00GEC
+0EC3
+033
+00

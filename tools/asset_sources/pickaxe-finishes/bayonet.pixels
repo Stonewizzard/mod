@@ -1,0 +1,55 @@
+# A narrow iron spike juts beyond a blue enamel guard with an upturned stop.
+0 211e2b
+3 606982
+5 a8b9bf
+6 d0dfd8
+C 273870
+E 4c7fc7
+G a4d8e5
+c 8f462c
+e d88a35
+g ffd879
+[right_tip 4 2]
+............00000000000
+.........000gggggeeccc0
+......000gggggeeeccc00
+...000gggeeeecccc000
+000gggeeeccc00000
+0geeecccc000
+0eccc0000GEC0
+0c000...0GEC0
+00......0GEC0
+........0GEC0.....000
+........0GEC0....0GEC0
+........0GEC00000GEC0
+........0GEEEEEEEEC0
+........0GEEECCCCC0
+.........000000000
+..........0655330
+.........0655330
+........0655330
+.......0655330
+......0655330
+.....0655330
+....0655300
+...065530
+..065530
+.06530
+05330
+0300
+00
+[right_tip.fitted 20 2]
+..00ggggeec
+..ggeeccc00
+.eccc00
+.c000GE0
+00000GE0
+....0GE00GE
+....0GEEECC
+....0000000
+.....06530
+....06530
+...06530
+...0530
+...030
+...00

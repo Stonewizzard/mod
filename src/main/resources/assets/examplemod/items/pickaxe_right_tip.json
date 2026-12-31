@@ -1256,6 +1256,146 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/right_tip/zigzag_iron"
         }
+      },
+      {
+        "when": "examplemod:cross_bars",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/cross_bars"
+        }
+      },
+      {
+        "when": "examplemod:green_bough",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/green_bough"
+        }
+      },
+      {
+        "when": "examplemod:ginger_root",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ginger_root"
+        }
+      },
+      {
+        "when": "examplemod:lead_core",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/lead_core"
+        }
+      },
+      {
+        "when": "examplemod:nacre_drift",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/nacre_drift"
+        }
+      },
+      {
+        "when": "examplemod:silver_antler",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/silver_antler"
+        }
+      },
+      {
+        "when": "examplemod:bayonet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/bayonet"
+        }
+      },
+      {
+        "when": "examplemod:copper_mandible",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/copper_mandible"
+        }
+      },
+      {
+        "when": "examplemod:lime_kite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/lime_kite"
+        }
+      },
+      {
+        "when": "examplemod:surveyors_prism",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/surveyors_prism"
+        }
+      },
+      {
+        "when": "examplemod:ember_spiral",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ember_spiral"
+        }
+      },
+      {
+        "when": "examplemod:folded_bill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/folded_bill"
+        }
+      },
+      {
+        "when": "examplemod:jade_crown",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/jade_crown"
+        }
+      },
+      {
+        "when": "examplemod:moon_ray",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/moon_ray"
+        }
+      },
+      {
+        "when": "examplemod:coquina",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/coquina"
+        }
+      },
+      {
+        "when": "examplemod:miners_lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/miners_lantern"
+        }
+      },
+      {
+        "when": "examplemod:seed_pod",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/seed_pod"
+        }
+      },
+      {
+        "when": "examplemod:snowcap",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/snowcap"
+        }
+      },
+      {
+        "when": "examplemod:aurora_blade",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/aurora_blade"
+        }
+      },
+      {
+        "when": "examplemod:gilded_crescent",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/gilded_crescent"
+        }
       }
     ],
     "fallback": {

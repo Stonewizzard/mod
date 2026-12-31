@@ -1263,6 +1263,139 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/handle/lug_wrench"
         }
+      },
+      {
+        "when": "examplemod:lazurite_seam",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/lazurite_seam"
+        }
+      },
+      {
+        "when": "examplemod:warped_runner",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/warped_runner"
+        }
+      },
+      {
+        "when": "examplemod:blaze_socket",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/blaze_socket"
+        }
+      },
+      {
+        "when": "examplemod:rib_splice",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/rib_splice"
+        }
+      },
+      {
+        "when": "examplemod:ember_chain",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ember_chain"
+        }
+      },
+      {
+        "when": "examplemod:scroll_case",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/scroll_case"
+        }
+      },
+      {
+        "when": "examplemod:coin_stack",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/coin_stack"
+        }
+      },
+      {
+        "when": "examplemod:glaze_tongue",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/glaze_tongue"
+        }
+      },
+      {
+        "when": "examplemod:ginkgo_guard",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ginkgo_guard"
+        }
+      },
+      {
+        "when": "examplemod:buried_tile",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/buried_tile"
+        }
+      },
+      {
+        "when": "examplemod:strata_lift",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/strata_lift"
+        }
+      },
+      {
+        "when": "examplemod:survey_flag",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/survey_flag"
+        }
+      },
+      {
+        "when": "examplemod:side_weight",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/side_weight"
+        }
+      },
+      {
+        "when": "examplemod:signal_button",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/signal_button"
+        }
+      },
+      {
+        "when": "examplemod:sinew_anchor",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/sinew_anchor"
+        }
+      },
+      {
+        "when": "examplemod:blue_vane",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/blue_vane"
+        }
+      },
+      {
+        "when": "examplemod:notched_spring",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/notched_spring"
+        }
+      },
+      {
+        "when": "examplemod:field_brush",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/field_brush"
+        }
+      },
+      {
+        "when": "examplemod:tide_dial",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/tide_dial"
+        }
       }
     ],
     "fallback": {

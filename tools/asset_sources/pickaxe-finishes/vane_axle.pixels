@@ -1,0 +1,45 @@
+# A green copper vane balances against a flat red weight on the end of a black axle.
+0 1b1c25
+2 34504c
+4 5d8b7c
+6 9fdfbd
+c 272337
+e 50506a
+g 9687a4
+C 672133
+E a8383f
+G e77551
+[bridge 2 4]
+..................00000000
+..................00000000
+................006644442200
+................006644442200
+..............00664422222200
+..............00664422222200
+0000000000..00664422220000
+0000000000..00664422220000
+00GGGGEECC000044222200
+00GGGGEECC000044222200
+00EECCCCCC00ggeecccc000000
+00EECCCCCC00ggeecccc000000
+00CCCCeecceecccceeeecccc00
+00CCCCeecceecccceeeecccc00
+000000....00eecc00cccccc00
+000000....00eecc00cccccc00
+..........00eecc00000000
+..........00eecc00000000
+..........00eecc00
+..........00eecc00
+..........00cccc00
+..........00cccc00
+..........000000
+..........000000
+[bridge.fitted 13 1]
+......664
+.....6422
+GGEE04222
+ECCC0gec
+CC00eccc
+..0eccc
+...ec00
+...cc0

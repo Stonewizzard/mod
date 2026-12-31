@@ -1,0 +1,63 @@
+# Two hammered silver coins sit across the grain of a cherry handle. Their rims project below a threaded iron band.
+0 18161f
+2 732432
+3 9c2d30
+4 c84436
+5 ed6643
+a 212234
+b 383747
+c 595768
+d 768095
+e aabec8
+f d5e3df
+A 1b2532
+B 2e455c
+C 41617d
+D 5d87a2
+E 80b6c3
+[handle 6 2]
+..............000000
+..............000000
+............00442200
+............00442200
+..........00442200
+..........00442200
+........00442200
+........00442200
+......00442200
+......00442200
+......00442200
+......00442200
+......00442200
+......00442200
+......00DDCC00
+......00DDCC00
+..00eeeeddccccbb00
+..00eeeeddccccbb00
+..0044333333332200
+..0044333333332200
+00eeeeddccccccbb00
+00eeeeddccccccbb00
+00ddccccccbbbbaa00
+00ddccccccbbbbaa00
+..00CCBBBBAA00
+..00CCBBBBAA00
+..0000000000
+..0000000000
+[handle.fitted 2 14]
+..........5420
+.........05420
+........05420
+.......05420
+......05420
+.....05420
+.....05420
+.....05420
+....0EDCB0
+..0feedccba0
+..054433320
+.0feedcccb0
+0eddcccbaa0
+0dcccbbaaa0
+.0DCBBAA0
+..000000

@@ -1,0 +1,45 @@
+# A ruby clasp grips a bent gold pin and a dark steel backing plate.
+0 210e23
+2 681738
+4 e62b47
+6 ff9995
+c 6a4030
+e b78044
+g f4ce71
+C 272337
+E 50506a
+G 9687a4
+[connector 2 3]
+..................00000000
+..................00000000
+................00ggggeecc00
+................00ggggeecc00
+........00000000ggeecccc00
+........00000000ggeecccc00
+......0066444422eecc0000
+......0066444422eecc0000
+....006644442222cc00
+....006644442222cc00
+....00442222220000
+....00442222220000
+....00222222000000000000
+....00222222000000000000
+000000eecc00GGGGEEEECC00
+000000eecc00GGGGEEEECC00
+00ggggeeeeccEECCCCCCCC00
+00ggggeeeeccEECCCCCCCC00
+00eecccc0000EECC000000
+00eecccc0000EECC000000
+00cccc00..00EECC00
+00cccc00..00EECC00
+000000....00CCCC00
+000000....00CCCC00
+..........000000
+..........000000
+[connector.fitted 11 8]
+....g
+..064ec
+.06422c
+.022GEEC
+.gecECC
+0cc0CC

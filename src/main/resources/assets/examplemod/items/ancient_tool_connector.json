@@ -1270,6 +1270,132 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/connector/coral_shoe"
         }
+      },
+      {
+        "when": "examplemod:plumb_slot",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/plumb_slot"
+        }
+      },
+      {
+        "when": "examplemod:setter_clip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/setter_clip"
+        }
+      },
+      {
+        "when": "examplemod:chisel_key",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/chisel_key"
+        }
+      },
+      {
+        "when": "examplemod:sandstone_hem",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/sandstone_hem"
+        }
+      },
+      {
+        "when": "examplemod:cork_press",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/cork_press"
+        }
+      },
+      {
+        "when": "examplemod:powder_cup",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/powder_cup"
+        }
+      },
+      {
+        "when": "examplemod:trivet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/trivet"
+        }
+      },
+      {
+        "when": "examplemod:kite_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/kite_pin"
+        }
+      },
+      {
+        "when": "examplemod:north_turn",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/north_turn"
+        }
+      },
+      {
+        "when": "examplemod:sail_dog",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/sail_dog"
+        }
+      },
+      {
+        "when": "examplemod:tuning_peg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/tuning_peg"
+        }
+      },
+      {
+        "when": "examplemod:felt_damper",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/felt_damper"
+        }
+      },
+      {
+        "when": "examplemod:tongue_bar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/tongue_bar"
+        }
+      },
+      {
+        "when": "examplemod:clapper",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/clapper"
+        }
+      },
+      {
+        "when": "examplemod:crown_wedge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/crown_wedge"
+        }
+      },
+      {
+        "when": "examplemod:regent_clip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/regent_clip"
+        }
+      },
+      {
+        "when": "examplemod:silver_stopper",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/silver_stopper"
+        }
+      },
+      {
+        "when": "examplemod:whistle_cap",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/whistle_cap"
+        }
       }
     ],
     "fallback": {

@@ -1,0 +1,47 @@
+# A single bronze tongue on the edge of a pale steel bar points down at a violet pad.
+0 24151f
+2 6a4030
+4 b78044
+6 f4ce71
+c 3e5068
+e 7b96ab
+g d5edf2
+C 532244
+E a0437e
+G ef94a1
+[connector 3 2]
+........0000000000000000
+........0000000000000000
+......00ggggeeeeeeeeeecc00
+......00ggggeeeeeeeeeecc00
+......00eecccccccccccccc00
+......00eecccccccccccccc00
+....00664422000000000000
+....00664422000000000000
+..0066442200
+..0066442200
+0066442200
+0066442200
+00442200..........0000
+00442200..........0000
+00442200........00GGEE00
+00442200........00GGEE00
+0022220000000000EECCCC00
+0022220000000000EECCCC00
+000000ggggeeeeeeEECC00
+000000ggggeeeeeeEECC00
+....00eecccccccccc00
+....00eecccccccccc00
+....00cccc00000000
+....00cccc00000000
+....00cccc00
+....00cccc00
+....000000
+....000000
+[connector.fitted 11 8]
+...ge
+..ecccc0
+.06420GE
+.0420EC
+.0geee
+00ecc0

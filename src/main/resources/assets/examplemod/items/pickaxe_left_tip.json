@@ -1277,6 +1277,125 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/left_tip/thatch_blade"
         }
+      },
+      {
+        "when": "examplemod:boat_axe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/boat_axe"
+        }
+      },
+      {
+        "when": "examplemod:bowsprit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/bowsprit"
+        }
+      },
+      {
+        "when": "examplemod:copper_rosette",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/copper_rosette"
+        }
+      },
+      {
+        "when": "examplemod:mudbrick",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/mudbrick"
+        }
+      },
+      {
+        "when": "examplemod:rose_brad",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/rose_brad"
+        }
+      },
+      {
+        "when": "examplemod:cloudberry",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/cloudberry"
+        }
+      },
+      {
+        "when": "examplemod:crown_chert",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/crown_chert"
+        }
+      },
+      {
+        "when": "examplemod:razor_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/razor_shell"
+        }
+      },
+      {
+        "when": "examplemod:smelter_axe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/smelter_axe"
+        }
+      },
+      {
+        "when": "examplemod:jade_mantis",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/jade_mantis"
+        }
+      },
+      {
+        "when": "examplemod:red_sickle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/red_sickle"
+        }
+      },
+      {
+        "when": "examplemod:screw_pine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/screw_pine"
+        }
+      },
+      {
+        "when": "examplemod:smiths_stamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/smiths_stamp"
+        }
+      },
+      {
+        "when": "examplemod:nickel_table",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/nickel_table"
+        }
+      },
+      {
+        "when": "examplemod:patina_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/patina_hook"
+        }
+      },
+      {
+        "when": "examplemod:porcelain_spade",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/porcelain_spade"
+        }
+      },
+      {
+        "when": "examplemod:rime_ledge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/rime_ledge"
+        }
       }
     ],
     "fallback": {

@@ -9,35 +9,37 @@ g b7d9e3
 C 3e5068
 E 7b96ab
 G d5edf2
-[connector 3 2]
-........0000000000000000
-........0000000000000000
-......00ggggggeeeeeecccc00
-......00ggggggeeeeeecccc00
-....00ggeeeecccccccc0000
-....00ggeeeecccccccc0000
-..00ggeecc0000000000
-..00ggeecc0000000000
-00ggeecc00664444442200
-00ggeecc00664444442200
-00eecc0066444444442200
-00eecc0066444444442200
-00eecc0044224444222200
-00eecc0044224444222200
-00eecc00442222222200
-00eecc00442222222200
-00eecc00000000000000
-00eecc00000000000000
-00eeggggeeeeeeeeeeeecc00
-00eeggggeeeeeeeeeeeecc00
-00cccccccccccc00000000
-00cccccccccccc00000000
-..0000GGEEEECC00
-..0000GGEEEECC00
-......00EECCCC00
-......00EECCCC00
-........000000
-........000000
+[connector 3 1]
+..........000000000000
+..........000000000000
+........00ggggggeeee00
+........00ggggggeeee00
+......00ggeeeecccc00
+......00ggeeeecccc00
+....00ggeecc000000
+....00ggeecc000000
+..00ggeecc00
+..00ggeecc00
+..00eecc00
+..00eecc00
+..00eecc00....0000000000
+..00eecc00....0000000000
+..00eecc000000666666440000
+..00eecc000000666666440000
+..00eeeeee0066444444440000
+..00eeeeee0066444444440000
+..00eecccc0044444400000000
+..00eecccc0044444400000000
+00GGGGGGGG004400000000
+00GGGGGGGG004400000000
+00EECCCCCC0000000000
+00EECCCCCC0000000000
+00CCCC00eeeecc00
+00CCCC00eeeecc00
+..000000cccccc00
+..000000cccccc00
+........00000000
+........00000000
 [connector.fitted 11 8]
 ...gg
 ...eeecc
