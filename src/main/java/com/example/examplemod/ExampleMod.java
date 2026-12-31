@@ -172,6 +172,7 @@ public class ExampleMod {
                 output.accept(ARCHAEOLOGY_TABLE_ITEM.get());
                 output.accept(ARCHAEOLOGY_DRILL.get());
                 output.accept(ARCHAEOLOGY_HAMMER.get());
+                output.accept(CreativePickaxeParts.pickaxeTemplate());
                 output.accept(MAGNIFYING_GLASS.get());
                 output.accept(SURVEY_ITEM.get());
                 output.accept(LabContent.IMAGER_ITEM.get());
