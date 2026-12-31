@@ -71,7 +71,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   private boolean emptyForRebuild() {
     return process.phase == WorkshopProcess.IDLE && process.ticks == 0
-        && process.cast.isEmpty() && process.third.isEmpty() && !process.lava && !process.water
+        && process.cast.isEmpty() && process.third.isEmpty() && process.lavaBuckets == 0 && !process.water
         && process.lavaAdditive.isEmpty() && process.waterAdditive.isEmpty()
         && process.target.isEmpty() && process.donor.isEmpty() && process.hot.isEmpty() && process.cold.isEmpty();
   }
@@ -396,7 +396,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (!p.hot.isEmpty()) out.store("Hot", ItemStack.CODEC, p.hot);
     if (!p.cold.isEmpty()) out.store("Cold", ItemStack.CODEC, p.cold);
     if (kind() == WorkshopKind.FOUNDRY) {
-      out.putBoolean("Lava", p.lava);
+      out.putInt("LavaBuckets", p.lavaBuckets);
       out.putBoolean("Water", p.water);
       out.putBoolean("Cooled", p.cooled);
       if (!p.cast.isEmpty()) out.store("Cast", ItemStack.CODEC, p.cast);
@@ -435,7 +435,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.hot = in.read("Hot", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.cold = in.read("Cold", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-    p.lava = in.getBooleanOr("Lava", false);
+    p.lavaBuckets = Math.clamp(in.getIntOr("LavaBuckets", in.getBooleanOr("Lava", false) ? 1 : 0),
+        0, WorkshopProcess.LAVA_CAPACITY);
     p.water = in.getBooleanOr("Water", false);
     p.cooled = in.getBooleanOr("Cooled", false);
     p.cast = in.read("Cast", ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -449,7 +450,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (kind() == WorkshopKind.FOUNDRY && in.getIntOr("Heat", -1) >= 0) {
       // Split buckets retained by pre-cast worlds into fluid and a claimable empty bucket.
       if (p.hot.is(Items.LAVA_BUCKET)) {
-        p.lava = true;
+        p.lavaBuckets = 1;
         p.hot = new ItemStack(Items.BUCKET);
       }
       if (p.cold.is(Items.WATER_BUCKET)) {
@@ -491,7 +492,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
       var inventory = List.of(p.target, p.donor, p.hot, p.cold, p.third, p.cast,
           p.lavaAdditive, p.waterAdditive);
       p.third = p.cast = p.lavaAdditive = p.waterAdditive = ItemStack.EMPTY;
-      p.lava = p.water = p.cooled = false;
+      p.lavaBuckets = 0;
+      p.water = p.cooled = false;
       p.cocoon = false;
       p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;
       for (var stack : inventory) if (!stack.isEmpty())

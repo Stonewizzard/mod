@@ -56,7 +56,7 @@ record FoundryRecipe(Item cast, List<Cost> metals, Item lava, Item water, Item r
   }
 
   static FoundryRecipe ready(WorkshopProcess p) {
-    if (!p.lava || !p.water) return null;
+    if (p.lavaBuckets <= 0 || !p.water) return null;
     return ALL.stream().filter(r -> r.matches(p, true)).findFirst().orElse(null);
   }
 }

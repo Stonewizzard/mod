@@ -35,6 +35,8 @@ final class WorkshopControls {
     var point = new Point(delta.x * right.getStepX() + delta.z * right.getStepZ() - center, delta.y,
         -delta.x * front.getStepX() - delta.z * front.getStepZ());
     return switch (plan.kind) {
+      // Include the fangs and recessed throat, excluding the moving ladle in front.
+      case FOUNDRY -> point.inside(-59,25,8, -25,38,17) ? WorkshopPort.HOT : WorkshopPort.FRAME;
       case BATH -> point.inside(27,16,-2, 32,19,0) ? WorkshopPort.PULL : WorkshopPort.FRAME;
       case ARRAY -> point.inside(26,19,-6, 38,29,4) || point.inside(28,16,-4, 36,33,2)
           || point.inside(30,13,-3, 34,16,0) || point.inside(30,22,-8, 34,25,-6)

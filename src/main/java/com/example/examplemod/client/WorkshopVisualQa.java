@@ -296,13 +296,23 @@ final class WorkshopVisualQa {
     var base = Vec3.atBottomCenterOf(at);
     switch (mark) {
       case "stock" -> {
-        // Keep the single lava bucket, first water bucket and missing frame block from shop_guardian.
+        // Two spare lava buckets complement the first one in the hotbar.
         var inv = player.getInventory();
         inv.setItem(2, new ItemStack(AncientAnvilContent.INGOT.get(), 3));
         inv.setItem(3, new ItemStack(Items.COPPER_INGOT, 3));
         inv.setItem(4, new ItemStack(Items.WATER_BUCKET));
         inv.setItem(5, new ItemStack(Items.WATER_BUCKET));
         inv.setItem(6, ItemStack.EMPTY);
+        inv.setItem(9, new ItemStack(Items.LAVA_BUCKET));
+        inv.setItem(10, new ItemStack(Items.LAVA_BUCKET));
+        player.inventoryMenu.broadcastChanges();
+      }
+      case "spare1", "spare2" -> {
+        var inv = player.getInventory();
+        int slot = mark.equals("spare1") ? 9 : 10;
+        var empty = inv.getItem(0);
+        inv.setItem(0, inv.getItem(slot));
+        inv.setItem(slot, empty);
         player.inventoryMenu.broadcastChanges();
       }
       case "hold", "resume" -> player.level().tickRateManager().setFrozen(mark.equals("hold"));
@@ -706,7 +716,7 @@ final class WorkshopVisualQa {
       case "shop_press_donor" -> new BlockPos(4, 1, 1);
       case "shop_press_dial" -> new BlockPos(-1, 1, 1);
       case "shop_gap" -> guardian ? new BlockPos(2, -1, 1) : new BlockPos(-5, -1, 1);
-      case "shop_hot" -> guardian ? new BlockPos(-4, 0, 0) : new BlockPos(-5, 1, 0);
+      case "shop_hot" -> guardian ? new BlockPos(-3, 1, -1) : new BlockPos(-5, 1, 0);
       case "shop_cold" -> guardian ? new BlockPos(3, 0, 1) : new BlockPos(5, 1, 0);
       case "shop_crucible" -> BlockPos.ZERO;
       case "shop_result" -> new BlockPos(3, 1, 1);
@@ -729,6 +739,7 @@ final class WorkshopVisualQa {
       // Aim at the cap standing and the right side of the chain link when crouched.
       float pitch = switch (action) {
         case "shop_transfer_pull" -> 0;
+        case "shop_hot" -> guardian ? -6 : 1;
         case "shop_crucible" -> 22;
         case "shop_result" -> 9;
         case "shop_press_donor" -> 4;
@@ -902,7 +913,8 @@ final class WorkshopVisualQa {
     }
     state.addProperty("shopClear", mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS);
     state.addProperty("shopHit", aimed);
-    state.addProperty("shopHot", p.lava);
+    state.addProperty("shopHot", p.lavaBuckets > 0);
+    state.addProperty("shopLavaBuckets", p.lavaBuckets);
     state.addProperty("shopCold", p.water);
     state.addProperty("shopTarget", !p.target.isEmpty());
     if (be.kind() == WorkshopKind.ARRAY) {

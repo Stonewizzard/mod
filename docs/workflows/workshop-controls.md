@@ -12,11 +12,11 @@ Use either rail on the Grafting Engine. At the Still, tap the far-right distille
 
 ### Guardian layout
 
-1. Pour lava into the left furnace and water into the right basin. Both pours return an empty bucket immediately in Survival. Use an empty bucket to drain unused liquid.
+1. Right-click the guardian’s open mouth with a lava bucket. The tank holds up to **10 buckets**. Watch the lava rise behind the grille below the mouth or check the count in the action bar. Pour water into the right basin. Both pours return an empty bucket immediately in Survival. Use an empty bucket at the same opening to drain one bucket.
 2. Place a reusable cast on the raised mould on the right. Craft one with seven bricks and a centre ingredient. Use the pattern `B B / BMB / BBB` with bricks at B and an iron ingot, iron block or copper ingot at M for the Ingot, Block or Connector Cast respectively.
-3. Right-click the centre crucible once per item, in any order. The baths only accept additives required by a recipe. None of the current recipes require them. An empty hand takes materials back before starting.
+3. Right-click the centre crucible once per item, in any order. Feed any required lava additive into the mouth and water additive into the right basin. Current recipes use neither. An empty hand takes materials back before starting.
 4. **Sneak-right-click the crucible with an empty hand** to start. Melting takes five seconds and quenching takes four. An obstruction or missing frame pauses the batch until repaired.
-5. Right-click the right-hand mould empty-handed to take the result. The cast and lava stay in place. Refill the water for each batch. Another empty-hand click removes the cast. Before a batch, an empty hand on a bath retrieves its additive first.
+5. Right-click the right-hand mould empty-handed to take the result. Each completed batch uses one bucket of lava and one bucket of water. The cast stays in place. Refill the water for each batch. Another empty-hand click removes the cast. Before a batch, use an empty hand on the mouth or water basin to retrieve its additive.
 
 | Cast | Crucible ingredients | Result |
 | --- | --- | --- |
