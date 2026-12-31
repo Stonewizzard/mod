@@ -12,13 +12,22 @@ Use either rail on the Grafting Engine. At the Still, tap the far-right distille
 
 ### Guardian layout
 
-1. Load a lava bucket at the left furnace and a water bucket into the right-hand basin. The orange well lights up and the basin fills.
-2. Use the cup on the floor between the rails to add one Ancient Ingot and one Copper Ingot. Before starting, tap it empty-handed to take them back.
-3. Pull the left control to start. The two hoist chains lift the cup together. The cup travels left under the furnace spout, then carries the molten charge to the right.
-4. Use the right valve. The crucible tips into the raised mould, which sinks into the water and rises through the steam. Set this valve before the first pull if you want a continuous cycle.
-5. Use an empty hand on the mould to take the Forged Connector. Tap the basin again to recover the empty bucket. Leave the lava in place or take it back from the furnace.
+1. Pour lava into the left furnace and water into the right basin. Both pours return an empty bucket immediately in Survival. Use an empty bucket to drain unused liquid.
+2. Place a reusable cast on the raised mould on the right. Craft one with seven bricks and a centre ingredient. Use the pattern `B B / BMB / BBB` with bricks at B and an iron ingot, iron block or copper ingot at M for the Ingot, Block or Connector Cast respectively.
+3. Right-click the centre crucible once per item, in any order. The baths only accept additives required by a recipe. None of the current recipes require them. An empty hand takes materials back before starting.
+4. **Sneak-right-click the crucible with an empty hand** to start. Melting takes five seconds and quenching takes four. An obstruction or missing frame pauses the batch until repaired.
+5. Right-click the right-hand mould empty-handed to take the result. The cast and lava stay in place. Refill the water for each batch. Another empty-hand click removes the cast. Before a batch, an empty hand on a bath retrieves its additive first.
 
-Settings cycle between 0 and 3. At 1, melting takes five seconds and quenching takes four. Pull to increase a setting, sneak and pull to decrease it. Zero pauses that stage. Clear any obstruction in the hoist path and restore missing blocks to resume the batch.
+| Cast | Crucible ingredients | Result |
+| --- | --- | --- |
+| Connector | 1 Ancient Ingot and 1 copper ingot | 1 Artificial Tool Connector |
+| Ingot | 1 Ancient Scrap or Ancient Debris, 1 gold ingot and 2 iron ingots | 4 Ancient Ingots |
+| Ingot | 1 unopened archaeology artifact | 1 Ancient Scrap |
+| Block | 12 Ancient Crystals and 1 diamond block | 1 Block of Ancient Crystal |
+
+The foundry supports all three Ruined Ancient Forge recipes. The original forge still works independently.
+
+To extend the foundry, add a row to `FoundryRecipe.ALL` with a cast, up to three distinct crucible ingredients and counts, one optional item per bath, and an output item and count. Use disjoint ingredient predicates within each recipe. The same list controls loading, starting and finishing.
 
 [Build this layout](workshop-plans.md#guardian-layout)
 

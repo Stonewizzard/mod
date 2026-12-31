@@ -179,6 +179,9 @@ public class ExampleMod {
                 output.accept(LabContent.SCOPE_ITEM.get());
                 output.accept(LabContent.LOCATOR_ITEM.get());
                 for (int i = 0; i < 5; i++) output.accept(ForgedFittings.item(i));
+                output.accept(FoundryCasts.INGOT.get());
+                output.accept(FoundryCasts.BLOCK.get());
+                output.accept(FoundryCasts.CONNECTOR.get());
                 output.accept(AncientForgeContent.CORE_ITEM.get());
                 output.accept(AncientForgeContent.BRICKS_ITEM.get());
                 output.accept(AncientAnvilContent.ANVIL_ITEM.get());
@@ -317,6 +320,7 @@ public class ExampleMod {
         AncientForgeContent.register();
         AncientAnvilContent.register();
         ForgedFittings.register();
+        FoundryCasts.register();
         ForgeRunes.register();
         WindwellContent.register();
         LabContent.register();

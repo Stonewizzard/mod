@@ -8,7 +8,7 @@
 +      case "anchor", "release" -> WyrmReloadProbe.anchor(player, at, mark.equals("anchor"));
 +      case "distant" -> RegionalVisualQa.look(player, base.add(160, 12, 12), base.add(160, 12, 18));
        case "away" -> RegionalVisualQa.look(player, base.add(0,3,12), base.add(0,3,18));
-       case "brake", "turn", "return_low" -> {
+       // Eye height for the complete travel. Looking across from the right separates the two chains.
 @@ -688,4 +692,11 @@
 
    static void observe(Minecraft mc, JsonObject state) {

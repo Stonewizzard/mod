@@ -39,7 +39,7 @@ Follow the [anvil playtest](PICKAXE_REFITTING.md). Use a plain Tier 0 anvil with
 | --- | --- | ---: |
 | Forge one missing fitting | One iron at center and one copper at the chosen position | 2 |
 | Assemble | One recovered head piece plus four matching pieces | 4 |
-| Replace the forged connector | One recovered connector, with the old fitting returned | 2 |
+| Replace the Artificial Tool Connector | One recovered connector, with the old fitting returned | 2 |
 
 With four placeholders the first tool costs four iron, four copper and 12 XP on an established bench. Install earlier finds at assembly to save two XP and one of each ingot per fitting. Installing an early connector also saves the later swap. A player who acquires the connector afterward has spent 14 XP in total with four initial placeholders.
 

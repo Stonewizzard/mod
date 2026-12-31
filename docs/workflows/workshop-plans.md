@@ -24,17 +24,17 @@ If a frame breaks, rebuild the missing section to resume the batch. Mining the c
 
 ### Guardian layout
 
-Use the **Rune of Melting**. Leave an **11 × 5 footprint, five blocks tall**, with room to walk in front. The rune is the middle block of the second row from the front. Stand at the front and face the back wall when placing the rune, intakes, valves and sluices.
+Use the **Rune of Melting**. Leave an **11 × 5 footprint, five blocks tall**, with room to walk in front. The rune is the middle block of the second row from the front. Stand at the front and face the back wall when placing the rune, intakes and sluices.
 
-Gather 122 Runestone, five Runic Sluices, two Runic Intakes, two Runic Valves, three clear Runeglass, three red Runeglass, one blue Runeglass and one Rune of Melting. Put the five sluices end to end, parallel to the front. The underscores reserve the travel path for the hoist. Remove temporary supports from those spaces.
+Gather 124 Runestone, five Runic Sluices, two Runic Intakes, three clear Runeglass, three red Runeglass, one blue Runeglass and one Rune of Melting. Put the five sluices end to end, parallel to the front. The underscores reserve the travel path for the hoist. Remove temporary supports from those spaces.
 
 ```text
 Layer 0        Layer 1        Layer 2
 #####......    .####......    .####......
 #####..###.    .####..###.    .####....#.
 ###########    .####__####    .#rr#___###
-#H###@#####    .L__ggg#b##    .r##____###
-.._#####C##    .._____##R.    ..______###
+#H###@#####    .#__ggg#b##    .r##____###
+.._#####C##    .._____###.    ..______###
 
 Layer 3        Layer 4
 .####......    .###.......

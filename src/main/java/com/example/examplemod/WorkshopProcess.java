@@ -11,7 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The structure owns the four real stacks. A paused or interrupted pour has no hidden inventory. */
+/** The structure owns the staged materials. A paused or interrupted pour has no hidden inventory. */
 public final class WorkshopProcess {
   public static final int IDLE = 0, MELT = 1, QUENCH = 2, DISTILL = 3, INFUSE = 4, TREAT = 5;
   public static final int CAPACITY = 12;
@@ -21,7 +21,10 @@ public final class WorkshopProcess {
   public ItemStack donor = ItemStack.EMPTY;
   public ItemStack hot = ItemStack.EMPTY;
   public ItemStack cold = ItemStack.EMPTY;
-  public int heat, chill, fluid, ticks, duration, phase, choice;
+  public ItemStack cast = ItemStack.EMPTY, third = ItemStack.EMPTY;
+  public ItemStack lavaAdditive = ItemStack.EMPTY, waterAdditive = ItemStack.EMPTY;
+  public boolean lava, water, cooled;
+  public int fluid, ticks, duration, phase, choice;
   // A completed Spindle repair stays sealed even during subsequent paid passes.
   public boolean cocoon;
 
@@ -44,10 +47,9 @@ public final class WorkshopProcess {
     } else if (be.kind() == WorkshopKind.FOUNDRY) {
       p.target = new ItemStack(AncientAnvilContent.INGOT.get());
       p.donor = new ItemStack(Items.COPPER_INGOT);
-      p.hot = new ItemStack(Items.LAVA_BUCKET);
-      p.cold = new ItemStack(Items.WATER_BUCKET);
-      p.heat = p.chill = 1;
-      p.beginMelt();
+      p.lava = p.water = true;
+      p.cast = new ItemStack(FoundryCasts.CONNECTOR.get());
+      p.start(MELT, 100);
     } else if (be.kind() == WorkshopKind.STILL && port == WorkshopPort.DONOR) {
       p.donor = CreativeAncientParts.sample(ArtifactProfile.Find.PICKAXE_BRIDGE);
       p.start(DISTILL, 80);
@@ -325,70 +327,132 @@ public final class WorkshopProcess {
   }
 
   private String foundry(ServerPlayer player, InteractionHand hand, WorkshopPort port) {
-    var held = player.getItemInHand(hand);
-    if (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT) {
-      if (!held.isEmpty()) return "Pull with an empty hand";
-      int step = player.isShiftKeyDown() ? 3 : 1;
-      if (port == WorkshopPort.LEFT) heat = (heat + step) % 4;
-      else chill = (chill + step) % 4;
-      beginMelt();
-      return "Heat " + heat + "/3 • Quench " + chill + "/3 • " + foundryHint();
-    }
     if (phase != IDLE) return foundryHint();
-    if (port == WorkshopPort.HOT || port == WorkshopPort.COLD) {
-      boolean left = port == WorkshopPort.HOT;
-      var slot = left ? hot : cold;
-      if (!slot.isEmpty()) {
-        if (!held.isEmpty()) return "Empty hand to lift the bucket first";
-        player.setItemInHand(hand, slot);
-        if (left) hot = ItemStack.EMPTY;
-        else cold = ItemStack.EMPTY;
-      } else {
-        if (!held.is(left ? Items.LAVA_BUCKET : Items.WATER_BUCKET))
-          return left ? "Load a lava bucket" : "Load a water bucket";
-        if (left) hot = held.split(1);
-        else cold = held.split(1);
+    var held = player.getItemInHand(hand);
+    if (port == WorkshopPort.COLD && held.isEmpty() && finished()) {
+      player.setItemInHand(hand, target);
+      target = ItemStack.EMPTY;
+      cooled = false;
+      return foundryHint();
+    }
+    if (finished()) return "Collect the casting from the right-hand mould";
+    if (port == WorkshopPort.COLD && FoundryCasts.accepts(held)) {
+      if (!cast.isEmpty()) return "Empty hand to remove the current cast";
+      cast = held.copyWithCount(1);
+      if (!FoundryRecipe.compatible(this)) {
+        cast = ItemStack.EMPTY;
+        return "That cast doesn't fit the loaded ingredients";
       }
+      held.shrink(1);
+    } else if (port == WorkshopPort.HOT || port == WorkshopPort.COLD) {
+      return bath(player, hand, port == WorkshopPort.HOT);
     } else if (port == WorkshopPort.TARGET) {
-      if (held.isEmpty()) {
-        if (!donor.isEmpty()) {
+      if (player.isShiftKeyDown()) {
+        if (FoundryRecipe.ready(this) != null) start(MELT, 100);
+      } else if (held.isEmpty()) {
+        if (!third.isEmpty()) {
+          player.setItemInHand(hand, third);
+          third = ItemStack.EMPTY;
+        } else if (!donor.isEmpty()) {
           player.setItemInHand(hand, donor);
           donor = ItemStack.EMPTY;
         } else if (!target.isEmpty()) {
           player.setItemInHand(hand, target);
           target = ItemStack.EMPTY;
         }
-      } else if (target.isEmpty() && held.is(AncientAnvilContent.INGOT.get())) target = held.split(1);
-      else if (!target.is(ForgedFittings.item(3)) && donor.isEmpty() && held.is(Items.COPPER_INGOT))
-        donor = held.split(1);
+      } else {
+        String name = held.getHoverName().getString();
+        int count = insertMetal(held);
+        if (count == 0) return "Check the cast, materials and quantities";
+        return count + " × " + name + " • " + foundryHint();
+      }
     }
-    beginMelt();
+    return foundryHint();
+  }
+
+  private int insertMetal(ItemStack held) {
+    for (var stack : List.of(target, donor, third)) {
+      if (!ItemStack.isSameItemSameComponents(stack, held)) continue;
+      stack.grow(1);
+      if (FoundryRecipe.compatible(this)) {
+        held.shrink(1);
+        return stack.getCount();
+      }
+      stack.shrink(1);
+      return 0;
+    }
+    var one = held.copyWithCount(1);
+    if (target.isEmpty()) target = one;
+    else if (donor.isEmpty()) donor = one;
+    else if (third.isEmpty()) third = one;
+    else return 0;
+    if (FoundryRecipe.compatible(this)) {
+      held.shrink(1);
+      return 1;
+    }
+    if (target == one) target = ItemStack.EMPTY;
+    if (donor == one) donor = ItemStack.EMPTY;
+    if (third == one) third = ItemStack.EMPTY;
+    return 0;
+  }
+
+  private String bath(ServerPlayer player, InteractionHand hand, boolean left) {
+    var held = player.getItemInHand(hand);
+    var bucket = left ? Items.LAVA_BUCKET : Items.WATER_BUCKET;
+    boolean full = left ? lava : water;
+    var additive = left ? lavaAdditive : waterAdditive;
+    // Old saves retained physical buckets. Return them once, even after a legacy pour.
+    var legacy = left ? hot : cold;
+    if (held.isEmpty() && !legacy.isEmpty()) {
+      player.setItemInHand(hand, legacy);
+      if (left) hot = ItemStack.EMPTY;
+      else cold = ItemStack.EMPTY;
+    } else if (held.isEmpty() && !additive.isEmpty()) {
+      player.setItemInHand(hand, additive);
+      if (left) lavaAdditive = ItemStack.EMPTY;
+      else waterAdditive = ItemStack.EMPTY;
+    } else if (!left && held.isEmpty() && !cast.isEmpty()) {
+      player.setItemInHand(hand, cast);
+      cast = ItemStack.EMPTY;
+    } else if ((!full && held.is(bucket)) || (full && held.is(Items.BUCKET) && additive.isEmpty())) {
+      if (!player.getAbilities().instabuild) {
+        var returned = new ItemStack(full ? bucket : Items.BUCKET);
+        held.shrink(1);
+        if (held.isEmpty()) player.setItemInHand(hand, returned);
+        else if (!player.addItem(returned)) player.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+            player.level(), player.getX(), player.getY(), player.getZ(), returned));
+      }
+      if (left) lava = !full;
+      else water = !full;
+      var sound = full ? (left ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL)
+          : (left ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY);
+      player.level().playSound(null, player.blockPosition(), sound, SoundSource.BLOCKS, 1, 1);
+    } else if (full && !held.isEmpty() && additive.isEmpty()) {
+      if (left) lavaAdditive = held.copyWithCount(1);
+      else waterAdditive = held.copyWithCount(1);
+      if (!FoundryRecipe.compatible(this)) {
+        if (left) lavaAdditive = ItemStack.EMPTY;
+        else waterAdditive = ItemStack.EMPTY;
+        return "No matching recipe for this additive";
+      }
+      held.shrink(1);
+    }
     return foundryHint();
   }
 
   public boolean finished() {
-    return kind == WorkshopKind.FOUNDRY && phase == IDLE && target.is(ForgedFittings.item(3));
-  }
-
-  private boolean loaded() {
-    return target.is(AncientAnvilContent.INGOT.get()) && donor.is(Items.COPPER_INGOT)
-        && hot.is(Items.LAVA_BUCKET) && cold.is(Items.WATER_BUCKET);
-  }
-
-  private void beginMelt() {
-    if (phase == IDLE && heat > 0 && loaded()) start(MELT, 100);
+    return kind == WorkshopKind.FOUNDRY && phase == IDLE && cooled && !target.isEmpty();
   }
 
   private String foundryHint() {
-    if (phase == MELT) return heat > 0 ? "Melting" : "Open the hot chain";
-    if (phase == QUENCH) return chill > 0 ? "Quenching" : "Open the cold chain";
-    if (target.is(ForgedFittings.item(3))) return "Lift the cooled connector";
-    if (cold.is(Items.BUCKET)) return "Take the empty bucket";
-    if (hot.isEmpty()) return "Load a lava bucket on the left";
-    if (cold.isEmpty()) return "Load a water bucket on the right";
-    if (target.isEmpty()) return "Add an Ancient Ingot";
-    if (donor.isEmpty()) return "Add a Copper Ingot";
-    return "Pull the hot chain to melt";
+    if (phase == MELT) return "Melting";
+    if (phase == QUENCH) return "Quenching";
+    if (finished()) return "Lift the casting on the right";
+    if (!lava) return "Pour lava on the left";
+    if (!water) return "Pour water on the right";
+    if (cast.isEmpty()) return "Place a cast on the right-hand mould";
+    if (FoundryRecipe.ready(this) == null) return "Add the recipe ingredients";
+    return "Sneak-use the crucible with an empty hand to start";
   }
 
   private void start(int next, int length) {
@@ -403,9 +467,7 @@ public final class WorkshopProcess {
 
   boolean tick(ServerLevel level, BlockPos pos, boolean wyrm) {
     if (phase == IDLE) return false;
-    int rate = phase == MELT ? heat : phase == QUENCH ? chill : 1;
-    if (rate <= 0) return false;
-    ticks = Math.max(0, ticks - rate);
+    ticks = Math.max(0, ticks - 1);
     // The annulment was committed once on confirmation. Strikes only follow the saved motion.
     if (kind == WorkshopKind.BELL && phase == TREAT) {
       float volume = switch (duration - ticks) {
@@ -420,7 +482,12 @@ public final class WorkshopProcess {
         level.playSound(null, pos.above(2), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, volume, .772F);
     }
     if (ticks > 0) return true;
-    if (kind == WorkshopKind.FOUNDRY && loaded()) {
+    if (kind == WorkshopKind.FOUNDRY) {
+      var recipe = FoundryRecipe.ready(this);
+      if (recipe == null) {
+        start(IDLE, 0);
+        return true;
+      }
       if (phase == MELT) {
         start(QUENCH, 80);
         // The Wyrm has a moving ladle. Its block entity times the pour to the stream.
@@ -428,10 +495,10 @@ public final class WorkshopProcess {
         return true;
       }
       if (phase == QUENCH) {
-        target = new ItemStack(ForgedFittings.item(3));
-        donor = ItemStack.EMPTY;
-        cold = new ItemStack(Items.BUCKET);
-        heat = chill = 0;
+        target = new ItemStack(recipe.result(), recipe.count());
+        donor = third = lavaAdditive = waterAdditive = ItemStack.EMPTY;
+        water = false;
+        cooled = true;
         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .65F, 1.1F);
       }
     } else if (kind == WorkshopKind.STILL && phase == DISTILL

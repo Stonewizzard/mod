@@ -62,9 +62,8 @@ final class GuardianRenderer {
 
   static void submit(PoseStack poses, SubmitNodeCollector collector, int phase, float progress,
       int light, boolean hot, boolean cold, ItemStackRenderState target, ItemStackRenderState donor,
-      boolean finished, int heat, int chill, int design, float valveAge, float previousAge, ValveClock.Pause pauses) {
-    var valve = new Valve(design == 0 && (phase == WorkshopProcess.MELT && heat == 0
-        || phase == WorkshopProcess.QUENCH && chill == 0), valveAge, previousAge, pauses);
+      ItemStackRenderState third, ItemStackRenderState castItem, boolean finished, int design, float valveAge, float previousAge, ValveClock.Pause pauses) {
+    var valve = new Valve(false, valveAge, previousAge, pauses);
     float scale = GuardianFoundryModel.SCALE;
     poses.scale(scale,scale,scale);
     var pose = GuardianFoundryModel.pose(phase, progress);
@@ -85,20 +84,19 @@ final class GuardianRenderer {
       WorkshopLayers.submitLayer(poses, collector, light, layer.texture(), m -> layer.draw().accept(m));
       poses.popPose();
     }
+    WorkshopRenderer.display(poses, collector, castItem, light, 43, 21.01F-dip, 0, 0, 16,
+        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     if (finished) {
-      WorkshopRenderer.display(poses, collector, target, light, 43, 25, 12);
+      WorkshopRenderer.display(poses, collector, target, light, 43, 27, 12);
     } else {
       float mass = 1 - ease(t,4.42F,5.76F);
       WorkshopRenderer.display(poses, collector, target, light, x-4, y+6, 8*mass);
       WorkshopRenderer.display(poses, collector, donor, light, x+4, y+6, 8*mass);
+      WorkshopRenderer.display(poses, collector, third, light, x, y+9, 7*mass);
     }
     var m = new WorkshopLayers(design, 0);
     {
 
-      for (int j=0; j<3; j++) {
-        if (j<heat) m.glow(0xff9c30,-68+3*j,10,-7,-66+3*j,11,-6);
-        if (j<chill) m.glow(0x56dffc,60+3*j,32,-13,62+3*j,33,-12);
-      }
       float glow=ease(t,3.53F,4.12F)-ease(t,5.88F,6.62F);
       if(glow>.001F){
         m.glow(0xc5360a,-50,32-3*glow,12,-34,32+3*glow,13);

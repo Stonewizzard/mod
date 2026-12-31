@@ -176,6 +176,9 @@ public final class GuardianFoundryModel {
     box(IRON,-69,9,-6,-59,12,-5);
     box(lining,58,0,-15,79,6,0);
     box(beam,60,6,-4,68,60,0);
+    // Fixed collar on the quench post, including the front frame cell.
+    box(lining,59,32,-10,69,38,-4);
+    box("gilded_blackstone",60,33,-11,68,37,-10);
     box(beam,10,0,-8,18,2,8);
     box(lining,27,8,-12,58,9,12);
     rim(beam,27,9,-12,59,16,12,4);
@@ -187,18 +190,9 @@ public final class GuardianFoundryModel {
         box(pin,x-1,23,z-1,x+3,24,z+3);
       }
     }
-    // The left and right pull bars hang from blocks in their own clickable cells.
-    box(lining,-68,39,0,-60,45,9);
-    box(band,-68,38,-3,-60,44,0);
-    box(lining,59,28,-11,69,35,-4);
-    box(IRON,58,31,-12,70,34,-11);
-    chain(-64,25,38,-2,band,pin);
-    chain(64,23,28,-10,band,pin);
     // Roof beams and return brackets carry the rail to the rear of the furnace.
     box(beam,-26,52,14,-18,62,15);
     box(lining,-26,62,9,-16,66,15);
-    box(lining,-67,45,1,-61,63,4);
-    box(band,-65,63,1,-61,65,3);
 
     part=Part.LAVA;
     box("lava_still",-69,14,-3,-59,16,5);
@@ -252,19 +246,6 @@ public final class GuardianFoundryModel {
     box(material,X-w,y,z+w,X,Y,Z-w);
   }
 
-  private void chain(int x, int y, int top, int z, String metal, String handle) {
-    for(int t=y;t<top;t+=4) {
-      int a = (t-y)%8 == 0 ? 1 : 2, b = 3-a;
-      box(metal,x-a,t,z-b,x+a,Math.min(t+4,top),z+b);
-    }
-    box(handle,x-4,y-1,z-1,x+4,y,z+1);
-    box(handle,x-4,y-4,z-1,x-2,y-1,z+1);
-    box(handle,x+2,y-4,z-1,x+4,y-1,z+1);
-    box(handle,x-4,y-6,z-1,x+4,y-4,z+1);
-  }
-
-  // Rendering and picking use the same clock. In particular, stopping either
-  // valve freezes the actual assembly instead of filling the whole rail path.
   public record Pose(float time, float x, float y, float tilt, float dip) {}
 
   // Reel whole links into the trolley instead of stretching the links and

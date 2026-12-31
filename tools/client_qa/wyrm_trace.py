@@ -19,8 +19,8 @@ for start, mode in zip(fresh, ('wet', 'dry', 'flow')):
         row = dict(pair.split('=', 1) for pair in line.split()[1:])
         if not left - 8 <= int(row['ticks']) <= left:
             break
-        # Only the first cast had a stopped valve after the original impact.
-        assert float(row['pause']) == (32 if mode == 'wet' else 0), (mode, line)
+        # Automatic quenching has no valve pauses.
+        assert float(row['pause']) == 0, (mode, line)
         pose = 80 * float(row['progress'])
         if row['frozen'] == 'true':
             assert not running and abs(pose - (80 - left)) < .001, line

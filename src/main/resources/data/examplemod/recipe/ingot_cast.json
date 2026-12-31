@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:brick",
+    "M": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "examplemod:ingot_cast",
+    "count": 1
+  }
+}
