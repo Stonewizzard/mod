@@ -843,6 +843,181 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/bridge/sundial_frame"
         }
+      },
+      {
+        "when": "examplemod:davit",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/davit"
+        }
+      },
+      {
+        "when": "examplemod:sector",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/sector"
+        }
+      },
+      {
+        "when": "examplemod:spirit_level",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/spirit_level"
+        }
+      },
+      {
+        "when": "examplemod:staff_gauge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/staff_gauge"
+        }
+      },
+      {
+        "when": "examplemod:foresight",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/foresight"
+        }
+      },
+      {
+        "when": "examplemod:pinion",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/pinion"
+        }
+      },
+      {
+        "when": "examplemod:ratchet_bed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ratchet_bed"
+        }
+      },
+      {
+        "when": "examplemod:lantern_gear",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lantern_gear"
+        }
+      },
+      {
+        "when": "examplemod:camshaft",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/camshaft"
+        }
+      },
+      {
+        "when": "examplemod:raven_glass",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/raven_glass"
+        }
+      },
+      {
+        "when": "examplemod:biting_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/biting_plate"
+        }
+      },
+      {
+        "when": "examplemod:purple_fault",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/purple_fault"
+        }
+      },
+      {
+        "when": "examplemod:scoria_cradle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/scoria_cradle"
+        }
+      },
+      {
+        "when": "examplemod:boar_tusk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/boar_tusk"
+        }
+      },
+      {
+        "when": "examplemod:bison_brow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/bison_brow"
+        }
+      },
+      {
+        "when": "examplemod:brow_tine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/brow_tine"
+        }
+      },
+      {
+        "when": "examplemod:jawbone",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/jawbone"
+        }
+      },
+      {
+        "when": "examplemod:ward_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ward_plate"
+        }
+      },
+      {
+        "when": "examplemod:barrel_bolt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/barrel_bolt"
+        }
+      },
+      {
+        "when": "examplemod:lock_body",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lock_body"
+        }
+      },
+      {
+        "when": "examplemod:drop_bar",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/drop_bar"
+        }
+      },
+      {
+        "when": "examplemod:ironwood_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/ironwood_fork"
+        }
+      },
+      {
+        "when": "examplemod:stone_pith",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/stone_pith"
+        }
+      },
+      {
+        "when": "examplemod:drift_root",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/drift_root"
+        }
+      },
+      {
+        "when": "examplemod:log_saddle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/log_saddle"
+        }
       }
     ],
     "fallback": {

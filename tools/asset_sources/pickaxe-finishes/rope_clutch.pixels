@@ -1,0 +1,61 @@
+# A tilted iron housing holds a loop of red marine rope against a grip of dark pine. A short knot protrudes beyond the lip.
+0 18161f
+2 62312f
+3 8b4b34
+4 ba663b
+5 e79251
+a 212234
+b 383747
+c 595768
+d 768095
+e aabec8
+C a4213b
+D d0383e
+E f55940
+[handle 8 2]
+..........000000
+..........000000
+........00442200
+........00442200
+......00442200
+......00442200
+....0055442200
+....0055442200
+....00ddddcc0000
+....00ddddcc0000
+..00ddccccbbDD00
+..00ddccccbbDD00
+..00ccDDDDDDDD00
+..00ccDDDDDDDD00
+004422bbbbccDD00
+004422bbbbccDD00
+00442200..00DD00
+00442200..00DD00
+00442200..000000
+00442200..000000
+00442200
+00442200
+00442200
+00442200
+00553300
+00553300
+00000000
+00000000
+[handle.fitted 6 14]
+......5430
+.....05430
+....05430
+...054320
+..0eedc000
+.0edccbaD0
+.0dcDDEDb0
+.0cdDDCcb0
+0542bbaa0
+054200DC0
+05420.0C0
+05420.000
+05420
+05420
+05420
+05430
+0000

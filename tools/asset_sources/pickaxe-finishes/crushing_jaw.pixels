@@ -1,0 +1,47 @@
+# A long amber wedge lies across two short square molars held in a bronze jaw.
+0 281a2b
+3 b86532
+5 f0b84f
+6 ffd879
+D 976b4c
+F d0ac75
+H fff3cd
+c 1c4a55
+e 378b89
+g 95e1d0
+[left_tip 2 4]
+....................000000
+..................00ggggee0
+................00gggeeecc0
+..............00gggeeecc00
+............00gggeeecc00
+..........00gggeeecc00
+........00gggeeecc00
+......00gggeeecc00
+....00gggeeecc00
+...0ggeecccc00
+..0gecc00000000000
+.0gc006666655555530
+0gc06555555553333330
+0c065533333333333330
+00053333333333333330
+..00000000000000000
+..0HHHFF0....0FFFDD0
+..0HFFDD0....0FFDDD0
+..0FFDDD0....0FFDD0
+..0FDDDD0....0DDD0
+..0FDDDD0....0000
+..0DDDDD0
+..0000000
+[left_tip.fitted 1 1]
+........00gg
+......00ggee
+....00geeccc
+..00gecc0000
+0g0655553300
+00000000000
+HF.....HFD
+FD.....FD
+FD....DD
+DD
+00

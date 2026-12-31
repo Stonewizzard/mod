@@ -1,0 +1,45 @@
+# A bronze arm bears a square block of iron pierced by a single red wedge.
+0 24151f
+2 6a4030
+4 b78044
+6 f4ce71
+c 2f3b4c
+e 556d7f
+g 93b5bf
+C 672133
+E a8383f
+G e77551
+[connector 2 3]
+..............00000000
+..............00000000
+..........000066444400
+..........000066444400
+........00664444222200
+........00664444222200
+......00664422222200
+......00664422222200
+....00664422220000
+....00664422220000
+..006644222200
+..006644222200
+..0044220000000000000000
+..0044220000000000000000
+....00ggggggeeeeeeeeeeeecc00
+....00ggggggeeeeeeeeeeeecc00
+....00eeccccccGGEECCcceecc00
+....00eeccccccGGEECCcceecc00
+....00eecc00GGEECC00cceecc00
+....00eecc00GGEECC00cceecc00
+....00eeccGGEECCcccccceecc00
+....00eeccGGEECCcccccceecc00
+....00cccccccccccccccccccc00
+....00cccccccccccccccccccc00
+......00000000000000000000
+......00000000000000000000
+[connector.fitted 11 8]
+...64
+..64220
+.0geecc
+.ecGECcc
+0eGECccc
+0cccccc

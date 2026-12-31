@@ -1,0 +1,43 @@
+# A low saddle quern holds one dark rolling stone against a stop of white iron.
+0 342330
+3 735646
+5 b48b63
+6 d6b686
+C 373743
+E 757674
+G cbcbba
+c 48485f
+e 8193a4
+g d0dfd8
+[left_tip 1 6]
+....................00000000
+...................0gggggeec0
+..................0gggeeeccc0
+............00000.0geecccccc0
+..........00GGGEE00gecc00000
+.........0GGGGEEEC0gec0
+.........0GGEEECCC0gec0
+........0GEEECCCCC0gec0
+.......0GEECCCCCC0gecc0
+.......0EECCCCCC0geecc0
+......00CCCCCCC0geeccc0
+.00000660000000geeeccc0
+066666555555550eeecccc0
+0555555333333330000000
+053333333333333333330
+053333333333333333330
+033333333333333333330
+03333333333333333330
+.033333333333333330
+..000000000000000
+[left_tip.fitted 1 2]
+........00gg
+....0000geec
+...0GGECgcc0
+...0GECCgc00
+..0GEECCgc0
+..0CCC0ge0
+065550ec0
+05333000
+0333330
+.00000

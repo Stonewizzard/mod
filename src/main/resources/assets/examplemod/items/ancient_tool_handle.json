@@ -843,6 +843,181 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/handle/redoubt_pad"
         }
+      },
+      {
+        "when": "examplemod:beetle_fan",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/beetle_fan"
+        }
+      },
+      {
+        "when": "examplemod:clay_spool",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/clay_spool"
+        }
+      },
+      {
+        "when": "examplemod:hornbeam_tongue",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/hornbeam_tongue"
+        }
+      },
+      {
+        "when": "examplemod:lamellar_hide",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/lamellar_hide"
+        }
+      },
+      {
+        "when": "examplemod:lilac_rod",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/lilac_rod"
+        }
+      },
+      {
+        "when": "examplemod:flint_shelf",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/flint_shelf"
+        }
+      },
+      {
+        "when": "examplemod:milkwood_bend",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/milkwood_bend"
+        }
+      },
+      {
+        "when": "examplemod:flax_spindle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/flax_spindle"
+        }
+      },
+      {
+        "when": "examplemod:iron_shod_cane",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/iron_shod_cane"
+        }
+      },
+      {
+        "when": "examplemod:clover_scale",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/clover_scale"
+        }
+      },
+      {
+        "when": "examplemod:shelf_buckle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/shelf_buckle"
+        }
+      },
+      {
+        "when": "examplemod:hazel_hook",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/hazel_hook"
+        }
+      },
+      {
+        "when": "examplemod:switch_latch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/switch_latch"
+        }
+      },
+      {
+        "when": "examplemod:fluted_reed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/fluted_reed"
+        }
+      },
+      {
+        "when": "examplemod:hinged_sole",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/hinged_sole"
+        }
+      },
+      {
+        "when": "examplemod:pollen_vial",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/pollen_vial"
+        }
+      },
+      {
+        "when": "examplemod:ferryman_staff",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ferryman_staff"
+        }
+      },
+      {
+        "when": "examplemod:cobble_sleeve",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/cobble_sleeve"
+        }
+      },
+      {
+        "when": "examplemod:ripcord",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ripcord"
+        }
+      },
+      {
+        "when": "examplemod:abalone_shoe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/abalone_shoe"
+        }
+      },
+      {
+        "when": "examplemod:toll_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/toll_pin"
+        }
+      },
+      {
+        "when": "examplemod:frost_cleat",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/frost_cleat"
+        }
+      },
+      {
+        "when": "examplemod:split_pin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/split_pin"
+        }
+      },
+      {
+        "when": "examplemod:rope_clutch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/rope_clutch"
+        }
+      },
+      {
+        "when": "examplemod:slope_block",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/slope_block"
+        }
       }
     ],
     "fallback": {

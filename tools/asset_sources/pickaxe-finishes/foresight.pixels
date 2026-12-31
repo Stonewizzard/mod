@@ -1,0 +1,49 @@
+# A narrow notched sight of lapis sits on a long iron rail supported by a copper stem.
+0 151334
+2 282679
+4 3956bf
+6 73bcfd
+c 3e5068
+e 7b96ab
+g d5edf2
+C 903537
+E da7844
+G ffb874
+[bridge 1 2]
+......000000..........000000
+......000000..........000000
+......00664400........00442200
+......00664400........00442200
+......00442200......0066442200
+......00442200......0066442200
+......0044220000000044222200
+......0044220000000044222200
+......00222222222222222200
+......00222222222222222200
+00000000000000000000000000
+00000000000000000000000000
+00ggggggggeeeeeeeeeeeeeecc00
+00ggggggggeeeeeeeeeeeeeecc00
+00eecccccccccccccccccccccc00
+00eecccccccccccccccccccccc00
+000000000000GGEECC0000000000
+000000000000GGEECC0000000000
+..........00GGEECC00
+..........00GGEECC00
+........00GGGGEECC00
+........00GGGGEECC00
+......00GGEECCCC00
+......00GGEECCCC00
+......00CCCC0000
+......00CCCC0000
+........0000
+........0000
+[bridge.fitted 13 1]
+.64....42
+.420..642
+042000422
+02222222
+gggeeeec
+ccccGEC
+..0GECC
+...EC0

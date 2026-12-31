@@ -822,6 +822,174 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/right_tip/strata_mace"
         }
+      },
+      {
+        "when": "examplemod:foxglove",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/foxglove"
+        }
+      },
+      {
+        "when": "examplemod:sunken_coin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/sunken_coin"
+        }
+      },
+      {
+        "when": "examplemod:amber_eye",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/amber_eye"
+        }
+      },
+      {
+        "when": "examplemod:striking_pad",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/striking_pad"
+        }
+      },
+      {
+        "when": "examplemod:wild_peach",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/wild_peach"
+        }
+      },
+      {
+        "when": "examplemod:kestrel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/kestrel"
+        }
+      },
+      {
+        "when": "examplemod:lignite_thumb",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/lignite_thumb"
+        }
+      },
+      {
+        "when": "examplemod:roundel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/roundel"
+        }
+      },
+      {
+        "when": "examplemod:slate_needle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/slate_needle"
+        }
+      },
+      {
+        "when": "examplemod:black_arrow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/black_arrow"
+        }
+      },
+      {
+        "when": "examplemod:brass_fan",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/brass_fan"
+        }
+      },
+      {
+        "when": "examplemod:cloud_cap",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/cloud_cap"
+        }
+      },
+      {
+        "when": "examplemod:silk_shuttle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/silk_shuttle"
+        }
+      },
+      {
+        "when": "examplemod:sabaton_plate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/sabaton_plate"
+        }
+      },
+      {
+        "when": "examplemod:wagon_brake",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/wagon_brake"
+        }
+      },
+      {
+        "when": "examplemod:shuttle_point",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/shuttle_point"
+        }
+      },
+      {
+        "when": "examplemod:citrine_comb",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/citrine_comb"
+        }
+      },
+      {
+        "when": "examplemod:scarlet_peg",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/scarlet_peg"
+        }
+      },
+      {
+        "when": "examplemod:gilded_bracket",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/gilded_bracket"
+        }
+      },
+      {
+        "when": "examplemod:orchid_sail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/orchid_sail"
+        }
+      },
+      {
+        "when": "examplemod:pitch_pine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/pitch_pine"
+        }
+      },
+      {
+        "when": "examplemod:star_gouge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/star_gouge"
+        }
+      },
+      {
+        "when": "examplemod:bellows_block",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/bellows_block"
+        }
+      },
+      {
+        "when": "examplemod:frostvine",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/frostvine"
+        }
       }
     ],
     "fallback": {

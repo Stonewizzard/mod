@@ -1,0 +1,48 @@
+# A steel pad with a raised lead center hangs from a square opening in a wood bracket.
+0 191924
+3 4c4d54
+5 9da099
+6 cbcbba
+C 48485f
+E 8193a4
+G d0dfd8
+c 6b3833
+e b96d40
+g eaae6a
+[right_tip 3 4]
+...000000000000000000000
+..0gggggggggggeeeeeeeccc0
+.0ggggeeeeeeeeeccccccccc0
+0gggeeeccccccccccccccccc0
+0geeccc0000000000000eccc0
+0ecc000............0eccc0
+0cc0...............0eccc0
+000................0eccc0
+...................0eccc0
+...................0eccc0
+...................0eccc0
+...................0eccc0
+.....000000000000000eccc0
+....0GGGGGGGGGGGEEEEECCC0
+...0GGGEEEEEEEECCCCCCCCC0
+..0GGEEECC00000000CCCCCC0
+..0GEECCC0655555530CCCCC0
+..0EECCCC0555333330CCCCC0
+..0EECCCC0333333330CCCCC0
+..0ECCCCCC00000000CCCCCC0
+..0CCCCCCCCCCCCCCCCCCCCC0
+..0CCCCCCCCCCCCCCCCCCCCC0
+..00000000000000000000000
+[right_tip.fitted 20 2]
+..0ggggeeee
+..geecccccc
+.ec000000ec
+.c0......ec
+00.......ec
+.........ec
+....00000ec
+...0GGGEECC
+..0GEC000CC
+..0EC0553CC
+..0CC0333CC
+..000000000
