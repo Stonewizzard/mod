@@ -1,0 +1,50 @@
+# An open bronze cuff grips a blade of violet porphyry and stands proud at the heel.
+0 281622
+3 9b592a
+5 db934a
+6 f0c97a
+C 58317d
+E 985db8
+G e1ace1
+H fce7e6
+c 48485f
+e 8193a4
+g d0dfd8
+[right_tip 3 4]
+..........0000000000
+.......000gggggeeecc0
+....000ggggeeeeccccc0
+.000gggeeeeccc000000
+0gggeeecccc00066555330
+0eeeccc000065555333330
+0ccc000...05533333330
+0000......0533333330
+..........033330000
+..........033330
+..........033330
+......0000003330
+.....0HHGGG000000000000
+....0HHGGGEEEECCCCCCCCCC0
+...0HHGGGEEEECCCCCCCCCCC0
+..0HGGGEEECCCCCCCCCCCCC0
+.0HGGEEECCCCCCCCCC0000
+0HGEEECCCCCCC00000
+0GEECCCCC00006550000000
+0GECCC000...055555533330
+0CCC00......053333333330
+0000........033333333330
+.............0000000000
+[right_tip.fitted 20 2]
+..00gggeee0
+..ggeec0000
+.ecc0065553
+.c000053330
+000...0330
+......033
+....0003300
+...0HGGEECC
+..0HGEECCC0
+..0GEC00000
+..0C0006553
+..00..05333
+......00000

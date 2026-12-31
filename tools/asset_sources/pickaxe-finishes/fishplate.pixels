@@ -1,0 +1,47 @@
+# A long fishplate of dull iron joins the flat ends of two pine rails with a copper pin.
+0 191a23
+2 474856
+4 82878a
+6 d2d0b6
+c 6e3932
+e a4663b
+g e1a563
+C 903537
+E da7844
+G ffb874
+[bridge 2 3]
+..............00000000000000
+..............00000000000000
+............00ggggeeeeeecc00
+............00ggggeeeeeecc00
+............00eecccccccccc00
+............00eecccccccccc00
+00000000000000eecc0000000000
+00000000000000eecc0000000000
+0066666644444444444444442200
+0066666644444444444444442200
+004422222222GGEECC2222222200
+004422222222GGEECC2222222200
+002222222222EECCCC2222222200
+002222222222EECCCC2222222200
+0000000000eecc00cccc00000000
+0000000000eecc00cccc00000000
+....00ggeeeecc00cccc00
+....00ggeeeecc00cccc00
+..00ggeecccc0000cccc00
+..00ggeecccc0000cccc00
+00ggeecccc00..000000
+00ggeecccc00..000000
+00eecc0000
+00eecc0000
+000000
+000000
+[bridge.fitted 13 1]
+.....ggee
+.....eccc
+666444442
+422GEC22
+222ECC22
+0geeccc
+eccc0cc
+...0cc

@@ -1,0 +1,45 @@
+# A short dark haft ends in two knobs of pale bone bound with a green cord.
+0 231926
+2 624a47
+4 ab9981
+6 e9d7ad
+c 272337
+e 50506a
+g 9687a4
+C 163749
+E 12777a
+G 36d1b3
+[connector 3 3]
+..........000000..000000
+..........000000..000000
+........006644220000662200
+........006644220000662200
+........004422222244442200
+........004422222244442200
+........002222222222222200
+........002222222222222200
+........0000GGGGEEEECC00
+........0000GGGGEEEECC00
+..........00EECCCCCC00
+..........00EECCCCCC00
+........00ggeecc0000
+........00ggeecc0000
+......00ggeecc00
+......00ggeecc00
+....00ggeecc00
+....00ggeecc00
+..00ggeecc00
+..00ggeecc00
+00ggeecc00
+00ggeecc00
+00cccc00
+00cccc00
+000000
+000000
+[connector.fitted 11 8]
+...64
+..422242
+..GEEEC
+.0ECCC
+.gec0
+ecc0

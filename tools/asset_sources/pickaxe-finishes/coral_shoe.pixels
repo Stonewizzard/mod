@@ -1,0 +1,45 @@
+# A pale shelf of coral fits over a dark green buckle held by a metal strap.
+0 2b1123
+2 902637
+4 e9604d
+6 ffb08b
+c 204455
+e 3a917a
+g 8ed6a5
+C 474856
+E 82878a
+G d2d0b6
+[connector 3 3]
+....0000000000......0000
+....0000000000......0000
+..006644444422000000664400
+..006644444422000000664400
+00664422222222444444222200
+00664422222222444444222200
+002222000000222222000000
+002222000000222222000000
+00000000ggggeecc0000
+00000000ggggeecc0000
+......00eecccccc0000
+......00eecccccc0000
+......00eecc00GGEECC00
+......00eecc00GGEECC00
+......00eecc00EECCCC00
+......00eecc00EECCCC00
+......00eecc00CCCC00
+......00eecc00CCCC00
+....00ggeecc000000
+....00ggeecc000000
+....00eecccc00
+....00eecccc00
+....00cccc00
+....00cccc00
+....000000
+....000000
+[connector.fitted 11 8]
+....6
+..64442
+.022gec
+.0gecGE
+.0ec0EC
+.ecc00

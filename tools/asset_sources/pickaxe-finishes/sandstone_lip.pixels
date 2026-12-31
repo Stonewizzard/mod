@@ -1,0 +1,62 @@
+# A step of ochre sandstone divides two slabs of redwood. A short dark foot projects below a beveled edge.
+0 18161f
+2 6b483c
+3 95714e
+4 b89860
+5 deba7f
+6 f4d69e
+a 461d2b
+b 732432
+c 9c2d30
+d c84436
+e ed6643
+A 1b2532
+B 2e455c
+C 41617d
+D 5d87a2
+[handle 8 2]
+..........000000
+..........000000
+........00ddcc00
+........00ddcc00
+......00ddcc00
+......00ddcc00
+....005544443300
+....005544443300
+....005544332200
+....005544332200
+..00ddccbb00
+..00ddccbb00
+..00ddccbb00
+..00ddccbb00
+..00ddccbb00
+..00ddccbb00
+..005555443300
+..005555443300
+..005544332200
+..005544332200
+00ddccbbaa00
+00ddccbbaa00
+00ddccbbaa00
+00ddccbbaa00
+00DDCC00
+00DDCC00
+00000000
+00000000
+[handle.fitted 4 14]
+........edc0
+.......0dcb0
+......0dcb0
+.....0655430
+.....0654320
+....0dccba0
+...0dccba0
+...0dccba0
+..0655430
+..0654320
+.0dccba0
+.0dccba0
+0dccba0
+0DCB0
+0CBA0
+0000

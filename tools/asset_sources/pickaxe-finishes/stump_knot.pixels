@@ -1,0 +1,45 @@
+# A black hook at the cut end of a pine peg holds a short white knot with a loose tail.
+0 281822
+2 6e3932
+4 a4663b
+6 e1a563
+c 806864
+e d3b593
+g f2ece3
+C 272337
+E 50506a
+G 9687a4
+[connector 4 3]
+........000000000000
+........000000000000
+........00GGGGEEEECC00
+........00GGGGEEEECC00
+........00EECCCCCCCC00
+........00EECCCCCCCC00
+........00EECC0000
+........00EECC0000
+....000000EECC0000
+....000000EECC0000
+....00ggggeeeeeecc00
+....00ggggeeeeeecc00
+....00eecccccccccc00
+....00eecccccccccc00
+....00ggeeeeeecc000000
+....00ggeeeeeecc000000
+....00eecccccc0066442200
+....00eecccccc0066442200
+000000eecccc000044222200
+000000eecccc000044222200
+006644442200......0000
+006644442200......0000
+0022222200
+0022222200
+00000000
+00000000
+[connector.fitted 11 8]
+....G
+..0ECCC
+.0geec0
+.gecccc
+.ec0422
+642200

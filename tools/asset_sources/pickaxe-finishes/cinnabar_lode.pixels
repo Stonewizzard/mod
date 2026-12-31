@@ -1,0 +1,49 @@
+# A crooked line of bright red ore rises through a black plate clamped to a brass heel.
+0 161522
+2 33323f
+4 666470
+6 a29eaa
+c 7f182e
+e dd382f
+g f8a14b
+C 724326
+E c59227
+G ffd77a
+[bridge 2 2]
+................00000000
+................00000000
+..............006644442200
+..............006644442200
+............006644ggee2200
+............006644ggee2200
+....00000000664422eecc2200
+....00000000664422eecc2200
+..00664444444422ggeecc2200
+..00664444444422ggeecc2200
+00664422222200ggeecc222200
+00664422222200ggeecc222200
+00442200ggggeeeecccc2200
+00442200ggggeeeecccc2200
+00222200eecc000000002200
+00222200eecc000000002200
+000000ggeecc00GGEECC0000
+000000ggeecc00GGEECC0000
+....00eecc00GGEEEECC00
+....00eecc00GGEEEECC00
+....00cccc00EECCCCCCCC0000
+....00cccc00EECCCCCCCC0000
+......00000000GGGGEEEEEECC00
+......00000000GGGGEEEEEECC00
+............00EECCCCCCCCCC00
+............00EECCCCCCCCCC00
+............00000000000000
+............00000000000000
+[bridge.fitted 13 1]
+.......64
+...0644ge
+064440gec
+4220gec2
+20geec02
+.ec0GEC
+..c0ECC
+...CCC

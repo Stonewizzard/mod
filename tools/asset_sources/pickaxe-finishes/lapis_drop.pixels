@@ -1,0 +1,45 @@
+# A heavy wedge of lapis hangs from the short arm of a cast iron clevis.
+0 151334
+2 282679
+4 3956bf
+6 73bcfd
+c 474856
+e 82878a
+g d2d0b6
+C 38384a
+E 71798e
+G bec9cd
+[connector 3 3]
+00000000..........00000000
+00000000..........00000000
+00ggee00..........00ggee00
+00ggee00..........00ggee00
+00eecc00000000000000eecc00
+00eecc00000000000000eecc00
+00eeeeeeeeeeeecccceeeecc00
+00eeeeeeeeeeeecccceeeecc00
+00cccccccccccccccceecccc00
+00cccccccccccccccceecccc00
+00000000GGEEEEEECC000000
+00000000GGEEEEEECC000000
+......0066444444442200
+......0066444444442200
+......0044222222222200
+......0044222222222200
+......00442222222200
+......00442222222200
+......004422222200
+......004422222200
+......0044222200
+......0044222200
+......00222200
+......00222200
+......000000
+......000000
+[connector.fitted 11 8]
+...ge
+...eccg
+.geeeee
+.cccGEC
+06444220
+022220

@@ -1,0 +1,61 @@
+# Vermilion thread fills the two chambers of a blackened iron bobbin. A brass nut grips the exposed end.
+0 18161f
+2 383747
+3 595768
+4 768095
+5 aabec8
+a 40132f
+b 701c36
+c a4213b
+d d0383e
+A 51302b
+B 854737
+C b56a35
+D df9a44
+E f9c461
+[handle 8 2]
+........000000
+........000000
+......00443300
+......00443300
+....0044443300
+....0044443300
+....00ccbbaa00
+....00ccbbaa00
+....00ddccbb00
+....00ddccbb00
+....00ddccbb00
+....00ddccbb00
+..004444444400
+..004444444400
+..00ddccbb00
+..00ddccbb00
+..00ddccbb00
+..00ddccbb00
+..00ccbbbb00
+..00ccbbbb00
+004444443300
+004444443300
+0033333300
+0033333300
+00DDCC00
+00DDCC00
+00000000
+00000000
+[handle.fitted 4 14]
+........5430
+.......05430
+......054430
+.....0dcba0
+.....0dcba0
+....0dcba0
+...0544430
+...0dcba0
+...0dcba0
+..0dcba0
+..0cbba0
+.0544320
+054330
+0EDC0
+0CBA0
+0000

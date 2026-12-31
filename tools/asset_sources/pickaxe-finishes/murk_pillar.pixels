@@ -1,0 +1,48 @@
+# A narrow column of basalt leans into an iron base with a cap of deep green stone.
+0 161522
+2 33323f
+4 666470
+c 163749
+e 12777a
+g 36d1b3
+C 38384a
+E 71798e
+G bec9cd
+[bridge 3 2]
+..........00000000000000
+..........00000000000000
+........00ggggggeeeeeecc00
+........00ggggggeeeeeecc00
+......00eecccccccccccccc00
+......00eecccccccccccccc00
+......000000004444220000
+......000000004444220000
+............00442200
+............00442200
+..........0044442200
+..........0044442200
+..........0044222200
+..........0044222200
+........0044442200
+........0044442200
+........0044220000
+........0044220000
+....000000442200GG00
+....000000442200GG00
+..00GGGGEE222200EE00
+..00GGGGEE222200EE00
+00EEEECCCCCCCCCCEE00
+00EEEECCCCCCCCCCEE00
+00CCCCCCCCCCCCCCEE00
+00CCCCCCCCCCCCCCEE00
+00000000000000000000
+00000000000000000000
+[bridge.fitted 13 1]
+...ggeeec
+..eeccccc
+ECc004420
+CC004420
+C004420E
+004420E
+0220GEC
+...0EC

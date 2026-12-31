@@ -1,0 +1,56 @@
+# A long black neck twists above a sloping blade of chalk and a bronze socket.
+0 191924
+3 4c4d54
+5 9da099
+C 745147
+E b78c61
+G ecd598
+H fff3cd
+c 853339
+e d36b39
+g febd73
+[right_tip 2 2]
+.......000000
+.....00ggggec0
+...00ggggecc00
+.00gggeccc00g0
+0gggeccc00gg0
+0geccc00ggg0
+0cc000055530
+0000000553330
+......05533330
+.......05533330
+........05533330
+.........05533330
+..........05533330
+...........05533330
+............05533330
+.............05533330
+..............055333300000
+...............053300HHHGG0
+...............0000HHHGGGE0
+............000HHHHGGGEEC0
+.........000HHHGGGEEEEECC0
+......000HHHGGGEEEEEC0000
+....00HHHGGGEEEECC000
+...0HHHGGEEEECC000
+...0GGGEEEECC00
+...0EEEECCCC0
+...0CCCCCC00
+...0000000
+[right_tip.fitted 20 2]
+..0gggec
+..gggecc0
+.eccc000
+.c00553
+0000533
+....0530
+....0530
+....05330
+.....0530
+.....033HHG
+....00HHHGE
+...0HHGGEC0
+...0GECC0
+...0E00
+...00

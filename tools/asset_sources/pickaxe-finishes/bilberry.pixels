@@ -1,0 +1,51 @@
+# A purple berry of jasper lies between two green leaves cut from copper plate.
+0 292139
+3 57378c
+5 9674ce
+6 c5adee
+C 145345
+E 38a265
+G 9de292
+c 6b3833
+e b96d40
+g eaae6a
+[right_tip 4 3]
+.........000000000
+......000gggggeeec0
+...000ggggeeeecccc0
+000gggeeeecccc0000
+0geeeecccc000ggggc0000
+0ecccc0000...0ccc0GGGE0
+0c0000........0c0GGEECC0
+00.............0GGEECCC0
+..........00000GEEECCC0
+........00666550EECCC0
+.......0666553330ECC0
+......06655533333000
+.....065553333333330
+.....055533333333330
+.....053333333333330
+.....033333333333330
+.....033333333333330
+......0333333333330
+.......03333333330
+........000000000
+.....000GGGGGEEEE00
+...00GGGEEEEEECCCCC00
+.00GGGEEECCCCCCCCCCC0
+0GGEEECCCCCCC0000000
+0000000000000
+[right_tip.fitted 20 2]
+..0gggggeec
+..ggeeeccc0
+.eccc000GGE
+.c0000GGEE0
+000006655C0
+....0655330
+...06553330
+...05333330
+...0333330
+....00000
+..00GGGEEC0
+..0GEECCCC0
+...0000000

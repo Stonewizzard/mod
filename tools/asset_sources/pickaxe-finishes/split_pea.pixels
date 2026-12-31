@@ -1,0 +1,61 @@
+# A lengthwise split reveals a pale green seed inside a smooth amber pod fitted to a splayed iron heel.
+0 18161f
+3 448361
+4 78ae70
+5 a6d580
+a 51302b
+b 854737
+c b56a35
+d df9a44
+e f9c461
+A 1b2532
+B 2e455c
+C 41617d
+D 5d87a2
+[handle 6 2]
+..........000000
+..........000000
+........00ddcc00
+........00ddcc00
+......00eeddccbb00
+......00eeddccbb00
+....00ddcc44bbbb00
+....00ddcc44bbbb00
+..00ddcc4433bb00
+..00ddcc4433bb00
+..00ddcc4433bb00
+..00ddcc4433bb00
+..00ddbb4433bb00
+..00ddbb4433bb00
+..00ddbb4433bb00
+..00ddbb4433bb00
+....00dd4433bb00
+....00dd4433bb00
+....00ddccbb00
+....00ddccbb00
+....00DDCC00
+....00DDCC00
+..00DDCCBB00
+..00DDCCBB00
+00DDCCCCBBBB00
+00DDCCCCBBBB00
+00000000000000
+00000000000000
+[handle.fitted 5 14]
+.......edc0
+......0edcb0
+.....0edcb0
+....0dc54b0
+...0ec543b0
+..0dc543ba0
+.0dc543ba0
+.0dc543ba0
+.0db543ba0
+.0db543ba0
+.0ed543b0
+.0dc43b0
+..0dca0
+..0DCB0
+.0DCCBB0
+0DCBBBA0
+.000000

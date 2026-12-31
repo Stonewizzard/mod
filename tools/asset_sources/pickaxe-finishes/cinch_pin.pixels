@@ -1,0 +1,49 @@
+# An iron pin passes through a red leather loop and ends in a short tassel of flax.
+0 112138
+2 3e5068
+4 7b96ab
+6 d5edf2
+c 672133
+e a8383f
+g e77551
+C 785c37
+E c19a55
+G e7d691
+[connector 4 1]
+0000000000
+0000000000
+006666442200
+006666442200
+0022222200000000000000
+0022222200000000000000
+..00442200ggggeeeeeecc00
+..00442200ggggeeeeeecc00
+..00442200eecccccccccc00
+..00442200eecccccccccc00
+..00442200eecc00000000
+..00442200eecc00000000
+..00442200eecc00
+..00442200eecc00
+..00442200eecc000000
+..00442200eecc000000
+..00442200eeeeeecc00
+..00442200eeeeeecc00
+..00222200cccccccc00
+..00222200cccccccc00
+..000000GGEECCCC00
+..000000GGEECCCC00
+......00GGEECC00
+......00GGEECC00
+....00GGEECC00
+....00GGEECC00
+....00CCCC00
+....00CCCC00
+......0000
+......0000
+[connector.fitted 11 8]
+...64
+..022ge
+.042ecc
+..42ec
+.022ecc
+0GECC

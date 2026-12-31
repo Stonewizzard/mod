@@ -1,0 +1,55 @@
+# A narrow blue spike with a single gold flute fits into a stepped band of bronze.
+0 121427
+3 3057a1
+5 74abdd
+6 a4d8e5
+C 8f462c
+E d88a35
+G ffd879
+c 853339
+e d36b39
+g febd73
+[left_tip 2 2]
+.....................00000
+...................00gggge0
+.................00gggeccc0
+...............00gggeccc00
+.........000000gggeecc00
+........0gggggeeeccc00
+.......0gggeeeeccc00
+......0gggeecccc00
+.....0gggeccc000
+....0gggecc00GE0
+....0geecc00GGE0
+....0ecc0060GEC0
+....0cc06550ECC0
+....0006550GEC0
+....006550GEC0
+...065550GEC0
+...06550GEC0
+..06550GEC0
+..0650GEC0
+.0650GEC0
+.0500EC0
+05303C0
+053330
+033330
+03330
+0330
+030
+00
+[left_tip.fitted 1 2]
+.........0gg
+......000gge
+....00ggeecc
+...0geccc000
+..0gcc0GEC0
+..0cc05EC
+..0065EC
+.0650GC
+.053EC
+.050E
+0333
+033
+03
+0

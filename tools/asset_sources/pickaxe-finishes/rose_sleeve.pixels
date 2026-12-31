@@ -1,0 +1,44 @@
+# A dark bronze frame wraps the narrow end of a rose quartz seam.
+0 291a2e
+2 6b4962
+4 ab8aa0
+6 e8ced0
+c 6a4030
+e b78044
+g f4ce71
+[bridge 2 3]
+....00000000000000
+....00000000000000
+..00ggggeeeeeecccc00
+..00ggggeeeeeecccc00
+..00eecccccccccccc00
+..00eecccccccccccc00
+..00cccc00ggeeeecc00
+..00cccc00ggeeeecc00
+..00cccc00eecccccc00000000
+..00cccc00eecccccc00000000
+..00cccc00cccc00666644442200
+..00cccc00cccc00666644442200
+0000cccc00cccc44222222222200
+0000cccc00cccc44222222222200
+00664444220022222222000000
+00664444220022222222000000
+00442222222200000000
+00442222222200000000
+002222220000cccccccc00
+002222220000cccccccc00
+0000000000ggeeeeeecc00
+0000000000ggeeeeeecc00
+........00eecccccccc00
+........00eecccccccc00
+........000000000000
+........000000000000
+[bridge.fitted 13 1]
+ggeeec...
+eccccggc.
+cc0eccc00
+cc0cc664
+44202222
+22200ec
+.00geec
+...ecc

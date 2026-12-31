@@ -1,0 +1,50 @@
+# A recessed well of carmine enamel runs to the lip of a broken ivory scoop.
+0 27182c
+3 b87454
+5 eaba94
+6 f7e3bc
+C 771b2e
+E c33931
+G ff9650
+c 273870
+e 4c7fc7
+g a4d8e5
+[left_tip 1 4]
+.......................00000
+.....................00gggec0
+...................00gggeecc0
+.................00gggeecc00
+..........0000000gggeecc00
+........0066666550eecc00
+......006665553330cc00
+.....066555300003300
+....06555330GGEEC330
+...06553330GEEECC330
+..06553330GEEECCC330
+.0655333GEECCCCCC30
+0655333GGEECCCCCC30
+055533GEECCCCCCCC0
+05333GEECCCCCCCC0
+03330EECCCCCCCC0
+0330GCCCCCCC330
+030GECCCCC3330
+00GECCCC33330
+0EECCC333300
+0ECCC33300
+0CCC3330
+.000330
+....00
+[left_tip.fitted 1 2]
+.........0gg
+......000gec
+....006530cc
+...065533000
+..0653GEC30
+.0653GEC3
+0653GEC3
+053GEC3
+03GEC3
+0GEC3
+0EC3
+0C3
+.0

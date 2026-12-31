@@ -1,0 +1,47 @@
+# Two ivory prongs of different lengths grow from a slab of sculk held by a brass strap.
+0 231926
+2 624a47
+4 ab9981
+6 e9d7ad
+c 163749
+e 12777a
+g 36d1b3
+C 6a4030
+E b78044
+G f4ce71
+[bridge 2 3]
+..00000000
+..00000000
+..0066442200
+..0066442200
+..00442200
+..00442200
+..00442200..........000000
+..00442200..........000000
+..00442200..........00662200
+..00442200..........00662200
+..00442200..........00442200
+..00442200..........00442200
+0000222200..0000000044222200
+0000222200..0000000044222200
+00ggggeeeecc00GGEECC22222200
+00ggggeeeecc00GGEECC22222200
+00eecccccccc00EECCcceeeecc00
+00eecccccccc00EECCcceeeecc00
+00cccccccccc00EECCcccccccc00
+00cccccccccc00EECCcccccccc00
+0000000000cc00EECC00000000
+0000000000cc00EECC00000000
+........00ccccEECC00
+........00ccccEECC00
+..........00000000
+..........00000000
+[bridge.fitted 13 1]
+.64.....4
+.42..GE42
+042ggEC22
+g22eeEC2
+eccceECc
+...ccEC
+...ccEC
+...cEC

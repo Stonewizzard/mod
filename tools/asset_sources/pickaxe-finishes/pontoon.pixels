@@ -1,0 +1,45 @@
+# A steel bridge spans a long copper float with a raised blue cap.
+0 37182b
+2 903537
+4 da7844
+6 ffb874
+c 3e5068
+e 7b96ab
+g d5edf2
+C 303752
+E 4d709b
+G b7d9e3
+[bridge 1 4]
+..................00000000
+..................00000000
+................00GGGGEECC00
+................00GGGGEECC00
+................00EECCCCCC00
+................00EECCCCCC00
+....00000000000000EECCCCCC00
+....00000000000000EECCCCCC00
+..00ggggggeeeeeeeeeeeeeeee00
+..00ggggggeeeeeeeeeeeeeeee00
+..00eeccccccccccccccccee00
+..00eeccccccccccccccccee00
+..00eecc000000000000cccc00
+..00eecc000000000000cccc00
+0000eecc000000000000eecc0000
+0000eecc000000000000eecc0000
+006666664444444444444444442200
+006666664444444444444444442200
+004422222222222222222222222200
+004422222222222222222222222200
+0022222222000000000022222200
+0022222222000000000022222200
+0000000000..........000000
+0000000000..........000000
+[bridge.fitted 13 1]
+......GGE
+...00ECCC
+0gggeeeec
+0eccccce
+0ec000ec
+6644442
+4222222
+...222
