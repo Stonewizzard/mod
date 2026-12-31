@@ -254,6 +254,7 @@ public class ExampleMod {
                 output.accept(ArchaeologyContent.SWORD_BLADE.get());
                 output.accept(ReconstructionContent.MACE_HEAD.get());
                 output.accept(ReconstructionContent.SPEAR_TIP.get());
+                output.accept(CreativePickaxeParts.pickaxeTemplate());
                 CreativePickaxeParts.variants().forEach(output::accept);
                 CreativeGrowthTools.variants().forEach(output::accept);
                 CreativeAncientParts.variants().forEach(part -> output.accept(CreativePickaxeParts.display(part)));

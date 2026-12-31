@@ -2,14 +2,14 @@
 
 ## Creative inventory
 
-[Ancient Discoveries Testing](../../README.md#creative-testing) holds 51 entries. Operators can enable it with **Operator Items Tab**. The main tab keeps the Workshop Builder, Ascender and Scaling Randomizer. The Randomizer rerolls all unlocked grades. Moonfall raises a single chosen grade.
+[Ancient Discoveries Testing](../../README.md#creative-testing) holds 52 entries. Operators can enable it with **Operator Items Tab**. The main tab keeps the Workshop Builder, Ascender and Scaling Randomizer. The Randomizer rerolls all unlocked grades. Moonfall raises a single chosen grade.
 
 - Eight older workstations now appear in Testing. The six component prototypes also leave Functional Blocks. Placed blocks, stored items and both Survival recipes still work.
 - The vault Ancient Geode and Reconstruction Table move to Testing, leaving Natural Blocks and Functional Blocks respectively. The 64 placeable excavation geodes have their own [Ancient Discoveries: Geodes](layered-geodes.md) tab. Vault loot and the table recipe are unchanged.
 - All six Ancient Artifact rarities move from the mod and Ingredients tabs to Testing. Sniffer and Cruncher loot stays the same.
 - The Cold Vault Seal and seven one-piece parts move to Testing. These include the pickaxe, axe, shovel, hoe and mace heads, the sword blade and the spear tip. The five parts for the modular pickaxe, the Energized Ancient Crystal and the Forgemaster Seal stay visible.
 - The Sculk Collection Collar is in the third slot of the second row of Testing pending a decision on whether to keep it. Its Tier 6 linking behavior is unchanged.
-- The test samples include 15 Random Test parts, six Scaling Test Pickaxes and five Ancient Test parts.
+- The test samples include one Random Test Pickaxe, 15 Random Test parts, six Scaling Test Pickaxes and five Ancient Test parts.
 
 [Minecraft screenshots](https://github.com/Stonewizzard/mod/actions/runs/49718818202) · [First rows](../visuals/creative-cleanup/creative-public.png) · [Equipment](../visuals/creative-cleanup/creative-equipment.png) · [Testing](../visuals/creative-cleanup/creative-testing.png) · [Testing after scrolling](../visuals/creative-cleanup/creative-testing-bottom.png)
 

@@ -30,7 +30,7 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
         state = wait_for(lambda s: "creativeContents" in s, "Creative inventory")
         contents = state["creativeContents"]
         testing = contents.get(TEST, [])
-        assert len(testing) == (51 if enabled else 0), testing
+        assert len(testing) == (52 if enabled else 0), testing
         for name in (MOD, "Functional Blocks", "Ingredients", "Natural Blocks") + (() if enabled else ("Search Items",)):
             entries = contents[name]
             assert not MOVED.intersection(entries), name
@@ -56,7 +56,8 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
         assert any(item.startswith("Workshop Builder") for item in contents[MOD])
         if enabled:
             assert MOVED.issubset(testing)
-            assert [sum(item.startswith(prefix) for item in testing) for prefix in SAMPLES] == [15, 6, 5]
+            assert [sum(item.startswith(prefix) for item in testing) for prefix in SAMPLES] == [16, 6, 5]
+            assert testing.count("Random Test Pickaxe") == 1
         return state
 
     def select(state, name):
@@ -94,9 +95,21 @@ def run(qa, window, process, command, expect, capture, wait_for, physical, chat)
     testing = inventory(True)
     select(testing, TEST)
     capture("creative-testing")
+    # Take the same template by mouse and number key. The server must replace both copies.
+    index = testing["creativeContents"][TEST].index("Random Test Pickaxe")
+    x, y = 17 + 18 * (index % 9), 26 + 18 * (index // 9)
+    point(testing, x, y, "click", "1")
+    point(testing, 17 + 4 * 18, 120, "click", "1")
+    point(testing, x, y)
+    time.sleep(.25)
+    key("6")
+    wait_for(lambda s: s.get("creativeHotbar", [])[4:6] == ["Restored Ancient Pickaxe"] * 2
+             and all(s["creativeFinishes"][4:6]), "two complete rolled pickaxes")
+    point(testing, 17 + 4 * 18, 120)
+    capture("creative-random-pickaxes")
     point(testing, 90, 54, "click", "5")
     process("xdotool", "mousemove", "--window", window, "5", "5")
-    expect(creativeGrid=testing["creativeContents"][TEST][9:] + [""] * 3)
+    expect(creativeGrid=testing["creativeContents"][TEST][9:] + [""] * 2)
     capture("creative-testing-bottom")
     # Take the actual templates from Creative so the in-hand check exercises their components.
     normal = inventory(False)
