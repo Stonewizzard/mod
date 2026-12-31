@@ -1,0 +1,60 @@
+# A short cage of upright oak slats holds a hollow silver shoe.
+0 281822
+1 432631
+2 6e3932
+3 834a34
+4 a4663b
+5 bc8543
+6 e1a563
+7 f7ce8b
+a 112138
+b 28344c
+c 3e5068
+d 55738e
+e 7b96ab
+f a5c3cc
+g d5edf2
+h fffff2
+A 321924
+B 623127
+C 904d2c
+D b56d34
+E d99939
+F f6c454
+G ffdc8a
+H fff5ba
+[connector 4 2]
+.............0000000000
+............0HGFFFEEDDD0
+...........0GFEDDDCCBBB0
+..........0FEDDDCCBBBBA0
+.........0EDDDCCBBBBAA0
+........00000000000000
+.......076540765407650
+......0765430765407650
+.....07655430765407650
+....076544430765407650
+...0765430340765307650
+..07654320330765307650
+.076543210330765307650
+0hggffeedddcccccbbbba0
+0feddccccccccbbbbaaaa0
+0dcbbbbbbbbbaaaaaaaa0
+043221054330543210
+043221054330543210
+043221054330543210
+043221054330543210
+043221054330543210
+0hggfffffeeeedddd0
+0gfedddccccccccba0
+0edccbaaaaaaaaaaa0
+0edcbaaaaaaaaaaba0
+0dcbbbbbbbbbbbba0
+.000000000000000
+[connector.fitted 11 8]
+...HG
+..FEDD0
+.654543
+.gfeddc
+.331431
+.fedcba

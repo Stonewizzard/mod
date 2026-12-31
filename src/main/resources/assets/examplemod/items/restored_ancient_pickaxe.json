@@ -53,6 +53,90 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/left_tip/survey_hammer_fitted"
                 }
+              },
+              {
+                "when": "examplemod:ammonite_ram",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/ammonite_ram_fitted"
+                }
+              },
+              {
+                "when": "examplemod:basalt_sting",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/basalt_sting_fitted"
+                }
+              },
+              {
+                "when": "examplemod:oak_beetle",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/oak_beetle_fitted"
+                }
+              },
+              {
+                "when": "examplemod:shell_rake",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/shell_rake_fitted"
+                }
+              },
+              {
+                "when": "examplemod:bifid_wedge",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/bifid_wedge_fitted"
+                }
+              },
+              {
+                "when": "examplemod:moon_cleaver",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/moon_cleaver_fitted"
+                }
+              },
+              {
+                "when": "examplemod:millstone",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/millstone_fitted"
+                }
+              },
+              {
+                "when": "examplemod:nightglass",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/nightglass_fitted"
+                }
+              },
+              {
+                "when": "examplemod:verdigris_file",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/verdigris_file_fitted"
+                }
+              },
+              {
+                "when": "examplemod:frost_splinter",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/frost_splinter_fitted"
+                }
+              },
+              {
+                "when": "examplemod:iron_skate",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/iron_skate_fitted"
+                }
+              },
+              {
+                "when": "examplemod:murex_shell",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/left_tip/murex_shell_fitted"
+                }
               }
             ],
             "fallback": {
@@ -93,6 +177,62 @@
                 "model": {
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/bridge/gilt_yoke_fitted"
+                }
+              },
+              {
+                "when": "examplemod:slate_cradle",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/slate_cradle_fitted"
+                }
+              },
+              {
+                "when": "examplemod:furnace_rail",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/furnace_rail_fitted"
+                }
+              },
+              {
+                "when": "examplemod:cobalt_brace",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/cobalt_brace_fitted"
+                }
+              },
+              {
+                "when": "examplemod:kelp_hitch",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/kelp_hitch_fitted"
+                }
+              },
+              {
+                "when": "examplemod:brickwork_arch",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/brickwork_arch_fitted"
+                }
+              },
+              {
+                "when": "examplemod:limestone_bed",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/limestone_bed_fitted"
+                }
+              },
+              {
+                "when": "examplemod:mill_clamp",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/mill_clamp_fitted"
+                }
+              },
+              {
+                "when": "examplemod:lyre_frame",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/bridge/lyre_frame_fitted"
                 }
               }
             ],
@@ -135,6 +275,97 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/right_tip/jasper_chisel_fitted"
                 }
+              },
+              {
+                "when": "examplemod:masons_dolly",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/masons_dolly_fitted"
+                }
+              },
+              {
+                "when": "examplemod:meteor_poll",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/meteor_poll_fitted"
+                }
+              },
+              {
+                "when": "examplemod:raven_bill",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/raven_bill_fitted"
+                }
+              },
+              {
+                "when": "examplemod:masons_spade",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/masons_spade_fitted"
+                }
+              },
+              {
+                "when": "examplemod:cobalt_fork",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/cobalt_fork_fitted"
+                }
+              },
+              {
+                "when": "examplemod:surf_shovel",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/surf_shovel_fitted"
+                }
+              },
+              {
+                "when": "examplemod:crown_saw",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/crown_saw_fitted"
+                }
+              },
+              {
+                "when": "examplemod:zinc_flower",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/zinc_flower_fitted"
+                }
+              },
+              {
+                "when": "examplemod:ink_nib",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/ink_nib_fitted"
+                }
+              },
+              {
+                "when": "examplemod:lichen_hammer",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/lichen_hammer_fitted"
+                }
+              },
+              {
+                "when": "examplemod:marble_arch",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/marble_arch_fitted"
+                }
+              },
+              {
+                "when": "examplemod:sun_dagger",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/sun_dagger_fitted"
+                }
+              },
+              {
+                "when": "examplemod:wolf_jaw",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/right_tip/wolf_jaw_fitted"
+                }
               }
             ],
             "fallback": {
@@ -176,6 +407,34 @@
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/connector/flanged_socket_fitted"
                 }
+              },
+              {
+                "when": "examplemod:reed_cuff",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/reed_cuff_fitted"
+                }
+              },
+              {
+                "when": "examplemod:lapidary_chuck",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/lapidary_chuck_fitted"
+                }
+              },
+              {
+                "when": "examplemod:reeded_square",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/reeded_square_fitted"
+                }
+              },
+              {
+                "when": "examplemod:vented_yoke",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/connector/vented_yoke_fitted"
+                }
               }
             ],
             "fallback": {
@@ -216,6 +475,76 @@
                 "model": {
                   "type": "minecraft:model",
                   "model": "examplemod:item/finishes/handle/sharkskin_crook_fitted"
+                }
+              },
+              {
+                "when": "examplemod:bowed_yew",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/bowed_yew_fitted"
+                }
+              },
+              {
+                "when": "examplemod:ember_lanyard",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/ember_lanyard_fitted"
+                }
+              },
+              {
+                "when": "examplemod:iron_plummet",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/iron_plummet_fitted"
+                }
+              },
+              {
+                "when": "examplemod:sister_staves",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/sister_staves_fitted"
+                }
+              },
+              {
+                "when": "examplemod:tally_rod",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/tally_rod_fitted"
+                }
+              },
+              {
+                "when": "examplemod:glass_shoe",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/glass_shoe_fitted"
+                }
+              },
+              {
+                "when": "examplemod:knuckle_bow",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/knuckle_bow_fitted"
+                }
+              },
+              {
+                "when": "examplemod:rally_ribbon",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/rally_ribbon_fitted"
+                }
+              },
+              {
+                "when": "examplemod:step_grip",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/step_grip_fitted"
+                }
+              },
+              {
+                "when": "examplemod:kingfisher_inlay",
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "examplemod:item/finishes/handle/kingfisher_inlay_fitted"
                 }
               }
             ],

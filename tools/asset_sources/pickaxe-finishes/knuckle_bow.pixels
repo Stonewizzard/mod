@@ -1,0 +1,71 @@
+# A curved bronze bow sweeps from the high walnut collar to guard the front of the split leather grip.
+0 18161f
+1 38232d
+2 62312f
+3 8b4b34
+4 ba663b
+5 e79251
+a 51302b
+b 854737
+c b56a35
+d df9a44
+e f9c461
+f ffe497
+A 291f2a
+B 432d35
+C 6a3e36
+D 96583d
+E c78050
+I 383747
+J 595768
+K 768095
+L aabec8
+M d5e3df
+[handle 4 2]
+...................0000
+..................0LMKJ0
+.................0JJKJ0
+.................053210
+................054210
+.........0000000054310
+.......0fffeeedca310
+.....0feeddccccbb00
+....0feba000000cbba0
+...0feba00...0054210
+..0edb00....054210
+.0dc00.....0DCCBA0
+0eb0......0CBBBA0
+0db0.....0EDCCBA0
+0db0.....0DCDBA0
+0ba0....0EDCCBA0
+.00.....0DCCBBA0
+.......00CBBBAA0
+.......0EDCBBA0
+......0EDDCBA0
+......0DCBAA0
+.....0543210
+.....0543210
+....0543210
+....0543220
+....0432110
+...0LMKJII0
+...0JJJII0
+....00000
+[handle.fitted 1 14]
+...........LKJ0
+...........05310
+.......00005420
+.....0feeddca0
+...0feba00cba0
+..0ea0...05420
+.0d0....0ECBA0
+0e0.....0DCBA0
+0db0....0CBBA0
+0ca0....0EDA0
+000....0DCB0
+......0DCBA0
+.....054310
+....05420
+...0LKJI0
+...0JII0
+....000

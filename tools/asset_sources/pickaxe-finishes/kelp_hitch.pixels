@@ -1,0 +1,56 @@
+# A wide loop of dried kelp locks a dark driftwood spar into an iron buckle.
+0 211421
+1 351d27
+2 48242b
+3 5e3230
+4 80453a
+5 a96547
+6 d18d5c
+7 f8c580
+a 1a1b29
+b 273332
+c 364a39
+d 4e6441
+e 718253
+f 94a761
+g bccd7c
+h e9f2ac
+A 112138
+B 28344c
+C 3e5068
+D 55738e
+E 7b96ab
+F a5c3cc
+G d5edf2
+[bridge 1 5]
+.........000000000
+........0hggfffeee0
+.......0gfedccbbbaa0
+......0gfdcbbaaaaccb0
+......0fecba00000bbb0
+.00000gfea0766655adca000000
+076650gfda05433320dba0765550
+054330geda05433320dba05433210
+043220edca04332210cba04332110
+032210dcca03221110cba03221110
+021110ccba02111110cba02111110
+.00000ccba00000000cba0000000
+.....0GFFFEEEEDDDDCCB0
+.....0FEDDCCCCCCBBBBA0
+.....0EDBAAAAgfeccaaa0
+.....0DCBAAA0gfeccaaa0
+.....0GFFEED0gedccaba0
+.....0EDDCCC0edcbbaaa0
+......0000000edcba000
+............0dcba0
+............0cba0
+.............000
+[bridge.fitted 13 1]
+.hgggfee
+76gf43da6
+54fe32ca5
+43ed33ca
+32db21ba
+1GFFEDC
+GEDcdcB
+...cca

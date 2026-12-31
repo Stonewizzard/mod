@@ -1,0 +1,61 @@
+# A toothed bronze wheel drives three slim obsidian jaws together.
+0 12101e
+1 1c182b
+2 272337
+3 37344d
+4 50506a
+5 706784
+6 9687a4
+7 dac1bd
+a 24151f
+b 46272a
+c 6a4030
+d 8c5837
+e b78044
+f dca85a
+g f4ce71
+h fff0a7
+A 112138
+B 28344c
+C 3e5068
+D 55738e
+E 7b96ab
+F a5c3cc
+G d5edf2
+[connector 3 1]
+..................000000
+.................0GFEEEED0
+................0GFEDDDCC0
+...............0GFEEDCCBB0
+..............0GFEDCCBBBA0
+.............0FEDCCBBBAA0
+............0FEDCCBBBAA0
+...........0FEDDCCBBAA0
+..........0FEDCCBBAAA0
+.......0000EDCCBAAAAA0
+......0hgf000000000000
+.....0hgfed0gggfe0gfe0
+....0hgedc0gffed0gfed0
+...0hgffedgfedccgfedca0
+...0gfedcbfedccbedccba0
+...0edccbbdccbbbdccbba0
+....0aaaaacbbbbbcbbba0
+....07654300000000000
+...065443054432054430
+..065443054432054430
+.065443054432054430
+065443054432054430
+05443054432054430
+0433054432054430
+032054432054430
+01054332054330
+.054332054330
+.03221003220
+..000..0000
+[connector.fitted 11 8]
+...FE
+..FEDCCB
+.0gfgfe0
+.0ecece0
+.054323
+.431310

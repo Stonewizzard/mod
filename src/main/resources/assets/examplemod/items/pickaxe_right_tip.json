@@ -24,6 +24,97 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/right_tip/jasper_chisel"
         }
+      },
+      {
+        "when": "examplemod:masons_dolly",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/masons_dolly"
+        }
+      },
+      {
+        "when": "examplemod:meteor_poll",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/meteor_poll"
+        }
+      },
+      {
+        "when": "examplemod:raven_bill",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/raven_bill"
+        }
+      },
+      {
+        "when": "examplemod:masons_spade",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/masons_spade"
+        }
+      },
+      {
+        "when": "examplemod:cobalt_fork",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/cobalt_fork"
+        }
+      },
+      {
+        "when": "examplemod:surf_shovel",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/surf_shovel"
+        }
+      },
+      {
+        "when": "examplemod:crown_saw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/crown_saw"
+        }
+      },
+      {
+        "when": "examplemod:zinc_flower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/zinc_flower"
+        }
+      },
+      {
+        "when": "examplemod:ink_nib",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/ink_nib"
+        }
+      },
+      {
+        "when": "examplemod:lichen_hammer",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/lichen_hammer"
+        }
+      },
+      {
+        "when": "examplemod:marble_arch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/marble_arch"
+        }
+      },
+      {
+        "when": "examplemod:sun_dagger",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/sun_dagger"
+        }
+      },
+      {
+        "when": "examplemod:wolf_jaw",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/right_tip/wolf_jaw"
+        }
       }
     ],
     "fallback": {

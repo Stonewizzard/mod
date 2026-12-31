@@ -89,6 +89,194 @@
     {
       "id": "examplemod:sharkskin_crook",
       "description": "A bent blackwood haft with a blue-green sharkskin grip, brass pins and a swept palm stop."
+    },
+    {
+      "id": "examplemod:slate_cradle",
+      "description": "Pale steel staples clasp a hewn slate crosspiece around a carved bone stem."
+    },
+    {
+      "id": "examplemod:furnace_rail",
+      "description": "A broad clip of red copper grips two narrow rails of fire-darkened iron."
+    },
+    {
+      "id": "examplemod:masons_dolly",
+      "description": "A heavy iron dolly has a flattened brass striking plate set crosswise to a hooked tang."
+    },
+    {
+      "id": "examplemod:bowed_yew",
+      "description": "A bow of golden yew with a long dark grain, a raised red thumb rest and a slim iron foot."
+    },
+    {
+      "id": "examplemod:cobalt_brace",
+      "description": "A cobalt collar straddles the recessed edge of a silvered iron beam. A square brass pin secures its left cheek."
+    },
+    {
+      "id": "examplemod:ember_lanyard",
+      "description": "A blackened haft bound in russet hide with a doubled wrist thong swinging from the heel pin."
+    },
+    {
+      "id": "examplemod:ammonite_ram",
+      "description": "A spiral fossil forms the striking face of a shell ram held by a fluted copper band."
+    },
+    {
+      "id": "examplemod:meteor_poll",
+      "description": "A faceted iron meteorite has a dark striking face and a belt of hammered gold."
+    },
+    {
+      "id": "examplemod:basalt_sting",
+      "description": "A narrow basalt beak juts out below two square iron pins in a red enamel sleeve."
+    },
+    {
+      "id": "examplemod:raven_bill",
+      "description": "A hooked iron bill with a split spine bears a vermilion inlay along the throat."
+    },
+    {
+      "id": "examplemod:reed_cuff",
+      "description": "Four tapered reed splints cinch a polished turquoise cuff."
+    },
+    {
+      "id": "examplemod:iron_plummet",
+      "description": "A heavy iron wedge balances a dark oak haft with a pair of narrow chased brass hoops."
+    },
+    {
+      "id": "examplemod:masons_spade",
+      "description": "A broad socket flares into a chalky white stone spade beneath a copper ridge."
+    },
+    {
+      "id": "examplemod:oak_beetle",
+      "description": "A squat oak mallet with end grain on the poll has two iron hoops and a brass key."
+    },
+    {
+      "id": "examplemod:shell_rake",
+      "description": "Three bronze teeth are cast onto a ribbed shell rake with a green stone socket."
+    },
+    {
+      "id": "examplemod:cobalt_fork",
+      "description": "A narrow steel fork splits just below a square block of blue enamel."
+    },
+    {
+      "id": "examplemod:surf_shovel",
+      "description": "A bronze shovel with a rounded lip has a collar of green copper and a single gold staple."
+    },
+    {
+      "id": "examplemod:sister_staves",
+      "description": "Matched elm staves sandwich a narrow greenwood core. Two notched iron bands compress the bundle."
+    },
+    {
+      "id": "examplemod:kelp_hitch",
+      "description": "A wide loop of dried kelp locks a dark driftwood spar into an iron buckle."
+    },
+    {
+      "id": "examplemod:bifid_wedge",
+      "description": "A split greenstone wedge has two parallel bits below a riveted bronze strap."
+    },
+    {
+      "id": "examplemod:moon_cleaver",
+      "description": "A hollow-ground silver crescent carries a blue steel cheek and a bronze tang."
+    },
+    {
+      "id": "examplemod:millstone",
+      "description": "A coarse sandstone wheel turns on an iron pin between bronze jaws."
+    },
+    {
+      "id": "examplemod:crown_saw",
+      "description": "Four coarse steel teeth descend from a flat-backed bar in a burnished copper housing."
+    },
+    {
+      "id": "examplemod:nightglass",
+      "description": "A polished black glass blade flashes violet through chips in the silver backing."
+    },
+    {
+      "id": "examplemod:lapidary_chuck",
+      "description": "A toothed bronze wheel drives three slim obsidian jaws together."
+    },
+    {
+      "id": "examplemod:reeded_square",
+      "description": "A short cage of upright oak slats holds a hollow silver shoe."
+    },
+    {
+      "id": "examplemod:tally_rod",
+      "description": "Four silver measure marks cross a narrow brass strip in the groove of a straight wenge handle."
+    },
+    {
+      "id": "examplemod:glass_shoe",
+      "description": "A rawhide grip ends in a chipped black glass shoe. A purple bevel runs along its swept back edge."
+    },
+    {
+      "id": "examplemod:verdigris_file",
+      "description": "Notched turquoise bronze teeth run down the back of a narrow dark steel file."
+    },
+    {
+      "id": "examplemod:brickwork_arch",
+      "description": "Three tightly cut red basalt stones form a low arch above a square iron bearing."
+    },
+    {
+      "id": "examplemod:zinc_flower",
+      "description": "A cluster of green zinc crystals points in three directions from a brass shoe."
+    },
+    {
+      "id": "examplemod:frost_splinter",
+      "description": "A slender selenite sliver splits lengthwise under a blackened steel pressure clip."
+    },
+    {
+      "id": "examplemod:knuckle_bow",
+      "description": "A curved bronze bow sweeps from the high walnut collar to guard the front of the split leather grip."
+    },
+    {
+      "id": "examplemod:rally_ribbon",
+      "description": "A crimson ribbon trails from the upper brass clamp of a limewashed beech handle."
+    },
+    {
+      "id": "examplemod:step_grip",
+      "description": "Three carved finger steps interrupt the dark grip below a saddle of scarlet cord."
+    },
+    {
+      "id": "examplemod:limestone_bed",
+      "description": "A small ammonite is preserved on a limestone bar with a fluted iron heel."
+    },
+    {
+      "id": "examplemod:ink_nib",
+      "description": "A blue-black iron nib has twin silver tines and a lapis blue reservoir."
+    },
+    {
+      "id": "examplemod:mill_clamp",
+      "description": "A tall silver clamp bears down over redheart planks stacked at alternating angles."
+    },
+    {
+      "id": "examplemod:lichen_hammer",
+      "description": "Three scales of yellow-green lichen cover a rectangular gneiss poll above a short steel heel."
+    },
+    {
+      "id": "examplemod:marble_arch",
+      "description": "A pale marble horn has a broken green vein and a squared foot around a bronze saddle."
+    },
+    {
+      "id": "examplemod:lyre_frame",
+      "description": "A pair of hooked brass arms cradle a forked spar of blue steel above a short lead foot."
+    },
+    {
+      "id": "examplemod:vented_yoke",
+      "description": "A sloping blue steel yoke grips a bronze sleeve with deep saw cuts on one side."
+    },
+    {
+      "id": "examplemod:sun_dagger",
+      "description": "A bright yellow inset breaks across a black iron dagger with a chiseled point."
+    },
+    {
+      "id": "examplemod:kingfisher_inlay",
+      "description": "Two long strips of honey wood frame a run of polished green scales along the grip."
+    },
+    {
+      "id": "examplemod:wolf_jaw",
+      "description": "A basalt jaw has a flared cheek and a lower tooth faced with pale steel."
+    },
+    {
+      "id": "examplemod:iron_skate",
+      "description": "A short iron runner curves up under a transverse bar fixed by a pair of copper keys."
+    },
+    {
+      "id": "examplemod:murex_shell",
+      "description": "A rose shell flares into a scalloped edge. A hammered bronze strap crosses the ridges near the heel."
     }
   ],
   "editions": [
@@ -275,6 +463,82 @@
         "examplemod:pinned_clevis",
         "examplemod:split_collet",
         "examplemod:flanged_socket"
+      ]
+    },
+    {
+      "left_tip": [
+        "examplemod:molten_fissure",
+        "examplemod:nephrite_adze",
+        "examplemod:knapped_obsidian",
+        "examplemod:amber_fern",
+        "examplemod:survey_hammer",
+        "examplemod:ammonite_ram",
+        "examplemod:basalt_sting",
+        "examplemod:oak_beetle",
+        "examplemod:shell_rake",
+        "examplemod:bifid_wedge",
+        "examplemod:moon_cleaver",
+        "examplemod:millstone",
+        "examplemod:nightglass",
+        "examplemod:verdigris_file",
+        "examplemod:frost_splinter",
+        "examplemod:iron_skate",
+        "examplemod:murex_shell"
+      ],
+      "right_tip": [
+        "examplemod:ice_shard",
+        "examplemod:chisel_tusk",
+        "examplemod:jasper_chisel",
+        "examplemod:masons_dolly",
+        "examplemod:meteor_poll",
+        "examplemod:raven_bill",
+        "examplemod:masons_spade",
+        "examplemod:cobalt_fork",
+        "examplemod:surf_shovel",
+        "examplemod:crown_saw",
+        "examplemod:zinc_flower",
+        "examplemod:ink_nib",
+        "examplemod:lichen_hammer",
+        "examplemod:marble_arch",
+        "examplemod:sun_dagger",
+        "examplemod:wolf_jaw"
+      ],
+      "bridge": [
+        "examplemod:wedged_iron",
+        "examplemod:bound_saddle",
+        "examplemod:gilt_yoke",
+        "examplemod:slate_cradle",
+        "examplemod:furnace_rail",
+        "examplemod:cobalt_brace",
+        "examplemod:kelp_hitch",
+        "examplemod:brickwork_arch",
+        "examplemod:limestone_bed",
+        "examplemod:mill_clamp",
+        "examplemod:lyre_frame"
+      ],
+      "handle": [
+        "examplemod:antler",
+        "examplemod:linen_ash",
+        "examplemod:sharkskin_crook",
+        "examplemod:bowed_yew",
+        "examplemod:ember_lanyard",
+        "examplemod:iron_plummet",
+        "examplemod:sister_staves",
+        "examplemod:tally_rod",
+        "examplemod:glass_shoe",
+        "examplemod:knuckle_bow",
+        "examplemod:rally_ribbon",
+        "examplemod:step_grip",
+        "examplemod:kingfisher_inlay"
+      ],
+      "connector": [
+        "examplemod:pinned_clevis",
+        "examplemod:split_collet",
+        "examplemod:flanged_socket",
+        "examplemod:reed_cuff",
+        "examplemod:lapidary_chuck",
+        "examplemod:reeded_square",
+        "examplemod:vented_yoke"
       ]
     }
   ],

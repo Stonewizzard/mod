@@ -1,0 +1,58 @@
+# A tall silver clamp bears down over redheart planks stacked at alternating angles.
+0 211421
+1 351d27
+2 48242b
+3 5e3230
+4 80453a
+5 a96547
+6 d18d5c
+7 f8c580
+a 112138
+b 28344c
+c 3e5068
+d 55738e
+e 7b96ab
+f a5c3cc
+g d5edf2
+h fffff2
+A 24151f
+B 46272a
+C 6a4030
+D 8c5837
+E b78044
+F dca85a
+G f4ce71
+H fff0a7
+[bridge 1 4]
+..........000000000000
+.........0hgggggggfffe0
+........0hgfedddddcccb0
+........0fedcbbbaaabbb0
+.........0baaaa000abbba000
+.....00000hgged000hgfe076650
+...0076650gfedc000fedc0543210
+.007654430fedcb000edcc0332210
+0765433210edccc000dccc0322110
+0544332210dcbbb000ccbb000000
+0322211100cbbbb000cbbb0
+0111000000ccbbb000cbbb0000000
+.000765550dccbb000cbbb07665550
+...0544330dccbb000cbbb05433220
+...0322220dccbb000cbbb03221110
+....000000edccc000dcbb0211110
+.........0hggffeeeeedd000000
+.........0gfedddddcccb0
+..........0edccbbbaaa0
+...........0HGFFEDC0
+...........0FEDDCBC0
+...........0DCBBBAA0
+............0000000
+[bridge.fitted 13 1]
+.hgggffed
+76fgdcbe5
+54ec32db4
+76dc34db
+43db21cb
+00gffed
+0543EDC
+...DCA

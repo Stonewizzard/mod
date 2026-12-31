@@ -38,6 +38,90 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/left_tip/survey_hammer"
         }
+      },
+      {
+        "when": "examplemod:ammonite_ram",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/ammonite_ram"
+        }
+      },
+      {
+        "when": "examplemod:basalt_sting",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/basalt_sting"
+        }
+      },
+      {
+        "when": "examplemod:oak_beetle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/oak_beetle"
+        }
+      },
+      {
+        "when": "examplemod:shell_rake",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/shell_rake"
+        }
+      },
+      {
+        "when": "examplemod:bifid_wedge",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/bifid_wedge"
+        }
+      },
+      {
+        "when": "examplemod:moon_cleaver",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/moon_cleaver"
+        }
+      },
+      {
+        "when": "examplemod:millstone",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/millstone"
+        }
+      },
+      {
+        "when": "examplemod:nightglass",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/nightglass"
+        }
+      },
+      {
+        "when": "examplemod:verdigris_file",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/verdigris_file"
+        }
+      },
+      {
+        "when": "examplemod:frost_splinter",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/frost_splinter"
+        }
+      },
+      {
+        "when": "examplemod:iron_skate",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/iron_skate"
+        }
+      },
+      {
+        "when": "examplemod:murex_shell",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/left_tip/murex_shell"
+        }
       }
     ],
     "fallback": {

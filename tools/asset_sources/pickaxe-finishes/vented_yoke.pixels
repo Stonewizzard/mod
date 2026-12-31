@@ -1,0 +1,49 @@
+# A sloping blue steel yoke grips a bronze sleeve with deep saw cuts on one side.
+0 18172b
+1 23213d
+2 303752
+3 385077
+4 4d709b
+5 759bc0
+6 b7d9e3
+7 f6fbf1
+a 24151f
+b 46272a
+c 6a4030
+d 8c5837
+e b78044
+f dca85a
+g f4ce71
+h fff0a7
+[connector 3 4]
+.............000000000000
+............07666665555550
+...........076544433333220
+..........0765433222222110
+.........0765432100000000
+........076543210
+.......076543210
+......076543210
+.....076543210
+....0765432100000000000
+...076543210hgggfffeecc0
+..076543210gfedddccbbba0
+.076543210fedccbbaaaaa0
+076543210edccbbb000000
+06543210dccbbba000000000
+0543210cbbbbaa0hgggffedc0
+043210cbbbbba0gfedddccba0
+03210cbbbbba0fedcccbbba0
+0210cbbbbba0edcccbbba00
+010cbbbbba0dccbbbba00
+0acbbbbba0cbbaaaa00
+0bbaaaaa0bbaaaa00
+0baaaaa0aaaaaa0
+.0000000000000
+[connector.fitted 11 8]
+...65
+..543210
+.4321gfd
+.321edc
+.21efed0
+.1dcba

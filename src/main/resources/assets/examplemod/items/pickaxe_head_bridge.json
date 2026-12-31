@@ -24,6 +24,62 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/bridge/gilt_yoke"
         }
+      },
+      {
+        "when": "examplemod:slate_cradle",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/slate_cradle"
+        }
+      },
+      {
+        "when": "examplemod:furnace_rail",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/furnace_rail"
+        }
+      },
+      {
+        "when": "examplemod:cobalt_brace",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/cobalt_brace"
+        }
+      },
+      {
+        "when": "examplemod:kelp_hitch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/kelp_hitch"
+        }
+      },
+      {
+        "when": "examplemod:brickwork_arch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/brickwork_arch"
+        }
+      },
+      {
+        "when": "examplemod:limestone_bed",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/limestone_bed"
+        }
+      },
+      {
+        "when": "examplemod:mill_clamp",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/mill_clamp"
+        }
+      },
+      {
+        "when": "examplemod:lyre_frame",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/bridge/lyre_frame"
+        }
       }
     ],
     "fallback": {

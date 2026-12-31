@@ -24,6 +24,76 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/handle/sharkskin_crook"
         }
+      },
+      {
+        "when": "examplemod:bowed_yew",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/bowed_yew"
+        }
+      },
+      {
+        "when": "examplemod:ember_lanyard",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/ember_lanyard"
+        }
+      },
+      {
+        "when": "examplemod:iron_plummet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/iron_plummet"
+        }
+      },
+      {
+        "when": "examplemod:sister_staves",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/sister_staves"
+        }
+      },
+      {
+        "when": "examplemod:tally_rod",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/tally_rod"
+        }
+      },
+      {
+        "when": "examplemod:glass_shoe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/glass_shoe"
+        }
+      },
+      {
+        "when": "examplemod:knuckle_bow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/knuckle_bow"
+        }
+      },
+      {
+        "when": "examplemod:rally_ribbon",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/rally_ribbon"
+        }
+      },
+      {
+        "when": "examplemod:step_grip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/step_grip"
+        }
+      },
+      {
+        "when": "examplemod:kingfisher_inlay",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/handle/kingfisher_inlay"
+        }
       }
     ],
     "fallback": {

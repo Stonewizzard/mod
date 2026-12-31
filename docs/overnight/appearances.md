@@ -6,15 +6,19 @@ Work on `codex/overnight-appearances` starts from the workshop playtest at `96b4
 
 | Component | Live designs, including the original | Held for in-game inspection |
 | --- | ---: | --- |
-| Ancient Pickaxe Left Tip | 6 | None |
-| Ancient Pickaxe Head Bridge | 4 | None |
-| Ancient Pickaxe Right Tip | 4 | None |
-| Ancient Tool Connector | 4 | None |
-| Ancient Tool Handle | 4 | None |
+| Ancient Pickaxe Left Tip | 18 | None in the live pool |
+| Ancient Pickaxe Head Bridge | 12 | None in the live pool |
+| Ancient Pickaxe Right Tip | 17 | None in the live pool |
+| Ancient Tool Connector | 8 | None in the live pool |
+| Ancient Tool Handle | 14 | None in the live pool |
 
-Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. Edition 10 adds **Gilt Yoke** for the bridge, **Flanged Socket** for the connector and **Sharkskin Crook** for the handle. The 17 additions and original bronze parts allow 1,536 combinations. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
+Bronze is the original. Edition 1 is the preserved bronze-only baseline. Edition 2 adds **Molten Fissure on the left** and **Ice Shard on the right**, both at revision 3. Edition 3 keeps those and adds **Wedged Iron for the bridge** and **Antler for the handle**. Edition 4 adds **Pinned Clevis for the connector**. Edition 5 keeps these and adds **Nephrite Adze, Knapped Obsidian and Amber Fern** on the left. Edition 6 adds **Chisel Tusk and Jasper Chisel** on the right. Edition 7 adds **Linen Ash** for the handle. Edition 8 adds **Bound Saddle** for the bridge and **Split Collet** for the connector. Edition 9 adds **Survey Hammer** for the left tip. Edition 10 adds **Gilt Yoke** for the bridge, **Flanged Socket** for the connector and **Sharkskin Crook** for the handle. Edition 10 allowed 1,536 combinations. The separate forged iron items do not count. Approximately 200 distinct designs per component is a long-term goal. Only pieces that read well at inventory scale, in hand, embedded where applicable and fitted count.
 
-To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each draw has six equally likely choices for the left tip and four each for the right tip, bridge, connector and handle. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+To try the new looks, pull fresh tips, bridges, connectors or handles from Creative Ingredients. Each design in its slot has the same chance of appearing. Carrying a copy between slots keeps its original look. At the Ancient Anvil, use eligible scored pieces such as the existing **Random Test Left Tip** and **Random Test Right Tip** items or actual recovered parts. A plain Creative copy has no gameplay rolls.
+
+### Current pool
+
+Edition 11 has 69 live components including bronze, allowing 411,264 combinations. The additions since edition 10 are cosmetic. The artist and a second reviewer inspected the loose and fitted items in a disposable Minecraft client. The trials used prepared inventories, mixed assemblies, daylight and cave lighting. Tip reviews also used fully exposed Reef specimens with simulated excavation. The table counts only approved designs. The ordered lists in `pickaxe_finish_editions.json` preserve the pools used for earlier discoveries.
 
 ### Edition 10 hardware
 

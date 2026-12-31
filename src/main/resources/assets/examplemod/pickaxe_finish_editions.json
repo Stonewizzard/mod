@@ -252,5 +252,86 @@
       "examplemod:linen_ash",
       "examplemod:sharkskin_crook"
     ]
+  },
+  {
+    "pickaxe_left_tip": [
+      "examplemod:bronze",
+      "examplemod:molten_fissure",
+      "examplemod:nephrite_adze",
+      "examplemod:knapped_obsidian",
+      "examplemod:amber_fern",
+      "examplemod:survey_hammer",
+      "examplemod:ammonite_ram",
+      "examplemod:basalt_sting",
+      "examplemod:oak_beetle",
+      "examplemod:shell_rake",
+      "examplemod:bifid_wedge",
+      "examplemod:moon_cleaver",
+      "examplemod:millstone",
+      "examplemod:nightglass",
+      "examplemod:verdigris_file",
+      "examplemod:frost_splinter",
+      "examplemod:iron_skate",
+      "examplemod:murex_shell"
+    ],
+    "pickaxe_head_bridge": [
+      "examplemod:bronze",
+      "examplemod:wedged_iron",
+      "examplemod:bound_saddle",
+      "examplemod:gilt_yoke",
+      "examplemod:slate_cradle",
+      "examplemod:furnace_rail",
+      "examplemod:cobalt_brace",
+      "examplemod:kelp_hitch",
+      "examplemod:brickwork_arch",
+      "examplemod:limestone_bed",
+      "examplemod:mill_clamp",
+      "examplemod:lyre_frame"
+    ],
+    "pickaxe_right_tip": [
+      "examplemod:bronze",
+      "examplemod:ice_shard",
+      "examplemod:chisel_tusk",
+      "examplemod:jasper_chisel",
+      "examplemod:masons_dolly",
+      "examplemod:meteor_poll",
+      "examplemod:raven_bill",
+      "examplemod:masons_spade",
+      "examplemod:cobalt_fork",
+      "examplemod:surf_shovel",
+      "examplemod:crown_saw",
+      "examplemod:zinc_flower",
+      "examplemod:ink_nib",
+      "examplemod:lichen_hammer",
+      "examplemod:marble_arch",
+      "examplemod:sun_dagger",
+      "examplemod:wolf_jaw"
+    ],
+    "ancient_tool_connector": [
+      "examplemod:bronze",
+      "examplemod:pinned_clevis",
+      "examplemod:split_collet",
+      "examplemod:flanged_socket",
+      "examplemod:reed_cuff",
+      "examplemod:lapidary_chuck",
+      "examplemod:reeded_square",
+      "examplemod:vented_yoke"
+    ],
+    "ancient_tool_handle": [
+      "examplemod:bronze",
+      "examplemod:antler",
+      "examplemod:linen_ash",
+      "examplemod:sharkskin_crook",
+      "examplemod:bowed_yew",
+      "examplemod:ember_lanyard",
+      "examplemod:iron_plummet",
+      "examplemod:sister_staves",
+      "examplemod:tally_rod",
+      "examplemod:glass_shoe",
+      "examplemod:knuckle_bow",
+      "examplemod:rally_ribbon",
+      "examplemod:step_grip",
+      "examplemod:kingfisher_inlay"
+    ]
   }
 ]

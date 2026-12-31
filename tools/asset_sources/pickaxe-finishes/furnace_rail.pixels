@@ -1,0 +1,55 @@
+# A broad clip of red copper grips two narrow rails of fire-darkened iron.
+0 12101e
+1 1c182b
+2 272337
+3 37344d
+4 50506a
+5 706784
+6 9687a4
+a 37182b
+b 662531
+c 903537
+d b65438
+e da7844
+f f19a58
+g ffb874
+h fff0b6
+A 112138
+B 28344c
+C 3e5068
+D 55738e
+E 7b96ab
+F a5c3cc
+G d5edf2
+[bridge 1 5]
+.........0000000000
+........0hggfffffee0
+........0gfeddddcdd0
+..0000000edcbbbbbbca0000000
+.0GFFEEE0fe0FFFFDDbd0GFFEEE0
+0GFEDCCC0fd0CCBBBBbd0FEDDDD0
+0EDCBBAA0ed0BBBAAAbc0DDCCBB0
+.00000000ed0000000bc0000000
+........0ed0655443cc0
+....00000fe0554433dc00000
+..0066650fe0443322eba555500
+.06555440ed0333222daa4444330
+054433320ceddddeedca022233210
+032222110abcddddcba0011111110
+.000000000aaaaaaaa0000000000
+.........06544443310
+.........05443322210
+.........04332221110
+.........03210000110
+.........02210000110
+..........011111110
+...........0000000
+[bridge.fitted 13 1]
+.feeeec
+GefDDFdCE
+Cdd22BcBB
+4de332ca
+2bcdeeba
+..aaa10
+..03220
+...210

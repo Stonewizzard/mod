@@ -24,6 +24,34 @@
           "type": "minecraft:model",
           "model": "examplemod:item/finishes/connector/flanged_socket"
         }
+      },
+      {
+        "when": "examplemod:reed_cuff",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/reed_cuff"
+        }
+      },
+      {
+        "when": "examplemod:lapidary_chuck",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/lapidary_chuck"
+        }
+      },
+      {
+        "when": "examplemod:reeded_square",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/reeded_square"
+        }
+      },
+      {
+        "when": "examplemod:vented_yoke",
+        "model": {
+          "type": "minecraft:model",
+          "model": "examplemod:item/finishes/connector/vented_yoke"
+        }
       }
     ],
     "fallback": {
