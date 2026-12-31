@@ -4,7 +4,7 @@ The Soul Willow collects loose XP. Spindle Hollow spends it on worn tools. Both 
 
 ## Build an array
 
-Face the rune and valve toward you. Sneak-use an unfinished Rune of Resonance to cycle its building hints. Read each layer from above with the front edge at the bottom. Build from layer 0 up. Use Runestone at `#`, clear Runeglass at `g`, cyan at `a` and red at `r`. Place the Rune of Resonance at `@` and a Runic Valve at `P`. Keep `_` clear. Dots mark unused space.
+Face the rune and valve toward you. With both hands empty, tap an unfinished Rune of Resonance while standing to switch layouts. Shift-right-click the rune to build the selected array from inventory. Read each layer from above with the front edge at the bottom. Build from layer 0 up. Use Runestone at `#`, clear Runeglass at `g`, cyan at `a` and red at `r`. Place the Rune of Resonance at `@` and a Runic Valve at `P`. Keep `_` clear. Dots mark unused space.
 
 Both plans need one valve on layer 1. When the frame forms, the valve becomes part of the lantern or the cocoon control. Dismantle the frame to reveal the original valve.
 

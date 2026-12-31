@@ -290,9 +290,8 @@ public final class GraftingTests {
       if (c.symbol() == '@') {
         var rune = (WorkshopBlockEntity) level.getBlockEntity(pos);
         var tap = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.SOUTH, .5), Direction.SOUTH, pos, false);
-        player.setShiftKeyDown(true);
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, tap);
-        check(h, !rune.formed() && rune.plan() == plan, "Sneak-use the rune for Engine building hints");
+        check(h, !rune.formed() && rune.plan() == plan, "Tap the rune for Engine building hints");
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), MAIN_HAND, tap);
         player.setShiftKeyDown(false);
         check(h, rune.plan() == forge, "Switch back to the Forge hint before automatic recognition");

@@ -1,6 +1,6 @@
 # Operating the runic workshops
 
-Stand at the front. Tap the central rune for a missing block hint. When the frame is complete the rune becomes the loading surface, the controls sparkle and a chime sounds. Use the actual blocks with your main hand. Keep the space above the center clear.
+Stand at the front with both hands empty. Shift-right-click the unfinished rune to place one block from inventory or hold to keep building. A standing click shows a hint and switches layouts on the Runes of Transfer and Resonance. When the frame is complete the rune becomes the loading surface, the controls sparkle and a chime sounds. Use the actual blocks with your main hand. Keep the space above the center clear.
 
 ## Preview a cycle in Creative
 

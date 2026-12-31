@@ -46,6 +46,7 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   final WorkshopBounds.MovingParts movingParts = new WorkshopBounds.MovingParts();
 
+  long lastBuildTick = -AnvilFoundation.INTERVAL;
   private boolean ambiguous;
   private boolean reconcile = true;
 
@@ -301,7 +302,15 @@ public final class WorkshopBlockEntity extends BlockEntity {
     return valid;
   }
 
+  void useRune(ServerLevel server, ServerPlayer player, InteractionHand hand, WorkshopPort port) {
+    use(server, player, hand, port, true);
+  }
+
   void use(ServerLevel server, ServerPlayer player, InteractionHand hand, WorkshopPort port) {
+    use(server, player, hand, port, false);
+  }
+
+  private void use(ServerLevel server, ServerPlayer player, InteractionHand hand, WorkshopPort port, boolean runeClick) {
     if (!server.mayInteract(player, worldPosition) || !server.hasChunkAt(worldPosition)
         || isRemoved() || server.getBlockEntity(worldPosition) != this) return;
     var clickedKind = kind();
@@ -311,10 +320,22 @@ public final class WorkshopBlockEntity extends BlockEntity {
         return;
       }
       var options = WorkshopPattern.current(rune);
-      if (!legacy && options.size() > 1 && player.isShiftKeyDown()) {
+      var name = kind() == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(layout())
+          : plan.temple() ? "Sculk Temple" : kind().title;
+      boolean buildControl = runeClick && !rune.standalone() && hand == InteractionHand.MAIN_HAND
+          && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
+      if (buildControl && player.isShiftKeyDown()) {
+        if (server.getGameTime() - lastBuildTick < AnvilFoundation.INTERVAL) return;
+        lastBuildTick = server.getGameTime();
+        String status = WorkshopConstruction.placeNext(server, this, player);
+        AnvilWork.message(player, name + " • " + status);
+        return;
+      }
+      if (buildControl && !legacy && options.size() > 1) {
         var next = WorkshopPattern.forRune(rune, options.get((options.indexOf(layout()) + 1) % options.size()));
         if (canSelect(next)) {
           selectPlan(next);
+          name = kind() == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(layout()) : kind().title;
           design = plan.buildDesign();
           sync();
         }
@@ -327,11 +348,9 @@ public final class WorkshopBlockEntity extends BlockEntity {
         case 'w' -> "Water source";
         default -> new ItemStack(missing.state(rune, front()).getBlock()).getHoverName().getString();
       };
-      var name = kind() == WorkshopKind.ARRAY ? WorkshopPattern.arrayName(layout())
-          : kind() == WorkshopKind.SCULK && layout() == 1 ? "Sculk Temple" : kind().title;
       var hint = name + " • " + expected + " at " + at.toShortString();
-      if (rune == WorkshopKind.TRANSFER && !legacy && emptyForRebuild())
-        hint += kind() == WorkshopKind.TRANSFER ? " • Sneak-use for Engine" : " • Sneak-use for Forge";
+      if (!rune.standalone()) hint += " • Sneak-use to build";
+      if (options.size() > 1 && !legacy && emptyForRebuild()) hint += " • Tap to switch";
       AnvilWork.message(player, hint);
       if (server.hasChunkAt(at))
         server.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + .5,
