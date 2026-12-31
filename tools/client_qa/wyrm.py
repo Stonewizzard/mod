@@ -49,7 +49,10 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         if first:
             capture('workshop-wyrm-load-' + port + '-' + str(slot) + '-hud', .35)
         use()
-        expect(wyrmCount=count-1, shopPhase=0, **fields)
+        if port in ('hot', 'cold'):
+            expect(wyrmHand='minecraft:bucket', wyrmCount=1, shopPhase=0, **fields)
+        else:
+            expect(wyrmCount=count-1, shopPhase=0, **fields)
 
     def recover(slot, port, item, **fields):
         key(slot)
@@ -78,35 +81,25 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             start = time.monotonic()
             time.sleep(.45)
             mark('resume', wyrmFrozen=False, shopPhase=1)
-            # The heat and cold controls were set to one by native Survival clicks.
             trigger = 44 if wet else 59
-            wait_for(lambda s: s.get('shopPhase') == 2 and s['shopTicks'] <= trigger, name + ' dip')
-            mark('brake', wyrmVisible=True, wyrmChill=0, shopPhase=2)
-            stopped = expect(wyrmChill=0, shopPhase=2, wyrmVisible=True)
-            note('closed', stopped)
-            left = stopped['shopTicks']
-            assert (34 <= left <= 44 if wet else 47 <= left <= 59), stopped
-            # On a wet stop the first splash must have died out before the cut.
-            settled = wait_for(lambda s: s.get('wyrmClock', 0) >= stopped['wyrmClock'] + 35, name + ' settled')
-            note('settled', settled)
-            assert settled['shopTicks'] == left
-            mark('away', wyrmVisible=False, shopTicks=left)
-            hidden = expect(wyrmVisible=False, shopTicks=left, wyrmChill=0)
+            before = wait_for(lambda s: s.get('shopPhase') == 2 and s['shopTicks'] <= trigger, name + ' dip')
+            left = before['shopTicks']
+            note('visible', before)
+            mark('away', wyrmVisible=False)
+            hidden = expect(wyrmVisible=False, shopPhase=2)
             note('away', hidden)
-            waiting = wait_for(lambda s: s.get('wyrmClock', 0) >= hidden['wyrmClock'] + 43, name + ' hidden')
-            note('still away', waiting)
-            assert not waiting['wyrmVisible'] and waiting['shopTicks'] == left
-            mark('turn' if view == 'mould' else 'return_low', wyrmVisible=True, wyrmChill=1)
-            returned = wait_for(lambda s: s.get('wyrmVisible') and s['shopPhase'] == 2
-                                and s['shopTicks'] < left and s['wyrmChill'] == 1, name + ' return')
-            note('reopened', returned)
+            wait_for(lambda s: s.get('shopTicks', 80) < left - 8, name + ' hidden')
+            mark(view, wyrmVisible=True)
+            returned = expect(wyrmVisible=True, shopPhase=2)
+            assert returned['shopTicks'] < left
+            note('returned', returned)
             expect(shopPhase=0, shopTicks=0, wyrmFinished=True, shopDonor=False,
                    shopHot=True, shopCold=False, wyrmSpent=True, wyrmHeat=0, wyrmChill=0)
             time.sleep(.7)
         streams = finish_clip(qa / 'captures' / (name + '.mp4'), wave, offset)
         assert any(s['codec_type'] == 'audio' for s in streams)
         key('F1')
-        return dict(view=view, wet=wet, closedAt=left, observations=log, streams=streams)
+        return dict(view=view, wet=wet, hiddenAt=left, observations=log, streams=streams)
 
     key('Escape')
     expect(screen='InGame', windowWidth=1280, windowHeight=720)
@@ -130,19 +123,19 @@ def run(qa, process, chat, command, expect, capture, wait_for):
         load(water, 'cold', 'minecraft:water_bucket', 1, shopCold=True, wyrmWater=2-index)
         load(3, 'crucible', 'examplemod:ancient_ingot', 3-index, shopTarget=True)
         load(4, 'crucible', 'minecraft:copper_ingot', 3-index, shopDonor=True)
+        if first:
+            load(9, 'result', 'examplemod:connector_cast', 1)
         key(7 + index)
-        aim('right')
+        aim('crucible')
         expect(shopHandEmpty=True, wyrmHeat=0, wyrmChill=0)
-        if first:
-            capture(name + '-right-hud', .35)
-        use()
-        expect(wyrmChill=1, shopPhase=0)
-        aim('left')
-        if first:
-            capture(name + '-left-hud', .35)
         mark('hold', wyrmFrozen=True, shopHit=True, shopPhase=0)
-        use()
-        expect(shopPhase=1, shopTicks=100, wyrmHeat=1, wyrmChill=1)
+        process('xdotool', 'keydown', 'Shift_L')
+        try:
+            expect(shopSneak=True, shopHit=True)
+            use()
+        finally:
+            process('xdotool', 'keyup', 'Shift_L')
+        expect(shopPhase=1, shopTicks=100, wyrmHeat=1, wyrmChill=0)
         key('F1')
         if os.environ.get('WYRM_RELOAD') == '1':
             import wyrm_reload
@@ -157,7 +150,7 @@ def run(qa, process, chat, command, expect, capture, wait_for):
                 offset = wave.stat().st_size if wave.is_file() else 0
                 time.sleep(.5)
                 mark('resume', wyrmFrozen=False, shopPhase=1)
-                # Both real stacks and both buckets must remain locked until the last quench tick.
+                # Both real stacks and both liquids must remain locked until the last quench tick.
                 for phase, left, label in ((1, 66, 'melt'), (1, 24, 'travel'), (2, 66, 'pour'),
                                            (2, 42, 'dip'), (2, 17, 'return')):
                     state = wait_for(lambda s: s.get('shopPhase') == phase and s.get('shopTicks', 101) <= left,
@@ -173,8 +166,11 @@ def run(qa, process, chat, command, expect, capture, wait_for):
             clips[angle] = finish_clip(video, wave, offset)
         recover(7 + index, 'result', 'examplemod:forged_connector',
                 shopTarget=False, wyrmFinished=False, wyrmConnectors=index+1)
-        recover(water, 'cold', 'minecraft:bucket', wyrmColdEmpty=True, wyrmBuckets=index+1)
-        recover(1, 'hot', 'minecraft:lava_bucket', shopHot=False, wyrmLava=1)
+        key(1)
+        aim('hot')
+        expect(wyrmHand='minecraft:bucket', wyrmColdEmpty=True, wyrmBuckets=index+2)
+        use()
+        expect(wyrmHand='minecraft:lava_bucket', shopHot=False, wyrmLava=1)
     expect(wyrmConnectors=3, wyrmBuckets=3, wyrmWater=0, wyrmLava=1, shopTarget=False, shopDonor=False)
     capture('workshop-wyrm-final-inventory-hud', .45)
     result = {'pass': True, 'scope': 'wyrm', 'clips': clips, 'connectors': 3,

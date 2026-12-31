@@ -12,7 +12,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -209,20 +208,8 @@ final class WorkshopFrameBlock extends Block {
       be.use(level, player, hand, pressPort(cell));
       return;
     }
-    var process = be.process();
-    int x = cell.x(), y = cell.y();
-    WorkshopPort port;
-    if (x <= -2 && player.getItemInHand(hand).is(Items.LAVA_BUCKET))
-      port = WorkshopPort.HOT;
-    else if (x >= 2 && player.getItemInHand(hand).is(Items.WATER_BUCKET))
-      port = WorkshopPort.COLD;
-    else if (x <= -2) {
-      port = y >= 1 && x <= -4 ? WorkshopPort.LEFT : WorkshopPort.HOT;
-    } else if (x >= 2) {
-      if (x >= 4 && y >= 1) port = WorkshopPort.RIGHT;
-      else if (process.finished() && player.getItemInHand(hand).isEmpty()) port = WorkshopPort.TARGET;
-      else port = WorkshopPort.COLD;
-    } else port = WorkshopPort.TARGET;
+    int x = cell.x();
+    WorkshopPort port = x <= -2 ? WorkshopPort.HOT : x >= 2 ? WorkshopPort.COLD : WorkshopPort.TARGET;
     be.use(level, player, hand, port);
   }
 

@@ -3,6 +3,13 @@ package com.example.examplemod;
 import static com.example.examplemod.WorkshopPort.*;
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -26,34 +33,96 @@ public final class WorkshopProcessTests {
     selectionPrompts(h);
     var p = survival(h);
     var foundry = new WorkshopProcess(WorkshopKind.FOUNDRY);
-    load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
-    load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
+    var sounds = new ArrayList<SoundEvent>();
+    Consumer<PlayLevelSoundEvent> listener = event -> {
+      if (event.getLevel() == h.getLevel() && event.getSound() != null) sounds.add(event.getSound().value());
+    };
+    NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.class, listener);
+    try {
+      load(foundry, p, HOT, new ItemStack(Items.LAVA_BUCKET));
+      check(h, p.getMainHandItem().is(Items.BUCKET) && foundry.lava, "Lava returns its bucket");
+      tap(foundry, p, HOT, false);
+      check(h, p.getMainHandItem().is(Items.LAVA_BUCKET) && !foundry.lava, "Recover lava with a bucket");
+      tap(foundry, p, HOT, false);
+      load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
+      check(h, p.getMainHandItem().is(Items.BUCKET) && foundry.water, "Water returns its bucket");
+    } finally {
+      NeoForge.EVENT_BUS.unregister(listener);
+    }
+    check(h, sounds.equals(List.of(SoundEvents.BUCKET_EMPTY_LAVA, SoundEvents.BUCKET_FILL_LAVA,
+        SoundEvents.BUCKET_EMPTY_LAVA, SoundEvents.BUCKET_EMPTY)), "One placement or pickup sound per bucket");
     load(foundry, p, TARGET, new ItemStack(AncientAnvilContent.INGOT.get()));
     load(foundry, p, TARGET, new ItemStack(Items.COPPER_INGOT, 3));
-    check(h, p.getMainHandItem().getCount() == 2 && foundry.phase == 0, "One metal each, valves shut");
+    check(h, p.getMainHandItem().getCount() == 2, "One metal each");
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
-    tap(foundry, p, LEFT, false);
-    tap(foundry, p, LEFT, false);
-    advance(h, foundry, 10);
-    check(h, foundry.ticks == 80, "Two links double the hot flow");
-    tap(foundry, p, LEFT, true);
-    tap(foundry, p, LEFT, true);
-    advance(h, foundry, 10);
-    check(h, foundry.ticks == 80 && foundry.heat == 0, "Closing a valve pauses the pour");
-    tap(foundry, p, LEFT, false);
-    advance(h, foundry, 81);
-    check(h, foundry.phase == WorkshopProcess.QUENCH && foundry.ticks == 80, "Cold valve is independent");
-    tap(foundry, p, TARGET, false);
+    tap(foundry, p, TARGET, true);
+    check(h, foundry.phase == 0, "A cast is required");
+    load(foundry, p, COLD, new ItemStack(FoundryCasts.BLOCK.get()));
+    check(h, foundry.cast.isEmpty() && !p.getMainHandItem().isEmpty(), "Wrong cast stays in hand");
+    load(foundry, p, COLD, new ItemStack(FoundryCasts.CONNECTOR.get()));
+    check(h, foundry.phase == 0 && p.getMainHandItem().isEmpty(), "No automatic start");
+    tap(foundry, p, TARGET, true);
+    advance(h, foundry, 100);
+    check(h, foundry.phase == WorkshopProcess.QUENCH && foundry.ticks == 80, "Automatic quench");
+    tap(foundry, p, COLD, false);
     check(h, p.getMainHandItem().isEmpty(), "No early output");
-    tap(foundry, p, RIGHT, false);
     advance(h, foundry, 80);
-    tap(foundry, p, TARGET, false);
-    check(h, p.getMainHandItem().is(ForgedFittings.item(3)) && foundry.hot.is(Items.LAVA_BUCKET)
-        && foundry.cold.is(Items.BUCKET) && foundry.donor.isEmpty() && foundry.target.isEmpty(),
-        "One quenched connector, retained heat, paid water");
+    tap(foundry, p, COLD, false);
+    check(h, p.getMainHandItem().is(ForgedFittings.item(3)) && foundry.lava && !foundry.water
+        && foundry.donor.isEmpty() && foundry.target.isEmpty(), "One connector, paid water");
     p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
-    tap(foundry, p, TARGET, false);
-    check(h, p.getMainHandItem().isEmpty(), "Output cannot be collected twice");
+    tap(foundry, p, COLD, false);
+    check(h, p.getMainHandItem().is(FoundryCasts.CONNECTOR.get()), "Return reusable cast");
+    load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
+    load(foundry, p, COLD, new ItemStack(FoundryCasts.INGOT.get()));
+    load(foundry, p, TARGET, new ItemStack(Items.IRON_INGOT));
+    load(foundry, p, TARGET, new ItemStack(Items.ANCIENT_DEBRIS));
+    load(foundry, p, TARGET, new ItemStack(Items.GOLD_INGOT));
+    tap(foundry, p, TARGET, true);
+    check(h, foundry.phase == 0, "Missing second iron");
+    load(foundry, p, TARGET, new ItemStack(Items.IRON_INGOT));
+    tap(foundry, p, TARGET, true);
+    advance(h, foundry, 180);
+    check(h, foundry.finished() && foundry.target.is(AncientAnvilContent.INGOT.get())
+        && foundry.target.getCount() == 4 && foundry.third.isEmpty(), "Forge alloy in any order");
+    tap(foundry, p, COLD, false);
+    load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
+    load(foundry, p, TARGET, new ItemStack(ExampleMod.ANCIENT_ARTIFACT.get()));
+    tap(foundry, p, TARGET, true);
+    advance(h, foundry, 180);
+    check(h, foundry.finished() && foundry.target.is(AncientAnvilContent.SCRAP_ITEM.get()), "Recycle artifact");
+    tap(foundry, p, COLD, false);
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    tap(foundry, p, COLD, false);
+    load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
+    load(foundry, p, COLD, new ItemStack(FoundryCasts.BLOCK.get()));
+    load(foundry, p, TARGET, new ItemStack(Items.DIAMOND_BLOCK));
+    for (int i = 0; i < 12; i++) load(foundry, p, TARGET, new ItemStack(AncientAnvilContent.CRYSTAL.get()));
+    tap(foundry, p, TARGET, true);
+    advance(h, foundry, 180);
+    check(h, foundry.finished() && foundry.target.is(AncientAnvilContent.CRYSTAL_BLOCK_ITEM.get()),
+        "Cast crystal block");
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+
+    tap(foundry, p, COLD, false);
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
+    tap(foundry, p, COLD, false);
+    load(foundry, p, COLD, new ItemStack(Items.WATER_BUCKET));
+    load(foundry, p, HOT, new ItemStack(Items.BLAZE_ROD));
+    check(h, p.getMainHandItem().is(Items.BLAZE_ROD) && foundry.lavaAdditive.isEmpty(),
+        "Unrequested additives stay in hand");
+    // This fixture is deliberately absent from the playable recipe list.
+    var trial = new FoundryRecipe(FoundryCasts.INGOT.get(),
+        List.of(new FoundryRecipe.Cost(AncientAlloy::artifact, 1)), Items.BLAZE_ROD, Items.SNOWBALL,
+        AncientAnvilContent.SCRAP_ITEM.get(), 1);
+    foundry.cast = new ItemStack(FoundryCasts.INGOT.get());
+    foundry.target = new ItemStack(ExampleMod.ANCIENT_ARTIFACT.get());
+    foundry.lavaAdditive = new ItemStack(Items.BLAZE_ROD);
+    check(h, trial.matches(foundry, false) && !trial.matches(foundry, true), "Missing water additive");
+    foundry.waterAdditive = new ItemStack(Items.SNOWBALL);
+    check(h, trial.matches(foundry, true) && FoundryRecipe.ready(foundry) == null,
+        "Only the fixture accepts both additives");
+    p.setItemInHand(MAIN_HAND, ItemStack.EMPTY);
 
     var still = new WorkshopProcess(WorkshopKind.STILL);
     load(still, p, DONOR, StrengthViseTests.donor());

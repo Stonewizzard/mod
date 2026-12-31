@@ -597,12 +597,11 @@ public final class WorkshopTests extends GameTestInstance {
     var chain = level.getBlockState(shaft);
     if (chain.getShape(level, shaft).toAabbs().size() < 2)
       throw h.assertionException("Missing suspension in the open shaft " + front);
-    batch.hot = new ItemStack(Items.LAVA_BUCKET);
-    batch.cold = new ItemStack(Items.WATER_BUCKET);
+    batch.lava = batch.water = true;
     batch.target = new ItemStack(AncientAnvilContent.INGOT.get());
     batch.donor = new ItemStack(Items.COPPER_INGOT);
     batch.phase = WorkshopProcess.MELT;
-    batch.heat = batch.chill = 1;
+    batch.cast = new ItemStack(FoundryCasts.CONNECTOR.get());
     batch.duration = 100;
     batch.ticks = 50;
     if (!chain.getShape(level, shaft).isEmpty() || !chain.getCollisionShape(level, shaft).isEmpty())
@@ -621,17 +620,12 @@ public final class WorkshopTests extends GameTestInstance {
     if (be.layout() != 1 || batch.ticks != 2) throw h.assertionException("Lost paused guardian batch");
     level.removeBlock(gap, false);
     if (front == Direction.NORTH) {
-      for (int rate = 1; rate <= 3; rate++) {
-        quenchSounds(h, be, rate, false);
-        reload.run();
-      }
-      quenchSounds(h, be, 3, true);
+      quenchSounds(h, be);
       reload.run();
     }
     for (int i = 0; i < 82; i++) WorkshopBlockEntity.tick(level, pos, be.getBlockState(), be);
     if (!be.formed() || !batch.finished() || batch.target.getCount() != 1 || !batch.donor.isEmpty()
-        || !batch.cold.is(Items.BUCKET)
-        || !batch.hot.is(Items.LAVA_BUCKET))
+        || batch.water || !batch.lava || !batch.cast.is(FoundryCasts.CONNECTOR.get()))
       throw h.assertionException("Resume exactly one casting");
     var intake = pattern.cells.stream().filter(c -> c.symbol() == 'h').findFirst().orElseThrow();
     var at = intake.at(pos, front);
@@ -645,7 +639,7 @@ public final class WorkshopTests extends GameTestInstance {
     if (!be.refresh(level) || !batch.finished()) throw h.assertionException("Rebuild a loaded guardian");
   }
 
-  private static void quenchSounds(GameTestHelper h, WorkshopBlockEntity be, int rate, boolean pause) {
+  private static void quenchSounds(GameTestHelper h, WorkshopBlockEntity be) {
     var level = h.getLevel();
     var p = be.process();
     Runnable tick = () -> WorkshopBlockEntity.tick(level, be.getBlockPos(), be.getBlockState(), be);
@@ -661,34 +655,18 @@ public final class WorkshopTests extends GameTestInstance {
     int pour = -1, contact = -1;
     try {
       // Finish the last two melt ticks. No pour while the full ladle is still level.
-      if (pause) p.chill = 0;
       tick.run();
       tick.run();
-      if (pause) for (int i = 0; i < 40; i++) tick.run();
       if (p.phase != WorkshopProcess.QUENCH || p.ticks != 80 || !heard.isEmpty())
-        throw h.assertionException("The level Wyrm ladle must wait for the cold chain");
-      p.chill = pause ? 1 : rate;
+        throw h.assertionException("Quenching begins with a level ladle");
       for (int i = 0; i < 80 && !p.finished(); i++) {
-        // Interrupt just before each threshold. Restart fast enough to skip the exact value.
-        if (pause && (p.ticks == 71 || p.ticks == 45)) {
-          int held = p.ticks;
-          p.chill = 0;
-          for (int j = 0; j < 3; j++) tick.run();
-          if (p.ticks != held || heard.size() != (held == 71 ? 0 : 1))
-            throw h.assertionException("Unexpected sound with the cold chain shut");
-          p.chill = rate;
-        }
         tick.run();
         if (p.phase != WorkshopProcess.QUENCH) continue;
         var pose = GuardianFoundryModel.pose(p.phase, 1 - (float)p.ticks / p.duration);
         if (pour < 0 && pose.time() > 10.14F) {
           pour = p.ticks;
-          if (pause) {
-            // Reload after the pour, then approach the second stop at single speed.
-            var save = be.getUpdateTag(level.registryAccess());
-            be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), save));
-            p.chill = 1;
-          }
+          var save = be.getUpdateTag(level.registryAccess());
+          be.loadAdditional(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), save));
         }
         // The casting rests at Y=20 and the water surface is at Y=16.
         if (contact < 0 && 20 - pose.dip() <= 16) contact = p.ticks;
@@ -699,7 +677,7 @@ public final class WorkshopTests extends GameTestInstance {
     if (!p.finished() || pour < 0 || contact < 0 || !heard.equals(List.of(
         new Cue(SoundEvents.BUCKET_EMPTY_LAVA, pour), new Cue(SoundEvents.FIRE_EXTINGUISH, contact),
         new Cue(SoundEvents.FIRE_EXTINGUISH, 0))))
-      throw h.assertionException("Wyrm pour, contact, release at rate " + rate + ", pause " + pause
+      throw h.assertionException("Wyrm pour, contact, release"
           + ", pour at " + pour + ", contact at " + contact + " remaining, heard " + heard);
   }
 }

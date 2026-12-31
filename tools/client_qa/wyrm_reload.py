@@ -18,13 +18,9 @@ def cast(qa, wave, mark, command, expect, capture, wait_for, key, finish_clip, t
         offset = wave.stat().st_size
         time.sleep(.4)
         mark('resume', wyrmFrozen=False, shopPhase=1)
-        if test == 'wet':
-            # At 43 remaining, water contact at 44 has already happened.
-            stopped = expect(shopPhase=2, shopTicks=43, wyrmChill=0, wyrmFrozen=False)
-            assert stopped['wyrmController'] == start['wyrmController']
         # The freeze packet can arrive one frame before the even-tick controller
         # update. Require both at once before choosing the comparison frame.
-        valid = (50, 51) if test == 'dry' else (41, 42)
+        valid = {'dry': (50, 51), 'wet': (41, 42), 'flow': (37, 38)}[test]
         before = wait_for(lambda s: s.get('shopTicks') in valid
                           and s.get('wyrmController') == start['wyrmController']
                           and all(s.get(k) == v for k, v in fields.items()),

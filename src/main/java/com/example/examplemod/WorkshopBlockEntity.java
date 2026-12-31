@@ -15,6 +15,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -70,6 +71,8 @@ public final class WorkshopBlockEntity extends BlockEntity {
 
   private boolean emptyForRebuild() {
     return process.phase == WorkshopProcess.IDLE && process.ticks == 0
+        && process.cast.isEmpty() && process.third.isEmpty() && !process.lava && !process.water
+        && process.lavaAdditive.isEmpty() && process.waterAdditive.isEmpty()
         && process.target.isEmpty() && process.donor.isEmpty() && process.hot.isEmpty() && process.cold.isEmpty();
   }
 
@@ -126,15 +129,14 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (changed) {
       if (wyrm) {
         var front = be.front().getCounterClockWise();
-        if (prior == WorkshopProcess.MELT && p.ticks <= 76 && p.ticks + p.heat > 76)
+        if (prior == WorkshopProcess.MELT && p.ticks == 76)
           server.playSound(null, pos.relative(front,-3).above(2), SoundEvents.BUCKET_EMPTY_LAVA,
               SoundSource.BLOCKS, .75F, .72F);
-        // The ladle stays level indefinitely with the cold chain shut. The first falling
-        // metal appears at model time 10.14, just short of ten quench units.
-        if (prior == WorkshopProcess.QUENCH && p.ticks <= 70 && p.ticks + p.chill > 70)
+        // The first falling metal appears ten ticks into the quench.
+        if (prior == WorkshopProcess.QUENCH && p.ticks == 70)
           server.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, .65F, 1.1F);
         // The hot cast reaches water 36 ticks into the 80-tick quench.
-        if (prior == WorkshopProcess.QUENCH && p.ticks <= 44 && p.ticks + p.chill > 44)
+        if (prior == WorkshopProcess.QUENCH && p.ticks == 44)
           server.playSound(null, pos.relative(front,3).above(), SoundEvents.FIRE_EXTINGUISH,
               SoundSource.BLOCKS, .75F, 1.3F);
       }
@@ -368,10 +370,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (temple) {
       if (vacant && !process.target.isEmpty())
         server.playSound(null, worldPosition, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, .8F, .65F);
-    } else if (kind() != WorkshopKind.BELL
+    } else if (kind() != WorkshopKind.BELL && kind() != WorkshopKind.FOUNDRY
         && (port == WorkshopPort.LEFT || port == WorkshopPort.RIGHT || port == WorkshopPort.PULL))
       server.playSound(null, worldPosition, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS,
-          .85F, .72F + (port == WorkshopPort.RIGHT ? process.chill : process.heat) * .14F);
+          .85F, .72F);
     player.containerMenu.broadcastChanges();
     sync();
   }
@@ -393,8 +395,15 @@ public final class WorkshopBlockEntity extends BlockEntity {
     if (!p.donor.isEmpty()) out.store("Donor", ItemStack.CODEC, p.donor);
     if (!p.hot.isEmpty()) out.store("Hot", ItemStack.CODEC, p.hot);
     if (!p.cold.isEmpty()) out.store("Cold", ItemStack.CODEC, p.cold);
-    out.putInt("Heat", p.heat);
-    out.putInt("Chill", p.chill);
+    if (kind() == WorkshopKind.FOUNDRY) {
+      out.putBoolean("Lava", p.lava);
+      out.putBoolean("Water", p.water);
+      out.putBoolean("Cooled", p.cooled);
+      if (!p.cast.isEmpty()) out.store("Cast", ItemStack.CODEC, p.cast);
+      if (!p.third.isEmpty()) out.store("Third", ItemStack.CODEC, p.third);
+      if (!p.lavaAdditive.isEmpty()) out.store("LavaAdditive", ItemStack.CODEC, p.lavaAdditive);
+      if (!p.waterAdditive.isEmpty()) out.store("WaterAdditive", ItemStack.CODEC, p.waterAdditive);
+    }
     out.putInt("Distillate", p.fluid);
     out.putInt("Ticks", p.ticks);
     out.putInt("Duration", p.duration);
@@ -426,12 +435,31 @@ public final class WorkshopBlockEntity extends BlockEntity {
     p.donor = in.read("Donor", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.hot = in.read("Hot", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.cold = in.read("Cold", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-    p.heat = Math.clamp(in.getIntOr("Heat", 0), 0, 3);
-    p.chill = Math.clamp(in.getIntOr("Chill", 0), 0, 3);
+    p.lava = in.getBooleanOr("Lava", false);
+    p.water = in.getBooleanOr("Water", false);
+    p.cooled = in.getBooleanOr("Cooled", false);
+    p.cast = in.read("Cast", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.third = in.read("Third", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.lavaAdditive = in.read("LavaAdditive", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    p.waterAdditive = in.read("WaterAdditive", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     p.fluid = Math.clamp(in.getIntOr("Distillate", 0), 0, WorkshopProcess.CAPACITY);
     p.duration = Math.clamp(in.getIntOr("Duration", 0), 0, 200);
     p.ticks = Math.clamp(in.getIntOr("Ticks", 0), 0, p.duration);
     p.phase = p.ticks == 0 ? 0 : in.getIntOr("Phase", 0);
+    if (kind() == WorkshopKind.FOUNDRY && in.getIntOr("Heat", -1) >= 0) {
+      // Split buckets retained by pre-cast worlds into fluid and a claimable empty bucket.
+      if (p.hot.is(Items.LAVA_BUCKET)) {
+        p.lava = true;
+        p.hot = new ItemStack(Items.BUCKET);
+      }
+      if (p.cold.is(Items.WATER_BUCKET)) {
+        p.water = true;
+        p.cold = new ItemStack(Items.BUCKET);
+      }
+      p.cooled = p.target.is(ForgedFittings.item(3));
+      if (p.phase == WorkshopProcess.MELT || p.phase == WorkshopProcess.QUENCH)
+        p.cast = new ItemStack(FoundryCasts.CONNECTOR.get());
+    }
     // A foreign foundry phase would wait forever for valves the Engine doesn't have.
     // Discard only the invalid countdown so the original parts can still be withdrawn.
     if (kind() == WorkshopKind.GRAFTING && p.ticks > 0 && p.phase != WorkshopProcess.TREAT) {
@@ -460,7 +488,10 @@ public final class WorkshopBlockEntity extends BlockEntity {
       clearShell();
       if (formed()) plan.dismantle(server, pos, front());
       var p = process;
-      var inventory = List.of(p.target, p.donor, p.hot, p.cold);
+      var inventory = List.of(p.target, p.donor, p.hot, p.cold, p.third, p.cast,
+          p.lavaAdditive, p.waterAdditive);
+      p.third = p.cast = p.lavaAdditive = p.waterAdditive = ItemStack.EMPTY;
+      p.lava = p.water = p.cooled = false;
       p.cocoon = false;
       p.target = p.donor = p.hot = p.cold = ItemStack.EMPTY;
       for (var stack : inventory) if (!stack.isEmpty())

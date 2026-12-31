@@ -72,7 +72,7 @@ public final class WyrmValves {
     valves.flush(be, now);
     valves.rendered = now;
     var p = be.process();
-    valves.clock.observe(p.phase, p.ticks, p.phase == WorkshopProcess.MELT ? p.heat : p.chill, now, partial);
+    valves.clock.observe(p.phase, p.ticks, 1, now, partial);
     if (first) {
       var past = recent.remove(pos);
       if (past != null && wet(be) && past.front == be.front()) valves.clock.restore(past.history, now);
@@ -116,7 +116,7 @@ public final class WyrmValves {
         valves.pending = now;
         valves.phase = p.phase;
         valves.remaining = p.ticks;
-        valves.rate = p.phase == WorkshopProcess.MELT ? p.heat : p.chill;
+        valves.rate = 1;
       }
       return false;
     });

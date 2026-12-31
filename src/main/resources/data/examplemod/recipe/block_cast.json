@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "BMB",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:brick",
+    "M": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "examplemod:block_cast",
+    "count": 1
+  }
+}

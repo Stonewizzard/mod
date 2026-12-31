@@ -36,7 +36,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -88,9 +87,9 @@ public final class WorkshopRenderer
   }
 
   /** Snapshot all mutable process data before the deferred geometry pass. */
-  private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice, int heat, int chill,
+  private record Frame(WorkshopKind kind, int phase, int layout, int design, int choice,
       MoonfallMotion moon, float valveAge, float previousValveAge, ValveClock.Pause pauses,
-      float time, float progress, float leftPull, float rightPull, float level,
+      float time, float progress, float rightPull, float level,
       boolean hot, boolean cold, boolean cocoon, int light) {}
 
   public static final class State extends BlockEntityRenderState {
@@ -101,27 +100,24 @@ public final class WorkshopRenderer
     private BellRenderer.Seat bellSeat;
     private float drillSeat, offeringLift;
     private float bedEdge, cupEdge;
-    private ItemStackRenderState target, donor;
+    private ItemStackRenderState target, donor, third, cast;
     private SculkOffering.Skin skin;
   }
 
   // Fill the gap between server updates, without predicting a phase change or recipe result.
   private static final class Motion {
-    private int ticks, phase = -1, heat, chill;
+    private int ticks, phase = -1;
     private MoonfallMotion.Batch batch;
     private ContactClock contact;
     private int stored, measures, repeatWear = -1;
-    private long update, left = -100, right = -100;
+    private long update, right = -100;
 
     Frame sample(WorkshopBlockEntity be, WorkshopProcess p, long now, float partial, int light) {
       boolean forge = be.kind() == WorkshopKind.FOUNDRY;
       int visible = be.kind() == WorkshopKind.ARRAY ? WorkshopArray.visiblePhase(be.layout(), p.phase) : p.phase;
-      if (phase != -1) {
-        if (heat != p.heat) left = now;
-        if (chill != p.chill || (!forge && phase != visible && visible > 0
-            && visible != WorkshopProcess.DISTILL)) right = now;
-      }
-      boolean restart = phase != visible || heat != p.heat || chill != p.chill;
+      boolean restart = phase != visible;
+      if (phase != -1 && !forge && restart && visible > 0 && visible != WorkshopProcess.DISTILL)
+        right = now;
       int units = 0;
       if (be.kind() == WorkshopKind.STILL) {
         if (batch == null) batch = new MoonfallMotion.Batch();
@@ -140,9 +136,7 @@ public final class WorkshopRenderer
       if (restart || ticks != p.ticks) update = now;
       phase = visible;
       ticks = p.ticks;
-      heat = p.heat;
-      chill = p.chill;
-      int rate = forge ? (phase == WorkshopProcess.MELT ? heat : chill) : 1;
+      int rate = 1;
       ValveClock valve = forge ? WyrmValves.sample(be, now, partial) : null;
       float elapsed;
       if (be.kind() == WorkshopKind.STILL || valve != null || wrappedRepair) {
@@ -167,12 +161,12 @@ public final class WorkshopRenderer
         if (realm == ModifierInfluence.END) indicator = 1;
         else if (realm == ModifierInfluence.NETHER) indicator = 0;
       }
-      return new Frame(be.kind(), phase, be.layout(), be.design(), indicator, heat, chill,
+      return new Frame(be.kind(), phase, be.layout(), be.design(), indicator,
           moon, valve == null ? ValveClock.SETTLED : valve.age(),
           valve == null ? ValveClock.SETTLED : valve.previousAge(),
           valve == null ? null : valve.pauses(), now % 65536 + partial,
-          t, tug(now - left + partial), tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
-          p.hot.is(Items.LAVA_BUCKET), p.cold.is(Items.WATER_BUCKET), p.cocoon, light);
+          t, tug(now - right + partial), clamp(volume / WorkshopProcess.CAPACITY),
+          p.lava, p.water, p.cocoon, light);
     }
 
     private static float tug(float age) {
@@ -220,6 +214,8 @@ public final class WorkshopRenderer
     }
     s.target = item(be, target, 0);
     s.donor = item(be, p.donor, 1);
+    s.third = item(be, p.third, 2);
+    s.cast = item(be, p.cast, 3);
     if (be.kind() == WorkshopKind.BELL) s.bellSeat = BellRenderer.Seat.of(target, s.target);
     if (be.kind() == WorkshopKind.GRAFTING) {
       s.targetHandle = ComponentWork.find(target) == ArtifactProfile.Find.TOOL_HANDLE;
@@ -272,7 +268,7 @@ public final class WorkshopRenderer
     }
     if (f.kind == WorkshopKind.FOUNDRY && f.layout == 1) {
       GuardianRenderer.submit(poses, collector, f.phase, f.progress, f.light, f.hot, f.cold,
-          s.target, s.donor, s.finished, f.heat, f.chill, f.design, f.valveAge, f.previousValveAge, f.pauses);
+          s.target, s.donor, s.third, s.cast, s.finished, f.design, f.valveAge, f.previousValveAge, f.pauses);
       poses.popPose();
       return;
     }
@@ -367,7 +363,7 @@ public final class WorkshopRenderer
     display(poses, collector, item, light, x, y, 0, 30, size, OverlayTexture.NO_OVERLAY);
   }
 
-  private static void display(PoseStack poses, SubmitNodeCollector collector, ItemStackRenderState item,
+  static void display(PoseStack poses, SubmitNodeCollector collector, ItemStackRenderState item,
       int light, float x, float y, float z, float tilt, float size, int overlay) {
     if (item == null || size < .2F) return;
     poses.pushPose();
@@ -401,12 +397,10 @@ public final class WorkshopRenderer
       float t = f.progress;
       boolean melting = f.phase == WorkshopProcess.MELT;
       boolean quenching = f.phase == WorkshopProcess.QUENCH;
-      valve(-32, f.leftPull, f.heat, MAGMA);
-      valve(32, f.rightPull, f.chill, WATER);
       if (f.hot) pool(-80, 27, 2.5F, MAGMA);
       if (f.cold) pool(80, 27, 2.5F, WATER);
       if (melting || quenching) {
-        int rate = melting ? f.heat : f.chill;
+        int rate = 1;
         Dye color = melting ? MAGMA : WATER;
         if (rate > 0) {
           feed(melting ? -80 : 80, 22, smooth(t / .2F), smooth((t - .8F) / .2F), rate, color);

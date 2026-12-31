@@ -1,6 +1,6 @@
 # Cast a connector
 
-If you made eight batches of alloy for a 31-ingot Ancient Anvil, you have one Ancient Ingot left. Cast it with one copper ingot to make a **Forged Connector** for [a pickaxe](PICKAXE_REFITTING.md). It fits the same socket as the hammered version and has no ancient rolls. This route spends one water level and saves two XP and two hammer strikes at a basic anvil. Try it beside a [Ruined Ancient Forge](RUINED_ANCIENT_FORGE.md). Leave the hearth entrance clear.
+If you made eight batches of alloy for a 31-ingot Ancient Anvil, you have one Ancient Ingot left. Cast it with one copper ingot to make a **Artificial Tool Connector** for [a pickaxe](PICKAXE_REFITTING.md). It fits the same socket as the hammered version and has no ancient rolls. This route spends one water level and saves two XP and two hammer strikes at a basic anvil. Try it beside a [Ruined Ancient Forge](RUINED_ANCIENT_FORGE.md). Leave the hearth entrance clear.
 
 ## Build the bay
 
