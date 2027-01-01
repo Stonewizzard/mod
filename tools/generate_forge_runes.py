@@ -2,43 +2,37 @@
 from pathlib import Path
 import json
 from PIL import Image,ImageDraw
+from anvil_inlays import textures
 ROOT=Path(__file__).resolve().parents[1]; R=ROOT/'src/main/resources';A=R/'assets/examplemod';D=R/'data/examplemod'
 def write(path,value):path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value,indent=2)+'\n')
-# name, tier, center, inner x4, outer x4, glyph (7 by 7). All recipes have four blank corners.
+# name, tier, center, inner x4, outer x4. All recipes have four blank corners.
 rows=[
-('storage',1,'lapis_block','gold_ingot',None,['.#####.','#.....#','#.###.#','#.#.#.#','#.###.#','#.....#','.#####.']),
-('extraction',1,'dispenser','redstone',None,['...#...','..###..','.#.#.#.','...#...','...#...','.#####.','.#...#.']),
-('input',1,'hopper','redstone',None,['.#...#.','.#####.','...#...','...#...','.#.#.#.','..###..','...#...']),
-('swift_forging',2,'clock','sugar','quartz',['....##.','...##..','..##...','.#####.','...##..','..##...','.##....']),
-('tempering',2,'iron_block','examplemod:ancient_ingot','obsidian',['.#####.','.#...#.','.#.#.#.','.#.#.#.','.#.#.#.','..###..','...#...']),
-('conduit',2,'copper_block',None,'redstone',['...#...','.#####.','.#.#.#.','##.#.##','.#.#.#.','.#####.','...#...']),
-('restoration',3,'anvil','iron_block','examplemod:ancient_ingot',['..###..','..#.#..','###.###','#.....#','###.###','..#.#..','..###..']),
-('efficiency',3,'enchanting_table','gold_ingot','examplemod:ancient_ingot',['.#####.','.#.....','.###...','.#.....','.#####.','....#..','...#...']),
-('expansion',3,'crafting_table','piston','examplemod:ancient_ingot',['###.###','#.....#','#.#.#.#','...#...','#.#.#.#','#.....#','###.###']),
-('transmutation',3,'emerald_block','amethyst_shard','examplemod:ancient_ingot',['...#...','..###..','.#####.','##.#.##','...#...','..###..','.#####.']),
-('nether_transmutation',3,'gilded_blackstone','blaze_rod','wither_rose',['.#...#.','.#.#.#.','.#####.','..###..','...#...','..###..','.#####.']),
-('end_transmutation',3,'dragon_breath','ender_pearl','shulker_shell',['..###..','.#...#.','#..#..#','#.#.#.#','#..#..#','.#...#.','..###..']),
-('batching',4,'hopper','chest','comparator',['###.###','#.#.#.#','###.###','.......','###.###','#.#.#.#','###.###']),
-('invocation',4,'nether_star','examplemod:ancient_ingot','blaze_rod',['#..#..#','.#.#.#.','..###..','#######','..###..','.#.#.#.','#..#..#']),
-('collection',4,'dropper','hopper','chest',['#.....#','.#...#.','..#.#..','...#...','.#.#.#.','.#####.','.......']),
-('deliberation',4,'clock','soul_sand','examplemod:ancient_ingot',['.#####.','..#.#..','...#...','..#.#..','.#...#.','.#####.','...#...']),
-('specialization',5,'smithing_table','diamond','examplemod:ancient_ingot',['...#...','..###..','.##.##.','##...##','.##.##.','..###..','...#...']),
-('familiarity',5,'writable_book','diamond_block','examplemod:ancient_metal_block',['.#####.','.#...#.','.#.###.','.#.#...','.#.###.','.#...#.','.#####.']),
-('alternation',5,'comparator','emerald_block','netherite_ingot',['..#....','.#####.','#.#..#.','.......','.#..#.#','.#####.','....#..']),
-('master_craftsmanship',6,'nether_star','examplemod:ancient_crystal_block','netherite_ingot',['#..#..#','#..#..#','.#####.','..###..','...#...','.#####.','.......']),
-('grand_pattern',6,'ender_chest','nether_star','examplemod:ancient_crystal_block',['#######','#..#..#','#.###.#','#######','#.###.#','#..#..#','#######']),
-('mutation',6,'dragon_breath','end_crystal','examplemod:energized_ancient_crystal_block',['#.....#','.#...#.','..#.#..','...#...','..#.#..','.#...#.','#.....#'])]
+('storage',1,'lapis_block','gold_ingot',None),
+('extraction',1,'dispenser','redstone',None),
+('input',1,'hopper','redstone',None),
+('swift_forging',2,'clock','sugar','quartz'),
+('tempering',2,'iron_block','examplemod:ancient_ingot','obsidian'),
+('conduit',2,'copper_block',None,'redstone'),
+('restoration',3,'anvil','iron_block','examplemod:ancient_ingot'),
+('efficiency',3,'enchanting_table','gold_ingot','examplemod:ancient_ingot'),
+('expansion',3,'crafting_table','piston','examplemod:ancient_ingot'),
+('transmutation',3,'emerald_block','amethyst_shard','examplemod:ancient_ingot'),
+('nether_transmutation',3,'gilded_blackstone','blaze_rod','wither_rose'),
+('end_transmutation',3,'dragon_breath','ender_pearl','shulker_shell'),
+('batching',4,'hopper','chest','comparator'),
+('invocation',4,'nether_star','examplemod:ancient_ingot','blaze_rod'),
+('collection',4,'dropper','hopper','chest'),
+('deliberation',4,'clock','soul_sand','examplemod:ancient_ingot'),
+('specialization',5,'smithing_table','diamond','examplemod:ancient_ingot'),
+('familiarity',5,'writable_book','diamond_block','examplemod:ancient_metal_block'),
+('alternation',5,'comparator','emerald_block','netherite_ingot'),
+('master_craftsmanship',6,'nether_star','examplemod:ancient_crystal_block','netherite_ingot'),
+('grand_pattern',6,'ender_chest','nether_star','examplemod:ancient_crystal_block'),
+('mutation',6,'dragon_breath','end_crystal','examplemod:energized_ancient_crystal_block')]
 lang=json.loads((A/'lang/en_us.json').read_text());ids=[]
-for name,tier,center,inner,outer,glyph in rows:
+textures()
+for name,tier,center,inner,outer in rows:
  id='rune_of_'+name;ids.append('examplemod:'+id)
- image=Image.open(ROOT/'tools/asset_sources/runestone/sootstone_16.png').convert('RGBA');draw=ImageDraw.Draw(image)
- for y,row in enumerate(glyph):
-  for x,v in enumerate(row):
-   if v=='#':draw.rectangle((4+x,4+y,5+x,5+y),fill=(24,20,18,255))
- for y,row in enumerate(glyph):
-  for x,v in enumerate(row):
-   if v=='#':draw.point((4+x,4+y),fill=(255,207,99,255) if (x+y)%3==0 else (222,139,39,255))
- path=A/f'textures/block/{id}.png';path.parent.mkdir(parents=True,exist_ok=True);image.save(path)
  write(A/f'models/block/{id}.json',{'parent':'minecraft:block/cube_all','textures':{'all':'examplemod:block/'+id}})
  write(A/f'blockstates/{id}.json',{'variants':{'':{'model':'examplemod:block/'+id}}})
  write(A/f'models/item/{id}.json',{'parent':'examplemod:block/'+id});write(A/f'items/{id}.json',{'model':{'type':'minecraft:model','model':'examplemod:item/'+id}})
@@ -57,17 +51,6 @@ p=R/'data/minecraft/tags/block/mineable/pickaxe.json';v=json.loads(p.read_text()
 write(D/'tags/fluid/experience.json',{'values':['examplemod:experience']});write(R/'data/c/tags/fluid/experience.json',{'values':['examplemod:experience']})
 # Keep saved canopy_keystone ID while replacing display name and acquisition.
 lang['block.examplemod.canopy_keystone']='Runestone of the Sky'
-# Sky keeps its saved ID, with the same stone and recessed amber treatment as functional runes.
-image=Image.open(ROOT/'tools/asset_sources/runestone/sootstone_16.png').convert('RGBA');draw=ImageDraw.Draw(image)
-glyph=['...#...','...#...','.#.#.#.','..###..','#######','..###..','.#...#.']
-for y,row in enumerate(glyph):
- for x,v in enumerate(row):
-  if v=='#':draw.rectangle((4+x,4+y,5+x,5+y),fill=(24,20,18,255))
-for y,row in enumerate(glyph):
- for x,v in enumerate(row):
-  if v=='#':draw.point((4+x,4+y),fill=(255,207,99,255) if (x+y)%3==0 else (222,139,39,255))
-image.save(A/'textures/block/canopy_keystone.png')
-
 ing={slot:{'item':'examplemod:runestone'} for slot in ['north_west','north_east','south_west','south_east']};ing['center']={'item':'examplemod:forgemaster_core'}
 for slot in ['north_inner','east_inner','south_inner','west_inner']:ing[slot]={'item':'examplemod:ancient_ingot'}
 for slot in ['north_outer','east_outer','south_outer','west_outer']:ing[slot]={'item':'minecraft:glowstone_dust'}
