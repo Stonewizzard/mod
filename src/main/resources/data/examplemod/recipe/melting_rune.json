@@ -2,16 +2,18 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " G ",
-    "CKC",
-    "RAR"
+    "RHR",
+    "LFM",
+    "CIC"
   ],
   "key": {
-    "G": "#examplemod:runeglass",
-    "K": "minecraft:magma_block",
-    "A": "examplemod:ancient_ingot",
-    "C": "minecraft:copper_ingot",
-    "R": "examplemod:runestone"
+    "R": "examplemod:runestone",
+    "H": "examplemod:runestone_of_heat",
+    "L": "examplemod:runestone_of_flow",
+    "F": "examplemod:ruined_ancient_forge",
+    "M": "examplemod:runestone_of_motion",
+    "C": "examplemod:runestone_of_containment",
+    "I": "examplemod:runestone_of_frost"
   },
   "result": {
     "id": "examplemod:melting_rune",

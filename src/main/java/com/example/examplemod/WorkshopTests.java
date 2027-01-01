@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -22,6 +23,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -63,6 +66,7 @@ public final class WorkshopTests extends GameTestInstance {
       case "workshop_builder" -> builder(h);
       case "workshop_shapes" -> shapes(h);
       case "workshop_controls" -> {
+        meltingRuneRecipe(h);
         WorkshopProcessTests.run(h);
         PausedWorkshopTests.run(h, builderSpace(h));
         GraftingTests.run(h, builderSpace(h));
@@ -70,6 +74,27 @@ public final class WorkshopTests extends GameTestInstance {
       case "workshop_arrays" -> WorkshopArrayTests.run(h);
     }
     h.succeed();
+  }
+
+  private static void meltingRuneRecipe(GameTestHelper h) {
+    var level = h.getLevel();
+    var recipes = level.getServer().getRecipeManager();
+    var grid = List.of(
+        "runestone", "runestone_of_heat", "runestone",
+        "runestone_of_flow", "ruined_ancient_forge", "runestone_of_motion",
+        "runestone_of_containment", "runestone_of_frost", "runestone_of_containment")
+        .stream().map(id -> new ItemStack(BuiltInRegistries.ITEM.getValue(
+            Identifier.parse("examplemod:" + id)))).toList();
+    var input = CraftingInput.of(3, 3, grid);
+    var result = recipes.getRecipeFor(RecipeType.CRAFTING, input, level)
+        .orElseThrow(() -> h.assertionException("Missing Ruined Ancient Forge upgrade"))
+        .value().assemble(input);
+    if (!result.is(WorkshopContent.RUNES.get(WorkshopKind.FOUNDRY).get().asItem()) || result.getCount() != 1)
+      throw h.assertionException("Forge upgrade must yield one Rune of Melting");
+    var substitute = new ArrayList<>(grid);
+    substitute.set(4, new ItemStack(Blocks.MAGMA_BLOCK));
+    if (recipes.getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, substitute), level).isPresent())
+      throw h.assertionException("Magma cannot substitute for the Ruined Ancient Forge");
   }
 
   private static void loadGalleryTool(ServerPlayer player, WorkshopBlockEntity be, int role) {
